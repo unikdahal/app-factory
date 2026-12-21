@@ -9,7 +9,7 @@ Score, 0 to 2 each:
 - Size: 2 if it fits three simple screens.
 - Testers: 2 if you probably know 12 people who would really use it.
 
-With an organization account the Testers column stops mattering. Then ideas 2, 5, 6 and 7 move ahead, because their users are in richer countries.
+Pick each round of three so that anyone in the test group can really use the apps. Save the hobby ideas (2, 5, 6 and 7) until you know people with that hobby.
 
 | # | App | Who looks for it, and the words | Top app I read on Play | Ad income | Build and risk | Score |
 | --- | --- | --- | --- | --- | --- | --- |
