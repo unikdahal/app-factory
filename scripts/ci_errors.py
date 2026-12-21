@@ -7,7 +7,7 @@ import re
 import sys
 
 KEEP = re.compile(r"^e: |error:|Error:|FAILED|What went wrong|Execution failed|AssertionError|Exception:|Caused by:"
-                  r"|^\s+> |Could not (resolve|find)|Missing class|\[[A-Z][A-Za-z]+\]$")
+                  r"|^\s+> |Could not (resolve|find)|Missing class|Dependency '|requires libraries|is currently compiled|\[[A-Z][A-Za-z]+\]$")
 DROP = re.compile(r"^\s+at |Run with --|Get more help|^\s*> Task .*(UP-TO-DATE|FROM-CACHE|NO-SOURCE)?$(?<!FAILED)")
 
 
