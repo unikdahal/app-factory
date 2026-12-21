@@ -20,7 +20,7 @@ val admobAppId = adId("appId", "ca-app-pub-3940256099942544~3347511713")
 
 android {
     namespace = "com.example.hello"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
         applicationId = "com.example.hello"
