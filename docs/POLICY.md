@@ -7,7 +7,7 @@ Read on Google's pages on 21 Dec 2026. Rules change, so open the link before you
 - An app that is only text, a PDF, a web page in a frame, or one tiny function. [Minimum functionality](https://support.google.com/googleplay/android-developer/answer/9898783)
 - Health, finance, VPN or government apps. They need an organization account. [Account types](https://support.google.com/googleplay/android-developer/answer/13634885)
 - Another brand's name, logo, app text or screenshots in ours.
-- Paid or swapped testers, installs or reviews. Google's October 2026 update says developers can't manipulate the review process. [Announcement](https://support.google.com/googleplay/android-developer/answer/18100766)
+- Paid or swapped installs or reviews, and testers who don't really use the app. Google's October 2026 update says developers can't manipulate the review process. [Announcement](https://support.google.com/googleplay/android-developer/answer/18100766)
 - Clicking our own live ads, or asking anyone to. [Invalid traffic](https://support.google.com/admob/answer/3342054)
 
 ## Ads

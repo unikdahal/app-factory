@@ -9,6 +9,8 @@ Score, 0 to 2 each:
 - Size: 2 if it fits three simple screens.
 - Testers: 2 if you probably know 12 people who would really use it.
 
+With an organization account the Testers column stops mattering. Then ideas 2, 5, 6 and 7 move ahead, because their users are in richer countries.
+
 | # | App | Who looks for it, and the words | Top app I read on Play | Ad income | Build and risk | Score |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | **Rent and sub-meter bill maker** | Landlords and flatmates: "sub meter bill calculator", "room rent bill" | [10K+, 4.4 stars, last updated January 2018](https://play.google.com/store/apps/details?id=com.mavypc1.submeterelectricitybillcalculator) | Low. India and Nepal, opened monthly | Small, low risk | 8 |
@@ -56,6 +58,20 @@ I found no app over 1,000 installs among the ones I read. Check search demand be
 | 36 | **EV charging time and cost** | [100+ installs, and about nine rivals](https://play.google.com/store/apps/details?id=com.uniocean.evcalc) |
 | 37 | **Film developing timer** | [50+ installs on the one I read](https://play.google.com/store/apps/details?id=com.latent.darkroom) |
 | 38 | **HEIC to JPG in bulk** | [100+ installs on the one I read, and about nine rivals](https://play.google.com/store/apps/details?id=app.imageconverter) |
+
+## Small games
+
+One game in every three apps is a sensible share. Apart from the word game, each search showed about ten rivals, so pick by a complaint you can fix. Order is judgment.
+
+| # | Game | What I saw on Play | The gap | Ad income |
+| --- | --- | --- | --- | --- |
+| G1 | **Yukon solitaire with large cards, upright** | [50K+, 4.0 stars, 331 reviews](https://play.google.com/store/apps/details?id=com.clockwatchers.yukonlte) | Reviews complain of tiny cards, forced landscape and bad ads | High. Richer countries |
+| G2 | **Nepali word guessing game** | [10K+, 4.4 stars, 103 reviews](https://play.google.com/store/apps/details?id=com.sabdakhoj.app) | One direct rival in my search. Needs a checked word list | Low. Nepal, daily |
+| G3 | **Bagh-Chal against the phone or a friend** | [1M+, 4.3 stars, updated December 2026](https://play.google.com/store/apps/details?id=com.alignit.tigerandgoats) | Reviews complain of too many ads. The computer opponent is real algorithm work | Low to medium. South Asia |
+| G4 | **Killer sudoku with instant error hints** | [100K+, 4.6 stars, no ads](https://play.google.com/store/apps/details?id=com.conceptispuzzles.sumsudoku) | Reviews ask for error warnings. Strong rivals | High. Global, daily |
+| G5 | **Chowka Bara / Ashta Chamma, offline** | [10K+, 3.8 stars, 60 reviews](https://play.google.com/store/apps/details?id=com.GPlusGames.ChowkaBara) | Reviews report wrong offline and upgrade popups | Low. India |
+
+Rules for games: offline, turn-based, no money or prizes, no brand names, own artwork, and an ad only after a finished round. Every level or deal needs a test that it can be solved. Skip match-three, runners, ludo, online play and anything with bets.
 
 ## Scores in detail
 

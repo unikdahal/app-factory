@@ -11,4 +11,4 @@ A starter for small Android apps built with Claude Code and GitHub Actions. Star
 | Ship | `/ship-app <slug> closed-test` | Claude prepares, you submit |
 | Review | `/weekly-review` | Both |
 
-First thing after you push this repo: run `/build-app` on one app and get CI green. The Android build has never run yet. Only the logic tests, scripts and workflow syntax were tested before you got this.
+Tested on 22 Dec 2026: a test app made from the template passed lint, a debug build and a shrunk release build on GitHub Actions, in about five minutes. Not tested: the app on a phone, live ads, signing with a real key, and uploads to Google Play.

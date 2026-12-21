@@ -1,6 +1,6 @@
 pluginManagement {
     repositories {
-        google { content { includeGroupByRegex("(com\\.android|com\\.google|androidx).*") } }
+        google { content { includeGroupByRegex("(com\\.android|com\\.google|androidx|org\\.chromium).*") } }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -9,7 +9,7 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        google { content { includeGroupByRegex("(com\\.android|com\\.google|androidx).*") } }
+        google { content { includeGroupByRegex("(com\\.android|com\\.google|androidx|org\\.chromium).*") } }
         mavenCentral()
     }
 }

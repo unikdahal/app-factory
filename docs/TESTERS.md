@@ -1,9 +1,13 @@
 # Closed test kit
 
+For personal accounts opened after 13 Nov 2023. An organization account doesn't need it, but five people trying each app first is still worth it.
+
 The rule: at least 12 people opted in without a break for the 14 days before you apply. If someone leaves and comes back, their 14 days start again. Aim for 16 to 18 so that you can lose a few.
 
 ## Who to ask
-Friends, classmates, family, study groups, people who really have the problem. One list works for all your apps. Don't pay for testers and don't join tester swaps: Google looks at real use, and fake use puts the whole account at risk.
+Friends, classmates, family, study groups, people who really have the problem. One list works for all your apps, and several apps can be in test at once. Each person opts in to every app and has to really use it, so three apps at a time is a sensible limit.
+
+Google's forum guide says paid testing companies are allowed, but that Google doesn't control them, and it warns about people selling access to groups ([guide](https://support.google.com/googleplay/android-developer/community-guide/255621488)). Don't swap tests or fake use: the production form asks what testers really did.
 
 ## Message to send
 > Hi! I made a small Android app, [name]. It [does what]. Google needs 12 people to keep it installed for 14 days before it can go public. Can you help?
