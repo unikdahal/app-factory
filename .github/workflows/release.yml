@@ -1,0 +1,112 @@
+name: Release
+
+# Started by hand only. Nothing in this repo can publish without you pressing "Run workflow".
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "App folder name, for example gift-ledger"
+        required: true
+        type: string
+      target:
+        description: "Where it goes"
+        required: true
+        type: choice
+        options: [file-only, internal, closed-test, production]
+      draft:
+        description: "Upload as a draft (needed until the app's first review)"
+        type: boolean
+        default: true
+      with_listing:
+        description: "Also upload listing texts and pictures"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.app }}
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APP: ${{ inputs.app }}
+      TARGET: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the app
+        run: |
+          [[ "$APP" =~ ^[a-z][a-z0-9-]+$ ]] || { echo "Bad app name"; exit 1; }
+          case "$TARGET" in
+            production) python3 scripts/check_app.py "$APP" --store --live ;;
+            closed-test) python3 scripts/check_app.py "$APP" --store ;;
+            *) python3 scripts/check_app.py "$APP" ;;
+          esac
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Unpack the upload key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          [ -n "$KEYSTORE_BASE64" ] || { echo "Secret UPLOAD_KEYSTORE_BASE64 is missing"; exit 1; }
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+      - name: Test and build the signed bundle
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
+          KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: upload
+          KEY_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
+          # Real ads only in production. Testers always see Google's test ads.
+          ADS_MODE: ${{ inputs.target == 'production' && 'live' || 'test' }}
+        run: |
+          scripts/g.sh ":apps:$APP:logic:test" ":apps:$APP:app:lintRelease" ":apps:$APP:app:bundleRelease"
+          jarsigner -verify "apps/$APP/app/build/outputs/bundle/release/app-release.aab" | grep -q "jar verified"
+      - name: Delete the upload key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.app }}-${{ inputs.target }}-${{ github.run_number }}
+          path: |
+            apps/${{ inputs.app }}/app/build/outputs/bundle/release/app-release.aab
+            apps/${{ inputs.app }}/app/build/outputs/mapping/release/mapping.txt
+          retention-days: 30
+      - uses: ruby/setup-ruby@v1
+        if: inputs.target != 'file-only'
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - name: Upload to Google Play
+        if: inputs.target != 'file-only'
+        env:
+          SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          DRAFT: ${{ inputs.draft }}
+          WITH_LISTING: ${{ inputs.with_listing }}
+        run: |
+          case "$TARGET" in
+            internal) track=internal ;;
+            closed-test) track=alpha ;;
+            production) track=production ;;
+          esac
+          package=$(sed -n 's/^ *applicationId = "\(.*\)"$/\1/p' "apps/$APP/app/build.gradle.kts")
+          status=completed; [ "$DRAFT" = "true" ] && status=draft
+          skip=true; [ "$WITH_LISTING" = "true" ] && skip=false
+          bundle exec fastlane supply \
+            --package_name "$package" \
+            --track "$track" \
+            --release_status "$status" \
+            --aab "apps/$APP/app/build/outputs/bundle/release/app-release.aab" \
+            --mapping "apps/$APP/app/build/outputs/mapping/release/mapping.txt" \
+            --metadata_path "apps/$APP/listing" \
+            --skip_upload_apk true \
+            --skip_upload_metadata "$skip" \
+            --skip_upload_images "$skip" \
+            --skip_upload_screenshots "$skip"

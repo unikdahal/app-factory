@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "site/**", "**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  logic:
+    name: Logic tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      apps: ${{ steps.pick.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Run logic tests
+        run: scripts/g.sh -PlogicOnly test
+      - name: Pick the apps to build
+        id: pick
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            apps=$(python3 scripts/changed_apps.py --all)
+          else
+            apps=$(python3 scripts/changed_apps.py "$BASE")
+          fi
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+          echo "Building: $apps"
+
+  build:
+    name: Build ${{ matrix.app }}
+    needs: logic
+    if: needs.logic.outputs.apps != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        app: ${{ fromJSON(needs.logic.outputs.apps) }}
+    env:
+      APP: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Lint, debug APK and shrunk release build
+        run: |
+          set -o pipefail
+          ./gradlew ":apps:$APP:app:lintRelease" ":apps:$APP:app:assembleDebug" ":apps:$APP:app:bundleRelease" \
+            --console=plain 2>&1 | tee build.log | grep -E '^(> Task .*FAILED|BUILD)'
+      - name: Short error report
+        if: failure()
+        run: |
+          python3 scripts/ci_errors.py build.log > errors.txt
+          { echo '```'; cat errors.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: errors-${{ matrix.app }}
+          path: errors.txt
+          retention-days: 3
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk-${{ matrix.app }}
+          path: apps/${{ matrix.app }}/app/build/outputs/apk/debug/*.apk
+          retention-days: 5

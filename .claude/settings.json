@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(scripts/g.sh *)",
+      "Bash(python3 scripts/*)",
+      "Bash(scripts/new-app.sh *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(gh run list *)",
+      "Bash(gh run view *)",
+      "Bash(gh run watch *)",
+      "Bash(gh run download *)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(gh workflow run *)"
+    ],
+    "deny": [
+      "Read(./**/*.jks)",
+      "Read(./**/*.keystore)",
+      "Read(./**/play-service-account*.json)",
+      "Read(./.env*)",
+      "Bash(gh secret *)"
+    ]
+  }
+}
