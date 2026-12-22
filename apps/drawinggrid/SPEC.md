@@ -22,3 +22,7 @@ Live overlay deferred for camera permission approval. Use the system picker for 
 ## Studio interaction update
 Studio, Learn and Portfolio have persistent tabs. The original mountain lake illustration (made for this project, commercial use permitted) opens a six by four practice study. Choose photo still goes straight to the system picker. Reposition the crop and change the grid while the reference stays pinned. Turn the device sideways for controls beside the picture. Tap a cell to focus, tap the photo again to return, or use Find a cell. The tools sheet groups export, print and image adjustments. Debug build IDs end in .debug.v2 so the new previews can coexist with the earlier test builds. Production IDs and stored formats are unchanged.
 Studio tabs pair the picker with recent work on wide screens. Row and column steppers allow precise one-cell changes. General audience for independent artists. No child-specific features or targeting.
+
+## Store facts
+- Permissions: none
+- The shaded launcher, store icon and feature art are original SVG illustrations for the project, available for commercial use. Feature lettering uses DejaVu fonts under the DejaVu font licence. The adaptive icon keeps a separate high-contrast monochrome layer.
