@@ -93,7 +93,7 @@ fun DrawScope.die(value: Int, centre: Offset, size: Float, spin: Float = 0f, lif
         fun corner(x: Float, y: Float) = Offset(
             middle.x + (f.out.x + f.side.x * x + d.x * y) * h * .93f, middle.y + (f.out.y + f.side.y * x + d.y * y) * h * .93f,
         )
-        drawPath(shape(corner(-1f, -1f), corner(1f, -1f), corner(1f, 1f), corner(-1f, 1f)), Color(0xFFCDB68A))
+        drawPath(shape(listOf(corner(-1f, -1f), corner(1f, -1f), corner(1f, 1f), corner(-1f, 1f))), Color(0xFFCDB68A))
     }
     for (f in shown) {
         val d = f.down

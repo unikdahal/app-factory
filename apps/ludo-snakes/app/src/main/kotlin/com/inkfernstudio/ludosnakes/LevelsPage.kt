@@ -59,10 +59,10 @@ fun LevelsPage(app: App) {
                     val sun = Offset(size.width * .5f, high * .62f)
                     repeat(18) { drawPath(petal(polar(sun, high * .24f, it * 20f), high * .17f, high * .085f, it * 20f), if (l.night) light.ray else Ink.Saffron) }
                     drawCircle(light.sun, high * .24f, sun)
-                    drawPath(shape(Offset(0f, high * 1.35f), Offset(size.width * .22f, high * .62f), Offset(size.width * .5f, high * 1.35f)), light.far)
-                    drawPath(shape(Offset(size.width * .22f, high * .62f), Offset(size.width * .30f, high * .83f), Offset(size.width * .22f, high * .79f), Offset(size.width * .14f, high * .85f)), light.snow)
-                    drawPath(shape(Offset(size.width * .5f, high * 1.35f), Offset(size.width * .82f, high * .52f), Offset(size.width * 1.1f, high * 1.35f)), light.far.light(.12f))
-                    drawPath(shape(Offset(size.width * .82f, high * .52f), Offset(size.width * .92f, high * .81f), Offset(size.width * .82f, high * .74f), Offset(size.width * .72f, high * .79f)), light.snow)
+                    drawPath(shape(listOf(Offset(0f, high * 1.35f), Offset(size.width * .22f, high * .62f), Offset(size.width * .5f, high * 1.35f))), light.far)
+                    drawPath(shape(listOf(Offset(size.width * .22f, high * .62f), Offset(size.width * .30f, high * .83f), Offset(size.width * .22f, high * .79f), Offset(size.width * .14f, high * .85f))), light.snow)
+                    drawPath(shape(listOf(Offset(size.width * .5f, high * 1.35f), Offset(size.width * .82f, high * .52f), Offset(size.width * 1.1f, high * 1.35f))), light.far.light(.12f))
+                    drawPath(shape(listOf(Offset(size.width * .82f, high * .52f), Offset(size.width * .92f, high * .81f), Offset(size.width * .82f, high * .74f), Offset(size.width * .72f, high * .79f))), light.snow)
                     drawRect(Brush.verticalGradient(listOf(light.hills[0], light.hills[0].copy(alpha = 0f)), high * 1.3f, high * 1.9f), Offset(0f, high * 1.3f))
                     // Terraces.
                     val gap = 46.dp.toPx()

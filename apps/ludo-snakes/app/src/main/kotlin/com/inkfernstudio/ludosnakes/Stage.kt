@@ -351,7 +351,8 @@ class Stage(start: Table, private val feel: Feel, private val save: (Table) -> U
     private fun rest(t: Table): List<List<Rest>> {
         val spots: List<List<Point>> = t.ludo?.sides?.map { side -> side.steps.mapIndexed { i, step -> LudoLayout.place(side.colour, i, step) } }
             ?: t.climb!!.squares.mapIndexed { seat, square ->
-                HillLayout.middle(Hill.of(t.climb!!.hill), square).let { if (square == 0) Point(it.x + .3f + seat * .16f, it.y + .62f) else it }
+                val middle = HillLayout.middle(Hill.of(t.climb!!.hill), square)
+                listOf(if (square == 0) Point(middle.x + .3f + seat * .2f, middle.y + .62f) else middle)
             }
         val shared = spots.flatten().groupBy { it }
         val seen = HashMap<Point, Int>()

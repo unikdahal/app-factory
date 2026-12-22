@@ -126,7 +126,7 @@ private fun DrawScope.middle(p: Painted, colours: Collection<Int>, at: Offset, u
         val way = 90f + side * 90f
         val a = polar(c, u * 2.06f, way - 45f)
         val b = polar(c, u * 2.06f, way + 45f)
-        val wedge = shape(c, a, b)
+        val wedge = shape(listOf(c, a, b))
         drawPath(wedge, main)
         clipPath(wedge) {
             repeat(5) { drawPath(petal(c, u * (1.55f - (it % 2) * .22f), u * .42f, way - 36f + it * 18f), if (it % 2 == 0) main.light(.34f) else main.dark(.16f)) }

@@ -162,11 +162,11 @@ fun DrawScope.town(light: Light, horizon: Float = .5f, houses: Boolean = true) {
     for ((i, p) in peaks.withIndex()) {
         val top = Offset(w * p.first, base - u * p.second)
         val wide = u * (.30f + (i % 2) * .07f)
-        drawPath(shape(top, Offset(top.x + wide, base + u * .08f), Offset(top.x - wide, base + u * .08f)), if (i % 2 == 0) light.far else light.far.light(.12f))
+        drawPath(shape(listOf(top, Offset(top.x + wide, base + u * .08f), Offset(top.x - wide, base + u * .08f))), if (i % 2 == 0) light.far else light.far.light(.12f))
         val s = wide * .34f
         val d = (base + u * .08f - top.y) * .34f
         drawPath(
-            shape(top, Offset(top.x + s, top.y + d), Offset(top.x + s * .45f, top.y + d * .78f), Offset(top.x + s * .1f, top.y + d * 1.12f), Offset(top.x - s * .35f, top.y + d * .76f), Offset(top.x - s, top.y + d)),
+            shape(listOf(top, Offset(top.x + s, top.y + d), Offset(top.x + s * .45f, top.y + d * .78f), Offset(top.x + s * .1f, top.y + d * 1.12f), Offset(top.x - s * .35f, top.y + d * .76f), Offset(top.x - s, top.y + d))),
             light.snow,
         )
     }

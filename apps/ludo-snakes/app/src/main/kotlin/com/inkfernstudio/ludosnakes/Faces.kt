@@ -93,7 +93,7 @@ private fun DrawScope.tiger() {
     drawPath(petal(Offset(50f, 25f), 19f, 6f, 90f), Ink.Soot)
     oval(Ink.Ivory, 50f, 72f, 30f, 22f)
     eyes(52f, 14f, 6f, Ink.Leaf)
-    drawPath(shape(Offset(43f, 63f), Offset(57f, 63f), Offset(50f, 70f)), Ink.VermilionDeep)
+    drawPath(shape(listOf(Offset(43f, 63f), Offset(57f, 63f), Offset(50f, 70f))), Ink.VermilionDeep)
     smile(72f, 10f)
     mirror { s -> for (i in 0..1) drawCircle(Ink.Soot, 1.1f, Offset(50f + s * (9f + i * 4f), 70f + i * 3f)) }
 }
@@ -122,8 +122,8 @@ private fun DrawScope.elephant() {
 private fun DrawScope.redPanda() {
     val fur = Color(0xFFC2512A)
     mirror { s ->
-        drawPath(shape(Offset(50f + s * 14f, 32f), Offset(50f + s * 37f, 14f), Offset(50f + s * 38f, 44f)), fur.dark(.3f))
-        drawPath(shape(Offset(50f + s * 18f, 33f), Offset(50f + s * 34f, 19f), Offset(50f + s * 35f, 41f)), Ink.Ivory)
+        drawPath(shape(listOf(Offset(50f + s * 14f, 32f), Offset(50f + s * 37f, 14f), Offset(50f + s * 38f, 44f))), fur.dark(.3f))
+        drawPath(shape(listOf(Offset(50f + s * 18f, 33f), Offset(50f + s * 34f, 19f), Offset(50f + s * 35f, 41f))), Ink.Ivory)
     }
     head(fur, 50f, 57f, 68f, 58f)
     mirror { s ->
@@ -183,8 +183,8 @@ private fun DrawScope.rabbit() {
     head(fur, 50f, 62f, 56f, 50f)
     mirror { s -> oval(Color(0xFFF6A79C), 50f + s * 19f, 69f, 11f, 7f) }
     eyes(58f, 13f, 5.4f, Color(0xFF8C3A28))
-    drawPath(shape(Offset(46f, 66f), Offset(54f, 66f), Offset(50f, 70.5f)), Ink.Vermilion)
-    drawPath(shape(Offset(46.6f, 74f), Offset(53.4f, 74f), Offset(53f, 80f), Offset(47f, 80f)), Color.White)
+    drawPath(shape(listOf(Offset(46f, 66f), Offset(54f, 66f), Offset(50f, 70.5f))), Ink.Vermilion)
+    drawPath(shape(listOf(Offset(46.6f, 74f), Offset(53.4f, 74f), Offset(53f, 80f), Offset(47f, 80f))), Color.White)
     smile(72f, 8f)
     flower(Offset(72f, 42f), 8f, 5, Ink.Vermilion, Ink.Saffron)
 }

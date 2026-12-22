@@ -96,8 +96,8 @@ private fun DrawScope.crown(side: Int, main: Color, deep: Color) {
             drawPath(petal(Offset(50f, 28f), 26f, 10f, -52f), main.light(.25f))
         }
         else -> {
-            drawPath(shape(Offset(30f, 28f), Offset(50f, -4f), Offset(70f, 28f)), deep)
-            drawPath(shape(Offset(50f, -4f), Offset(42f, 9f), Offset(50f, 7f), Offset(58f, 9f)), Ink.Ivory)
+            drawPath(shape(listOf(Offset(30f, 28f), Offset(50f, -4f), Offset(70f, 28f))), deep)
+            drawPath(shape(listOf(Offset(50f, -4f), Offset(42f, 9f), Offset(50f, 7f), Offset(58f, 9f))), Ink.Ivory)
         }
     }
 }

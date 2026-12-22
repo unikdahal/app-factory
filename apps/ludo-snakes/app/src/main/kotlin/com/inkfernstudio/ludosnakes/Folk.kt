@@ -184,16 +184,16 @@ fun DrawScope.sign(side: Int, centre: Offset, radius: Float, colour: Color, core
         }
         else -> {
             fun at(x: Float, y: Float) = Offset(centre.x + x * radius, centre.y + y * radius)
-            val peaks = shape(at(-1f, .72f), at(-.3f, -.82f), at(.12f, .02f), at(.42f, -.42f), at(1f, .72f))
+            val peaks = shape(listOf(at(-1f, .72f), at(-.3f, -.82f), at(.12f, .02f), at(.42f, -.42f), at(1f, .72f)))
             drawPath(peaks, colour)
             drawPath(peaks, colour, style = Stroke(radius * .2f, join = StrokeJoin.Round))
-            drawPath(shape(at(-.3f, -.8f), at(-.58f, -.16f), at(-.3f, -.32f), at(-.04f, -.16f)), core)
+            drawPath(shape(listOf(at(-.3f, -.8f), at(-.58f, -.16f), at(-.3f, -.32f), at(-.04f, -.16f))), core)
         }
     }
 }
 
 /** A closed shape with straight sides. */
-fun shape(vararg points: Offset): Path {
+fun shape(points: List<Offset>): Path {
     val path = Path()
     points.forEachIndexed { i, p -> if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y) }
     path.close()
