@@ -1,0 +1,194 @@
+<resources>
+    <string name="app_name">2 Player Games</string>
+    <string name="privacy_url" translatable="false">https://YOUR-SITE/privacy/two-player-pack.html</string>
+    <string name="ember">Red</string>
+    <string name="indigo">Blue</string>
+    <string name="phone">Phone</string>
+    <string name="versus">Phone (%1$s)</string>
+    <string-array name="games">
+        <item>Tic tac toe</item>
+        <item>Dots and boxes</item>
+        <item>Four in a row</item>
+        <item>Ping pong</item>
+    </string-array>
+    <string-array name="game_notes">
+        <item>Get 3 in a row</item>
+        <item>Close the most boxes</item>
+        <item>Line up 4 pieces</item>
+        <item>Don\'t miss the ball</item>
+    </string-array>
+    <string name="total_wins">wins</string>
+    <string-array name="levels">
+        <item>Easy</item>
+        <item>Medium</item>
+        <item>Hard</item>
+    </string-array>
+    <string-array name="level_notes">
+        <item>Makes mistakes. Good for beginners and children.</item>
+        <item>Blocks you when you are about to win.</item>
+        <item>Thinks ahead. On the 3 × 3 tic tac toe board you can only draw.</item>
+    </string-array>
+    <string-array name="arenas">
+        <item>Empty</item>
+        <item>2 pegs</item>
+        <item>4 pegs</item>
+    </string-array>
+    <string-array name="looks">
+        <item>Yellow</item>
+        <item>Green</item>
+        <item>Blue</item>
+        <item>Pink</item>
+    </string-array>
+    <string name="scores">Scores</string>
+    <string name="nest">Settings</string>
+    <string name="two_people">2 players</string>
+    <string name="one_person">1 player</string>
+    <string name="go_on">Continue game</string>
+    <string name="change">Options for %1$s</string>
+    <string name="size">%1$d × %2$d</string>
+    <string name="first_to">First to %1$d</string>
+    <string name="with_length">%1$s · best of %2$d</string>
+    <string name="unsaved">The last move couldn\'t be saved. Free some storage to keep your games.</string>
+    <string name="back">Back</string>
+    <string name="undo">Undo</string>
+    <string name="rules">How to play</string>
+    <string name="free">free</string>
+    <string name="cell">Row %1$d, column %2$d, %3$s</string>
+    <string name="line_flat">Line across, row %1$d, column %2$d</string>
+    <string name="line_tall">Line down, row %1$d, column %2$d</string>
+    <string name="boxes_said">Boxes: %1$s %2$d, %3$s %4$d</string>
+    <string name="column">Column %1$d, %2$d pieces</string>
+    <string name="round_of">Round %1$d · best of %2$d</string>
+    <string name="rounds_won">Rounds won: %1$d</string>
+    <string name="your_turn">Your turn</string>
+    <string name="thinking">Thinking…</string>
+    <string name="draw">It\'s a draw</string>
+    <string name="wins">%1$s wins</string>
+    <string name="takes_match">%1$s wins the match</string>
+    <string name="moves_detail">Finished in %1$d moves</string>
+    <string name="dots_detail">%1$d boxes to %2$d</string>
+    <string name="pong_detail">%1$d to %2$d · longest rally %3$d</string>
+    <string name="again">Play again</string>
+    <string name="next_round">Next round</string>
+    <string name="next_game">Next: %1$s</string>
+    <string name="see_evening">See final score</string>
+    <string name="look">See the board</string>
+    <string name="back_to_result">Back to the result</string>
+    <string name="home">Home</string>
+    <string name="pause">Pause</string>
+    <string name="start">Start</string>
+    <string name="resume">Continue</string>
+    <string name="paused">Paused</string>
+    <string name="pong_ready">Ready?</string>
+    <string name="pong_hint_duo">Each player slides a finger on their own half.</string>
+    <string name="pong_hint_solo">Slide your finger to move the red bat.</string>
+    <string name="pong_said">Ping pong, %1$d to %2$d</string>
+    <string name="board">Board size</string>
+    <string name="points_to_win">Points to win</string>
+    <string name="need_three">Three in a row wins.</string>
+    <string name="need_four">On this board you need four in a row.</string>
+    <string name="arena">Table</string>
+    <string name="match">How many games</string>
+    <string name="single">One game</string>
+    <string name="best_of">Best of %1$d</string>
+    <string name="who">Players</string>
+    <string name="strength">Difficulty</string>
+    <string name="replaces">You have an unfinished game. A new one will replace it.</string>
+    <string name="new_game">Start game</string>
+    <string name="evening">Play all 4</string>
+    <string name="evening_on">Continue all 4</string>
+    <string name="evening_about">Play all four games in a row. A win is 2 points, a draw is 1 point each.</string>
+    <string name="evening_going">Games left: %1$d</string>
+    <string name="evening_shared">You finished level. Play again to decide it.</string>
+    <string name="evening_won">%1$s wins overall</string>
+    <string name="evening_start">Start</string>
+    <string name="evening_again">Start over</string>
+    <string name="feathers">Badges: %1$d of %2$d</string>
+    <string name="feathers_about">Earn these by playing.</string>
+    <string-array name="feather_names">
+        <item>First game</item>
+        <item>All four games</item>
+        <item>Tough draw</item>
+        <item>Big board</item>
+        <item>Five in one turn</item>
+        <item>Dots champion</item>
+        <item>Four in a row champion</item>
+        <item>Fast win</item>
+        <item>Long rally</item>
+        <item>Perfect game</item>
+        <item>Full round</item>
+        <item>Puzzle solver</item>
+        <item>50 games</item>
+    </string-array>
+    <string-array name="feather_notes">
+        <item>Finish a game.</item>
+        <item>Finish each of the four games.</item>
+        <item>Draw with Hard at 3 × 3 tic tac toe.</item>
+        <item>Win tic tac toe on the 5 × 5 board.</item>
+        <item>Close five boxes in one turn.</item>
+        <item>Beat Hard at dots and boxes.</item>
+        <item>Beat Hard at four in a row.</item>
+        <item>Win four in a row within 15 moves.</item>
+        <item>Hit the ball 20 times in one rally.</item>
+        <item>Win ping pong without losing a point.</item>
+        <item>Finish Play all 4.</item>
+        <item>Solve 10 puzzles.</item>
+        <item>Finish 50 games.</item>
+    </string-array>
+    <string name="recent">Recent games</string>
+    <string name="no_games">No games yet. Finished games show up here, and you can watch them again.</string>
+    <string name="memory">%1$s · %2$d to %3$d</string>
+    <string name="replay">Watch again</string>
+    <string name="move_of">Move %1$d of %2$d</string>
+    <string name="earlier">One move back</string>
+    <string name="later">One move on</string>
+    <string name="play_game">Play %1$s</string>
+    <string-array name="rules_tictactoe">
+        <item>Take turns. Red draws an X and Blue draws an O.</item>
+        <item>Get three in a row to win: across, down or diagonal.</item>
+        <item>On the 4 × 4 and 5 × 5 boards you need four in a row.</item>
+        <item>If the board is full and nobody has a row, it\'s a draw.</item>
+    </string-array>
+    <string-array name="rules_dots">
+        <item>Take turns. Draw one line between two dots.</item>
+        <item>Draw the fourth side of a box to win that box. Then you go again.</item>
+        <item>When all lines are drawn, the player with more boxes wins.</item>
+        <item>Tip: don\'t draw the third side of a box. The other player will take it.</item>
+    </string-array>
+    <string-array name="rules_four">
+        <item>Take turns. Drop a piece into a column.</item>
+        <item>Get four of your pieces in a row to win: across, up or diagonal.</item>
+        <item>Slide your finger to choose a column and lift it to drop.</item>
+    </string-array>
+    <string-array name="rules_pong">
+        <item>Slide your finger to move your bat.</item>
+        <item>Hit the ball back. If you miss, the other player gets a point.</item>
+        <item>Hit it with the edge of the bat to change its direction.</item>
+        <item>The ball gets faster with every hit.</item>
+    </string-array>
+    <string name="puzzles">Puzzles</string>
+    <string name="solved">%1$d of %2$d solved</string>
+    <string name="puzzles_about">Four in a row puzzles. Find the move that wins in two turns.</string>
+    <string name="puzzle">Puzzle %1$d</string>
+    <string name="puzzle_done">Puzzle %1$d, solved</string>
+    <string name="puzzle_goal">You are red. Win in 2 moves.</string>
+    <string name="puzzle_finish">Right! Now make four in a row.</string>
+    <string name="puzzle_wrong">Wrong move. Try again.</string>
+    <string name="puzzle_won">Solved!</string>
+    <string name="next_puzzle">Next puzzle</string>
+    <string name="names">Player names</string>
+    <string name="looks">Colours</string>
+    <string name="look_on">%1$s, in use</string>
+    <string name="look_off">Use %1$s</string>
+    <string name="touches">Sound and vibration</string>
+    <string name="sound">Sound</string>
+    <string name="sound_note">Your own music keeps playing.</string>
+    <string name="vibration">Vibration</string>
+    <string name="vibration_note">A light tap when you touch something.</string>
+    <string name="facing">Face to face</string>
+    <string name="facing_note">Turns the blue player\'s side around, for two people sitting opposite each other.</string>
+    <string name="about">About</string>
+    <string name="about_text">Works without internet. Names, scores and games stay on this phone. The app shows ads, never during a game.</string>
+    <string name="privacy">Privacy policy</string>
+    <string name="ad_choices">Ad privacy choices</string>
+</resources>
