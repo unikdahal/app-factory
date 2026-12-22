@@ -55,23 +55,20 @@ class Page(val id: String, val world: World, val parts: List<Part>) {
         count
     }
 
-    /** A good place for the first touch: on the largest shape that isn't scenery, as near its middle as it can be seen. */
+    /**
+     * A good place for the first touch: on the largest shape that isn't scenery and has a clear spot for a finger,
+     * as near its middle as possible.
+     */
     val start: Spot by lazy {
-        val main = regions.filter { it.ink == Ink.REGION }.maxBy { seen[it.region] }
-        val middle = main.outline.box.middle
-        var best = middle
-        var far = Float.MAX_VALUE
-        for (x in 20 until SIZE.toInt() step 20) for (y in 20 until SIZE.toInt() step 20) {
-            val dx = x - middle.x
-            val dy = y - middle.y
-            // Room for a finger around it, not only a sliver between two other shapes.
-            val clear = listOf(0f to 0f, 45f to 0f, -45f to 0f, 0f to 45f, 0f to -45f).all { (a, b) -> top(x + a, y + b) == main.region }
-            if (clear && dx * dx + dy * dy < far) {
-                far = dx * dx + dy * dy
-                best = Spot(x.toFloat(), y.toFloat())
-            }
+        regions.filter { it.ink == Ink.REGION }.sortedByDescending { seen[it.region] }.firstNotNullOf(::clearSpot)
+    }
+
+    private fun clearSpot(shape: Shape): Spot? {
+        val middle = shape.outline.box.middle
+        val spots = (20 until SIZE.toInt() step 20).flatMap { x -> (20 until SIZE.toInt() step 20).map { y -> Spot(x.toFloat(), y.toFloat()) } }
+        return spots.sortedBy { (it.x - middle.x) * (it.x - middle.x) + (it.y - middle.y) * (it.y - middle.y) }.firstOrNull { spot ->
+            listOf(0f to 0f, 45f to 0f, -45f to 0f, 0f to 45f, 0f to -45f).all { (dx, dy) -> touched(spot.x + dx, spot.y + dy) == shape.region }
         }
-        best
     }
 
     /** How far outside its edge each region may answer: just enough to become as big as a finger. */
