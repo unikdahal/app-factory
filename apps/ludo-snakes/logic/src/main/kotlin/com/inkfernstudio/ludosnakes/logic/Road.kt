@@ -1,8 +1,8 @@
 package com.inkfernstudio.ludosnakes.logic
 
 /**
- * The hill road: eighteen houses from the river to the top. Each one plays by its own rules. Winning lights its lamp.
- * The first try at a house has the same dice for everybody. Another try has new ones.
+ * Eighteen levels on a road up the hill. Each one plays by its own rules. Winning lights its lamp.
+ * The first try at a level has the same dice for everybody. Another try has new ones.
  */
 class Stop(
     val number: Int,
@@ -15,10 +15,10 @@ class Stop(
     val steps: List<List<Int>>? = null,
     val squares: List<Int>? = null,
 ) {
-    fun box(tries: Int): DiceBox = DiceBox("tumblehill road $number", "try ${tries + 1}", open = true)
+    fun box(tries: Int): DiceBox = DiceBox("ludo snakes level $number", "try ${tries + 1}", open = true)
 
     fun table(id: Long, you: Player, rivals: List<Player>, tries: Int, now: Long): Table {
-        require(rivals.size == foes.size) { "house $number has ${foes.size} rivals" }
+        require(rivals.size == foes.size) { "level $number has ${foes.size} rivals" }
         val players = listOf(you) + rivals.mapIndexed { i, p -> p.copy(skill = foes[i]) }
         val table = Table(id, players, box(tries), touched = now, stop = number)
         if (kind == Kind.SNAKES) {
@@ -75,7 +75,7 @@ object Daily {
 
     fun table(id: Long, day: String, you: Player, rivals: List<Player>, now: Long): Table {
         val players = listOf(you) + rivals.take(2).map { it.copy(skill = Skill.STEADY) }
-        val table = Table(id, players, DiceBox("tumblehill day $day", "", open = true), touched = now, day = day)
+        val table = Table(id, players, DiceBox("ludo snakes day $day", "", open = true), touched = now, day = day)
         return when (kind(day)) {
             Kind.LUDO -> table.copy(ludo = Ludo.new(LudoRules(pieces = 2, startOut = 1, leave = Leave.SIX_OR_ONE), players.size))
             Kind.SNAKES -> table.copy(
