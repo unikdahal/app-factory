@@ -13,6 +13,8 @@ CI starts the emulator and installs the app first. The walk is apps/<slug>/shots
   wait 2                  seconds
   see Final count         fail unless this is on the screen within 10 seconds
   restart                 kill the app and open it again, to prove that nothing is lost
+  look landscape          turn the phone, or use dark, large-text or normal, while the app stays open.
+                          Pictures taken like this are for checking. Go back to normal before the next store screenshot
   shot board              save the screen as a store screenshot. The order in the file is the order in the store
   # comment
 
@@ -28,7 +30,13 @@ import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WIDTH, HEIGHT = 1080, 1920
-STEPS = {"tap", "hold", "swipe", "type", "back", "wait", "see", "restart", "shot"}
+STEPS = {"tap", "hold", "swipe", "type", "back", "wait", "see", "restart", "shot", "look"}
+LOOKS = {
+    "normal": ("cmd window user-rotation lock 0", "cmd uimode night no", "settings put system font_scale 1.0"),
+    "landscape": ("cmd window user-rotation lock 1",),
+    "dark": ("cmd uimode night yes",),
+    "large-text": ("settings put system font_scale 2.0",),
+}
 
 
 def read_steps(path):
@@ -50,6 +58,8 @@ def read_steps(path):
             names.add(rest)
         if verb == "wait":
             float(rest)
+        if verb == "look" and rest not in LOOKS:
+            raise ValueError(f"line {number}: look can be {', '.join(LOOKS)}")
         if verb in {"hold", "swipe"} and len(percents(rest)) != (2 if verb == "hold" else 4):
             raise ValueError(f"line {number}: {verb} needs places such as 50% 80%")
         steps.append((number, verb, rest))
@@ -181,6 +191,10 @@ class Phone:
             time.sleep(float(rest))
         elif verb == "see":
             self.wait_for(rest, 10)
+        elif verb == "look":
+            for command in LOOKS[rest]:
+                self.shell(command)
+            time.sleep(2.5)
         elif verb == "restart":
             self.close()
             self.open()
