@@ -1,6 +1,6 @@
 # Glow Coloring
 
-Status: in work. First build.
+Status: finished and store-ready, except for what only the owner can supply (see "Open"). Dec 2026.
 
 ## The one job
 A child of three to eight can light up a picture or draw with light within ten seconds of opening the app, without reading, without an ad in the way, and without being able to do anything wrong.
@@ -36,13 +36,13 @@ Night and light. No other app of ours is dark all through, made for children onl
 - All pages, letters, signs, the moth and all sounds are original code in this folder.
 
 ## Screens
-1. Home: neon sign, Draw, four worlds with their stars, the house with my pictures, an easel to go on with, the sound lamp, the lamp for grown-ups.
+1. Home: neon sign, Draw, four worlds with their stars, the house with my pictures, an easel to go on with, the sound lamp, the key to the page for parents.
 2. A world: six pages on strings, showing the child's own colors.
 3. The easel, for pages and for free drawing. Tools and colors hang around the picture, and trays show each choice painted with the real thing.
 4. A picture to look at: it moves, plays its tune, and can be colored on, colored again, shared or deleted.
 5. My pictures, with a way to put a deleted one back, and a first screen for an empty wall.
-6. For grown-ups: sounds, vibration, less motion, bedtime, deleted pictures, privacy.
-7. Good night, at the end of the time a grown-up has set.
+6. Parents: sounds, vibration, less motion, bedtime, deleted pictures, privacy.
+7. Good night, at the end of the time a grown-up has set. The moth sleeps too.
 
 ## Rules (each is a unit test)
 - 24 pages, six in a world. The number of shapes on a page never changes, because pictures are saved by shape number.
@@ -53,6 +53,7 @@ Night and light. No other app of ours is dark all through, made for children onl
 - Opening a page goes on with the newest unfinished picture of it, or starts a new one.
 - A picture without light isn't kept. Deleted pictures can be put back, and the last 30 are kept.
 - Mirrors repeat a line exactly 1, 2, 4, 6 or 12 times around the middle.
+- The first hint points at the largest shape that has a clear spot for a finger.
 - The same path and seed always give the same stars, hearts, bubbles and glitter.
 - The tune follows the order of the marks and never takes longer than about 14 seconds.
 - Sounds start and end in silence and stay well below full volume.
@@ -75,7 +76,13 @@ Night and light. No other app of ours is dark all through, made for children onl
 - No full-screen ads, though our rules would allow one after a finished picture. A child who has just finished is looking at the picture. `interstitialUnit` stays unused.
 
 ## Decisions
+- The app fills the whole screen, and the easel keeps the edges for itself. The phone run showed why: a line drawn from the edge was taken for the system's way back. The price is Android's own note about the full screen, once, at the first start.
 - Half the picture is light, half is order: shapes are drawn over one another and a tap goes to the top one. That makes full scenes possible, with sky and hills that run on to the edges of any screen.
 - Backgrounds light up dimmer than the things in front, so a page stays a night even when everything on it is lit.
 - The brush stays inside the shape where the finger came down. That's what makes a three-year-old's picture look good.
+- Lamps, lanterns and neon words are painted once and kept as pictures. Drawn again for each frame, their small curves came out rough.
 - Left out: zoom (children lose their way back), a color wheel (sixteen good ones beat any), stickers to collect, printing.
+
+## Open
+- From the owner: the website's address for the privacy page and a support address, AdMob units, a last look at the name in Play, and the closed test.
+- Not tested, because CI's emulator has animations off and no sound anybody hears: every movement, the light that spreads, the pictures that wake, the tune, the sounds, vibration, two fingers at once, the speed on a slow phone, a tablet, TalkBack by ear, and a banner with a real ad in it.

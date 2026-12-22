@@ -88,6 +88,8 @@ private fun Tall(studio: Studio, width: Dp, height: Dp) {
     val column = width.coerceAtMost(620.dp)
     // Everything is measured from the room there is, so that small phones and tablets get the same picture.
     val unit = (height / 100).coerceAtMost(column / 52)
+    // Larger words need more of the height, so the panes give some up.
+    val pane = if (LocalDensity.current.fontScale > 1.15f) unit * 20.8f else unit * 22.4f
     Column(Modifier.widthIn(max = 620.dp).fillMaxSize().padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
         Box(Modifier.fillMaxWidth()) {
             NameSign(unit * 2.55f, Modifier.align(Alignment.Center))
@@ -96,7 +98,7 @@ private fun Tall(studio: Studio, width: Dp, height: Dp) {
         }
         DrawTile(studio, Modifier.fillMaxWidth().height(unit * 16.5f))
         for (pair in World.entries.chunked(2)) {
-            Row(Modifier.fillMaxWidth().height(unit * 22.4f), Arrangement.spacedBy(14.dp)) {
+            Row(Modifier.fillMaxWidth().height(pane), Arrangement.spacedBy(14.dp)) {
                 for (world in pair) WorldTile(studio, world, Modifier.weight(1f).fillMaxHeight())
             }
         }

@@ -126,3 +126,19 @@ tap Home
 tap Parents
 wait 1
 shot for-parents
+# Sharing for real, behind the sum, and then the same page with the phone on its side.
+tap Home
+tap My pictures
+tap Fox
+tap Share
+gate
+wait 4
+back
+see Play the tune
+tap Keep coloring
+see Fill
+turn sideways
+wait 2
+see Fill
+shot sideways
+turn upright
