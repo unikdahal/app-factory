@@ -36,6 +36,13 @@ class Walk(unittest.TestCase):
         for path in ROOT.glob("apps/*/shots.txt"):
             read_steps(path)
 
+    def test_looks_and_checks(self):
+        self.assertEqual([s[1:] for s in steps("look dark\nshot a\ncheck a\nhold Home")],
+                         [("look", "dark"), ("shot", "a"), ("check", "a"), ("hold", "Home")])
+        for bad in ("look", "look sideways", "check start", "check a\ncheck a"):
+            with self.assertRaises(ValueError, msg=bad):
+                steps(bad)
+
     def test_percents(self):
         self.assertEqual(percents("50% 7.5%"), [50.0, 7.5])
         self.assertEqual(percents("50% off"), [])

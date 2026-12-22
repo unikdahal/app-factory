@@ -1,0 +1,135 @@
+<resources>
+    <string name="app_name">Glow Coloring</string>
+    <string name="privacy_url" translatable="false">https://YOUR-SITE/privacy/glow-colouring.html</string>
+
+    <!-- First screen -->
+    <string name="draw">Draw</string>
+    <string name="world_animals">Animals</string>
+    <string name="world_vehicles">Vehicles</string>
+    <string name="world_space">Space</string>
+    <string name="world_garden">Garden</string>
+    <string name="world_progress">%1$s, %2$d of %3$d stars</string>
+    <string name="my_pictures">My pictures</string>
+    <string name="grown_ups">Parents</string>
+    <string name="start_page">Color: %1$s</string>
+    <string name="go_on_page">Keep coloring: %1$s</string>
+    <string name="sound_on">Turn sound on</string>
+    <string name="sound_off">Turn sound off</string>
+
+    <!-- Pages -->
+    <string name="page_fox">Fox</string>
+    <string name="page_owl">Owl</string>
+    <string name="page_turtle">Turtle</string>
+    <string name="page_elephant">Elephant</string>
+    <string name="page_whale">Whale</string>
+    <string name="page_hedgehog">Hedgehog</string>
+    <string name="page_camper">Camper van</string>
+    <string name="page_train">Train</string>
+    <string name="page_sailboat">Boat</string>
+    <string name="page_tractor">Tractor</string>
+    <string name="page_balloon">Balloon</string>
+    <string name="page_helicopter">Helicopter</string>
+    <string name="page_rocket">Rocket</string>
+    <string name="page_planet">Planet</string>
+    <string name="page_astronaut">Astronaut</string>
+    <string name="page_saucer">Spaceship</string>
+    <string name="page_robot">Robot</string>
+    <string name="page_moon">Moon</string>
+    <string name="page_flower">Flower</string>
+    <string name="page_butterfly">Butterfly</string>
+    <string name="page_mushroom">Mushroom house</string>
+    <string name="page_tree">Apple tree</string>
+    <string name="page_snail">Snail</string>
+    <string name="page_rainbow">Rainbow</string>
+    <string name="page_done">%1$s, finished</string>
+    <string name="page_begun">%1$s, not finished yet</string>
+
+    <!-- Coloring and drawing -->
+    <string name="home">Home</string>
+    <string name="back">Back</string>
+    <string name="undo">Undo</string>
+    <string name="redo">Redo</string>
+    <string name="done">Done</string>
+    <string name="draw_here">Draw here</string>
+    <string name="page_state">%1$s. %2$d of %3$d parts colored</string>
+    <string name="drawing_state">Drawing page. %1$d lines</string>
+    <string name="light_next">Color the next part</string>
+    <string name="tool_fill">Fill</string>
+    <string name="tool_brush">Brush</string>
+    <string name="tool_mirror">Mirror</string>
+    <string name="tool_size">Size</string>
+    <string name="tool_dark">Eraser</string>
+    <string name="tool_clear">Clear the page</string>
+    <string name="weave_plain">Plain</string>
+    <string name="weave_rainbow">Rainbow</string>
+    <string name="weave_dots">Dots</string>
+    <string name="weave_stripes">Stripes</string>
+    <string name="weave_stars">Stars</string>
+    <string name="weave_waves">Waves</string>
+    <string name="brush_glow">Glow brush</string>
+    <string name="brush_rainbow">Rainbow brush</string>
+    <string name="brush_lights">String of lights</string>
+    <string name="brush_glitter">Glitter</string>
+    <string name="brush_stars">Star brush</string>
+    <string name="brush_hearts">Heart brush</string>
+    <string name="brush_bubbles">Bubbles</string>
+    <string name="size_small">Thin</string>
+    <string name="size_middle">Medium</string>
+    <string name="size_large">Thick</string>
+    <string name="mirror_off">No mirror</string>
+    <string name="mirror_parts">Mirror in %1$d parts</string>
+    <string name="light_red">Red</string>
+    <string name="light_coral">Coral</string>
+    <string name="light_orange">Orange</string>
+    <string name="light_gold">Gold</string>
+    <string name="light_yellow">Yellow</string>
+    <string name="light_lime">Lime</string>
+    <string name="light_green">Green</string>
+    <string name="light_mint">Mint</string>
+    <string name="light_turquoise">Turquoise</string>
+    <string name="light_sky">Light blue</string>
+    <string name="light_blue">Blue</string>
+    <string name="light_violet">Violet</string>
+    <string name="light_purple">Purple</string>
+    <string name="light_pink">Pink</string>
+    <string name="light_rose">Light pink</string>
+    <string name="light_white">White</string>
+
+    <!-- A picture on its own -->
+    <string name="my_drawing">My drawing</string>
+    <string name="play_tune">Play the tune</string>
+    <string name="stop">Stop</string>
+    <string name="keep_going">Keep coloring</string>
+    <string name="color_again">Color it again</string>
+    <string name="share">Share</string>
+    <string name="take_down">Delete</string>
+    <string name="put_back">Put back</string>
+    <string name="put_back_named">Put back: %1$s</string>
+    <string name="wall_empty">No pictures yet</string>
+    <string name="wall_empty_more">Everything you draw or color hangs here.</string>
+    <string name="good_night">Good night</string>
+
+    <!-- For grown-ups -->
+    <string name="set_sound">Sound and motion</string>
+    <string name="set_sounds">Sounds</string>
+    <string name="set_sounds_more">Soft notes for taps and tunes. Silent while your own music plays.</string>
+    <string name="set_humming">Notes while drawing</string>
+    <string name="set_humming_more">Quiet tones that follow the finger.</string>
+    <string name="set_buzz">Vibration</string>
+    <string name="set_buzz_more">A light tap under the finger.</string>
+    <string name="set_calm">Less motion</string>
+    <string name="set_calm_more">Lanterns and pictures keep still.</string>
+    <string name="set_bedtime">Bedtime</string>
+    <string name="set_bedtime_more">After this much play the lights go down slowly and the app says good night. A grown-up can start it again.</string>
+    <string name="bedtime_off">Off</string>
+    <string name="bedtime_minutes">%1$d min</string>
+    <string name="set_trash">Deleted pictures</string>
+    <plurals name="set_trash_more">
+        <item quantity="one">%1$d picture. Tap it to put it back.</item>
+        <item quantity="other">%1$d pictures. Tap one to put it back. The last 30 are kept.</item>
+    </plurals>
+    <string name="set_about">About this app</string>
+    <string name="about_text">24 pages to color and an empty page to draw on. Everything works offline, and pictures stay on this phone. There is nothing to buy. The app shows a banner ad here and under a picture you look at, never while a child colors.</string>
+    <string name="privacy">Privacy policy</string>
+    <string name="ad_choices">Ad privacy choices</string>
+</resources>

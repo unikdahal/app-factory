@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A handset with two ears, for themed icons. Inside the middle 66 of 108. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M54,36C68,36 78,46 78,59C78,72 68,80 54,80C40,80 30,72 30,59C30,46 40,36 54,36Z M45,50A4,4.6 0 1,0 45,59.2A4,4.6 0 1,0 45,50Z M63,50A4,4.6 0 1,0 63,59.2A4,4.6 0 1,0 63,50Z M43,65Q54,75 65,65Q64,72 54,73Q44,72 43,65Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M33,28C36,26 45,32 47,34C41,35 35,39 32,43C30,39 30,31 33,28Z M75,28C72,26 63,32 61,34C67,35 73,39 76,43C78,39 78,31 75,28Z" />
+</vector>
