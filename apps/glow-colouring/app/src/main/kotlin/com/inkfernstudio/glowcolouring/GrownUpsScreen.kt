@@ -93,7 +93,7 @@ fun GrownUpsScreen(studio: Studio) {
                                     .border(1.5.dp, if (chosen) tint(0xFFF3C4) else tint(Night.MOON, .5f), RoundedCornerShape(28.dp))
                                     .selectable(chosen, role = Role.RadioButton) {
                                         studio.wish { copy(bedtime = minutes) }
-                                        studio.rest { wake(System.currentTimeMillis()) }
+                                        studio.rest { com.inkfernstudio.glowcolouring.logic.Rest(if (minutes == 60) 3_600_000 else 0, System.currentTimeMillis()) }
                                     }
                                     .heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 16.dp),
                                 color = if (chosen) tint(Night.EYE) else tint(INK), fontSize = 17.sp, fontWeight = FontWeight.SemiBold,

@@ -54,6 +54,9 @@ class MainActivity : ComponentActivity() {
         }
         // No full-screen ads in this app, so there is no unit for them.
         Ads.start(this, AdConfig(BuildConfig.ADMOB_APP_ID, BuildConfig.BANNER_UNIT, "", AudienceProfile.CHILD_DIRECTED))
+        if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+            studio.color(com.inkfernstudio.glowcolouring.logic.PageBook.find("owl")!!)
+        }
         setContent { NightTheme { App(studio) } }
     }
 }
