@@ -4,7 +4,8 @@ agp = "9.5.0"
 kotlin = "2.4.10"
 composeBom = "2026.12.00"
 activity = "1.13.1"
-gma = "1.7.0"
+# Has to stay on Google's Families list: https://support.google.com/googleplay/android-developer/answer/12955712
+gma = "25.6.0"
 ump = "4.0.0"
 serialization = "1.13.0"
 coroutines = "1.11.0"
@@ -19,7 +20,7 @@ compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeB
 compose-material3 = { module = "androidx.compose.material3:material3" }
 compose-foundation = { module = "androidx.compose.foundation:foundation" }
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
-gma = { module = "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk", version.ref = "gma" }
+gma = { module = "com.google.android.gms:play-services-ads", version.ref = "gma" }
 ump = { module = "com.google.android.ump:user-messaging-platform", version.ref = "ump" }
 serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }

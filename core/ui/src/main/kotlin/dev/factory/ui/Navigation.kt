@@ -167,7 +167,7 @@ fun PageHeader(
                     )
             }
             actions()
-            Box { MoreMenu(privacy, true) }
+            Box { MoreMenu(privacy, Ads.childDirected, compact = true) }
         }
     }
 }
