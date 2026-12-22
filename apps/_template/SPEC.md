@@ -14,7 +14,7 @@ TODO: name the top app, its installs and last update, and the one complaint you 
 ## Different from my other apps
 TODO: one sentence. If you can't write it, this belongs inside an existing app.
 
-## Screens (three at most)
+## Screens (four main screens and all full features, main job one tap from launch)
 1. TODO
 
 ## Rules (each becomes a unit test)
