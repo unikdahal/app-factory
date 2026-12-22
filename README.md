@@ -1,6 +1,6 @@
 # App factory
 
-A starter for small Android apps built with Claude Code and GitHub Actions. Start with `docs/SETUP.md`.
+A starter for small Android apps built with Claude Code and GitHub Actions. Set up once with `docs/SETUP.md`. To put a finished app on Google Play, follow `docs/PUBLISH.md`.
 
 | Step | Command | Who |
 | --- | --- | --- |

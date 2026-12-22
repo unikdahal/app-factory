@@ -9,7 +9,8 @@ One repo, many small Android apps. Kotlin, Jetpack Compose, AdMob. GitHub Action
 - `apps/<slug>/listing/en-US/`: store texts and pictures.
 - `core/logic`, `core/ui`: shared saving, ad pacing, ads, consent, frame. Don't edit them while building an app.
 - `docs/top-100/README.md`: the 100 apps and games in build order. Each one has its own file there. Read only the one you're building.
-- `docs/`: read a file there only when a skill points to it.
+- `docs/PUBLISH.md`: everything needed to package and publish an app. Read it before any store, listing or release work.
+- `docs/`: read other files there only when a skill or that guide points to them.
 - `private/`: tester logs and my numbers. Git ignores it. The repo is public, so never copy anything from here into a tracked file.
 
 ## Commands
@@ -22,7 +23,7 @@ One repo, many small Android apps. Kotlin, Jetpack Compose, AdMob. GitHub Action
 ## Rules
 - Work in one app folder at a time. Don't open other apps for examples; the template is the example.
 - Every rule in SPEC.md gets a unit test in `logic/` before its screen exists.
-- Three screens at most. If a screen needs a fourth, stop and ask.
+- Build all four main screens and full features. Keep the main job one tap from launch.
 - No accounts, no server, no analytics SDK, no new library without asking. Versions live only in `gradle/libs.versions.toml`.
 - No permissions. Use the photo picker, the file picker and the share sheet. A new permission needs a yes from me and a read of `docs/POLICY.md`.
 - User-visible text goes in `strings.xml`.

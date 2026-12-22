@@ -1,5 +1,7 @@
 # Policy checklist
 
+The things that get an app or the account removed. How to publish, step by step, is in [PUBLISH.md](PUBLISH.md).
+
 Read on Google's pages on 21 Dec 2026. Rules change, so open the link before you rely on a line.
 
 ## Never
@@ -15,15 +17,17 @@ Read on Google's pages on 21 Dec 2026. Rules change, so open the link before you
 - Nothing in widgets, notifications or the lock screen. [Ads policy](https://support.google.com/googleplay/android-developer/answer/9857753)
 - Keep space between the banner and any button.
 
+- Children under 13 in the target audience change the ad rules. The shared ad code isn't ready for them. See "Apps that children use" in `PUBLISH.md`. [Families](https://support.google.com/googleplay/android-developer/answer/9893335)
+
 ## Permissions
 - Default is none. The photo picker, file picker and share sheet need no permission.
 - Contacts, location, SMS, call log, all-files access and accessibility need a declaration, a review and a strong reason. New contacts and location rules apply from 27 Jan 2027. [Deadlines](https://support.google.com/googleplay/android-developer/table/12921780)
 
 ## Listing
-- Title up to 30 characters. No ranking, price or promotion words, no emoji, no all caps, no keyword lists, no anonymous quotes. [Metadata](https://support.google.com/googleplay/android-developer/answer/9898842)
-- Icon 512x512 PNG. Feature graphic 1024x500 without transparency. 2 to 8 phone screenshots, and 4 at 1080 px or more to be eligible for larger placements. [Assets](https://support.google.com/googleplay/android-developer/answer/9866151)
+- No ranking, price or promotion words, no emoji, no all caps, no keyword lists, no anonymous quotes. [Metadata](https://support.google.com/googleplay/android-developer/answer/9898842)
+- Texts, sizes and pictures: steps 2 and 3 of `PUBLISH.md`.
 
 ## Technical
 - Target API 36 for new apps. [Target API](https://support.google.com/googleplay/android-developer/answer/11926878)
-- From 15 Feb 2027: at least 25% R8 coverage, and memory limits. The release build has R8 on. [Blog](https://android-developers.googleblog.com/2026/08/app-quality-memory-optimization-secure-onboarding.html)
+- From 15 Feb 2027: memory limits for every app, and at least 25% code shrinking for apps with more than 10 MB of code and games with more than 50 MB. The release build has shrinking on. [Requirement](https://support.google.com/googleplay/android-developer/answer/18852573)
 - Signing in, if an app ever has it, must restore by itself on a new phone from April 2027. Our apps have no sign-in.

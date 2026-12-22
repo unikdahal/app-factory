@@ -1,29 +1,40 @@
-# Play Console forms: draft answers
+# Answer sheet for Google's forms
 
-Claude drafts, you check and submit. These are your statements to Google, so change anything that isn't true for the app.
+Used in step 6 of [PUBLISH.md](PUBLISH.md). The agent copies the tables into the pull request and fills in the facts for this app. The owner decides every answer and submits it. These are the owner's statements to Google, so nothing here counts as an answer until the owner has checked it.
 
-| Form | Draft for an app built from this template | Check before you submit |
-| --- | --- | --- |
-| Privacy policy | `https://YOUR-SITE/privacy/<slug>.html` | The page opens without signing in |
-| Ads | Yes, contains ads | |
-| App access | All parts work without sign-in | |
-| Content rating | Fill in the questionnaire for this app | Unrated apps aren't allowed |
-| Target audience | 18 and over, or 13 and over if teenagers are real users | Never pick under 13: the Families rules would apply |
-| Advertising ID | Yes, for advertising | The ads SDK adds the permission |
-| Government, financial, health | None | If any is yes, stop: wrong account type |
-| Trader status | Your own decision, see `SETUP.md` | |
+## App content
+
+| Form | Fact to look up | Where | Owner's answer |
+| --- | --- | --- | --- |
+| Privacy policy | Address of the page, and whether it opens signed out | `strings.xml`, a private browser window | |
+| Ads | Whether the app shows ads. Everything built from the template does | `ads.properties`, `AppFrame`, `Ads.onTaskFinished` | |
+| Sign-in details | Whether any part needs a login, code or place | `SPEC.md` | |
+| Content rating | Violence, fear, gambling (simulated too), language, sexual content, drugs, contact between users, sharing of location | The app and its texts | |
+| Target audience | Suggested age groups and the reason | `SPEC.md`, step 1 of `PUBLISH.md` | |
+| Advertising ID | Whether the build has the `AD_ID` permission. The ads software adds it | Permission list of the uploaded bundle | |
+| Financial features | Whether there are any | `SPEC.md` | |
+| Health | Whether there are any | `SPEC.md` | |
+| Other permissions | Each one, and the feature that needs it | Permission list of the uploaded bundle | |
+
+If the app has health, money or government features, stop and read `POLICY.md`.
 
 ## Data safety
-The app itself sends nothing. Google's ads SDK does. From [Google's disclosure page](https://developers.google.com/admob/android/next-gen/privacy/play-data-disclosure):
+Two sources: what our code sends, and what the ads software sends.
 
-| Data | Collected | Shared | Why |
-| --- | --- | --- | --- |
-| Approximate location (from IP address) | Yes | Yes | Advertising, analytics, fraud prevention |
-| App interactions (launches, taps, video views) | Yes | Yes | Same |
-| Crash logs and diagnostics | Yes | Yes | Same |
-| Device or other IDs | Yes | Yes | Same |
+**Our code.** List anything that leaves the phone. For an app built from the template, there is nothing: no account, no server, no analytics. Check that this is still true.
 
-Encrypted in transit: yes. If you add any SDK, read its own disclosure page and update this.
+**The ads software.** This is what [Google's disclosure page](https://developers.google.com/admob/android/next-gen/privacy/play-data-disclosure) says, read on 22 Dec 2026. Read it again for the version in `gradle/libs.versions.toml`.
 
-## Apply for production
-Google asks about your closed test, your app and its readiness. Answer from `private/testing/<slug>.md` only: how you found testers, what they used, what they told you, what you changed. If a tester found nothing, say that.
+| Data | What Google's page says | Owner's answer |
+| --- | --- | --- |
+| Approximate location | Worked out from the IP address. Collected and shared for advertising, analytics and fraud prevention | |
+| App interactions | App starts, taps and video views. Same purposes | |
+| Crash logs and diagnostics | Same purposes | |
+| Device or other IDs | Advertising ID, app set ID and others. Same purposes | |
+| Encryption while sending | The page says the data is encrypted | |
+| Deleting data | People can reset or delete the advertising ID in Android's settings | |
+
+If the app has any other library that sends data, add its own disclosure page.
+
+## Applying for production
+The agent doesn't draft these from imagination. The owner answers from the log in `private/testing/<slug>.md`. If a tester found nothing, say that.

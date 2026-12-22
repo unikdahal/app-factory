@@ -1,5 +1,7 @@
 # One-time setup
 
+Do this once for all apps. For each app after that, follow [PUBLISH.md](PUBLISH.md).
+
 About three hours in all, plus waiting for Google. Steps marked (you) can't be done by Claude: accounts, ID checks, payments, terms and declarations.
 
 ## 1. Tools on your laptop
@@ -52,11 +54,11 @@ Every new app needs the closed test in `TESTERS.md`.
 One small site for all apps: `site/`. It must serve `/app-ads.txt` at the root of its address.
 - Simplest: your own domain, about USD 10 a year, on GitHub Pages or Cloudflare Pages.
 - No cost: Firebase Hosting, which Google's app-ads.txt page suggests.
-Replace YOUR-SITE in `apps/_template/app/src/main/res/values/strings.xml`.
+Replace YOUR-SITE in `apps/_template/app/src/main/res/values/strings.xml`, and YOUR DEVELOPER NAME and YOUR SUPPORT EMAIL in `site/index.html`. The privacy pages take the developer name from there.
 
 ## 7. First upload, then automation
 1. Run the Release workflow with target `file-only` and download the bundle.
-2. (you) In Play Console create the app, fill in the forms with `docs/CONSOLE.md`, and upload the bundle to a closed test by hand. Google's tools can't upload the first one for you.
+2. (you) In Play Console create the app, complete the forms (step 6 of `docs/PUBLISH.md`), and upload the bundle to a closed test by hand. Google's tools can't upload the first one for you.
 3. (you) In Google Cloud: new project, enable the Google Play Android Developer API, create a service account and a JSON key.
 4. (you) In Play Console, Users and permissions: invite the service account's email. Give it only "Release apps to testing tracks" and "Manage store presence", for your apps. Add production later if you want it.
 5. `gh secret set PLAY_SERVICE_ACCOUNT_JSON < key.json`, then delete `key.json`.
@@ -67,4 +69,5 @@ Replace YOUR-SITE in `apps/_template/app/src/main/res/values/strings.xml`.
 3. Add the app as "unpublished", make one banner unit and one interstitial unit, and put the three IDs in `ads.properties`.
 4. Privacy & messaging: create the European and US states messages. Without them the consent form has nothing to show.
 5. Put your publisher ID in `site/app-ads.txt` and publish it.
-6. When the app is public: link it to its Play listing, set the website in Play Console's store settings, and press "Verify app" in AdMob.
+
+What to do in AdMob for each app is step 9 of `docs/PUBLISH.md`.

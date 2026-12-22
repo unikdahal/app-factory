@@ -1,0 +1,178 @@
+<resources>
+    <string name="app_name">Seedhush Mancala</string>
+    <string name="privacy_url" translatable="false">https://YOUR-SITE/privacy/mancala.html</string>
+    <string name="play">Play the phone</string>
+    <string name="pair">Two players</string>
+    <string name="rules">Rule book</string>
+    <string name="strength">Phone strength</string>
+    <string name="game">Match</string>
+    <string name="result">Final count</string>
+    <string name="replay">Replay</string>
+    <string name="next">Next game</string>
+    <string name="resume">Continue game</string>
+    <string name="hint">Find a move</string>
+    <string name="hinted">Try pit %1$d</string>
+    <string name="think">Phone is thinking…</string>
+    <string name="you">Lower row</string>
+    <string name="them">Upper row</string>
+    <string name="phone">Phone</string>
+    <string name="turn">%1$s to sow</string>
+    <string name="store">%1$s store · %2$d</string>
+    <string name="pit">%1$s, pit %2$d, %3$d seeds</string>
+    <string name="winner">%1$s wins</string>
+    <string name="tie">Draw</string>
+    <string name="score">%1$d   –   %2$d</string>
+    <string name="wins">%1$d wins</string>
+    <string name="speed">Seed speed</string>
+    <string name="intro">Choose your side of the table. The lower row starts and sows toward the right.</string>
+    <string name="back">Back</string>
+    <string name="home">Menu</string>
+    <string name="cancel">Pause</string>
+    <string name="again">Continue</string>
+    <string name="error">Could not finish this action. Check storage and try again.</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="moves">Move %1$d of %2$d</string>
+    <string name="prev">Previous</string>
+    <string name="advance">Forward</string>
+    <string name="how">Choose a pit with seeds on your row. Drop one into each following pit going counterclockwise. The upper row travels left. Collect more seeds than your opponent to win.</string>
+    <string name="animate">Watch a move</string>
+    <string name="sow">Sow four seeds from pit 1.</string>
+    <string name="extra">Pit 3 ends in your store. Take another turn.</string>
+    <string name="take">Land in an empty pit across from four. Collect all five.</string>
+    <string name="won">Wins at this strength · %1$d</string>
+    <string name="example">Try these rules</string>
+    <string name="historic">Last result</string>
+    <string name="prompt">Your active game will stay here while you explore.</string>
+    <string name="last">Last pit · %1$d</string>
+    <string name="tap">Tap a numbered pit on the highlighted row.</string>
+    <string name="leave">Finish this game to start another.</string>
+    <string name="speedx">Drop delay · %1$d ms</string>
+    <string name="bonus">Another turn</string>
+    <string name="picked">Lift %1$d seeds</string>
+    <string name="map">World route</string>
+    <string name="cup">Cup</string>
+    <string name="boards">Workshop</string>
+    <string name="profile">Profile</string>
+    <string name="coach">Turning points</string>
+    <string name="puzzles">Tactics</string>
+    <string name="challenge">Play this rival</string>
+    <string name="passport">%1$d of 8 stamps</string>
+    <string name="country">%1$d · %2$s</string>
+    <string name="progress">%1$d of 200 solved</string>
+    <string name="target">Add %1$d seeds to the lower store in one move.</string>
+    <string name="position">Position %1$d · %2$s</string>
+    <string name="right">Solved</string>
+    <string name="wrong">That move earns %1$d. Try another pit.</string>
+    <string name="material">Board material</string>
+    <string name="pieces">Pieces</string>
+    <string name="sound">Play drop sounds</string>
+    <string name="level">Level %1$d</string>
+    <string name="cupcount">Cups on the shelf · %1$d</string>
+    <string name="badges">Badges</string>
+    <string name="locked">Still to earn · %1$s</string>
+    <string name="earned">Earned · %1$s</string>
+    <string name="brief">Eight phone players enter. Two contest the last seat, then you face three rounds of Kalah. A draw repeats the round. Win the final to keep the cup.</string>
+    <string name="enter">Enter cup</string>
+    <string name="advancecup">Next round</string>
+    <string name="drawagain">Play tie again</string>
+    <string name="champ">Cup won</string>
+    <string name="versus">Round %1$d · %2$s</string>
+    <string name="analysis">Two turns with the largest missed score margins. Estimates look one move ahead after each choice.</string>
+    <string name="tip">Move %1$d · pit %2$d instead of %3$d could improve the margin by %4$d.</string>
+    <string name="fine">Move %1$d · pit %2$d matched the best immediate line.</string>
+    <string name="empty">Play a match to see results here.</string>
+    <string name="open">Choose a flag along the route. Win a match to stamp it. The countries and their rivals are imaginary.</string>
+    <string name="stamp">Stamped</string>
+    <string name="notyet">Unvisited</string>
+    <string name="hello">Rival · %1$s</string>
+    <string name="nochoice">No moves to analyse yet.</string>
+    <string name="set">Set %1$d</string>
+    <string name="soundtest">Listen</string>
+    <string name="notes">Notebook</string>
+    <string name="note">Remember a tactic</string>
+    <string name="keep">Keep note</string>
+    <string name="canceljob">Cancel</string>
+    <string name="lastgame">Finish your current match before starting a challenge.</string>
+    <string name="nextpit">Pit %1$d</string>
+    <string name="count">%1$s · %2$d wins</string>
+    <string name="hints">Show solution</string>
+    <string name="status">%1$d wins · %2$d puzzles</string>
+    <string name="presets">%1$s / %2$s</string>
+    <string name="exit">Back to table</string>
+    <string-array name="names">
+        <item>Kalah</item>
+        <item>Oware</item>
+        <item>Short Kalah</item>
+        <item>Deep Kalah</item>
+        <item>Lone capture</item>
+        <item>Single Oware</item>
+        <item>Pallanguzhi</item>
+        <item>Congkak</item>
+    </string-array>
+    <string-array name="guide">
+        <item>Start with four per pit. Sow through your own store and skip the other one. Finish in your store to go again. Finish in an empty pit on your side to take that seed and the seeds opposite if there are any. An empty row ends play. Sweep what remains on your side into your store.</item>
+        <item>Start with four per pit. Skip both stores and your starting pit on every lap. Finish across the board with two or three to take them. Keep taking twos or threes backwards along that row. Take nothing if that would clear the row. Feed an empty row if possible. Stop at a majority, an even split or when feeding is impossible. After 80 scoreless turns each side keeps its row.</item>
+        <item>Kalah with three seeds per pit. Opening pit 4 gives another turn. All other Kalah rules apply.</item>
+        <item>Kalah with six per pit. Start at pit 1 to land in the store. Long laps skip the other store.</item>
+        <item>Kalah with one change. An empty landing pit on your side captures even a lone seed when the opposite pit is empty.</item>
+        <item>Use Oware feeding and starvation rules, but capture only the final group of two or three. Leave earlier groups alone.</item>
+        <item>Single harvest round with seven pits and five seeds each. Skip both stores. After the last drop lift and sow the next pit. If it is empty, take everything in the pit beyond and stop. No four-seed bonuses. An empty side ends the round. Each keeps their remaining seeds.</item>
+        <item>Alternating turns with seven pits and seven seeds each. Include your store and skip the other. Continue from the landing pit if it now holds more than one. Finish in your store for another turn. A lone landing on your own side captures a nonempty opposite pit as in Kalah. When a row empties, sweep each side home.</item>
+    </string-array>
+    <string-array name="levels">
+        <item>Learner</item>
+        <item>Scout</item>
+        <item>Collector</item>
+        <item>Planner</item>
+        <item>Master</item>
+    </string-array>
+    <string-array name="speeds">
+        <item>Quick</item>
+        <item>Measured</item>
+        <item>Slow</item>
+    </string-array>
+    <string-array name="flags">
+        <item>Reedvale</item>
+        <item>Shellmere</item>
+        <item>Dunewing</item>
+        <item>Cinderfall</item>
+        <item>Mossreach</item>
+        <item>Saltglass</item>
+        <item>Plumcrest</item>
+        <item>Suncoil</item>
+    </string-array>
+    <string-array name="rivals">
+        <item>The Drifter · follows a whim</item>
+        <item>The Finch · gathers loose seeds</item>
+        <item>The Miller · counts each gain</item>
+        <item>The Fox · takes the open store</item>
+        <item>The Heron · waits for a trap</item>
+        <item>The Lynx · checks the reply</item>
+        <item>The Keeper · chains turns</item>
+        <item>The Weaver · plans long relays</item>
+    </string-array>
+    <string-array name="materials">
+        <item>Wood</item>
+        <item>Stone</item>
+        <item>Clay</item>
+        <item>Brass</item>
+    </string-array>
+    <string-array name="pieces">
+        <item>Seeds</item>
+        <item>Shells</item>
+        <item>Stones</item>
+    </string-array>
+    <string-array name="badges">
+        <item>Five in one move</item>
+        <item>Another turn</item>
+        <item>Eight in one move</item>
+    </string-array>
+    <string-array name="bands">
+        <item>Warm up</item>
+        <item>Build up</item>
+        <item>Stretch</item>
+        <item>Expert</item>
+    </string-array>
+    <string name="share">Share moves</string>
+    <string name="summary">%1$s · %2$d – %3$d\nPit numbers in play order, counting toward each store\n%4$s</string>
+</resources>
