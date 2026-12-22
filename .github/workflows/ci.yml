@@ -6,6 +6,14 @@ on:
     branches: [main]
     paths-ignore: ["docs/**", "site/**", "**.md"]
   workflow_dispatch:
+    inputs:
+      app:
+        type: choice
+        required: true
+        options:
+          - drawinggrid
+          - mancala
+          - logicbox
 
 permissions:
   contents: read
@@ -30,6 +38,8 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v6
+      - name: Test the scripts
+        run: python3 -m unittest discover -s scripts/tests
       - name: Run logic tests
         run: scripts/g.sh -PlogicOnly test
       - name: Pick the apps to build
@@ -37,8 +47,11 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           EVENT: ${{ github.event_name }}
+          PREVIEW: ${{ inputs.app }}
         run: |
-          if [ "$EVENT" = "workflow_dispatch" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            apps=$(python3 -c 'import os, json; print(json.dumps([os.environ["PREVIEW"]]))')
+          elif ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             apps=$(python3 scripts/changed_apps.py --all)
           else
             apps=$(python3 scripts/changed_apps.py "$BASE")
@@ -69,8 +82,18 @@ jobs:
       - name: Lint, debug APK and shrunk release build
         run: |
           set -o pipefail
-          ./gradlew ":apps:$APP:app:lintRelease" ":apps:$APP:app:assembleDebug" ":apps:$APP:app:bundleRelease" \
-            --console=plain 2>&1 | tee build.log | grep -E '^(> Task .*FAILED|BUILD)'
+          build() {
+            ./gradlew ":apps:$APP:app:lintRelease" ":apps:$APP:app:assembleDebug" \
+              ":apps:$APP:app:bundleRelease" ":apps:$APP:app:assembleRelease" \
+              --console=plain 2>&1 | tee build.log | grep -E '^(> Task .*FAILED|BUILD)'
+          }
+          # Maven Central sometimes turns GitHub's shared machines away for a while. Only that is worth another try.
+          for pause in 60 120 0; do
+            build && exit 0
+            grep -qE 'status code (429|50[234])' build.log || exit 1
+            sleep "$pause"
+          done
+          exit 1
       - name: Short error report
         if: failure()
         run: |
@@ -82,8 +105,92 @@ jobs:
           name: errors-${{ matrix.app }}
           path: errors.txt
           retention-days: 3
+      # The phone run uses the shrunk code that Play will ship. A debug key is enough to install it.
+      - name: Sign the release build for a phone and list its facts
+        run: |
+          trap 'echo "::error title=Sign and facts::Stopped at: $BASH_COMMAND"' ERR
+          out="apps/$APP/app/build/outputs"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          mkdir -p ready
+          [ -f "$HOME/.android/debug.keystore" ] || keytool -genkeypair -keystore "$HOME/.android/debug.keystore" \
+            -storepass android -keypass android -alias androiddebugkey -keyalg RSA -validity 10000 -dname "CN=Debug"
+          "$tools/zipalign" -f 4 "$out"/apk/release/*-unsigned.apk aligned.apk
+          "$tools/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --out ready/release.apk aligned.apk
+          "$tools/aapt2" dump badging ready/release.apk > badging.txt
+          python3 scripts/app_facts.py "$APP" badging.txt "$out/bundle/release/app-release.aab" > ready/facts.md 2> facts.err || {
+            cat facts.err
+            echo "::error title=Facts::$(tail -3 facts.err | tr '\n' ' ') $(grep -iE '^(package|.*sdkVersion)' badging.txt | cut -c1-120 | tr '\n' ' ')"
+            exit 1
+          }
+          cat facts.err
+          cat ready/facts.md >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
       - uses: actions/upload-artifact@v7
         with:
           name: apk-${{ matrix.app }}
           path: apps/${{ matrix.app }}/app/build/outputs/apk/debug/*.apk
           retention-days: 5
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ready-${{ matrix.app }}
+          path: ready/
+          retention-days: 5
+
+  phone:
+    name: Phone run ${{ matrix.app }}
+    needs: [logic, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # pushes pictures to the side branch shots/<app>, never to main or the PR's branch
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        app: ${{ fromJSON(needs.logic.outputs.apps) }}
+    env:
+      APP: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: ready-${{ matrix.app }}
+          path: ready
+      - name: Let the emulator use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          python3 -m venv "$RUNNER_TEMP/py" && "$RUNNER_TEMP/py/bin/pip" install -q pillow
+      - name: Walk through the app
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          script: |
+            adb install -r ready/release.apk
+            "$RUNNER_TEMP/py/bin/python" scripts/phone_run.py "$APP" "$(sed -n 's/^ *applicationId = "\(.*\)"$/\1/p' apps/$APP/app/build.gradle.kts)" ready/shots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shots-${{ matrix.app }}
+          path: ready/shots/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Put pictures and facts on the branch shots/<app>
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -d ready/shots ] || exit 0
+          rm -f ready/release.apk*
+          cd ready
+          git init -q -b "shots/preview-$APP"
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qm "Phone run of $APP at $GITHUB_SHA"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "shots/preview-$APP"
