@@ -137,7 +137,9 @@ class CanvasPen(private val drawer: Drawer, making: Boolean = false) : Pen() {
         if (alpha <= 0.004f) return
         if (making) return draw()
         target.set(box.left, box.top, box.right, box.bottom)
-        if (canvas.quickReject(target)) return
+        @Suppress("DEPRECATION") // The one without an edge type needs Android 11.
+        val away = canvas.quickReject(target, Canvas.EdgeType.AA)
+        if (away) return
         val scale = abs(detail).coerceAtLeast(0.01f)
         val full = key to (ln(scale) * 40).roundToInt()
         val picture = drawer.find(full) ?: make(box, scale, draw).also { drawer.keep(full, it) }
