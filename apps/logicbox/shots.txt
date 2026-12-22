@@ -31,7 +31,7 @@ back
 tap Journey
 see Stop 1
 shot journey
-tap Stop 1
+tap Stop 1, Tents
 see Undo
 back
 see Stop 1
