@@ -180,9 +180,11 @@ fun Studio(store: JsonStore<Book>) {
             val id = UUID.randomUUID().toString()
             val lake = index < 0
             withContext(Dispatchers.IO) {
-                resources
-                    .openRawResource(if (lake) R.drawable.ridgeline else subjects[index])
-                    .use { input -> ctx.imageFile(id).outputStream().use { input.copyTo(it) } }
+                val source = if (lake) R.drawable.ridgeline else subjects[index]
+                val image = requireNotNull(BitmapFactory.decodeResource(resources, source))
+                ctx.imageFile(id).outputStream().use {
+                    check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
+                }
             }
             val study =
                 if (lake) Study(id, size = Paper(288f, 212f), columns = 6, rows = 4)

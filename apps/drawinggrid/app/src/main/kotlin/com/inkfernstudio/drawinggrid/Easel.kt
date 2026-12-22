@@ -80,11 +80,22 @@ fun Art(id: Int, description: String, modifier: Modifier) {
                 }
         }
     Box(modifier.background(Color(0xfffff6de))) {
+        val lift = remember(id) { androidx.compose.animation.core.Animatable(0f) }
+        LaunchedEffect(art) {
+            if (art != null) lift.animateTo(1f, androidx.compose.animation.core.tween(360))
+        }
         art?.let {
             Image(
                 it,
                 description,
-                Modifier.fillMaxSize(),
+                Modifier.fillMaxSize().graphicsLayer {
+                    val t = 1f - lift.value
+                    scaleX = 1f + .05f * t
+                    scaleY = scaleX
+                    rotationX = 9f * t
+                    cameraDistance = density * 14f
+                    alpha = lift.value
+                },
                 contentScale =
                     if (id == R.drawable.ridgeline) ContentScale.Crop else ContentScale.Fit,
             )
