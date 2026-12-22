@@ -40,6 +40,15 @@ func run() -> void:
 			for i in 12:
 				await process_frame
 			await grab("0")
+		"summary":
+			for i in [4, 0, 6, 1, 0, 4]:
+				o.results.append({"runs": i, "out": 1 if o.results.size() == 4 else 0, "contact": 1, "four": i == 4, "six": i == 6})
+			o._go(OverPlay.State.DONE)
+			main.hud.board(o)
+			main._end_of_over()
+			for i in 90:
+				await process_frame
+			await grab("0")
 		"sheet":
 			for i in 5:
 				await process_frame

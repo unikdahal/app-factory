@@ -334,6 +334,9 @@ func _process(real_dt: float) -> void:
 			_play(_t(now), now, dt)
 		State.DONE:
 			_idle_people(dt)
+			view.bowler.position = Vector3(0.52, 0, BOWLER_Z + 1.9)
+			StreetView.turn_to(view.bowler, Vector3(0, 0, 1))
+			view.bowler.apply(Moves.stand(sin(_breath)))
 			_batter_waits(dt)
 			_settle_camera(1.0 - exp(-dt * 3.0))
 	_punch(dt)

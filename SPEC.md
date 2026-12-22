@@ -34,7 +34,7 @@ One street in evening light, one batter (right or left handed), one bowler with 
 | Slower | The arm is up too early and waits, the ball flies higher |
 
 ## Batting table with the real rule
-2,500 balls for each kind of player, `godot --headless --path . -s tests/table.gd`. In brackets the first simulation of the brief. The computer thumbs are a guess: a spread in ms and an error of the eye in degrees, in `tests/hands.gd`.
+2,500 balls for each kind of player, `godot --headless --path . -s tests/table.gd`. The last column is the first simulation in the brief. The computer thumbs are a guess: a spread in ms and an error of the eye in degrees, in `tests/hands.gd`.
 
 | Player | Runs per 100 balls | Balls until out | Fours | Sixes | Runs a wicket | Perfect | Missed | Plan: runs, balls, fours, sixes |
 |---|---|---|---|---|---|---|---|---|
