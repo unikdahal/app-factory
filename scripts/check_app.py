@@ -73,6 +73,14 @@ def check(slug, store=False, live=False):
             bad.append(f"permission {perm}: remove it, or add it to ALLOWED_PERMISSIONS after reading docs/POLICY.md")
 
     if store or live:
+        if not re.search(r"^- Permissions: .+$", (app / "SPEC.md").read_text(encoding="utf-8"), re.M):
+            bad.append("SPEC.md needs a line that starts with '- Permissions: ', the privacy page is made from it")
+        walk = app / "shots.txt"
+        steps = walk.read_text(encoding="utf-8") if walk.exists() else ""
+        if "TODO" in steps or len(re.findall(r"^shot ", steps, re.M)) < 4:
+            bad.append("shots.txt needs a walk with at least 4 shots, see scripts/phone_run.py")
+        if not re.search(r"^restart$", steps, re.M):
+            bad.append("shots.txt never restarts the app, so nothing proves that work is kept")
         limits = {"title.txt": 30, "short_description.txt": 80, "full_description.txt": 4000}
         for name, limit in limits.items():
             text = listing(slug, name)
@@ -94,7 +102,15 @@ def check(slug, store=False, live=False):
             bad.append("images/featureGraphic.png has transparency, Play wants a PNG without it")
         shots = list((images / "phoneScreenshots").glob("*.png"))
         if len(shots) < 4:
-            bad.append(f"{len(shots)} phone screenshots, want at least 4")
+            bad.append(f"{len(shots)} phone screenshots, want at least 4. Look at the ones on branch shots/{slug}, then copy them in")
+        elif len(shots) > 8:
+            bad.append(f"{len(shots)} phone screenshots, Play takes 8 at most")
+        for shot in shots:
+            size = png_size(shot)
+            if not size or min(size) < 1080 or max(size) > 3840 or max(size) > 2.3 * min(size):
+                bad.append(f"phoneScreenshots/{shot.name} is {size}, want at least 1080 px wide and at most 2.3 times as tall")
+            elif shot.read_bytes()[25] in (4, 6):
+                bad.append(f"phoneScreenshots/{shot.name} has transparency, Play wants a PNG without it")
         strings = (app / "app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
         if "YOUR-SITE" in strings:
             bad.append("strings.xml: privacy_url still points at YOUR-SITE")

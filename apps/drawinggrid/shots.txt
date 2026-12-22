@@ -1,0 +1,14 @@
+# The walk that CI plays on an emulator. Steps are explained in scripts/phone_run.py
+see Choose photo
+tap Drawing course
+wait 1
+shot course
+tap Apple
+wait 3
+shot draw
+restart
+wait 2
+shot reopened
+tap Portfolio
+wait 1
+shot portfolio

@@ -22,3 +22,6 @@ Full edition adds an illustrated route through eight fictional countries, eight 
 - Eight phone rivals play for seven bracket slots with a preliminary match. Seven become three, then one. Phone-only matches cap search at three plies and seed a tied match to the first seat. Human ties replay. Winning the final earns one cup and winning a route match earns its stamp.
 - Every ten points grants a level. A solo win gives two and each distinct puzzle one, so ten puzzles give level two. Five or eight seeds in one move and an extra turn unlock badges. Win data is keyed by rule and phone level. Notes trim whitespace and go newest first.
 - Board and piece combinations use original vector drawing and three synthesized decaying tones. All map nations and opponents are invented.
+
+## Store facts
+- Permissions: none
