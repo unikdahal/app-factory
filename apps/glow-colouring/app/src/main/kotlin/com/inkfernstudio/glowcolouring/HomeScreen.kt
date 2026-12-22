@@ -1,0 +1,320 @@
+package com.inkfernstudio.glowcolouring
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtMost
+import androidx.compose.ui.unit.dp
+import com.inkfernstudio.glowcolouring.logic.Act
+import com.inkfernstudio.glowcolouring.logic.Brush as Pen
+import com.inkfernstudio.glowcolouring.logic.Light
+import com.inkfernstudio.glowcolouring.logic.Mark
+import com.inkfernstudio.glowcolouring.logic.Mirror
+import com.inkfernstudio.glowcolouring.logic.Nib
+import com.inkfernstudio.glowcolouring.logic.PageBook
+import com.inkfernstudio.glowcolouring.logic.Props
+import com.inkfernstudio.glowcolouring.logic.Spot
+import com.inkfernstudio.glowcolouring.logic.World
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+val World.light: Light
+    get() = when (this) {
+        World.ANIMALS -> Light.TANGERINE
+        World.VEHICLES -> Light.LAGOON
+        World.SPACE -> Light.VIOLET
+        World.GARDEN -> Light.LEAF
+    }
+
+val World.title: Int
+    get() = when (this) {
+        World.ANIMALS -> R.string.world_animals
+        World.VEHICLES -> R.string.world_vehicles
+        World.SPACE -> R.string.world_space
+        World.GARDEN -> R.string.world_garden
+    }
+
+@Composable
+fun HomeScreen(studio: Studio) {
+    NightScene(Modifier.fillMaxSize(), hills = .15f) {
+        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding(), Alignment.TopCenter) {
+            if (maxWidth > maxHeight) Wide(studio, maxWidth, maxHeight) else Tall(studio, maxWidth, maxHeight)
+        }
+    }
+}
+
+@Composable
+private fun Tall(studio: Studio, width: Dp, height: Dp) {
+    val column = width.coerceAtMost(620.dp)
+    // Everything is measured from the room there is, so that small phones and tablets get the same picture.
+    val unit = (height / 100).coerceAtMost(column / 52)
+    Column(Modifier.widthIn(max = 620.dp).fillMaxSize().padding(horizontal = 14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
+        Box(Modifier.fillMaxWidth()) {
+            NameSign(unit * 2.55f, Modifier.align(Alignment.Center))
+            Moth(unit * 10f, Modifier.align(Alignment.CenterEnd).offset(x = 6.dp, y = unit * 2.4f))
+            Speaker(studio, Modifier.align(Alignment.TopStart))
+        }
+        DrawTile(studio, Modifier.fillMaxWidth().height(unit * 18.5f))
+        for (pair in World.entries.chunked(2)) {
+            Row(Modifier.fillMaxWidth().height(unit * 24.5f), Arrangement.spacedBy(14.dp)) {
+                for (world in pair) WorldTile(studio, world, Modifier.weight(1f).fillMaxHeight())
+            }
+        }
+        Row(Modifier.fillMaxWidth().height(unit * 14.5f), Arrangement.SpaceBetween, Alignment.Bottom) {
+            WallHouse(studio, unit * 14.5f)
+            GoOn(studio, unit * 12.5f)
+            GlassLamp(Sign.GROWN_UP, stringResource(R.string.grown_ups), light = Light.HONEY) { studio.go(Route.GrownUps) }
+        }
+    }
+}
+
+@Composable
+private fun Wide(studio: Studio, width: Dp, height: Dp) {
+    val unit = (height / 50).coerceAtMost(width / 90)
+    Row(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 4.dp), Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.weight(1.05f).fillMaxHeight(), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
+            Box(Modifier.fillMaxWidth()) {
+                NameSign(unit * 2.3f, Modifier.align(Alignment.Center))
+                Speaker(studio, Modifier.align(Alignment.TopStart))
+                Moth(unit * 9f, Modifier.align(Alignment.CenterEnd))
+            }
+            DrawTile(studio, Modifier.fillMaxWidth().height(unit * 19f))
+            Row(Modifier.fillMaxWidth().height(unit * 13f), Arrangement.SpaceBetween, Alignment.Bottom) {
+                WallHouse(studio, unit * 13f)
+                GoOn(studio, unit * 11.5f)
+                GlassLamp(Sign.GROWN_UP, stringResource(R.string.grown_ups), light = Light.HONEY) { studio.go(Route.GrownUps) }
+            }
+        }
+        Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(10.dp)) {
+            for (pair in World.entries.chunked(2)) {
+                Row(Modifier.fillMaxWidth().weight(1f), Arrangement.spacedBy(12.dp)) {
+                    for (world in pair) WorldTile(studio, world, Modifier.weight(1f).fillMaxHeight())
+                }
+            }
+        }
+    }
+}
+
+/** The name of the app as a neon sign. */
+@Composable
+private fun NameSign(size: Dp, modifier: Modifier) {
+    val name = stringResource(R.string.app_name)
+    val words = name.split(" ", limit = 2)
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        NeonText(words[0], Light.HONEY, size * 1.12f, title = true)
+        if (words.size > 1) NeonText(words[1], Light.ROSE, size * 1.12f, Modifier.offset(y = -size * .75f))
+    }
+}
+
+@Composable
+private fun Speaker(studio: Studio, modifier: Modifier) {
+    val on = studio.shelf.wishes.sound
+    GlassLamp(if (on) Sign.SOUND else Sign.QUIET, stringResource(if (on) R.string.sound_off else R.string.sound_on), modifier) {
+        studio.wish { copy(sound = !sound) }
+    }
+}
+
+/** A pane of coloured light around something to open. */
+fun DrawScope.pane(light: Light, corner: Float) {
+    val round = CornerRadius(corner)
+    for ((grow, alpha) in listOf(9f to .05f, 6f to .08f, 3f to .15f)) {
+        val by = grow.dp.toPx()
+        drawRoundRect(tint(light.rgb, alpha), Offset(-by / 2, -by / 2), Size(size.width + by, size.height + by), CornerRadius(corner + by / 2), Stroke(by))
+    }
+    drawRoundRect(Brush.verticalGradient(listOf(tint(mix(light.rgb, Night.PAGE, .72f)), tint(mix(light.rgb, Night.PAGE, .88f)))), cornerRadius = round)
+    drawRoundRect(tint(mix(light.rgb, Night.WHITE, .45f)), cornerRadius = round, style = Stroke(2.4.dp.toPx()))
+}
+
+@Composable
+private fun DrawTile(studio: Studio, modifier: Modifier) {
+    val time = LocalTime.current
+    val feel = LocalFeel.current
+    val px = with(LocalDensity.current) { 170.dp.roundToPx() }
+    val art by produceState<ImageBitmap?>(null) { value = withContext(Dispatchers.Default) { rosette(px).asImageBitmap() } }
+    Box(
+        modifier
+            .lamp(stringResource(R.string.draw), Light.MINT.note) { studio.draw() }
+            .drawBehind { pane(Light.ROSE, 30.dp.toPx()) }
+            .clip(RoundedCornerShape(30.dp)),
+    ) {
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f).fillMaxHeight(), Alignment.Center) { NeonText(stringResource(R.string.draw), Light.LEMON, 30.dp) }
+            Box(Modifier.fillMaxHeight().aspectRatio(1.25f), Alignment.Center) {
+                art?.let {
+                    Image(
+                        it, null,
+                        Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true).graphicsLayer {
+                            scaleX = 1.34f
+                            scaleY = 1.34f
+                            rotationZ = if (feel.calm) 0f else time.value * 5f
+                        },
+                        contentScale = ContentScale.Fit,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** What the mirrors can do, in one look. */
+private fun rosette(size: Int): android.graphics.Bitmap {
+    val bitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(bitmap)
+    canvas.scale(size / 1000f, size / 1000f)
+    fun petal(from: Float, to: Float, bend: Float) = (0..16).map {
+        val t = it / 16f
+        val r = from + (to - from) * t
+        val a = -1.57f + bend * sin(t * 3.14f)
+        Spot(500 + r * cos(a), 500 + r * sin(a))
+    }
+    val marks = listOf(
+        Mark(Act.STROKE, Light.ROSE.ordinal, brush = Pen.GLOW, nib = Nib.MIDDLE, mirror = Mirror.TWELVE, path = Mark.pack(petal(90f, 420f, .42f))),
+        Mark(Act.STROKE, Light.LAGOON.ordinal, brush = Pen.GLOW, nib = Nib.SMALL, mirror = Mirror.TWELVE, path = Mark.pack(petal(60f, 300f, .26f))),
+        Mark(Act.STROKE, Light.HONEY.ordinal, brush = Pen.STARS, nib = Nib.MIDDLE, mirror = Mirror.SIX, path = Mark.pack(listOf(Spot(500f, 60f))), seed = 4),
+        Mark(Act.STROKE, Light.LEMON.ordinal, brush = Pen.GLOW, nib = Nib.LARGE, mirror = Mirror.ONE, path = Mark.pack(listOf(Spot(500f, 500f)))),
+    )
+    for (mark in marks) Glow.stroke(canvas, mark.spots, mark, onPage = false)
+    return bitmap
+}
+
+@Composable
+private fun WorldTile(studio: Studio, world: World, modifier: Modifier) {
+    val hero = remember(world) { Props.hero(world) }
+    val px = with(LocalDensity.current) { 190.dp.roundToPx() }.coerceAtMost(620)
+    val image by produceState<ImageBitmap?>(null, world) {
+        value = withContext(Dispatchers.Default) { sample(world, px).asImageBitmap() }
+    }
+    val title = stringResource(world.title)
+    val lit = studio.shelf.lit(world)
+    val stars = PageBook.of(world).size
+    Box(
+        modifier
+            .lamp(stringResource(R.string.world_progress, title, lit, stars), world.light.note) { studio.go(Route.Book(world)) }
+            .drawBehind { pane(world.light, 28.dp.toPx()) }
+            .clip(RoundedCornerShape(28.dp)),
+    ) {
+        image?.let { Image(it, null, Modifier.fillMaxSize(), alignment = if (hero.id == "fox") Alignment.TopCenter else Alignment.Center, contentScale = ContentScale.Crop) }
+        // A shade at the foot, so that the name can always be read.
+        Box(
+            Modifier.fillMaxWidth().align(Alignment.BottomCenter).height(74.dp)
+                .drawBehind { drawRect(Brush.verticalGradient(listOf(Color.Transparent, tint(Night.DEEP, .9f)))) },
+        )
+        Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+            NeonText(title, world.light, 15.dp)
+            StarRow(lit, stars, world.light, Modifier.padding(bottom = 9.dp).offset(y = (-5).dp))
+        }
+        Box(Modifier.fillMaxSize().border(2.4.dp, tint(mix(world.light.rgb, Night.WHITE, .45f)), RoundedCornerShape(28.dp)))
+    }
+}
+
+private fun sample(world: World, size: Int): android.graphics.Bitmap {
+    val page = Props.hero(world)
+    val lights = Props.samples.getValue(page.id)
+    val bitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(bitmap)
+    canvas.scale(size / 1000f, size / 1000f)
+    for (group in groups(page)) Glow.group(canvas, group.shapes, Glow.sample(lights, group.region))
+    return bitmap
+}
+
+/** One small star for each page. It's lit once the page has been finished. */
+@Composable
+fun StarRow(lit: Int, all: Int, light: Light, modifier: Modifier = Modifier, side: Dp = 13.dp) {
+    Row(modifier, Arrangement.spacedBy(3.dp)) {
+        repeat(all) { i -> StarLight(i < lit, light, side) }
+    }
+}
+
+@Composable
+fun StarLight(on: Boolean, light: Light, side: Dp) {
+    Canvas(Modifier.size(side)) {
+        if (on) drawCircle(Brush.radialGradient(listOf(tint(Light.HONEY.rgb, .6f), Color.Transparent)), size.minDimension * .8f)
+        withTransform({ scale(size.width / 100f, size.height / 100f, Offset.Zero) }) {
+            if (on) {
+                drawPath(Sign.STAR.solid, tint(Light.HONEY.rgb))
+                drawPath(Sign.STAR.solid, tint(mix(Light.HONEY.rgb, Night.WHITE, .7f)), style = Stroke(7f))
+            } else {
+                drawPath(Sign.STAR.solid, tint(mix(light.rgb, Night.WHITE, .4f), .75f), style = Stroke(8f, cap = StrokeCap.Round))
+            }
+        }
+    }
+}
+
+/** The house on the hill. Its windows are the way to everything made so far. */
+@Composable
+private fun WallHouse(studio: Studio, side: Dp) {
+    val px = with(LocalDensity.current) { side.roundToPx() }
+    val house = rememberProp(Props.cottage, Props.cottageLights, px.coerceAtLeast(32))
+    Box(Modifier.size(side).lamp(stringResource(R.string.my_pictures), Light.ORCHID.note) { studio.go(Route.Wall) }, Alignment.BottomCenter) {
+        house?.let { Image(it, null, Modifier.fillMaxSize().offset(y = side * .06f)) }
+    }
+}
+
+/** The newest picture that isn't finished yet, on a small easel. Without one, the fox waits there. */
+@Composable
+private fun GoOn(studio: Studio, side: Dp) {
+    val shelf = studio.shelf
+    val entry = remember(shelf.entries) { shelf.hung.firstOrNull { !it.done && it.page.isNotEmpty() } }
+    val page = remember(entry) {
+        entry?.let { PageBook.find(it.page) } ?: PageBook.all.firstOrNull { it.id !in shelf.stars } ?: PageBook.all.first()
+    }
+    val name = pageName(page)
+    val label = if (entry == null) stringResource(R.string.start_page, name) else stringResource(R.string.go_on_page, name)
+    Box(
+        Modifier.size(side)
+            .lamp(label, Light.LIME.note) { studio.color(page) }
+            .drawBehind {
+                val pen = 5.dp.toPx()
+                val wood = tint(0x6E7FD6)
+                drawLine(wood, Offset(size.width * .2f, size.height * .5f), Offset(size.width * .06f, size.height * 1.1f), pen, StrokeCap.Round)
+                drawLine(wood, Offset(size.width * .8f, size.height * .5f), Offset(size.width * .94f, size.height * 1.1f), pen, StrokeCap.Round)
+                pane(Light.LIME, 18.dp.toPx())
+            }
+            .clip(RoundedCornerShape(18.dp)),
+    ) {
+        Thumb(studio, page, entry, side, Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().border(2.4.dp, tint(mix(Light.LIME.rgb, Night.WHITE, .45f)), RoundedCornerShape(18.dp)))
+    }
+}
