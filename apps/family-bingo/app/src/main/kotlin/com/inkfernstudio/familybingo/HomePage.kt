@@ -157,11 +157,13 @@ private fun CallerCard(app: App, flat: Boolean, modifier: Modifier, onTap: () ->
 @Composable
 private fun CardWords(title: String, note: String, onChange: () -> Unit) {
     val look = table
-    Text(title, color = look.print, style = Type.head)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(note, Modifier.weight(1f), color = look.printSoft, style = Type.small)
-        val label = stringResource(R.string.options_for, title)
-        Box(Modifier.size(48.dp).press(label, onTap = onChange).semantics { contentDescription = label }, Alignment.Center) { Options(look) }
+    val label = stringResource(R.string.options_for, title)
+    Box(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth()) {
+            Text(title, color = look.print, style = Type.head)
+            Text(note, Modifier.padding(end = 50.dp).heightIn(min = 20.dp), color = look.printSoft, style = Type.small)
+        }
+        Box(Modifier.align(Alignment.BottomEnd).size(48.dp).press(label, onTap = onChange).semantics { contentDescription = label }, Alignment.Center) { Options(look) }
     }
 }
 

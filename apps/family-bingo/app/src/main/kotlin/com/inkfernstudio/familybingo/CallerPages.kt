@@ -199,10 +199,10 @@ private fun CallerTable(app: App, calling: Calling, front: Boolean, onNew: () ->
             Row(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 6.dp), Arrangement.spacedBy(18.dp)) {
                 Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
                     top()
-                    number((tall - 210.dp).coerceIn(110.dp, 420.dp))
+                    number((tall - 226.dp).coerceIn(110.dp, 420.dp))
                     controls()
                 }
-                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = 6.dp), Arrangement.spacedBy(12.dp)) { below() }
+                Column(Modifier.weight(1f).fillMaxHeight().meltingEdges(0.dp, 16.dp).verticalScroll(rememberScrollState()).padding(vertical = 6.dp), Arrangement.spacedBy(12.dp)) { below() }
             }
         } else {
             val size = minOf(maxWidth * .62f, maxHeight * .34f)

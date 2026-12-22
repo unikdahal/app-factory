@@ -246,7 +246,13 @@ private fun Playing(app: App, round: Round, front: Boolean) {
             val top: @Composable () -> Unit = {
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                     RoundPatch(Icon.BACK, stringResource(R.string.back)) { app.back() }
-                    Column(Modifier.weight(1f).padding(start = 4.dp)) {
+                    if (wide) {
+                        val words = stringResource(if (paused) R.string.paused_count else R.string.count, round.called, round.kind.numbers)
+                        Text(
+                            stringResource(R.string.count_short, round.called, round.kind.numbers), Modifier.weight(1f).semantics { contentDescription = words },
+                            color = if (paused) table.gold else table.thread, style = Type.title, maxLines = 1, textAlign = TextAlign.Center,
+                        )
+                    } else Column(Modifier.weight(1f).padding(start = 4.dp)) {
                         Text(nameOf(round.kind), color = table.thread, style = Type.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             stringResource(if (paused) R.string.paused_count else R.string.count, round.called, round.kind.numbers),
@@ -262,9 +268,9 @@ private fun Playing(app: App, round: Round, front: Boolean) {
                 }
             }
             val calls: @Composable (Dp) -> Unit = { size ->
-                CallRow(round, size, if (app.settings.seconds == 0) null else ({ clock.floatValue }), app.settings.verses) { draw() }
+                CallRow(round, size, if (app.settings.seconds == 0) null else ({ clock.floatValue }), app.settings.verses, if (wide) 2 else 3) { draw() }
             }
-            val seats: @Composable () -> Unit = { Seats(round, ready.isNotEmpty(), space < 700.dp && !wide) }
+            val seats: @Composable () -> Unit = { Seats(round, ready.isNotEmpty(), space < 700.dp) }
             val prizes: @Composable () -> Unit = { Box(Modifier.graphicsLayer { alpha = if (ready.isNotEmpty() && !wide) 0f else 1f }) { Prizes(round, ready) { claim(it) } } }
             val tickets: @Composable (Dp) -> Unit = { tall ->
                 round.seats[0].tickets.forEachIndexed { i, _ ->
@@ -292,13 +298,13 @@ private fun Playing(app: App, round: Round, front: Boolean) {
                 Row(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp), Arrangement.spacedBy(18.dp)) {
                     Column(Modifier.weight(.8f).fillMaxHeight().verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
                         top()
-                        calls(minOf(124.dp, space * .3f))
+                        calls(minOf(124.dp, space * .28f))
                         seats()
+                        prizes()
                     }
                     Column(Modifier.weight(1.2f).fillMaxHeight().verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
                         tip()
-                        tickets(((space - 130.dp) / rows).coerceIn(48.dp, 76.dp))
-                        prizes()
+                        tickets(((space - (if (round.kind == Kind.NINETY) 60.dp else 92.dp)) / rows).coerceIn(46.dp, 96.dp))
                     }
                 }
             } else {
@@ -367,7 +373,7 @@ fun BoardOverlay(kind: Kind, called: List<Int>, stamping: Stamping, onClose: () 
 
 /** The number that is out now, the ones before it on a thread, and the bag. */
 @Composable
-fun CallRow(round: Round, size: Dp, timer: (() -> Float)?, verses: Boolean, onDraw: () -> Unit) {
+fun CallRow(round: Round, size: Dp, timer: (() -> Float)?, verses: Boolean, past: Int, onDraw: () -> Unit) {
     val look = table
     val calls = round.calls()
     val current = calls.lastOrNull()
@@ -401,17 +407,18 @@ fun CallRow(round: Round, size: Dp, timer: (() -> Float)?, verses: Boolean, onDr
                     drawLine(look.thread.copy(alpha = .75f), Offset(-12.dp.toPx(), this.size.height / 2), Offset(this.size.width, this.size.height / 2), 1.6f.dp.toPx(), StrokeCap.Round)
                 }
                 Row(Modifier.clearAndSetSemantics { }, Arrangement.spacedBy(4.dp)) {
-                    calls.dropLast(1).takeLast(3).asReversed().forEachIndexed { i, number -> NumberButton(round.kind, number, (42 - i * 4).dp) }
+                    calls.dropLast(1).takeLast(past).asReversed().forEachIndexed { i, number -> NumberButton(round.kind, number, (if (past < 3) 38 - i * 2 else 42 - i * 4).dp) }
                 }
             }
             if (current != null && verses) Text(
-                stringArrayResource(R.array.verses)[current - 1], color = look.thread.copy(alpha = .92f), style = Type.small, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                stringArrayResource(R.array.verses)[current - 1], color = look.thread.copy(alpha = .92f), style = Type.small, maxLines = 3, overflow = TextOverflow.Ellipsis,
             )
         }
         val next = stringResource(R.string.next_number)
         Column(Modifier.width(74.dp).press(next, onTap = onDraw), horizontalAlignment = Alignment.CenterHorizontally) {
             Pouch(Modifier.size(64.dp), 1f - round.called.toFloat() / round.kind.numbers)
-            Text(next, color = look.gold, style = Type.small, textAlign = TextAlign.Center)
+            // "number" has to stay one word, whatever the text size
+            Text(next, color = look.gold, style = if (LocalDensity.current.fontScale > 1.3f) fixed(Type.small, 17.dp) else Type.small, textAlign = TextAlign.Center)
         }
     }
 }
