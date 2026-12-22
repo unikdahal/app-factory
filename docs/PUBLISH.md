@@ -33,7 +33,7 @@ Our apps are free and earn from ads only. Set the price to Free, and add no in-a
 Do this first, because it changes the ads, the pictures and the privacy page. Google offers these [age groups](https://support.google.com/googleplay/android-developer/answer/9867159): 5 and under, 6 to 8, 9 to 12, 13 to 15, 16 to 17, 18 and over.
 
 - Pick only groups the app was really designed for. Google says not to pick all ages just so that everyone can get the app.
-- **Any group under 13 brings in the Families policy.** Read [Apps that children use](#apps-that-children-use) before going on. The shared ad code in this repo isn't ready for it.
+- **Any group under 13 brings in the Families policy.** Read [Apps that children use](#apps-that-children-use) before going on. Then set the audience in the app's `AdConfig`.
 - Leaving children out isn't enough if the listing looks childish. Google may reject an app that says 13 and over but shows "youthful animation or young characters".
 - Google says 13 to 17 can also count as children in some countries. The owner checks the countries the app will be in.
 
@@ -111,7 +111,7 @@ Every app needs one, even if it collects nothing. It has to be [linked in Play C
 2. **Owner:** put `site/` online and check that the page opens in a private window, without a sign-in, on https. A PDF isn't accepted.
 3. Replace `YOUR-SITE` in the app's `strings.xml`. The link then shows under More in the app.
 
-Google's [list of what it must say](https://support.google.com/googleplay/android-developer/answer/10144311): who the developer is and how to reach them, what data is collected, used and shared and with whom, how it's protected, how long it's kept and how to delete it. It must be titled as a privacy policy. The generated page covers these for an app that stores data on the phone and shows AdMob ads. It says that the app isn't made for children, so it needs rewriting if that isn't true.
+Google's [list of what it must say](https://support.google.com/googleplay/android-developer/answer/10144311): who the developer is and how to reach them, what data is collected, used and shared and with whom, how it's protected, how long it's kept and how to delete it. It must be titled as a privacy policy. The generated page covers these for an app that stores data on the phone and shows AdMob ads. It reads the audience from the app's code and has a separate text for general, mixed and child apps.
 
 ## 6. App content forms
 In Play Console, open the App content page and complete everything it lists. **These are the owner's statements to Google.** The agent prepares the facts in [CONSOLE.md](CONSOLE.md), and the owner answers.
@@ -247,21 +247,25 @@ This applies when any age group under 13 is chosen, even beside older ones. The 
 - Children's privacy laws such as COPPA and GDPR apply too. The owner should get advice on these, because Google's tools don't cover the legal side.
 - Teacher Approved is an optional extra label that Google decides on.
 
-### What the shared ad code does today
-Checked on 22 Dec 2026 against `core/ui/src/main/kotlin/dev/factory/ui/Ads.kt`. **Don't publish an app with an age group under 13 until these are fixed.** They don't affect apps for older people.
+### How the shared code does this
+Written on 22 Dec 2026. One line in the app decides everything: the `audience` in its `AdConfig`.
 
-| Problem | Why it matters |
-| --- | --- |
-| It uses the Next-Gen version of Google's ads software (`ads-mobile-sdk` 1.7.0) | Google's list names only the older `play-services-ads`, 19.0.0 or later. The Next-Gen page in Google's [SDK Index](https://play.google.com/sdks/details/com-google-android-libraries-ads-mobile-sdk-ads-mobile-sdk) has no Families label, and the [older one](https://play.google.com/sdks/details/com-google-android-gms-play-services-ads) does |
-| It never sets the child age treatment | Ad requests from children can be personalised |
-| It never sets a highest ad rating | Ads above G can appear |
-| The consent request doesn't say when a person is under the age of consent | Google says to [set it for child users](https://developers.google.com/admob/android/privacy/gdpr), and to set the ad request separately |
-| The advertising ID permission is left in | It has to be removed in apps only for children |
-| There is no age screen | Needed for mixed ages |
+| | `GENERAL` (default) | `MIXED_AUDIENCE` | `CHILD_DIRECTED` |
+| --- | --- | --- | --- |
+| Birth date question | No | Before anything else, once. `AppFrame` shows it, and no ad loads until it's answered | No |
+| Age treatment | Not set | Child under 13, teen from 13 to 17, none for adults | Child |
+| Highest ad rating | From AdMob | G under 18, PG for adults | G |
+| Consent form | Where the law asks | Never under 18 | Never |
+| Links that leave the app | Open | Open | Behind a sum for a grown-up |
+| Advertising ID permission | In the build | In the build, not sent for children | **The app's manifest must remove it** |
 
-What already fits: no ad on opening, one banner on a page, and no location permission in our own code.
-
-The fix is one shared piece of work that needs the owner's yes: a children's mode in `core/ui` that uses the listed ads software, sets the values above from the first request, and adds the age screen. An agent proposes it. It doesn't switch the software on its own.
+- **Ads software:** `play-services-ads`, because [Google's Families list](https://support.google.com/googleplay/android-developer/answer/12955712) names it and doesn't name the Next-Gen `ads-mobile-sdk`. An app can't hold both, so every app uses the listed one. Google calls it the legacy version and only maintains it. If the Next-Gen version joins the list, moving back is a change in one file, `Ads.kt`.
+- **What is kept:** only the age group, on the phone. Never the birth date. The question isn't asked twice, so a child can't try another date.
+- **Minors and consent:** the age of consent goes up to 16 in some countries, so the code never asks anyone under 18.
+- **For a child app,** add this to the manifest, inside `<manifest>`, with `xmlns:tools="http://schemas.android.com/tools"`:
+  `<uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />`
+- **Anything else that leaves a child app,** such as a share sheet, goes behind `ParentalGate`.
+- `check_app.py` fails a child app that keeps the permission, and a privacy page written for another audience.
 
 ## What only the owner can supply
 Collect these once:
