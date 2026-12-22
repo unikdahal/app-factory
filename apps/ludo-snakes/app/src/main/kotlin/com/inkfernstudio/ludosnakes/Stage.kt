@@ -359,12 +359,12 @@ class Stage(start: Table, private val feel: Feel, private val save: (Table) -> U
             }
         val shared = spots.flatten().groupBy { it }
         val seen = HashMap<Point, Int>()
-        return spots.map { side ->
-            side.map { p ->
+        return spots.mapIndexed { side, all ->
+            all.mapIndexed { piece, p ->
                 val n = shared.getValue(p).size
                 val i = seen.merge(p, 1, Int::plus)!! - 1
                 when {
-                    n == 1 -> Rest(p.x, p.y, 1f)
+                    n == 1 -> Rest(p.x, p.y, if (t.ludo?.sides?.get(side)?.steps?.get(piece) == Spot.YARD) 1.28f else 1f)
                     n == 2 -> Rest(p.x + (i - .5f) * .42f, p.y + (i - .5f) * .16f, .86f)
                     n <= 4 -> Rest(p.x + (i % 2 - .5f) * .46f, p.y + (i / 2 - .5f) * .34f, .74f)
                     else -> {

@@ -36,7 +36,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
@@ -172,10 +171,11 @@ enum class Sign(val data: String) {
 
 @Composable
 fun Mark(sign: Sign, size: Dp = 24.dp, tint: Color = look.ink, modifier: Modifier = Modifier) {
-    // The path itself is enlarged. A small path under a scale is drawn in small steps and looks ragged.
-    val px = with(LocalDensity.current) { size.toPx() }
-    val path = remember(sign, px) { PathParser().parsePathString(sign.data).toPath().apply { transform(Matrix().apply { scale(px / 24f, px / 24f) }) } }
-    Canvas(modifier.size(size)) { drawPath(path, tint, style = Stroke(px / 24f * 2.6f, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
+    Picture(modifier.size(size), sign, tint) {
+        val k = this.size.width / 24f
+        val path = PathParser().parsePathString(sign.data).toPath().apply { transform(Matrix().apply { scale(k, k) }) }
+        drawPath(path, tint, style = Stroke(k * 2.6f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
 }
 
 /** A press that sinks: 0 up, 1 down. */

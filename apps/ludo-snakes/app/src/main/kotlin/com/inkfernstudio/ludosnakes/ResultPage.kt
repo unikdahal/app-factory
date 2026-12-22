@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -105,9 +106,9 @@ private fun Winner(chapter: Chapter) {
     LaunchedEffect(Unit) { rise.animateTo(1f, spring(dampingRatio = .45f, stiffness = 260f)) }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(190.dp), Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
+            Picture(Modifier.fillMaxSize().graphicsLayer { scaleX = rise.value; scaleY = rise.value }) {
                 val c = Offset(size.width / 2, size.height / 2)
-                val r = size.width * .42f * rise.value
+                val r = size.width * .42f
                 // A wreath of marigolds round the winner.
                 repeat(22) { i ->
                     val at = polar(c, r, i * 360f / 22)

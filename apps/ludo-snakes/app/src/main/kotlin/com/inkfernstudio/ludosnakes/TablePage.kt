@@ -150,15 +150,24 @@ private fun Tray(stage: Stage, table: Table, seat: Int, modifier: Modifier, turn
                 drawRoundRect(androidx.compose.ui.graphics.lerp(l.edge, main, glow), Offset(line / 2, line / 2), Size(size.width - line, size.height - line), r, style = Stroke(line))
             }
             .alpha(.72f + glow * .28f)
-            .padding(start = 10.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {
-        Box {
-            FacePic(player.face, 44.dp, rim = Ink.sides[colour])
-        }
-        Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
-            Title(player.name, size = 17.sp, lines = 1)
-            Standing(table, seat, colour)
+        if (table.players.size == 2) {
+            FacePic(player.face, 52.dp, rim = Ink.sides[colour])
+            Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
+                Title(player.name, size = 20.sp, lines = 1)
+                Standing(table, seat, colour)
+            }
+        } else {
+            // Half a row each: the name gets the whole width, the face goes underneath.
+            Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+                Title(player.name, size = 16.sp, lines = 1)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FacePic(player.face, 38.dp, rim = Ink.sides[colour])
+                    Standing(table, seat, colour)
+                }
+            }
         }
         DishView(stage, table, seat, active)
     }
@@ -176,9 +185,12 @@ private fun Standing(table: Table, seat: Int, colour: Int) {
     }
     val side = table.ludo!!.sides[seat]
     val label = stringResource(R.string.pieces_home, side.home, side.steps.size)
-    Canvas(Modifier.size((side.steps.size * 17).dp, 17.dp).semantics { contentDescription = label }) {
+    // One row for two players. Two by two where the tray is narrow.
+    val across = if (table.players.size == 2) side.steps.size else minOf(2, side.steps.size)
+    val down = (side.steps.size + across - 1) / across
+    Canvas(Modifier.size((across * 17).dp, (down * 17).dp).semantics { contentDescription = label }) {
         repeat(side.steps.size) { i ->
-            val c = Offset(8.5.dp.toPx() + i * 17.dp.toPx(), size.height / 2)
+            val c = Offset((8.5f + i % across * 17).dp.toPx(), (8.5f + i / across * 17).dp.toPx())
             drawCircle(l.edge, 7.dp.toPx(), c, style = Stroke(1.5.dp.toPx()))
             if (i < side.home) sign(colour, c, 6.6.dp.toPx(), Ink.sides[colour], Ink.Ivory)
         }
@@ -200,7 +212,7 @@ private fun DishView(stage: Stage, table: Table, seat: Int, active: Boolean) {
         else -> stringResource(R.string.rolled, player.name, dish.values.joinToString(" + "))
     }
     Box(
-        Modifier.fillMaxHeight().width(if (two) 116.dp else 76.dp)
+        Modifier.fillMaxHeight().width(if (two) 108.dp else 72.dp)
             .drawBehind {
                 val r = CornerRadius(size.height * .42f, size.height * .42f)
                 // A shallow lacquered dish.

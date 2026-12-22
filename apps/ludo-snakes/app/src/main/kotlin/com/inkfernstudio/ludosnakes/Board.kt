@@ -8,16 +8,23 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.inkfernstudio.ludosnakes.logic.*
@@ -73,9 +80,10 @@ fun BoardView(stage: Stage, side: Dp, modifier: Modifier = Modifier) {
             }
         }
         val width = if (table.ludo != null) u * .84f else minOf(u * .66f, with(density) { 34.dp.toPx() })
+        val bodies = List(colours.size) { rememberBody(colours[it], width) }
         for (seat in stage.poses.indices) for (piece in stage.poses[seat].indices) {
             val open = seat == table.turn && piece in options
-            PieceView(stage, stage.poses[seat][piece], colours[seat], width, frame, u, open, open && stage.tip == piece, pulse)
+            PieceView(stage.poses[seat][piece], colours[seat], bodies[seat], width, frame, u, open, open && stage.tip == piece, pulse)
         }
         // For TalkBack and for switches: one node for each piece that may move.
         for (piece in options) {
@@ -104,25 +112,51 @@ fun BoardView(stage: Stage, side: Dp, modifier: Modifier = Modifier) {
     }
 }
 
+/** The body of a piece as a picture, a little larger than it is ever shown, so that hops cost next to nothing. */
 @Composable
-private fun PieceView(stage: Stage, pose: Pose, colour: Int, width: Float, frame: Float, u: Float, open: Boolean, tip: Boolean, pulse: State<Float>) {
+private fun rememberBody(colour: Int, width: Float): ImageBitmap {
     val density = LocalDensity.current
-    val w = with(density) { (width * 1.5f).toDp() }
-    val h = with(density) { (width * 1.75f).toDp() }
+    val direction = LocalLayoutDirection.current
+    return remember(colour, width, density) {
+        val w = width * 1.3f
+        val picture = ImageBitmap((w * 1.1f).roundToInt().coerceAtLeast(1), (w * 1.62f).roundToInt().coerceAtLeast(1))
+        CanvasDrawScope().draw(density, direction, Canvas(picture), Size(picture.width.toFloat(), picture.height.toFloat())) {
+            pawn(colour, Offset(size.width / 2, size.height - w * .03f), w, shadow = false)
+        }
+        picture
+    }
+}
+
+@Composable
+private fun PieceView(pose: Pose, colour: Int, body: ImageBitmap, width: Float, frame: Float, u: Float, open: Boolean, tip: Boolean, pulse: State<Float>) {
+    val density = LocalDensity.current
+    val w = with(density) { (width * 1.6f).toDp() }
+    val h = with(density) { (width * 2.1f).toDp() }
     Spacer(
         Modifier.zIndex(pose.front)
-            .offset { IntOffset((frame + pose.x * u - width * .75f).roundToInt(), (frame + (pose.y + .36f) * u - width * 1.6f).roundToInt()) }
+            .offset { IntOffset((frame + pose.x * u - width * .8f).roundToInt(), (frame + (pose.y + .36f) * u - width * 1.95f).roundToInt()) }
             .size(w, h)
             .drawBehind {
-                val foot = Offset(size.width / 2, width * 1.6f)
+                val foot = Offset(size.width / 2, width * 1.95f)
                 val bounce = if (open) pulse.value else 0f
-                rotate(pose.tilt, foot - Offset(0f, width * .6f)) {
-                    pawn(
-                        colour, foot, width * pose.grow, pose.lift + bounce * .14f, pose.squash,
-                        ring = if (tip) Ink.Ivory else if (open) Ink.Soot.copy(alpha = .5f + bounce * .4f) else null,
+                val lift = pose.lift + bounce * .14f
+                val wide = width * pose.grow
+                pawnShadow(foot, wide, lift)
+                if (tip || open) {
+                    drawOval(
+                        if (tip) Ink.Ivory else Ink.Soot.copy(alpha = .5f + bounce * .4f), Offset(foot.x - wide * .56f, foot.y - wide * .34f), Size(wide * 1.12f, wide * .46f),
+                        style = Stroke(wide * .08f),
                     )
                 }
-                if (tip) flower(Offset(size.width / 2, width * .02f), width * .3f, 8, Ink.Ivory, Ink.Vermilion)
+                val tall = wide * body.height / body.width * 1.1f * (1f - pose.squash * .22f)
+                val across = wide * 1.1f * (1f + pose.squash * .18f)
+                rotate(pose.tilt, foot - Offset(0f, wide * .6f + lift * width)) {
+                    drawImage(
+                        body, dstOffset = IntOffset((foot.x - across / 2).roundToInt(), (foot.y + wide * .03f - tall - lift * width).roundToInt()),
+                        dstSize = IntSize(across.roundToInt(), tall.roundToInt()), filterQuality = FilterQuality.Medium,
+                    )
+                }
+                if (tip) flower(Offset(size.width / 2, foot.y - wide * 1.72f), wide * .28f, 8, Ink.Ivory, Ink.Vermilion)
             },
     )
 }

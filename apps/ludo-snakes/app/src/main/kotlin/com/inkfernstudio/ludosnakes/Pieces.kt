@@ -11,20 +11,25 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import kotlin.math.abs
 
-/**
- * A turned and painted playing piece, 100 units wide and 150 high, standing with its foot at [foot]. Each colour has its
- * own top: a bud, a crown of rays, a leaf and a peak. [lift] is in widths, [squash] is 0 to 1.
- */
-fun DrawScope.pawn(side: Int, foot: Offset, width: Float, lift: Float = 0f, squash: Float = 0f, ring: Color? = null) {
+/** The shadow of a piece. It stays on the board and shrinks as the piece rises. */
+fun DrawScope.pawnShadow(foot: Offset, width: Float, lift: Float = 0f) {
     val s = width / 100f
-    val main = Ink.sides[side]
-    val deep = Ink.sidesDeep[side]
-    // The shadow stays on the board and shrinks as the piece rises.
     val shade = 1f - (lift * .55f).coerceAtMost(.6f)
     drawOval(
         Brush.radialGradient(listOf(Color(0x8C180C06), Color(0x59180C06), Color(0x00180C06)), foot + Offset(6f * s, -8f * s), 52f * s),
         Offset(foot.x - 44f * s * shade + 6f * s, foot.y - 22f * s), Size(88f * s * shade, 30f * s), alpha = shade,
     )
+}
+
+/**
+ * A turned and painted playing piece, 100 units wide and 150 high, standing with its foot at [foot]. Each colour has its
+ * own top: a bud, a crown of rays, a leaf and a peak. [lift] is in widths, [squash] is 0 to 1.
+ */
+fun DrawScope.pawn(side: Int, foot: Offset, width: Float, lift: Float = 0f, squash: Float = 0f, ring: Color? = null, shadow: Boolean = true) {
+    val s = width / 100f
+    val main = Ink.sides[side]
+    val deep = Ink.sidesDeep[side]
+    if (shadow) pawnShadow(foot, width, lift)
     if (ring != null) {
         drawOval(ring, Offset(foot.x - 56f * s, foot.y - 34f * s), Size(112f * s, 46f * s), style = Stroke(8f * s))
     }

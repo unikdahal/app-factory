@@ -23,7 +23,6 @@
     <string name="game_removed">Game removed.</string>
     <string name="levels">Levels</string>
     <string name="levels_done">%1$d of %2$d won</string>
-    <string name="lamps_lit">%1$d of %2$d lamps</string>
     <string name="today_title">Today’s game</string>
     <string name="today_note">New every day</string>
     <string name="today_place">You came in place %1$d</string>

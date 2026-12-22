@@ -113,8 +113,8 @@ private fun DrawScope.courtyard(p: Painted, side: Int, live: Boolean, at: Offset
         val (x, y) = LudoLayout.yard(side, piece)
         val spot = Offset(c.x + (x - if (side < 2) 3f else 12f) * u, c.y + (y - if (side == 0 || side == 3) 12f else 3f) * u)
         // A shallow dish, darker at the top where the light doesn't reach.
-        drawCircle(Brush.verticalGradient(listOf(main.dark(.38f), main.light(.25f)), spot.y - u * .5f, spot.y + u * .5f), u * .5f, spot)
-        drawCircle(Brush.verticalGradient(listOf(main.dark(.12f), main.light(.42f)), spot.y - u * .42f, spot.y + u * .42f), u * .42f, spot)
+        drawCircle(Brush.verticalGradient(listOf(main.light(.18f).dark(.16f), main.light(.62f)), spot.y - u * .5f, spot.y + u * .5f), u * .5f, spot)
+        drawCircle(Brush.verticalGradient(listOf(main.light(.52f), main.light(.80f)), spot.y - u * .42f, spot.y + u * .42f), u * .42f, spot)
     }
 }
 
