@@ -1,0 +1,7 @@
+# name | address | sha256 of the file, or the commit for a git address. "?" prints the value, so it can be filled in.
+godot-x86_64 | https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip | ?
+godot-arm64 | https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.arm64.zip | ?
+templates | https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz | ?
+admob | https://github.com/poingstudios/godot-admob-plugin | 615974e9f66921a54e3c71c33db0856bdbf19d13
+admob-android | https://github.com/poingstudios/godot-admob-plugin/releases/download/v5.1.0/android-template-v4.8.0.zip | ?
+billing | https://github.com/godot-sdk-integrations/godot-google-play-billing/releases/download/3.3.0/GodotGooglePlayBilling.zip | ?

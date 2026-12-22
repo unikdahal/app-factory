@@ -1,0 +1,9 @@
+.godot/
+android/build/
+android/.build_version
+addons/admob/
+addons/GodotGooglePlayBilling/
+out/
+__pycache__/
+*.keystore
+*.tmp
