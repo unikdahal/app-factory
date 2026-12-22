@@ -47,9 +47,10 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           EVENT: ${{ github.event_name }}
+          PREVIEW: ${{ inputs.app }}
         run: |
           if [ "$EVENT" = "workflow_dispatch" ]; then
-            apps='["${{ inputs.app }}"]'
+            apps=$(python3 -c 'import os, json; print(json.dumps([os.environ["PREVIEW"]]))')
           elif ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             apps=$(python3 scripts/changed_apps.py --all)
           else
@@ -186,7 +187,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           [ -d ready/shots ] || exit 0
-          rm -f ready/release.apk
+          rm -f ready/release.apk*
           cd ready
           git init -q -b "shots/preview-$APP"
           git add -A

@@ -17,7 +17,7 @@ CI starts the emulator and installs the app first. The walk is apps/<slug>/shots
   # comment
 
 The phone is offline, so no ad or consent form is in the pictures. The size is 1080x1920.
-After the walk it opens the app in landscape, in dark mode and with text at 200%, for a look (check-*.png).
+After the walk it opens the app as it is, in landscape, in dark mode and with text at 200%, for a look (check-*.png).
 """
 import pathlib
 import re
@@ -141,7 +141,9 @@ class Phone:
     def crash(self):
         text = self.adb("logcat", "-d", "-b", "crash", check=False)
         if self.package in text:
-            return "\n".join(text.splitlines()[:25])
+            lines = [re.sub(r"^.*AndroidRuntime: ", "", line) for line in text.splitlines()]
+            causes = [line for line in lines if line.startswith("Caused by")]
+            return "\n".join(lines[1:6] + causes)
         frozen = [line for line in self.adb("logcat", "-d", "-b", "system", check=False).splitlines()
                   if "ANR in " + self.package in line]
         return frozen[0] if frozen else None
@@ -186,7 +188,9 @@ def run(slug, package, out):
     phone.prepare()
     phone.open()
     count = 0
-    for number, verb, rest in read_steps(ROOT / "apps" / slug / "shots.txt"):
+    walk = ROOT / "apps" / slug / "shots.txt"
+    # An app without a walk still gets opened, which is enough to catch a release build that crashes at once.
+    for number, verb, rest in read_steps(walk) if walk.exists() else []:
         try:
             if verb == "shot":
                 time.sleep(0.8)
@@ -201,6 +205,7 @@ def run(slug, package, out):
             phone.picture(out / "failed.png")
             return f"shots.txt line {number} ({verb} {rest}): {problem}"
     looks = {
+        "start": ("true", "true"),
         "landscape": ("settings put system user_rotation 1", "settings put system user_rotation 0"),
         "dark": ("cmd uimode night yes", "cmd uimode night no"),
         "large-text": ("settings put system font_scale 2.0", "settings put system font_scale 1.0"),
