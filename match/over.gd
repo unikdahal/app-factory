@@ -88,6 +88,7 @@ func _ready() -> void:
 		_fielder_at.append(Vector3())
 	set_hand(1.0)
 	_bat_pose = Moves.stance()
+	view.warm_up()
 
 
 func set_hand(h: float) -> void:
@@ -283,7 +284,9 @@ func _process(real_dt: float) -> void:
 	frames.append(dt * 1000.0)
 	if frames.size() > 600:
 		frames = frames.slice(300)
+	_keep_smooth(real_dt)
 	if paused:
+		Phone.touches()
 		return
 	for s: Array in Phone.touches():
 		touch(s[0], s[1], s[2])
@@ -323,6 +326,27 @@ func _process(real_dt: float) -> void:
 			_batter_waits(dt)
 			_settle_camera(1.0 - exp(-dt * 3.0))
 	_punch(dt)
+
+
+var _slow := 0.0
+var step_down := 0                       # 0 full picture, 1 to 3 less of it
+
+
+## If the phone can't hold 50 pictures a second for two seconds, the picture gets lighter. The ball never gets slower.
+func _keep_smooth(dt: float) -> void:
+	if Clock.fixed or Engine.get_process_frames() < 90 or DisplayServer.get_name() == "headless":
+		return
+	_slow = clampf(_slow + (dt if dt > 0.020 else -dt * 0.5), 0.0, 3.0)
+	if _slow >= 2.0 and step_down < 3:
+		step_down += 1
+		_slow = 0.0
+		get_viewport().scaling_3d_scale = [1.0, 0.8, 0.8, 0.66][step_down]
+		if step_down == 2:
+			for w in view.watchers:
+				w.visible = false
+			for f in view.fielders:
+				f.shadow.visible = false
+		print("CC: lighter picture ", step_down)
 
 
 var _hold_t := 0.0

@@ -114,6 +114,23 @@ func build() -> void:
 		_puff_age.append(1.0)
 
 
+## Everything is drawn once, unseen, so that the first six does not stutter.
+func warm_up() -> void:
+	mark.visible = true
+	_mark_mat.set_shader_parameter("fade", 0.004)
+	for p in puffs:
+		p.position = Vector3(0, 0.2, -4)
+		p.material_override.set_shader_parameter("age", 0.999)
+		p.visible = true
+	draw_streak(PackedVector3Array([Vector3(0, 0.05, -5), Vector3(0, 0.05, -5.1)]), Vector3(0, 2, 6), 0.001, Color(1, 1, 1, 0.01))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	for i in puffs.size():
+		if _puff_age[i] >= 1.0:
+			puffs[i].visible = false
+
+
 func _flat_shadow() -> ShaderMaterial:
 	return Looks.shadow_material()
 

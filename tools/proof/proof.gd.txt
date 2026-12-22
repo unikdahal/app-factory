@@ -1,0 +1,41 @@
+extends Node
+## Milestone 0: does Google's test ad show, and does the shop library load, in this engine version?
+
+var ad: InterstitialAd
+var load_call := InterstitialAdLoadCallback.new()
+var full_call := FullScreenContentCallback.new()
+var shop: BillingClient
+var words: Label
+
+
+func note(text: String) -> void:
+	print("CC: proof ", text)
+	words.text += text + "\n"
+
+
+func _ready() -> void:
+	words = Label.new()
+	words.position = Vector2(20, 120)
+	words.size = Vector2(320, 600)
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD
+	add_child(words)
+	note("bridge " + str(Engine.has_singleton("PhoneBridge")))
+	note("ads library " + str(Engine.has_singleton("PoingGodotAdMob")))
+	note("shop library " + str(Engine.has_singleton("GodotGooglePlayBilling")))
+	shop = BillingClient.new()
+	shop.connected.connect(func() -> void: note("shop connected"))
+	shop.connect_error.connect(func(code: int, _text: String) -> void: note("shop answers with code %d" % code))
+	shop.start_connection()
+	load_call.on_ad_failed_to_load = func(e: LoadAdError) -> void: note("test ad failed: " + e.message)
+	load_call.on_ad_loaded = func(a: InterstitialAd) -> void:
+		note("test ad loaded")
+		ad = a
+		ad.full_screen_content_callback = full_call
+		ad.show()
+	full_call.on_ad_showed_full_screen_content = func() -> void: note("test ad shown")
+	full_call.on_ad_failed_to_show_full_screen_content = func(e: AdError) -> void: note("test ad not shown: " + e.message)
+	var ready_ := OnInitializationCompleteListener.new()
+	ready_.on_initialization_complete = func(_s: InitializationStatus) -> void:
+		note("ads started")
+		InterstitialAdLoader.new().load("ca-app-pub-3940256099942544/1033173712", AdRequest.new(), load_call)
+	MobileAds.initialize(ready_)

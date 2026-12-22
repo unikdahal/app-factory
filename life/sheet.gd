@@ -213,7 +213,7 @@ func numbers() -> String:
 	return "CC1 " + JSON.stringify({"v": ProjectSettings.get_setting("application/config/version"), "phone": OS.get_model_name(), "gpu": RenderingServer.get_video_adapter_name(),
 		"screen": [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y, snappedf(DisplayServer.screen_get_refresh_rate(), 0.1)],
 		"start_ms": main.get("start_ms"), "frame_mid": snappedf(mid, 0.1), "frame_99": snappedf(bad, 0.1), "overs": over.over_no, "best": over.best,
-		"control": over.thumb.mode, "fit": snappedf(over.fit.ms, 0.1), "help": snappedf(over.fit.help, 0.01), "exact_touch": Phone.bridge() != null,
+		"control": over.thumb.mode, "fit": snappedf(over.fit.ms, 0.1), "help": snappedf(over.fit.help, 0.01), "lighter": over.step_down, "exact_touch": Phone.bridge() != null,
 		"tune": over.tune, "balls": over.log_})
 
 
