@@ -228,11 +228,6 @@ private fun rosette(size: Int): android.graphics.Bitmap {
 
 @Composable
 private fun WorldTile(studio: Studio, world: World, modifier: Modifier) {
-    val hero = remember(world) { Props.hero(world) }
-    val px = with(LocalDensity.current) { 190.dp.roundToPx() }.coerceAtMost(620)
-    val image by produceState<ImageBitmap?>(null, world) {
-        value = withContext(Dispatchers.Default) { sample(world, px).asImageBitmap() }
-    }
     val title = stringResource(world.title)
     val lit = studio.shelf.lit(world)
     val stars = PageBook.of(world).size
@@ -241,25 +236,34 @@ private fun WorldTile(studio: Studio, world: World, modifier: Modifier) {
             .lamp(stringResource(R.string.world_progress, title, lit, stars), world.light.note) { studio.go(Route.Book(world)) }
             .framed(world.light, 28.dp),
     ) {
-        image?.let { Image(it, null, Modifier.fillMaxSize(), alignment = if (hero.id == "fox") Alignment.TopCenter else Alignment.Center, contentScale = ContentScale.Crop) }
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val room = constraints
+            val image by produceState<ImageBitmap?>(null, world, room) {
+                value = withContext(Dispatchers.Default) { sample(world, room.maxWidth, room.maxHeight).asImageBitmap() }
+            }
+            image?.let { Image(it, null, Modifier.fillMaxSize()) }
+        }
         // A shade at the foot, so that the name can always be read.
         Box(
-            Modifier.fillMaxWidth().align(Alignment.BottomCenter).height(92.dp)
-                .drawBehind { drawRect(Brush.verticalGradient(0f to Color.Transparent, .42f to tint(Night.DEEP, .8f), 1f to tint(Night.DEEP, .96f))) },
+            Modifier.fillMaxWidth().align(Alignment.BottomCenter).height(74.dp)
+                .drawBehind { drawRect(Brush.verticalGradient(0f to Color.Transparent, .5f to tint(Night.DEEP, .62f), 1f to tint(Night.DEEP, .92f))) },
         )
         Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
-            NeonText(title, world.light, 15.dp)
+            NeonText(title, world.light, 13.5.dp)
             StarRow(lit, stars, world.light, Modifier.padding(bottom = 9.dp).offset(y = (-5).dp))
         }
     }
 }
 
-private fun sample(world: World, size: Int): android.graphics.Bitmap {
+/** The whole picture above the name of its world. Sky and ground run on to the edges. */
+private fun sample(world: World, width: Int, height: Int): android.graphics.Bitmap {
     val page = Props.hero(world)
     val lights = Props.samples.getValue(page.id)
-    val bitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+    val bitmap = android.graphics.Bitmap.createBitmap(width.coerceAtLeast(1), height.coerceAtLeast(1), android.graphics.Bitmap.Config.ARGB_8888)
     val canvas = android.graphics.Canvas(bitmap)
-    canvas.scale(size / 1000f, size / 1000f)
+    val scale = minOf(height * .9f, width * 1f) / 1000
+    canvas.translate((width - 1000 * scale) / 2, height * .01f)
+    canvas.scale(scale, scale)
     for (group in groups(page)) Glow.group(canvas, group.shapes, Glow.sample(lights, group.region))
     return bitmap
 }

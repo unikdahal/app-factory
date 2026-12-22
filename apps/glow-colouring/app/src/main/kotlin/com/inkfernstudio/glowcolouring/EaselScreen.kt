@@ -11,12 +11,12 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -35,7 +35,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -505,11 +504,12 @@ private fun TrayRow(studio: Studio, hand: Hand) {
     var last by remember { mutableStateOf(Tray.WEAVES) }
     hand.tray?.let { last = it }
     AnimatedVisibility(hand.tray != null, enter = slideInVertically { it / 2 } + fadeIn(), exit = slideOutVertically { it / 2 } + fadeOut()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)
-                .drawBehind { pane(Light.BLUE, 28.dp.toPx()) }
-                .horizontalScroll(rememberScrollState()).padding(8.dp),
-            Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        FlowRow(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)
+                .drawBehind { pane(Light.BLUE, 28.dp.toPx()) }.padding(8.dp),
+            Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Arrangement.spacedBy(6.dp),
+            // Seven brushes look better as four and three than as six and one.
+            maxItemsInEachRow = if (last == Tray.BRUSHES) 4 else 6,
         ) {
             when (last) {
                 Tray.WEAVES -> for (weave in Weave.entries) {
@@ -573,7 +573,7 @@ private val Nib.title: Int
 
 @Composable
 private fun Choice(label: String, chosen: Boolean, key: String, paint: (Int) -> Bitmap, onClick: () -> Unit) {
-    val side: Dp = 60.dp
+    val side: Dp = 56.dp
     val px = with(LocalDensity.current) { side.roundToPx() }
     val image by produceState<ImageBitmap?>(null, key) { value = withContext(Dispatchers.Default) { paint(px).asImageBitmap() } }
     Box(

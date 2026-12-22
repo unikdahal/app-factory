@@ -3,7 +3,10 @@ package com.inkfernstudio.glowcolouring.logic
 /** Things the app itself is made of. They're drawn with the same kit as the pages, so they glow the same way. */
 object Props {
     /** The moth who carries a lantern. She shows where to start and goes to sleep at bedtime. */
-    val moth: Page by lazy {
+    val moth: Page by lazy { moth(asleep = false) }
+    val mothAsleep: Page by lazy { moth(asleep = true) }
+
+    private fun moth(asleep: Boolean): Page =
         page("moth", World.ANIMALS) {
             move(Motion.FLAP, 500, 480)
             both(blob("540,430c 620,210 800,110 930,180 970,330 890,470 730,530 560,520"))
@@ -16,13 +19,16 @@ object Props {
             glint(oval(348f, 108f, 17f), oval(652f, 108f, 17f))
             fill(bloom(500f, 450f, 150f, 9))
             fill(oval(500f, 330f, 138f, 124f))
-            eyes(448, 552, 322, 36)
+            if (asleep) {
+                wire(curve("418,322 448,344 478,322"), curve("522,322 552,344 582,322"))
+            } else {
+                eyes(448, 552, 322, 36)
+            }
             wire(curve("468,384 500,404 532,384"))
             move(Motion.SWAY, 500, 740)
             wire(curve("500,740 500,800"))
             fill(blob("500,790 565,815 580,875 550,930 500,945 450,930 420,875 435,815"))
         }
-    }
     val mothLights = listOf(11, 11, 13, 13, 8, 8, 15, 3, 4, 2)
 
     /** The house on the hill where finished pictures hang. */

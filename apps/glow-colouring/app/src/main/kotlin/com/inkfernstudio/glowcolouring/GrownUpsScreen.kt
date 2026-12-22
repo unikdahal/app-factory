@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -193,20 +194,33 @@ fun GoodNight(onWake: () -> Unit) {
     var gate by remember { mutableStateOf(false) }
     val page = remember { PageBook.find("moon")!! }
     val lights = listOf(10, 3, 4, 15, 3, 1, 11, 8, 15, 10, 11, 9)
-    val side = 300.dp
-    val image = rememberProp(page, lights, with(LocalDensity.current) { side.roundToPx() })
     Box(Modifier.fillMaxSize().background(tint(Night.PAGE)).clickable(enabled = true, onClickLabel = null) {}) {
         NightScene(Modifier.fillMaxSize(), hills = .12f) {
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp),
-                Arrangement.spacedBy(18.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
-            ) {
-                NeonText(stringResource(R.string.good_night), Light.HONEY, 26.dp, title = true)
-                Box(Modifier.size(side)) {
-                    image?.let { Image(it, null, Modifier.fillMaxSize().clip(RoundedCornerShape(150.dp))) }
-                    Moth(84.dp, Modifier.align(Alignment.BottomEnd).offset(x = 8.dp))
+            BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp)) {
+                val wide = maxWidth > maxHeight
+                val side = if (wide) minOf(maxHeight, maxWidth * .45f) else minOf(maxWidth, maxHeight * .5f, 380.dp)
+                val image = rememberProp(page, lights, with(LocalDensity.current) { side.roundToPx() })
+                val moon = @Composable {
+                    Box(Modifier.size(side)) {
+                        image?.let { Image(it, null, Modifier.fillMaxSize().clip(CircleShape)) }
+                        Moth(side * .28f, Modifier.align(Alignment.BottomEnd), asleep = true)
+                    }
                 }
-                GlassLamp(Sign.GROWN_UP, stringResource(R.string.grown_ups), light = Light.HONEY, size = 64.dp) { gate = true }
+                val words = @Composable {
+                    NeonText(stringResource(R.string.good_night), Light.HONEY, 26.dp, title = true)
+                    GlassLamp(Sign.GROWN_UP, stringResource(R.string.grown_ups), light = Light.HONEY, size = 64.dp) { gate = true }
+                }
+                if (wide) {
+                    Row(Modifier.fillMaxSize(), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
+                        moon()
+                        Column(Modifier.widthIn(max = maxWidth * .5f), Arrangement.spacedBy(28.dp), Alignment.CenterHorizontally) { words() }
+                    }
+                } else {
+                    Column(Modifier.fillMaxSize(), Arrangement.spacedBy(28.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+                        moon()
+                        words()
+                    }
+                }
             }
         }
     }
