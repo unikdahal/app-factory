@@ -5,11 +5,9 @@ see Undo
 shot board
 tap Hint
 wait 2
-swipe 50% 80% 50% 53%
 see Continue
 tap Continue
 tap Continue
-swipe 50% 78% 50% 57%
 see Place it
 shot reason
 tap Place it

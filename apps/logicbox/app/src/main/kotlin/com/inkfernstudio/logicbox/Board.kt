@@ -167,7 +167,7 @@ fun BoardView(
     val night = isSystemInDarkTheme()
     val minSize = maxOf(48.dp, 34.dp * LocalDensity.current.fontScale)
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val step = maxOf(minSize, minOf(78.dp, maxWidth / (n + 2)))
+        val step = maxOf(minSize, minOf(if (arrow) 52.dp else 78.dp, maxWidth / (n + 2)))
         Box(Modifier.horizontalScroll(rememberScrollState())) {
             Box(
                 Modifier.size(step * (n + 2))

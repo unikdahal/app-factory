@@ -85,10 +85,10 @@
     <string name="record">%1$d solved · %2$d s average · %3$d errors</string>
     <string name="weak">Practise next</string>
     <string name="statempty">Complete a puzzle to see your pace and errors.</string>
-    <string name="hintstart">1. Check row %1$d, column %2$d.</string>
-    <string name="hintfail">2. Trying %1$s here leaves no complete board that satisfies the clues.</string>
-    <string name="hintpass">3. That leaves %1$s. Follow the arrow to put it in place.</string>
-    <string name="repair">2. Your entry %1$s here conflicts with the unique solution. Recheck the crossing clues.</string>
+    <string name="hintstart">Hint %1$d of 3   ·   Row %2$d, column %3$d</string>
+    <string name="hintfail">With %1$s here, the remaining clues cannot all be satisfied.</string>
+    <string name="hintpass">Only one choice fits all the clues. Place %1$s in the highlighted square.</string>
+    <string name="repair">Your entry %1$s here conflicts with the unique solution. Recheck the crossing clues.</string>
     <string name="apply">Place it</string>
     <string name="reason">Why this cell?</string>
     <string name="mixrule">Weekend mix combines Sudoku boxes with Skyscrapers. Edge numbers count the visible heights looking inward.</string>

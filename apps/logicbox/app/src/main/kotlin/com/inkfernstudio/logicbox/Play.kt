@@ -238,19 +238,27 @@ fun Explain(s: Session, close: () -> Unit, apply: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (r != null) {
-                Text(str(R.string.hintstart, r.i / p.n + 1, r.i % p.n + 1))
-                Text(names(R.array.tricks)[p.kind.ordinal])
-                if (step >= 2)
-                    Text(
-                        str(
-                            if (r.repair) R.string.repair else R.string.hintfail,
-                            r.eliminated.joinToString(", ") { value(it) },
-                        )
-                    )
-                if (step >= 3) Text(str(R.string.hintpass, value(r.value)))
+                Text(
+                    str(R.string.hintstart, step, r.i / p.n + 1, r.i % p.n + 1),
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    when (step) {
+                        1 -> names(R.array.tricks)[p.kind.ordinal]
+                        2 ->
+                            str(
+                                if (r.repair) R.string.repair else R.string.hintfail,
+                                r.eliminated.joinToString(", ") { value(it) },
+                            )
+                        else -> str(R.string.hintpass, value(r.value))
+                    }
+                )
                 Rail {
-                    if (step < 3) Small(R.string.moveon) { step++ }
-                    else Small(R.string.apply, apply)
+                    Button(onClick = { if (step < 3) step++ else apply() }) {
+                        Text(str(if (step < 3) R.string.moveon else R.string.apply))
+                    }
                     Small(R.string.dismiss, close)
                 }
             } else {
