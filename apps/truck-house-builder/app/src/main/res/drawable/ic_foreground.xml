@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One colour, for themed icons: a dump truck with a house on it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,40L46,27L58,40V52H34z M26,54H66L63,69H31z M68,50H77L83,61V71H68z M36,81a6,6 0,1 1,0.1 0z M53,81a6,6 0,1 1,0.1 0z M75,81a6,6 0,1 1,0.1 0z" />
+</vector>
