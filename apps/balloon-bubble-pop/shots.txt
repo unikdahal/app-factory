@@ -43,7 +43,7 @@ shot balloons
 tap Home, hold to leave
 see Hold to go home
 check hold-hint
-hold 10% 11%
+hold Home, hold to leave
 see Sticker book
 
 # Soap bubbles that split
@@ -81,7 +81,7 @@ swipe 10% 35% 90% 35%
 swipe 10% 85% 90% 85%
 swipe 10% 60% 90% 60%
 swipe 10% 75% 90% 75%
-hold 10% 11%
+hold Home, hold to leave
 see Sticker book
 
 tap Letters
@@ -98,7 +98,7 @@ swipe 10% 60% 90% 60%
 swipe 10% 40% 90% 40%
 swipe 10% 85% 90% 85%
 swipe 10% 70% 90% 70%
-hold 10% 11%
+hold Home, hold to leave
 see Sticker book
 
 tap Numbers
@@ -111,7 +111,7 @@ swipe 10% 55% 90% 55%
 swipe 10% 80% 90% 80%
 swipe 10% 60% 90% 60%
 swipe 10% 40% 90% 40%
-hold 10% 11%
+hold Home, hold to leave
 see Sticker book
 
 tap Shapes
@@ -128,7 +128,7 @@ swipe 10% 60% 90% 60%
 turn sideways
 check shapes-landscape
 turn upright
-hold 10% 11%
+hold Home, hold to leave
 see Sticker book
 
 # The wand: blow, drag, let go
@@ -137,7 +137,7 @@ hold 50% 60%
 swipe 15% 75% 85% 35%
 hold 25% 45%
 check blow
-hold 10% 11%
+hold Home, hold to leave
 see Sticker book
 
 tap Night sky
@@ -149,7 +149,7 @@ wait 3
 swipe 10% 70% 90% 70%
 wait 1
 shot night
-hold 10% 11%
+hold Home, hold to leave
 see Sticker book
 
 # The book: put three on a page, close the app, and find them again
@@ -183,7 +183,7 @@ turn sideways
 check book-landscape
 turn upright
 tap Undo
-hold 10% 11%
+hold Home, hold to leave
 see Sticker book
 
 # The grown-ups' page, through the gate

@@ -301,7 +301,8 @@ private fun DrawScope.drifter(app: App, sky: Sky, d: Drifter, density: Float, gr
             val turn = tilt * 5f
             // The string hangs from the knot and trails behind the way it moves.
             val a = turn / 180f * PI.toFloat()
-            val knot = at + Offset(-sin(a) * wide * 0.41f, cos(a) * wide * 0.41f)
+            val low = wide * if (d.figure == BalloonForm.STAR.ordinal) 0.375f else 0.41f
+            val knot = at + Offset(-sin(a) * low, cos(a) * low)
             string.reset()
             string.moveTo(knot.x, knot.y)
             val lag = -tilt * wide * 0.10f

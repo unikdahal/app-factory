@@ -6,7 +6,7 @@ CI starts the emulator and installs the app first. The walk is apps/<slug>/shots
 
   tap Play the phone      tap the element with this text or description (exact first, then "contains")
   tap 50% 80%             tap a place on the screen
-  hold 90% 10%            press for two seconds
+  hold 90% 10%            press for two seconds, on a place or on an element as with tap
   swipe 50% 80% 50% 30%   drag from one place to another
   type 12                 type into the focused field, then close the keyboard if it is open
   back                    the system Back button
@@ -66,7 +66,7 @@ def read_steps(path):
             float(rest)
         if verb == "turn" and rest not in {"sideways", "upright"}:
             raise ValueError(f"line {number}: turn sideways or turn upright")
-        if verb in {"hold", "swipe"} and len(percents(rest)) != (2 if verb == "hold" else 4):
+        if verb == "swipe" and len(percents(rest)) != 4:
             raise ValueError(f"line {number}: {verb} needs places such as 50% 80%")
         steps.append((number, verb, rest))
     return steps
@@ -195,10 +195,10 @@ class Phone:
     def do(self, verb, rest):
         spots = percents(rest) if verb in {"tap", "hold", "swipe"} else []
         xy = [round(p / 100 * (WIDTH, HEIGHT)[i % 2]) for i, p in enumerate(spots)]
+        if verb in {"tap", "hold"} and not xy:
+            box = self.wait_for(rest, 8, scroll=True)
+            xy = [(box[0] + box[2]) // 2, (box[1] + box[3]) // 2]
         if verb == "tap":
-            if not xy:
-                box = self.wait_for(rest, 8, scroll=True)
-                xy = [(box[0] + box[2]) // 2, (box[1] + box[3]) // 2]
             self.shell(f"input tap {xy[0]} {xy[1]}")
             time.sleep(0.8)
         elif verb == "hold":
