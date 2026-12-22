@@ -64,7 +64,9 @@ func build() -> void:
 	for c: Array in clothes:
 		fielders.append(_person(c[0], c[1], c[2]))
 	for c: Array in [["kid_b", Looks.wear(1, MUSTARD, PLUM), 0.80, Vector3(-4.7, 0, -33.4)], ["kid_a", Looks.wear(0, SLATE, DENIM), 0.78, Vector3(-3.7, 0, -33.9)],
-			["kid_c", Looks.wear(2, ROSE, DENIM, Color("#EFE6D6"), Color("#2B2030"), CREAM), 0.82, Vector3(4.4, 0, -33.6)]]:
+			["kid_c", Looks.wear(2, ROSE, DENIM, Color("#EFE6D6"), Color("#2B2030"), CREAM), 0.82, Vector3(4.4, 0, -33.6)],
+			["kid_c", Looks.wear(3, MUSTARD, PLUM, Color("#EFE6D6"), Color("#2B2030"), ROSE), 0.84, Vector3(26.0, 0, -21.4)], ["kid_b", Looks.wear(2, CREAM, SLATE), 0.80, Vector3(27.0, 0, -20.0)],
+			["kid_a", Looks.wear(1, ROSE, KHAKI), 0.83, Vector3(-25.2, 0, -22.4)], ["kid_a", Looks.wear(4, PLUM, CREAM * 0.9), 0.80, Vector3(-31.0, 0, 13.0)], ["kid_b", Looks.wear(0, SLATE, Looks.BRICK), 0.82, Vector3(33.4, 0, 5.0)]]:
 		var w := _person(c[0], c[1], c[2])
 		w.position = c[3]
 		watchers.append(w)
@@ -216,6 +218,12 @@ func place_ball(at: Vector3, seen := true) -> void:
 	ball.visible = seen
 	ball_shadow.visible = seen
 	ball.position = at
+	# Far away the ball is drawn larger, so that the eye never loses it.
+	var eye := get_viewport().get_camera_3d()
+	if eye != null:
+		var far := eye.global_position.distance_to(at) * tan(deg_to_rad(eye.fov * 0.5))
+		ball.scale = Vector3.ONE * clampf(far / 4.6, 1.0, 3.2)
+		ball_shadow.scale = ball.scale
 	ball.rotation = Vector3(at.z * 3.0, 0, at.x * 3.0)
 	# Its shadow is the ball pressed flat along the sun, like everyone's.
 	ball_shadow.position = at

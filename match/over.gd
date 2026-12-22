@@ -181,6 +181,11 @@ func touch(kind: int, at_ms: float, p: Vector2) -> void:
 			_early_tap = true
 	if what == "down" and state != State.AFTER and state != State.DONE:
 		sounds.play("lift", -8.0)
+	if state == State.AFTER and _result.contact == BallRule.Contact.LEFT and what in ["start", "let_go"] and at_ms - _release < _ball["flight"] * 1000.0 + 500.0:
+		# The thumb came, but the ball was gone. Say so, or nobody learns it.
+		_result.t = at_ms - _release - (_ball["flight"] * 1000.0 - BallRule.LEAD_MS) - fit.used()
+		hud.too_late(self, view.world(_ball["to"][0], _ball["to"][1], 0.0))
+		sounds.play("air", -4.0)
 	if state != State.FLIGHT or _swing:
 		return
 	var ideal: float = _ball["flight"] * 1000.0 - BallRule.LEAD_MS
@@ -487,7 +492,8 @@ func _past_the_bat(t: float) -> void:
 		return
 	if state == State.FLIGHT:
 		_go(State.AFTER)
-		hud.word(self, _result, view.world(_ball["to"][0], _ball["to"][1], 0.0))
+		if _result.contact == BallRule.Contact.MISSED or _result.out == BallRule.Out.NO:
+			hud.word(self, _result, view.world(_ball["to"][0], _ball["to"][1], 0.0))
 	var s := t - there
 	if _result.out == BallRule.Out.BOWLED:
 		if _once("stumps"):
@@ -533,13 +539,12 @@ func _after_bat(t: float, dt: float) -> void:
 		if s >= e[0] and _once("e%.3f%s" % [e[0], e[1]]):
 			_event(e, p)
 	# The thin line of light.
-	if _last_perfect or _result.six:
+	if _result.contact <= BallRule.Contact.GOOD:
 		_trail.append(p)
-		if _trail.size() > 22:
+		if _trail.size() > (22 if _last_perfect else 12):
 			_trail.remove_at(0)
-		if s > 1.2 and not _result.six:
-			_trail.clear()
-		view.draw_streak(_trail, cam.global_position, 0.05, Color(1.0, 0.97, 0.80, 0.9))
+		var wide := 0.05 * clampf(cam.global_position.distance_to(p) * tan(deg_to_rad(cam.fov * 0.5)) / 4.6, 1.0, 3.0)
+		view.draw_streak(_trail, cam.global_position, wide, Color(1.0, 0.97, 0.80, 0.9 if _last_perfect else 0.45))
 	_chase(s, p, dt)
 	_follow(p, s, dt)
 
@@ -913,7 +918,7 @@ func _follow(ball: Vector3, s: float, dt: float) -> void:
 	var at := Vector3(home[0].x * cos(turn) - 6.4 * sin(turn), 2.05 + up, 6.4 * cos(turn))
 	var far := Vector2(ball.x, ball.z).length()
 	at += Vector3(ball.x, 0, ball.z) * 0.24
-	var goal := Vector3(ball.x, maxf(0.4, ball.y * 0.86), ball.z)
+	var goal := Vector3(ball.x, maxf(0.4, ball.y * 0.86) + far * 0.045, ball.z)
 	if _result.six:
 		# Stay low, let the ball rise out of the picture, then find it again.
 		at.y = 1.7 + s * 0.7
@@ -922,7 +927,7 @@ func _follow(ball: Vector3, s: float, dt: float) -> void:
 	var soft := smoothstep(0.06, 0.60, s)
 	_cam_pos = _cam_pos.lerp(at, 1.0 - exp(-dt * 2.6 * soft))
 	_cam_look = _cam_look.lerp(goal, 1.0 - exp(-dt * 7.5 * soft))
-	_cam_fov = lerpf(_cam_fov, lerpf(46.0, 34.0, clampf(far / 45.0, 0.0, 1.0)), 1.0 - exp(-dt * 3.0 * soft))
+	_cam_fov = lerpf(_cam_fov, lerpf(46.0, 29.0, clampf(far / 45.0, 0.0, 1.0)), 1.0 - exp(-dt * 3.0 * soft))
 	_aim_camera()
 
 

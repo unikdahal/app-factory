@@ -118,6 +118,11 @@ func word(g: OverPlay, r: Dictionary, at: Vector3) -> void:
 		"age": 0.0, "burst": 1.0 if key == "perfect" else (0.6 if r.contact == BallRule.Contact.GOOD else 0.0), "seen": p, "bar": r.stroke > BallRule.Stroke.BLOCK, "colour": GOLD if key == "perfect" else Looks.CHALK}
 
 
+func too_late(g: OverPlay, at: Vector3) -> void:
+	var p := g.cam.unproject_position(at)
+	_word = {"text": Words.say("late"), "at": Vector2(clampf(p.x, 90.0, size.x - 90.0), p.y), "t": 1.0, "age": 0.0, "burst": 0.0, "seen": p, "bar": true, "colour": Looks.CHALK}
+
+
 func result(_g: OverPlay, r: Dictionary) -> void:
 	var text := ""
 	var strong: bool = r.four or r.six
