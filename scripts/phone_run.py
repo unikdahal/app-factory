@@ -6,7 +6,7 @@ CI starts the emulator and installs the app first. The walk is apps/<slug>/shots
 
   tap Play the phone      tap the element with this text or description (exact first, then "contains")
   tap 50% 80%             tap a place on the screen
-  hold 90% 10%            press for two seconds
+  hold 90% 10%            press for two seconds, on a place or on an element as with tap
   swipe 50% 80% 50% 30%   drag from one place to another
   type 12                 type into the focused field, then close the keyboard if it is open
   back                    the system Back button
@@ -16,6 +16,8 @@ CI starts the emulator and installs the app first. The walk is apps/<slug>/shots
   restart                 kill the app and open it again, to prove that nothing is lost
   turn sideways           lay the phone on its side. "turn upright" puts it back
   shot board              save the screen as a store screenshot. The order in the file is the order in the store
+  look dark               from here on: dark, light, large-text or normal-text
+  check settings          save the screen as check-settings.png, for a look and not for the store
   # comment
 
 The phone is offline, so no ad or consent form is in the pictures. The size is 1080x1920.
@@ -30,7 +32,15 @@ import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WIDTH, HEIGHT = 1080, 1920
-STEPS = {"tap", "hold", "swipe", "type", "back", "wait", "see", "gate", "restart", "shot", "turn"}
+STEPS = {"tap", "hold", "swipe", "type", "back", "wait", "see", "gate", "restart", "shot", "turn", "look", "check"}
+LOOKS = {
+    "dark": "cmd uimode night yes",
+    "light": "cmd uimode night no",
+    "large-text": "settings put system font_scale 2.0",
+    "normal-text": "settings put system font_scale 1.0",
+}
+# The screens that are opened after every walk have these names.
+OPENED = {"start", "landscape", "dark", "large-text"}
 
 
 def read_steps(path):
@@ -46,15 +56,17 @@ def read_steps(path):
             raise ValueError(f"line {number}: no step called {verb!r}")
         if (verb in {"back", "gate", "restart"}) == bool(rest):
             raise ValueError(f"line {number}: wrong use of {verb}")
-        if verb == "shot":
-            if not re.fullmatch(r"[a-z0-9-]+", rest) or rest in names:
-                raise ValueError(f"line {number}: a shot needs its own name in lowercase, digits and hyphens")
-            names.add(rest)
+        if verb in {"shot", "check"}:
+            if not re.fullmatch(r"[a-z0-9-]+", rest) or (verb, rest) in names or (verb == "check" and rest in OPENED):
+                raise ValueError(f"line {number}: a {verb} needs its own name in lowercase, digits and hyphens")
+            names.add((verb, rest))
+        if verb == "look" and rest not in LOOKS:
+            raise ValueError(f"line {number}: look takes one of {', '.join(LOOKS)}")
         if verb == "wait":
             float(rest)
         if verb == "turn" and rest not in {"sideways", "upright"}:
             raise ValueError(f"line {number}: turn sideways or turn upright")
-        if verb in {"hold", "swipe"} and len(percents(rest)) != (2 if verb == "hold" else 4):
+        if verb == "swipe" and len(percents(rest)) != 4:
             raise ValueError(f"line {number}: {verb} needs places such as 50% 80%")
         steps.append((number, verb, rest))
     return steps
@@ -183,10 +195,10 @@ class Phone:
     def do(self, verb, rest):
         spots = percents(rest) if verb in {"tap", "hold", "swipe"} else []
         xy = [round(p / 100 * (WIDTH, HEIGHT)[i % 2]) for i, p in enumerate(spots)]
+        if verb in {"tap", "hold"} and not xy:
+            box = self.wait_for(rest, 8, scroll=True)
+            xy = [(box[0] + box[2]) // 2, (box[1] + box[3]) // 2]
         if verb == "tap":
-            if not xy:
-                box = self.wait_for(rest, 8, scroll=True)
-                xy = [(box[0] + box[2]) // 2, (box[1] + box[3]) // 2]
             self.shell(f"input tap {xy[0]} {xy[1]}")
             time.sleep(0.8)
         elif verb == "hold":
@@ -216,6 +228,9 @@ class Phone:
             self.do("tap", "Answer")
             self.do("type", str(answer))
             self.do("tap", "Continue")
+        elif verb == "look":
+            self.shell(LOOKS[rest])
+            time.sleep(2)
         elif verb == "restart":
             self.close()
             self.open()
@@ -235,6 +250,9 @@ def run(slug, package, out):
                 time.sleep(0.8)
                 count += 1
                 phone.picture(out / f"{count}-{rest}.png")
+            elif verb == "check":
+                time.sleep(0.8)
+                phone.picture(out / f"check-{rest}.png")
             else:
                 phone.do(verb, rest)
             problem = phone.crash()
