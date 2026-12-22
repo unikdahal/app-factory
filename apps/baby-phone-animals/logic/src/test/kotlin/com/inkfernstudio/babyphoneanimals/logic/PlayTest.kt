@@ -16,10 +16,9 @@ class PlayTest {
 
     @Test fun `keys go up and stay in the range that a sound can be sped up`() {
         val pitches = (1..Keypad.KEYS).map(Keypad::pitch)
-        assertEquals(1.0, pitches.first(), 1e-9)
         assertEquals(pitches.sorted(), pitches)
         assertEquals(pitches.size, pitches.toSet().size)
-        assertTrue(pitches.last() <= 4.6)
+        assertTrue("one sound for the low half, one an octave up", pitches.all { (if (it >= 2) it / 2 else it) in 0.5..2.0 })
     }
 
     @Test fun `keys outside the pad are refused`() {
@@ -80,6 +79,12 @@ class PlayTest {
             assertTrue(song.bars.size >= 20)
             assertEquals("${song.name} ends at home", 0, song.bars.last())
         }
+    }
+
+    @Test fun `the lullaby fits the bars and ends at home`() {
+        assertTrue(Lullaby.notes.all { (bar, beats) -> bar in 0 until Xylophone.BARS && beats in 1..6 })
+        assertEquals(0, Lullaby.notes.last().first)
+        assertTrue(Lullaby.notes.sumOf { it.second } * Lullaby.BEAT in 30_000..90_000)
     }
 
     @Test fun `another bar never moves the ladybird back`() {

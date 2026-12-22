@@ -9,8 +9,8 @@ import kotlinx.serialization.Serializable
 object Keypad {
     const val KEYS = 12
 
-    /** Semitones above the lowest key. Five notes to an octave, so any mash of fingers sounds like music. */
-    private val steps = intArrayOf(0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26)
+    /** Semitones from middle C. Five notes to an octave, so any mash of fingers sounds like music. */
+    private val steps = intArrayOf(-3, 0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24)
 
     /** How much faster than [com.inkfernstudio.babyphoneanimals.logic.sound.Effects.LOW] this key rings. */
     fun pitch(key: Int): Double {
@@ -103,12 +103,20 @@ enum class Song(val beat: Long, notes: String) {
     ;
 
     val bars: List<Int> = notes.split(" ").map { it[0] - '0' }
-    val beats: List<Int> = notes.split(" ").map { if (it.endsWith("-")) 2 else 1 }
+    val beats: List<Int> = notes.split(" ").map { it.length }
 
     /** Where the ladybird sits after [struck]. A different bar is just as good: it sounds, and she waits. */
     fun next(at: Int, struck: Int): Int = if (struck == bars[at]) (at + 1) % bars.size else at
 
     fun isLast(at: Int, struck: Int) = at == bars.lastIndex && struck == bars[at]
+}
+
+/** Johannes Brahms' cradle song, 1868, for the music box at bedtime. Each note is a bar and a length in beats. */
+object Lullaby {
+    const val BEAT = 520L
+    private const val TUNE = "2 2 4-- 2 2 4-- 2 4 7- 6 5- 5 4-- 1 2 3- 1 1- 2 3-- 1 3 6 5 4- 6 7--- " +
+        "0 0 7--- 5 3 4--- 2 0 3- 4 5- 4--- 0 0 7--- 5 3 4--- 2 0 3- 2 1- 0-----"
+    val notes: List<Pair<Int, Int>> = TUNE.split(" ").map { (it[0] - '0') to it.length }
 }
 
 object Xylophone {

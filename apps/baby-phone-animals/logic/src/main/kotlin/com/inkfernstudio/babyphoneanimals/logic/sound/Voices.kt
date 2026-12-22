@@ -200,6 +200,30 @@ object Voices {
     }
 }
 
+/** Friends who sing the notes of the xylophone, each on one held "la" that is really in tune. */
+enum class Singer(val animal: Animal, private val hz: Double, private val f1: Double, private val f2: Double, private val high: Double) {
+    COW(Animal.COW, Effects.LOW, 560.0, 1000.0, 0.15),
+    CAT(Animal.CAT, Effects.HIGH, 980.0, 1700.0, 0.3),
+    DUCK(Animal.DUCK, Effects.LOW, 1150.0, 2050.0, 0.6),
+    ;
+
+    fun note(): ShortArray = Synth.finish(
+        Synth.forSpeaker(
+            Synth.sing(
+                Call(
+                    0.62, track(0.0 to hz * 0.97, 0.05 to hz), track(0.0 to 0.0, 0.03 to 1.0, 0.36 to 0.8, 0.62 to 0.0),
+                    listOf(
+                        Formant(track(0.0 to f1 * 0.55, 0.06 to f1), 110.0, 1.0),
+                        Formant(track(0.0 to f2 * 0.8, 0.06 to f2), 150.0, 0.8),
+                        Formant(flat(2900.0), 240.0, high),
+                    ),
+                    breath = 0.04, rough = 0.002, flutter = 5.5, flutterDepth = 0.12, bright = 0.5,
+                ), 70 + ordinal,
+            ),
+        ), 0.14,
+    )
+}
+
 /** Everything that isn't a voice. */
 enum class Effect { TONE_LOW, TONE_HIGH, BAR, SQUISH, POP, MUNCH, GULP, RING, HANG_UP, RUSTLE, CHIME, SNORE, BABY, YAWN, STAR }
 

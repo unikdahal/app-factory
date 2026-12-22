@@ -1,2 +1,77 @@
-# TODO: write the walk that CI plays on an emulator. It takes the store screenshots and proves that the app runs.
-# Steps are explained in scripts/phone_run.py. Show the main job first, with believable data. Use restart once.
+# The toy phone is there at once: a key counts out its dots.
+see Key with 3 dots
+wait 4
+tap Key with 9 dots
+tap Key with 5 dots
+wait 1
+shot phone
+# Fifteen friends, and one of them up close. Six cares bring the baby.
+tap Animals
+wait 3
+shot animals
+tap Elephant
+wait 2
+tap Feed
+wait 2
+tap Feed
+wait 2
+tap Feed
+wait 2
+tap Feed
+wait 2
+tap Feed
+wait 2
+tap Feed
+wait 4
+shot friend
+# A number reaches a friend, who answers.
+tap Toy phone
+tap Key with 2 dots
+tap Call a friend
+tap Answer
+wait 3
+shot call
+tap Hang up
+# Music with the ladybird, sung by a cat.
+tap Xylophone
+wait 2
+tap Show the ladybird and a song
+tap Cat sings the notes
+tap Bar 1
+tap Bar 1
+wait 1
+shot xylophone
+tap Peekaboo
+wait 2
+tap Pocket 1
+tap Pocket 2
+tap Pocket 5
+wait 1
+shot peekaboo
+tap Bedtime
+wait 3
+shot bedtime
+# Close the app: it comes back to bed, and the elephant still has its baby.
+restart
+see Moon, stop the lullaby
+tap Animals
+wait 2
+tap Elephant
+see Baby Elephant
+back
+back
+tap Show animals on the keys
+wait 1
+tap Pig
+wait 1
+shot animal-keys
+# The grown-ups' page is behind a sum.
+tap For grown-ups
+gate
+see What is in this app
+shot grown-ups
+tap Numbers on the keys
+tap Back to play
+tap Show dots on the keys
+wait 2
+shot number-keys

@@ -55,6 +55,8 @@ class Mood(
     val lift: Float = 0f,
     /** 0 stops all idle movement. */
     val alive: Float = 1f,
+    /** 1 for a baby: the same clay with a bigger head. */
+    val baby: Float = 0f,
 )
 
 /** How much of a limb shows, and where it is. */
@@ -90,7 +92,7 @@ object Motion {
         )
         val nod = m.voice * -3.2f
         val head = Affine.around(
-            0f, NECK, m.lookX * 5f + m.listen * 9f + beat * -5f + wave(t, 0.17f, 0.3f) * 1.0f * k + m.sleep * 6f, 1f, 1f,
+            0f, NECK, m.lookX * 5f + m.listen * 9f + beat * -5f + wave(t, 0.17f, 0.3f) * 1.0f * k + m.sleep * 6f, 1f + m.baby * 0.2f, 1f + m.baby * 0.2f,
             m.lookX * 14f, breath * -5f + m.lookY * 9f + nod * 2.4f + m.sleep * 26f + abs(wave(m.time, 2.2f)) * m.chew * 7f,
         )
         fun on(own: Affine, alpha: Float = 1f, withHead: Boolean = false) = Placed((if (withHead) own.then(head) else own).then(body), alpha)
@@ -105,8 +107,8 @@ object Motion {
             Part.BODY -> on(still)
             Part.ARM_LEFT -> on(Affine.around(px, py, breath * 1.6f + beat * 16f + m.dance * 26f * k + m.voice * 7f))
             Part.ARM_RIGHT -> {
-                val up = m.wave * (-122f + wave(m.time, 1.7f) * 17f * max(k, 0.0f))
-                on(Affine.around(px, py, up - breath * 1.6f + beat * 16f - m.dance * 26f * k - m.voice * 7f * (1f - m.wave)))
+                val up = m.wave * (-98f + wave(m.time, 1.7f) * 17f * k)
+                on(Affine.around(px, py, up - breath * 1.6f + beat * 16f - m.dance * 26f * k - m.voice * 7f * (1f - m.wave), 1f, 1f, m.wave * 34f, m.wave * 8f))
             }
             Part.EAR_LEFT -> on(Affine.around(px, py, ear(t, m, k)), withHead = true)
             Part.EAR_RIGHT -> on(Affine.around(px, py, -ear(t + 0.4f, m, k)), withHead = true)

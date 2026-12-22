@@ -251,7 +251,7 @@ object Zoo {
                     listOf(
                         clay(snake(46f, 34f, 200f, 800f, 380f, 740f, 440f, 600f, 420f, 520f), teal, 44f),
                         clay(snake(44f, 30f, 200f, 820f, 380f, 810f, 480f, 700f, 500f, 620f), red, 42f),
-                        clay(snake(42f, 28f, 200f, 850f, 370f, 870f, 470f, 810f, 520f, 740f), beak, 40f),
+                        clay(snake(42f, 28f, 200f, 850f, 370f, 870f, 455f, 810f, 500f, 740f), beak, 40f),
                     ),
                 ),
             ) + listOf(-1f, 1f).map { s ->

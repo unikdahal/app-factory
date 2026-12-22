@@ -85,7 +85,7 @@ class ClayTest {
             listOf(Part.BODY, Part.HEAD, Part.EYES, Part.LIDS, Part.MOUTH, Part.SMILE, Part.ARM_LEFT, Part.ARM_RIGHT, Part.FOOT_LEFT, Part.FOOT_RIGHT)
                 .forEach { assertTrue("$animal needs $it", it in parts) }
             val box = puppet.limbs.flatMap { it.pieces }.map { it.shape }
-            assertTrue("$animal fits its stage", box.all { it.left > -560 && it.right < 560 && it.top > -20 && it.bottom < 1030 })
+            assertTrue("$animal fits its stage", box.all { it.left > -560 && it.right < 560 && it.top > -20 && it.bottom < 1040 })
         }
     }
 

@@ -4,6 +4,7 @@ import com.inkfernstudio.babyphoneanimals.logic.sound.Effect
 import com.inkfernstudio.babyphoneanimals.logic.sound.Effects
 import com.inkfernstudio.babyphoneanimals.logic.sound.Phrase
 import com.inkfernstudio.babyphoneanimals.logic.sound.RATE
+import com.inkfernstudio.babyphoneanimals.logic.sound.Singer
 import com.inkfernstudio.babyphoneanimals.logic.sound.Synth
 import com.inkfernstudio.babyphoneanimals.logic.sound.Voices
 import com.inkfernstudio.babyphoneanimals.logic.sound.track
@@ -36,6 +37,27 @@ class SoundTest {
     }
 
     @Test fun `every effect is short, soft and clean`() = Effect.entries.forEach { gentle(it.name, Effects.of(it), 0.08, 3.0) }
+
+    /** Counts how well the sound repeats after one wave of [hz], compared with a semitone beside it. */
+    private fun repeats(s: ShortArray, hz: Double): Double {
+        val lag = (RATE / hz).toInt()
+        val from = s.size / 4
+        var same = 0.0
+        var all = 1.0
+        for (i in from until from + 6000) {
+            same += s[i].toDouble() * s[i + lag]
+            all += s[i].toDouble() * s[i]
+        }
+        return same / all
+    }
+
+    @Test fun `singers hold their note in tune`() = Singer.entries.forEach { singer ->
+        val note = singer.note()
+        gentle(singer.name, note, 0.5, 0.7)
+        val hz = if (singer == Singer.CAT) Effects.HIGH else Effects.LOW
+        assertTrue("$singer", repeats(note, hz) > 0.8)
+        assertTrue("$singer", repeats(note, hz) > repeats(note, hz * 1.06) && repeats(note, hz) > repeats(note, hz / 1.06))
+    }
 
     @Test fun `every friend can say everything, and the same seed says the same`() {
         Animal.entries.forEach { animal -> Phrase.entries.forEach { gentle("$animal $it", Voices.say(animal, it, 5), 0.4, 3.0) } }

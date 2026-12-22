@@ -142,7 +142,7 @@ object Toys {
     fun pocketIcon(): List<Piece> = listOf(
         clay(ell(-26f, -42f, 14f, 38f, -10f), CREAM, 13f), clay(ell(26f, -42f, 14f, 38f, 10f), CREAM, 13f),
         clay(ell(-26f, -40f, 6f, 24f, -10f), 0xFFEBA49C, 6f, 0.1f), clay(ell(26f, -40f, 6f, 24f, 10f), 0xFFEBA49C, 6f, 0.1f),
-        clay(ell(0f, 4f, 48f, 42f), CREAM, 40f), Piece(ball(-17f, -8f, 7f), 0xFF2B2024.toInt(), 7f, Stuff.GLASS, 0.1f), Piece(ball(17f, -8f, 7f), 0xFF2B2024.toInt(), 7f, Stuff.GLASS, 0.1f),
+        clay(ell(0f, 4f, 48f, 42f), CREAM, 40f), Piece(ball(-17f, -8f, 8f), 0xFF2B2024.toInt(), 8f, Stuff.GLASS, 0.1f), Piece(ball(17f, -8f, 8f), 0xFF2B2024.toInt(), 8f, Stuff.GLASS, 0.1f),
     ) + sewn(join(10f, slab(0f, 36f, 128f, 66f, 26f)), 0xFF4E8C8C, CREAM, 10f, 0.5f, 2.2f, 9f)
 
     fun moonIcon(): List<Piece> = listOf(clay(moved(moon(62f), -6f, 6f), SUN, 30f, 0.6f), clay(star(38f, -32f, 21f), CREAM, 13f, 0.4f, 0.2f), clay(star(48f, 26f, 13f), CREAM, 9f, 0.4f, 0.2f))
@@ -156,4 +156,31 @@ object Toys {
         listOf(-30f to -30f, 22f to -8f, -14f to 34f, 36f to 42f, -48f to 16f).mapIndexed { i, (x, y) -> clay(ball(x, y, 9f + i % 3 * 3f), spots, 8f, 0.1f, 0.2f) }
 
     fun key(): List<Piece> = listOf(clay(cut(join(8f, ball(-38f, 0f, 38f), roll(0f, 0f, 74f, 0f, 11f), slab(50f, 18f, 15f, 30f, 5f), slab(74f, 16f, 15f, 26f, 5f)), ball(-40f, 0f, 16f)), 0xFFB99A6B, 11f, 0.4f, 0.2f))
+
+    fun speaker(): List<Piece> = listOf(
+        clay(join(8f, slab(-30f, 0f, 34f, 44f, 8f), poly(8f, -26f, -16f, 8f, -44f, 8f, 44f, -26f, 16f)), CREAM, 14f, 0.4f, 0.3f),
+        clay(snake(7f, 7f, 34f, -26f, 46f, 0f, 34f, 26f), CREAM, 6f, 0.3f, 0f),
+    )
+
+    /** Two notes with a beam. */
+    fun note(): List<Piece> = listOf(
+        clay(join(5f, roll(-24f, -44f, -24f, 34f, 7f), roll(36f, -54f, 36f, 22f, 7f), roll(-24f, -40f, 36f, -50f, 13f), ell(-37f, 36f, 21f, 16f, -20f), ell(23f, 26f, 21f, 16f, -20f)), CREAM, 11f, 0.45f, 0.3f),
+    )
+
+    fun mallet(): List<Piece> = listOf(clay(roll(-46f, 52f, 26f, -22f, 9f), 0xFFC98A4E, 8f, 0.4f, 0.2f), clay(ball(32f, -30f, 28f), CREAM, 26f, 0.5f, 0.6f))
+
+    fun boat(): List<Piece> = listOf(
+        clay(roll(-4f, -58f, -4f, 20f, 5f), COCOA, 5f, 0.3f, 0f), clay(poly(8f, 8f, -46f, 8f, 6f, 46f, 6f), CREAM, 12f, 0.4f, 0.4f),
+        clay(both(ell(0f, 6f, 70f, 56f), slab(0f, 48f, 160f, 60f, 10f)), CORAL, 20f, 0.6f, 0.5f),
+    )
+
+    fun sun(r: Float = 62f): List<Piece> = (0 until 10).map { i ->
+        val a = i * 0.62832f
+        clay(roll(cos(a) * r * 0.72f, sin(a) * r * 0.72f, cos(a) * r * 1.05f, sin(a) * r * 1.05f, r * 0.13f), 0xFFF0A23E, r * 0.12f, 0.3f, 0.2f)
+    } + clay(ball(0f, 0f, r * 0.62f), SUN, r * 0.55f, 0.5f, 0.5f)
+
+    fun bridge(): List<Piece> = listOf(
+        clay(snake(7f, 7f, -66f, -10f, -44f, -40f, 0f, -4f, 44f, -40f, 66f, -10f), CREAM, 6f, 0.3f, 0f),
+        clay(slab(-44f, 0f, 17f, 92f, 6f), BERRY, 8f, 0.4f, 0.3f), clay(slab(44f, 0f, 17f, 92f, 6f), BERRY, 8f, 0.4f, 0.3f), clay(slab(0f, 22f, 144f, 17f, 7f), CREAM, 8f, 0.5f, 0.3f),
+    )
 }

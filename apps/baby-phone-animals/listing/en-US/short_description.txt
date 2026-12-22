@@ -1,1 +1,1 @@
-TODO: up to 80 characters. Say what it does and for whom.
+A toy phone for toddlers: call 15 clay animals, hear their sounds, play music.
