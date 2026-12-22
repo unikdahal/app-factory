@@ -14,6 +14,9 @@ CI starts the emulator and installs the app first. The walk is apps/<slug>/shots
   see Final count         fail unless this is on the screen within 10 seconds
   restart                 kill the app and open it again, to prove that nothing is lost
   shot board              save the screen as a store screenshot. The order in the file is the order in the store
+  gate                    work out the sum of the parental gate that is on the screen, and type the answer
+  look landscape          from here on: landscape, portrait, dark, light, large-text or normal-text
+  check settings          save the screen as check-settings.png, for a look and not for the store
   # comment
 
 The phone is offline, so no ad or consent form is in the pictures. The size is 1080x1920.
@@ -28,7 +31,17 @@ import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WIDTH, HEIGHT = 1080, 1920
-STEPS = {"tap", "hold", "swipe", "type", "back", "wait", "see", "restart", "shot"}
+STEPS = {"tap", "hold", "swipe", "type", "back", "wait", "see", "restart", "shot", "gate", "look", "check"}
+LOOKS = {
+    "landscape": "cmd window user-rotation lock 1",
+    "portrait": "cmd window user-rotation lock 0",
+    "dark": "cmd uimode night yes",
+    "light": "cmd uimode night no",
+    "large-text": "settings put system font_scale 2.0",
+    "normal-text": "settings put system font_scale 1.0",
+}
+# The screens that are opened after every walk have these names.
+OPENED = {"start", "landscape", "dark", "large-text"}
 
 
 def read_steps(path):
@@ -42,12 +55,14 @@ def read_steps(path):
         rest = rest.strip()
         if verb not in STEPS:
             raise ValueError(f"line {number}: no step called {verb!r}")
-        if (verb in {"back", "restart"}) == bool(rest):
+        if (verb in {"back", "restart", "gate"}) == bool(rest):
             raise ValueError(f"line {number}: wrong use of {verb}")
-        if verb == "shot":
-            if not re.fullmatch(r"[a-z0-9-]+", rest) or rest in names:
-                raise ValueError(f"line {number}: a shot needs its own name in lowercase, digits and hyphens")
-            names.add(rest)
+        if verb in {"shot", "check"}:
+            if not re.fullmatch(r"[a-z0-9-]+", rest) or (verb, rest) in names or (verb == "check" and rest in OPENED):
+                raise ValueError(f"line {number}: a {verb} needs its own name in lowercase, digits and hyphens")
+            names.add((verb, rest))
+        if verb == "look" and rest not in LOOKS:
+            raise ValueError(f"line {number}: look takes one of {', '.join(LOOKS)}")
         if verb == "wait":
             float(rest)
         if verb in {"hold", "swipe"} and len(percents(rest)) != (2 if verb == "hold" else 4):
@@ -59,6 +74,15 @@ def read_steps(path):
 def percents(text):
     parts = text.split()
     return [float(p[:-1]) for p in parts] if parts and all(re.fullmatch(r"\d+(\.\d+)?%", p) for p in parts) else []
+
+
+def gate_answer(labels):
+    """The product that core's ParentalGate asks for, from the words on the screen."""
+    for label in labels:
+        sum_ = re.search(r"(\d+)\s*[×x*]\s*(\d+)", label)
+        if sum_:
+            return int(sum_.group(1)) * int(sum_.group(2))
+    raise RuntimeError(f"no sum on the screen. What is there: {labels[:20]}")
 
 
 def find(tree, wanted):
@@ -181,6 +205,14 @@ class Phone:
             time.sleep(float(rest))
         elif verb == "see":
             self.wait_for(rest, 10)
+        elif verb == "gate":
+            answer = gate_answer(self.labels())
+            self.do("tap", "Answer")
+            self.do("type", str(answer))
+            self.do("tap", "Continue")
+        elif verb == "look":
+            self.shell(LOOKS[rest])
+            time.sleep(2)
         elif verb == "restart":
             self.close()
             self.open()
@@ -200,6 +232,9 @@ def run(slug, package, out):
                 time.sleep(0.8)
                 count += 1
                 phone.picture(out / f"{count}-{rest}.png")
+            elif verb == "check":
+                time.sleep(0.8)
+                phone.picture(out / f"check-{rest}.png")
             else:
                 phone.do(verb, rest)
             problem = phone.crash()
