@@ -119,8 +119,9 @@ fun CallRoom() {
         val wide = maxWidth > maxHeight
         // A hill, a big round patch behind the friend, and rings of sound while it rings.
         Hillside(animal.ground, if (wide) 0.34f else 0.36f)
-        Lump("patch-${animal.ground}", 1000f, Modifier.align(if (wide) Alignment.Center else Alignment.BottomCenter).offset(y = if (wide) 0.dp else (-150).dp).size(if (wide) maxHeight * 0.96f else maxWidth * 0.98f), bakeAt = 0.8f) {
-            Toys.sewn(ball(0f, 0f, 480f), shade(animal.ground.day, 0.30f), shade(animal.ground.day, -0.25f), 34f, 0.5f, 5f, 34f)
+        val cloth = animal.ground.cloth()
+        Lump("patch-$cloth", 1000f, Modifier.align(if (wide) Alignment.Center else Alignment.BottomCenter).offset(y = if (wide) 0.dp else (-150).dp).size(if (wide) maxHeight * 0.96f else maxWidth * 0.98f), bakeAt = 0.8f) {
+            Toys.sewn(ball(0f, 0f, 480f), shade(cloth, 0.30f), shade(cloth, -0.25f), 34f, 0.5f, 5f, 34f)
         }
         Box(
             Modifier.fillMaxSize().drawBehind {

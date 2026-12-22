@@ -285,27 +285,32 @@ fun shade(color: Int, by: Float): Long {
 /** Round clay button of [Toys]: a coloured pebble with something pressed onto it. */
 fun pebble(color: Long, vararg top: Piece): List<Piece> = Toys.tile(color) + top
 
+/** The felt that patches are cut from: by day the table's own colour, in the evening its deep one. */
+@Composable
+fun Ground.cloth(): Int = if (LocalEvening.current) evening else day
+
 /** What is behind a big friend: a hill to stand on and clouds that drift, all cut from the same felt as the table. */
 @Composable
 fun Hillside(ground: Ground, hill: Float) {
     val den = LocalDen.current
+    val cloth = ground.cloth()
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = maxWidth.value
         val h = maxHeight.value
         listOf(Triple(0.16f, 0.10f, 0.40f), Triple(0.84f, 0.17f, 0.34f), Triple(0.60f, 0.078f, 0.20f)).forEachIndexed { i, (x, y, size) ->
             val cloud = (minOf(w, h) * size).dp
             Lump(
-                "cloud-$ground-$i", 220f,
+                "cloud-$cloth-$i", 220f,
                 Modifier.graphicsLayer {
                     translationX = (w * x).dp.toPx() - cloud.toPx() / 2 + kotlin.math.sin(den.time.floatValue * 0.16f + i * 2f) * 12.dp.toPx() * den.alive
                     translationY = (h * y).dp.toPx()
                 }.size(cloud, cloud * 0.5f),
                 grain = 0.7f,
-            ) { Toys.sewn(Toys.cloud(200f), shade(ground.day, 0.42f), shade(ground.day, -0.16f), 9f, 0.5f, 1.5f, 9f) }
+            ) { Toys.sewn(Toys.cloud(200f), shade(cloth, 0.42f), shade(cloth, -0.16f), 9f, 0.5f, 1.5f, 9f) }
         }
-        Lump("hill-$ground-${w.toInt()}x${(h * hill).toInt()}", 1000f, Modifier.align(Alignment.BottomCenter).size(w.dp, (h * hill).dp), bakeAt = 0.7f) {
+        Lump("hill-$cloth-${w.toInt()}x${(h * hill).toInt()}", 1000f, Modifier.align(Alignment.BottomCenter).size(w.dp, (h * hill).dp), bakeAt = 0.7f) {
             val tall = 1000f * h * hill / w
-            Toys.sewn(ell(0f, tall * 0.60f, 700f, tall), shade(ground.day, -0.13f), shade(ground.day, 0.35f), 26f, 0.5f, 4f, 28f)
+            Toys.sewn(ell(0f, tall * 0.60f, 700f, tall), shade(cloth, -0.13f), shade(cloth, 0.35f), 26f, 0.5f, 4f, 28f)
         }
     }
 }

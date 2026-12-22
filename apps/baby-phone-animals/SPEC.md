@@ -71,4 +71,4 @@ The only one for children who can't read or follow a rule yet. No scores, no opp
 - **No microphone:** the friend "listens" with a tilted head. Recording a child isn't worth the permission.
 - **No streaks, stars to earn or locked animals.** Babies come from playing.
 - **Left out:** letters and quizzes, because they bring right and wrong.
-- **Not tested:** a real phone, real ears (the voices were checked by measurement and spectrograms, not by listening), a tablet and TalkBack by hand.
+- **Not tested:** a real phone, real ears (the voices were checked by measurement and spectrograms, not by listening), a tablet, TalkBack by hand, and the grown-ups' page with text at 200%.
