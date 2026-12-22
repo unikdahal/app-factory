@@ -125,9 +125,9 @@ swipe 10% 65% 90% 65%
 swipe 10% 45% 90% 45%
 swipe 10% 80% 90% 80%
 swipe 10% 60% 90% 60%
-look landscape
+turn sideways
 check shapes-landscape
-look portrait
+turn upright
 hold 10% 11%
 see Sticker book
 
@@ -179,9 +179,9 @@ tap Sea page
 tap Fish
 tap Fish
 shot book
-look landscape
+turn sideways
 check book-landscape
-look portrait
+turn upright
 tap Undo
 hold 10% 11%
 see Sticker book

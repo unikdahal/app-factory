@@ -1,0 +1,30 @@
+Play four simple games with a friend on the same phone, or alone against the phone.
+No internet needed. Tap a game and it starts.
+
+The four games
+• Tic tac toe: get three in a row. Bigger boards need four in a row.
+• Dots and boxes: draw lines between dots and close more boxes than the other player.
+• Four in a row: drop pieces into columns and get four in a line.
+• Ping pong: slide your finger to hit the ball. Both players can touch the screen at the same time.
+
+2 players
+Put the phone between you. The other player's side is turned around, so you can both read it. The screen changes colour to show whose turn it is. Red plays X and Blue plays O.
+
+1 player
+Play against the phone on Easy, Medium or Hard.
+
+More to do
+• Play one game, best of 3 or best of 5
+• Play all four games in a row and see who wins overall
+• Solve 60 four in a row puzzles
+• Keep score with your own names
+• Watch your last games again
+• Earn 13 badges
+• Choose from four colours, with a dark mode
+• Turn sound and vibration on or off
+
+Your game is saved after every move. Close the app and continue later.
+
+What it doesn't have: online play, chat or accounts. You need to be in the same place to play together.
+
+Names and scores stay on your phone. The app shows ads, but never during a game.

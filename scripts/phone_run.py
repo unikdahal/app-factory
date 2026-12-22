@@ -8,14 +8,15 @@ CI starts the emulator and installs the app first. The walk is apps/<slug>/shots
   tap 50% 80%             tap a place on the screen
   hold 90% 10%            press for two seconds
   swipe 50% 80% 50% 30%   drag from one place to another
-  type 12                 type into the focused field
+  type 12                 type into the focused field, then close the keyboard if it is open
   back                    the system Back button
   wait 2                  seconds
   see Final count         fail unless this is on the screen within 10 seconds
   restart                 kill the app and open it again, to prove that nothing is lost
+  turn sideways           lay the phone on its side. "turn upright" puts it back
   shot board              save the screen as a store screenshot. The order in the file is the order in the store
   gate                    work out the sum of the parental gate that is on the screen, and type the answer
-  look landscape          from here on: landscape, portrait, dark, light, large-text or normal-text
+  look landscape          from here on: dark, light, large-text or normal-text
   check settings          save the screen as check-settings.png, for a look and not for the store
   # comment
 
@@ -31,10 +32,8 @@ import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WIDTH, HEIGHT = 1080, 1920
-STEPS = {"tap", "hold", "swipe", "type", "back", "wait", "see", "restart", "shot", "gate", "look", "check"}
+STEPS = {"tap", "hold", "swipe", "type", "back", "wait", "see", "restart", "shot", "turn", "gate", "look", "check"}
 LOOKS = {
-    "landscape": "cmd window user-rotation lock 1",
-    "portrait": "cmd window user-rotation lock 0",
     "dark": "cmd uimode night yes",
     "light": "cmd uimode night no",
     "large-text": "settings put system font_scale 2.0",
@@ -65,6 +64,8 @@ def read_steps(path):
             raise ValueError(f"line {number}: look takes one of {', '.join(LOOKS)}")
         if verb == "wait":
             float(rest)
+        if verb == "turn" and rest not in {"sideways", "upright"}:
+            raise ValueError(f"line {number}: turn sideways or turn upright")
         if verb in {"hold", "swipe"} and len(percents(rest)) != (2 if verb == "hold" else 4):
             raise ValueError(f"line {number}: {verb} needs places such as 50% 80%")
         steps.append((number, verb, rest))
@@ -116,18 +117,14 @@ class Phone:
     def prepare(self):
         for command in ("cmd connectivity airplane-mode enable", f"wm size {WIDTH}x{HEIGHT}", "wm density 420",
                         "settings put system accelerometer_rotation 0", "settings put system user_rotation 0",
-                        "settings put secure show_ime_with_hard_keyboard 0", "settings put global sysui_demo_allowed 1"):
+                        "settings put secure show_ime_with_hard_keyboard 0", "settings put global sysui_demo_allowed 1",
+                        "settings put global hide_error_dialogs 1"):
             self.shell(command)
-        # The emulator's own launcher sometimes freezes, and its dialog would cover the app. Trouble in our app is read from the log.
-        self.shell("settings put global hide_error_dialogs 1")
         self.shell("logcat -b all -c", check=False)
 
     def tidy_bar(self):
-        """10:00, a full battery and nothing else. A change of text size or theme resets it, so do it before each picture."""
-        demo = "am broadcast -a com.android.systemui.demo -e command "
-        for command in ("enter", "clock -e hhmm 1000", "battery -e level 100 -e plugged false",
-                        "network -e wifi hide -e mobile hide -e airplane hide", "notifications -e visible false"):
-            self.shell(demo + command)
+        """An empty status bar: no clock, no icons. A change of text size or theme resets it, so do it before each picture."""
+        self.shell("cmd statusbar send-disable-flag clock system-icons notification-icons", check=False)
         time.sleep(0.5)
 
     def open(self):
@@ -157,15 +154,26 @@ class Phone:
         end = time.time() + seconds
         tries = 0
         while True:
-            box = find(self.tree(), wanted)
+            tree = self.tree()
+            box = find(tree, wanted)
             if box:
                 return box
+            self.wave_away(tree)
             if time.time() > end and (not scroll or tries >= 8):
                 raise RuntimeError(f"{wanted!r} isn't on the screen. What is there: {self.labels()[:40]}")
             if scroll and time.time() > end - seconds / 2:
                 tries += 1
                 self.shell(f"input swipe {WIDTH // 2} {HEIGHT * 3 // 4} {WIDTH // 2} {HEIGHT * 2 // 5} 400")
             time.sleep(0.7)
+
+    def wave_away(self, tree):
+        """The emulator's own launcher sometimes hangs and puts a dialog over the app. That says nothing about the app."""
+        hung = next((n.get("text") for n in tree.iter("node") if "isn't responding" in (n.get("text") or "")), None)
+        button = find(tree, "Wait") if hung else None
+        if button and not self.crash():
+            print(f"Dismissed: {hung}")
+            self.shell(f"input tap {(button[0] + button[2]) // 2} {(button[1] + button[3]) // 2}")
+            time.sleep(1)
 
     def crash(self):
         text = self.adb("logcat", "-d", "-b", "crash", check=False)
@@ -200,11 +208,18 @@ class Phone:
             time.sleep(0.8)
         elif verb == "type":
             self.shell("input text '" + rest.replace("'", "").replace(" ", "%s") + "'")
+            time.sleep(0.5)
+            if "mInputShown=true" in self.shell("dumpsys input_method", check=False):
+                self.shell("input keyevent KEYCODE_BACK")
+                time.sleep(0.5)
         elif verb == "back":
             self.shell("input keyevent KEYCODE_BACK")
             time.sleep(0.8)
         elif verb == "wait":
             time.sleep(float(rest))
+        elif verb == "turn":
+            self.shell(f"cmd window user-rotation lock {1 if rest == 'sideways' else 0}")
+            time.sleep(2)
         elif verb == "see":
             self.wait_for(rest, 10)
         elif verb == "gate":

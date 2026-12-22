@@ -24,7 +24,7 @@ class Walk(unittest.TestCase):
                          [(3, "tap", "Play the phone"), (4, "back", ""), (5, "shot", "board")])
 
     def test_rejects_bad_steps(self):
-        for bad in ("jump", "tap", "back now", "shot Big Name", "shot a\nshot a", "swipe 1% 2%", "wait soon",
+        for bad in ("jump", "tap", "back now", "shot Big Name", "shot a\nshot a", "swipe 1% 2%", "wait soon", "turn left",
                     "gate 5", "look", "look sideways", "check start", "check a\ncheck a"):
             with self.assertRaises(ValueError, msg=bad):
                 steps(bad)
