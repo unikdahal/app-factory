@@ -36,6 +36,7 @@ sealed class Screen(val key:String,val title:Int){
 
 @Composable fun Studio(store:JsonStore<Book>){
  val ctx=LocalContext.current
+ val appTitle=str(R.string.app_name)
  val activity=LocalActivity.current
  val scope=rememberCoroutineScope()
  var issue by remember{mutableStateOf(false)}
@@ -118,7 +119,7 @@ sealed class Screen(val key:String,val title:Int){
        Screen.Paper->PaperTools(bitmap,active,edit){go(Screen.Grid)}
        Screen.Grid->GridTools(bitmap,active,edit){go(Screen.Draw)}
        Screen.Draw->Drawing(bitmap,active,edit,{go(it)},{export.launch("Gridplume.png")},{
-          runCatching{(ctx.getSystemService(Context.PRINT_SERVICE) as PrintManager).print(ctx.getString(R.string.app_name),SheetPrinter(ctx,bitmap,active),null)}.onFailure{issue=true}
+          runCatching{(ctx.getSystemService(Context.PRINT_SERVICE) as PrintManager).print(appTitle,SheetPrinter(ctx,bitmap,active),null)}.onFailure{issue=true}
        })
        else->Unit
       }

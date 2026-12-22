@@ -53,6 +53,23 @@ class StudioTest {
     }
 
     @Test
+    fun allGridCountsPreserveAspectAndUniqueLabels() {
+        for (columns in 1..26) for (rows in 1..26) {
+            val d = Study("page", columns=columns, rows=rows)
+            assertEquals(d.count,(0 until d.count).map(d::label).toSet().size)
+            assertEquals(d.size.ratio,d.cellRatio * columns / rows,0.00001f)
+        }
+        for (source in listOf(.01f,.5f,1f,2f,100f)) for (target in papers) {
+            for (position in listOf(-1f,.5f,2f)) {
+                val frame=crop(source,target.ratio,position,position)
+                assertTrue(frame.x>=0 && frame.y>=0)
+                assertTrue(frame.x+frame.w<=1 && frame.y+frame.h<=1)
+                assertEquals(target.ratio,frame.w*source/frame.h,0.00001f)
+            }
+        }
+    }
+
+    @Test
     fun grey() {
         assertEquals(85, grey(0xffff0000.toInt()))
     }
