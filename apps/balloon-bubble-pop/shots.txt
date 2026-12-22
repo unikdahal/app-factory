@@ -214,7 +214,8 @@ check grown-ups-4
 swipe 50% 80% 50% 20%
 check grown-ups-5
 tap Garden page
-wait 4
+check share-making
+wait 9
 check share
 back
 see Ads and privacy

@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas as Sheetlet
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Rect as Rectangle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -309,7 +310,8 @@ suspend fun picture(context: Context, page: Page, sheet: Sheet): Intent = withCo
     val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val canvas = Sheetlet(out)
     val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-    canvas.drawBitmap(Scenery.page(w, h, page).toBitmap(), 0f, 0f, paint)
+    // Watercolour is soft, so the background is painted at half size.
+    canvas.drawBitmap(Scenery.page(w / 2, h / 2, page).toBitmap(), null, Rectangle(0, 0, w, h), paint)
     val size = w * STICKER
     val drawn = HashMap<Sticker, Bitmap>()
     for (s in sheet.stuck) {

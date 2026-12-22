@@ -153,6 +153,7 @@ private fun Stickers(app: App) {
     val scope = rememberCoroutineScope()
     val names = stringArrayResource(R.array.pages)
     var before by remember { mutableStateOf<Journey?>(null) }
+    var making by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val j = app.journey
     Card(R.string.stickers_title) {
@@ -170,7 +171,8 @@ private fun Stickers(app: App) {
             Label(R.string.share_title)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (page in full) Pill(names[page.ordinal]) {
-                    scope.launch {
+                    if (!making) scope.launch {
+                        making = true
                         failed = try {
                             context.startActivity(Intent.createChooser(picture(context, page, j.sheet(page)), null))
                             false
@@ -181,9 +183,11 @@ private fun Stickers(app: App) {
                             Log.w("Share", "No app to share with: ${e.message}")
                             true
                         }
+                        making = false
                     }
                 }
             }
+            if (making) Text(stringResource(R.string.share_making), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyLarge)
             if (failed) Text(stringResource(R.string.share_failed), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
         }
         val old = before
