@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 from app_facts import facts  # noqa: E402
-from check_app import AD_ID, ROOT, manifest_permissions  # noqa: E402
+from check_app import AD_ID, ROOT, check, manifest_permissions  # noqa: E402
 from phone_run import find, percents, read_steps  # noqa: E402
 
 
@@ -50,6 +50,17 @@ class Manifest(unittest.TestCase):
             f'<!-- <uses-permission android:name="x.Commented"/> -->\n<uses-permission\n android:name="{AD_ID}" tools:node="remove" />'
             '<uses-permission android:name="android.permission.VIBRATE"/>')
         self.assertEqual((asked, removed), ({"android.permission.VIBRATE"}, {AD_ID}))
+
+    def test_compiled_xml_in_build_is_skipped(self):
+        folder = ROOT / "apps/mancala/app/build/test-scripts"
+        folder.mkdir(parents=True, exist_ok=True)
+        binary = folder / "compiled.xml"
+        try:
+            binary.write_bytes(b"\x03\x00\xca\xa0")
+            check("mancala", store=True)
+        finally:
+            binary.unlink()
+            folder.rmdir()
 
     def test_facts_flag_location(self):
         with tempfile.TemporaryDirectory() as folder:

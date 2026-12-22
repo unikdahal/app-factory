@@ -61,7 +61,7 @@ def check(slug, store=False, live=False):
     if "TODO" in (app / "SPEC.md").read_text(encoding="utf-8"):
         bad.append("SPEC.md still has a TODO")
     left = [str(p.relative_to(ROOT)) for p in app.rglob("*")
-            if p.is_file() and p.suffix in {".kt", ".kts", ".xml"} and re.search(r"__[A-Z]+__", p.read_text(encoding="utf-8"))]
+            if p.is_file() and p.suffix in {".kt", ".kts", ".xml"} and "build" not in p.relative_to(app).parts and re.search(r"__[A-Z]+__", p.read_text(encoding="utf-8"))]
     bad += [f"{p} still has a template placeholder" for p in left]
     manifest = (app / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
     asked, removed = manifest_permissions(manifest)
