@@ -1,4 +1,6 @@
 # The toy phone is there at once: a key counts out its dots.
+# Android explains once how to leave a full screen.
+tap Got it
 see Key with 3 dots
 wait 4
 tap Key with 9 dots
