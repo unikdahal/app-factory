@@ -190,8 +190,8 @@ object Glow {
     private val spark = star(0f, 0f, 1f, 4, .2f, soft = false)
 
     private fun weave(canvas: Canvas, weave: Weave, box: Box, rgb: Int, alpha: Float) {
-        val left = max(box.left, -300f)
-        val right = min(box.right, 1300f)
+        val left = max(box.left, -800f)
+        val right = min(box.right, 1800f)
         val top = max(box.top, -600f)
         val bottom = min(box.bottom, 1600f)
         val paint = solid(rgb, alpha)
