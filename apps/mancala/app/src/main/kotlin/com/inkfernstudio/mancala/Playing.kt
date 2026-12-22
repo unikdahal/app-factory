@@ -90,61 +90,100 @@ fun Playing(
         }
         GlyphButton(Symbol.Tools, str(R.string.match_options)) { speedsOpen = !speedsOpen }
     }
-    ScoreRow(shown, 1, m.solo)
-    if (animation != null)
-        Drops(
-            animation.first,
-            animation.second,
-            c.speed,
-            wood = wood,
-            seed = piece,
-            sound = c.sound,
-        ) {
-            playing = null
-        }
-    else PitBoard(b, !m.phone && !paused && !asking, hint, wood, piece, inMatch = true) { drop(it) }
-
-    ScoreRow(shown, 0, m.solo)
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        when {
-            animation != null -> Option(R.string.skip) { playing = null }
-            paused -> Lead(R.string.again) { paused = false }
-            m.phone || asking ->
-                Option(R.string.cancel) {
-                    paused = true
-                    asking = false
-                }
-            else -> {
-                FilledTonalButton(
-                    { asking = true },
-                    modifier = Modifier.heightIn(min = 48.dp).weight(1f),
+    AdaptivePair(
+        primary = {
+            ScoreRow(shown, 1, m.solo, piece)
+            if (animation != null)
+                Drops(
+                    animation.first,
+                    animation.second,
+                    c.speed,
+                    wood = wood,
+                    seed = piece,
+                    sound = c.sound,
                 ) {
-                    Glyph(Symbol.Hint, 18.dp)
-                    Spacer(Modifier.width(6.dp))
-                    Text(str(R.string.hint))
+                    playing = null
                 }
-                if (m.moves.isNotEmpty())
-                    GlyphButton(Symbol.Undo, str(R.string.undo_move)) {
-                        val earlier = m.rewind()
-                        if (earlier != m) settings(c.copy(match = earlier))
+            else
+                PitBoard(b, !m.phone && !paused && !asking, hint, wood, piece, inMatch = true) {
+                    drop(it)
+                }
+
+            ScoreRow(shown, 0, m.solo, piece)
+        },
+        secondary = {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                when {
+                    animation != null -> Option(R.string.skip) { playing = null }
+                    paused -> Lead(R.string.again) { paused = false }
+                    m.phone || asking ->
+                        Option(R.string.cancel) {
+                            paused = true
+                            asking = false
+                        }
+                    else -> {
+                        FilledTonalButton(
+                            { asking = true },
+                            modifier = Modifier.heightIn(min = 48.dp).weight(1f),
+                        ) {
+                            Glyph(Symbol.Hint, 18.dp)
+                            Spacer(Modifier.width(6.dp))
+                            Text(str(R.string.hint))
+                        }
+                        if (m.moves.isNotEmpty())
+                            GlyphButton(Symbol.Undo, str(R.string.undo_move)) {
+                                val earlier = m.rewind()
+                                if (earlier != m) settings(c.copy(match = earlier))
+                            }
+                        GlyphButton(Symbol.Book, str(R.string.rules), rules)
                     }
-                GlyphButton(Symbol.Book, str(R.string.rules), rules)
+                }
             }
-        }
-    }
-    if (speedsOpen) {
-        val speeds = listOf(35, 90, 230, 0)
-        Title(str(R.string.speed))
-        Select(R.array.speeds, speeds.indexOf(c.speed)) { settings(c.copy(speed = speeds[it])) }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(str(R.string.sound), Modifier.weight(1f))
-            Switch(c.sound, { settings(c.copy(sound = it)) })
-        }
-    }
+            if (!speedsOpen && animation == null && !asking && !m.phone && !paused) {
+                val last = m.moves.lastOrNull()
+                val again = last != null && last in b.row(b.turn)
+                val note =
+                    when {
+                        again -> str(R.string.extra_again)
+                        b.rule.oware -> str(R.string.tip_feed)
+                        b.rule == Rule.PALLANGUZHI || b.rule == Rule.CONGKAK ->
+                            str(R.string.tip_relay)
+                        m.moves.size < 3 -> str(R.string.tip_store)
+                        else -> str(R.string.tip_capture)
+                    }
+                Row(
+                    Modifier.fillMaxWidth().padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Glyph(
+                        if (again) Symbol.Play else Symbol.Book,
+                        20.dp,
+                        MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        note,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (speedsOpen) {
+                val speeds = listOf(35, 90, 230, 0)
+                Title(str(R.string.speed))
+                Select(R.array.speeds, speeds.indexOf(c.speed)) {
+                    settings(c.copy(speed = speeds[it]))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(str(R.string.sound), Modifier.weight(1f))
+                    Switch(c.sound, { settings(c.copy(sound = it)) })
+                }
+            }
+        },
+    )
 }
 
 @Composable
