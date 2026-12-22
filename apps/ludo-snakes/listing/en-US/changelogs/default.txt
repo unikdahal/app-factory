@@ -1,1 +1,1 @@
-First version.
+Ludo, and Snakes and Ladders, for 2 to 4 players on one phone. Choose your house rules, check every roll, and carry on where you stopped.

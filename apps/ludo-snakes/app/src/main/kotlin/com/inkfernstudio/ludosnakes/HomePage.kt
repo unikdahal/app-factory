@@ -54,6 +54,7 @@ fun HomePage(app: App) {
         }
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
             if (maxWidth > maxHeight) {
+                val tall = minOf(maxHeight * .84f, (maxWidth * .5f - 30.dp) / 2 * 1.4f)
                 Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), Arrangement.spacedBy(18.dp), Alignment.CenterVertically) {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
                         Name(.8f)
@@ -61,7 +62,6 @@ fun HomePage(app: App) {
                         Doors(app)
                         Ways(app)
                     }
-                    val tall = minOf(maxHeight * .84f, (maxWidth * .5f - 30.dp) / 2 * 1.4f)
                     Row(Modifier.weight(1.05f).height(tall), Arrangement.spacedBy(12.dp)) {
                         Lid(app, Kind.LUDO, Modifier.weight(1f).fillMaxHeight())
                         Lid(app, Kind.SNAKES, Modifier.weight(1f).fillMaxHeight())
