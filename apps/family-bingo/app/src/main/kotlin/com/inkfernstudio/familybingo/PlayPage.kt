@@ -250,7 +250,7 @@ private fun Playing(app: App, round: Round, front: Boolean) {
                         val words = stringResource(if (paused) R.string.paused_count else R.string.count, round.called, round.kind.numbers)
                         Text(
                             stringResource(R.string.count_short, round.called, round.kind.numbers), Modifier.weight(1f).semantics { contentDescription = words },
-                            color = if (paused) table.gold else table.thread, style = Type.title, maxLines = 1, textAlign = TextAlign.Center,
+                            color = if (paused) table.gold else table.thread, style = fixed(Type.number, 15.dp), maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
                         )
                     } else Column(Modifier.weight(1f).padding(start = 4.dp)) {
                         Text(nameOf(round.kind), color = table.thread, style = Type.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -315,7 +315,7 @@ private fun Playing(app: App, round: Round, front: Boolean) {
                     Column(Modifier.weight(1f).meltingEdges(0.dp, 10.dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
                         if (!several) seats()
                         tip()
-                        val left = space - 56.dp - (if (several) 110.dp else if (space < 700.dp) 172.dp else 270.dp) - (if (round.kind == Kind.NINETY) 140.dp else 172.dp)
+                        val left = space - 56.dp - (if (several) 110.dp else if (space < 700.dp) 172.dp else 270.dp) - (if (round.kind == Kind.NINETY) 140.dp else 190.dp)
                         tickets((left / rows).coerceIn(48.dp, 70.dp))
                         prizes()
                         if (several) seats()

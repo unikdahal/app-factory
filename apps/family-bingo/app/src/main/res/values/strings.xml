@@ -20,7 +20,7 @@
     <string name="play_tambola">Play tambola</string>
     <string name="play_tambola_note">90 numbers, 3 rows. Also called housie.</string>
     <string name="play_bingo">Play bingo</string>
-    <string name="play_bingo_note">75 numbers, 5 rows</string>
+    <string name="play_bingo_note">75 numbers</string>
     <string name="call_title">Call numbers</string>
     <string name="call_note">For paper tickets. The phone says each number.</string>
     <string name="carry_on">Carry on: %1$d of %2$d called</string>
@@ -41,7 +41,7 @@
 
     <!-- A game -->
     <string name="count">%1$d of %2$d called</string>
-    <string name="count_short">%1$d / %2$d</string>
+    <string name="count_short">%1$d/%2$d</string>
     <string name="paused_count">Paused at %1$d of %2$d</string>
     <string name="ticket_code">Ticket %1$s</string>
     <string name="number_on_ticket">Number %1$d</string>
