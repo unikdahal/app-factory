@@ -256,7 +256,7 @@ fun FriendRoom() {
         if (wide) {
             Row(Modifier.fillMaxSize()) {
                 stage(Modifier.weight(1f).fillMaxHeight())
-                BoxWithConstraints(Modifier.width(184.dp).fillMaxHeight()) {
+                Box(Modifier.width(184.dp).fillMaxHeight()) {
                     // Two and two, so that all four are large on a low screen.
                     Column(Modifier.fillMaxSize().padding(end = 8.dp), Arrangement.SpaceEvenly, Alignment.CenterHorizontally) {
                         androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Arrangement.spacedBy(24.dp), maxItemsInEachRow = 2) { controls() }

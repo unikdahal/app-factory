@@ -71,7 +71,7 @@
     </plurals>
     <string name="nap_hint">When the time is up, the light goes down slowly and the animals fall asleep. Only the bedtime scene stays, until you come back here.</string>
     <string name="nap_over">Everyone is asleep</string>
-    <string name="nap_over_text">The %1$d minutes are up.</string>
+    <string name="nap_over_text">Play time is up, so only the bedtime scene is left for today.</string>
     <string name="play_more">Play some more</string>
     <string name="play">Playing</string>
     <string name="numerals">Numbers on the keys</string>

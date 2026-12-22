@@ -85,7 +85,7 @@ fun GrownUps() {
                 }
 
                 if (den.clock.asleep) Card(R.string.nap_over) {
-                    Body(stringResource(R.string.nap_over_text, settings.napMinutes))
+                    Body(stringResource(R.string.nap_over_text))
                     Big(stringResource(R.string.play_more)) {
                         den.playMore()
                         den.leaveGrownUps()
