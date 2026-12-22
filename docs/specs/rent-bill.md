@@ -1,4 +1,4 @@
-# Rent and sub-meter bill (suggested first app)
+# Rent and sub-meter bill (example of a filled-in spec)
 
 Copy this over `apps/<slug>/SPEC.md` after `scripts/new-app.sh`. Pick a name nobody else on Play uses.
 

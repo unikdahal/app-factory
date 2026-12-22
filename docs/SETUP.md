@@ -34,7 +34,7 @@ gh secret set UPLOAD_KEYSTORE_PASSWORD
 On a Mac, use `base64 -i ~/upload.jks`. Keep `upload.jks` and its password in your password manager. Google holds the real signing key, and can reset this one if you lose it. The starter uses one upload key for all apps. Google's page doesn't cover that choice, so make one per app if you'd rather limit the damage of a leak.
 
 ## 5. Play Console account (you)
-The plan uses a personal account.
+These steps are for a personal account.
 1. Make a Google account only for this, with two-step verification. The developer email is public, so don't use your own.
 2. Have ready: the government photo ID that Google lists for your country, and a bank or card statement from the last 90 days. Name and address must match your payments profile letter for letter.
 3. Sign up as a personal account, read the agreement, pay USD 25 once. The developer name can be a studio name.

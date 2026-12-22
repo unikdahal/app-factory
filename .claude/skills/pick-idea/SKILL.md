@@ -6,7 +6,7 @@ disable-model-invocation: true
 ---
 Goal: one app worth 10 hours, or an honest "none of these".
 
-1. Read `private/apps.csv` and `docs/IDEAS.md`. Take $ARGUMENTS if I gave one, otherwise the three highest unused ideas.
+1. Read `private/apps.csv` and `docs/top-100/README.md`. Take $ARGUMENTS if I gave one, otherwise the next three unused ideas in its order.
 2. For each idea, ask me to paste the top 5 Play results for two search phrases (name, installs, rating, last update, ads). Don't guess these numbers.
 3. Score each 0 to 2, one line of reason each:
    - Demand: an app that does this job has 10K+ installs.

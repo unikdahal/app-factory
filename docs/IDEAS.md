@@ -1,4 +1,6 @@
-# Ideas, checked on 22 Dec 2026
+# First idea list, December 2026
+
+Replaced by [the list of 100](top-100/README.md), which is the build order. This page stays for its research links.
 
 Installs, stars and dates come from one Play listing per idea, read on 22 Dec 2026. A few were copies up to three months old. Everything else, the scores included, is judgment.
 
@@ -7,9 +9,9 @@ Score, 0 to 2 each:
 - Gap: 2 if it is under 4 stars, untouched for years, or misses something clear. 1 if it is getting old or weakly rated.
 - Money: 2 if users are mostly in richer countries, 0 if mostly in India and Nepal.
 - Size: 2 if it fits three simple screens.
-- Testers: 2 if you probably know 12 people who would really use it.
+- Testers: 2 if ordinary testers would really use it.
 
-Pick each round of three so that anyone in the test group can really use the apps. Save the hobby ideas (2, 5, 6 and 7) until you know people with that hobby.
+Pick each round of three so that anyone in the test group can really use the apps. Save the hobby ideas (2, 5, 6 and 7) until testers with that hobby are found.
 
 | # | App | Who looks for it, and the words | Top app I read on Play | Ad income | Build and risk | Score |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -48,7 +50,7 @@ I found no app over 1,000 installs among the ones I read. Check search demand be
 | # | App | What I saw |
 | --- | --- | --- |
 | 28 | **Gas cylinder refill log** | No plain log in the results, mostly booking and sensor apps |
-| 29 | **Parquet file viewer for data engineers** | [100+ installs on the only exact match. Your field, but a small market](https://play.google.com/store/apps/details?id=com.parquet.viewer) |
+| 29 | **Parquet file viewer for data engineers** | [100+ installs on the only exact match. A small market](https://play.google.com/store/apps/details?id=com.parquet.viewer) |
 | 30 | **Water tank motor timer** | Mostly apps for hardware sensors |
 | 31 | **Nepal land area converter** | [500+ installs and about nine rivals](https://play.google.com/store/apps/details?id=com.np.xten.nepali_land_area_unit_converter) |
 | 32 | **House help attendance and pay** | [5+ installs on the one I read, and several rivals](https://play.google.com/store/apps/details?id=com.stafftracker) |

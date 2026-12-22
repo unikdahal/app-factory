@@ -8,6 +8,7 @@ One repo, many small Android apps. Kotlin, Jetpack Compose, AdMob. GitHub Action
 - `apps/<slug>/app/`: Compose screens and resources.
 - `apps/<slug>/listing/en-US/`: store texts and pictures.
 - `core/logic`, `core/ui`: shared saving, ad pacing, ads, consent, frame. Don't edit them while building an app.
+- `docs/top-100/README.md`: the 100 apps and games in build order. Each one has its own file there. Read only the one you're building.
 - `docs/`: read a file there only when a skill points to it.
 - `private/`: tester logs and my numbers. Git ignores it. The repo is public, so never copy anything from here into a tracked file.
 
