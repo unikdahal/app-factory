@@ -106,7 +106,12 @@ jobs:
           "$tools/zipalign" -f 4 "$out"/apk/release/*-unsigned.apk aligned.apk
           "$tools/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --out ready/release.apk aligned.apk
           "$tools/aapt2" dump badging ready/release.apk > badging.txt
-          python3 scripts/app_facts.py "$APP" badging.txt "$out/bundle/release/app-release.aab" > ready/facts.md
+          python3 scripts/app_facts.py "$APP" badging.txt "$out/bundle/release/app-release.aab" > ready/facts.md 2> facts.err || {
+            cat facts.err
+            echo "::error title=Facts::$(tail -3 facts.err | tr '\n' ' ') $(grep -iE '^(package|.*sdkVersion)' badging.txt | cut -c1-120 | tr '\n' ' ')"
+            exit 1
+          }
+          cat facts.err
           cat ready/facts.md >> "$GITHUB_STEP_SUMMARY"
         shell: bash
       - uses: actions/upload-artifact@v7
