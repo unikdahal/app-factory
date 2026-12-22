@@ -61,11 +61,11 @@ tap Next number
 tap Next number
 tap Next number
 tap Number 8
+shot tambola
 tap Show all numbers
 wait 1
 shot numbers
 tap Back
-shot tambola
 restart
 see Carry on: 31 of 90 called
 shot home

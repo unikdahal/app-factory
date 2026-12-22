@@ -20,7 +20,7 @@
     <string name="play_tambola">Play tambola</string>
     <string name="play_tambola_note">90 numbers, 3 rows. Also called housie.</string>
     <string name="play_bingo">Play bingo</string>
-    <string name="play_bingo_note">75 numbers, 5 by 5 card</string>
+    <string name="play_bingo_note">75 numbers, 5 rows</string>
     <string name="call_title">Call numbers</string>
     <string name="call_note">For paper tickets. The phone says each number.</string>
     <string name="carry_on">Carry on: %1$d of %2$d called</string>
@@ -59,6 +59,7 @@
     <string name="tip_stamp">%1$d is on your ticket. Tap it.</string>
     <string name="tip_claim">You have it. Call it before someone else does.</string>
     <string name="tip_paused">Paused. Your game is saved.</string>
+    <string name="call_it">Call it!</string>
     <string name="to_go">%1$d to go</string>
     <string name="call_prize">Call %1$s!</string>
     <string name="somebody_called">%1$s: %2$s!</string>

@@ -13,12 +13,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Outline
@@ -33,6 +35,7 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -190,9 +193,10 @@ fun Modifier.tablecloth(table: Table, lamp: Offset = Offset(.5f, .12f)): Modifie
     val centre = Offset(size.width * lamp.x, size.height * lamp.y)
     val reach = maxOf(size.width, size.height) * .82f
     val glow = Brush.radialGradient(
-        0f to Color(0xFFFFD58A).copy(alpha = if (table.night) .24f else .34f),
-        .35f to Color(0xFFFFC46B).copy(alpha = if (table.night) .09f else .15f),
-        1f to Color.Transparent, center = centre, radius = reach,
+        // Warm light on dyed cloth lifts the dye itself. Plain orange on blue would only turn it grey.
+        0f to lerp(table.clothLight, Color(0xFFFFD9A0), .2f).copy(alpha = if (table.night) .7f else .95f),
+        .4f to table.clothLight.copy(alpha = if (table.night) .35f else .55f),
+        1f to table.clothLight.copy(alpha = 0f), center = centre, radius = reach,
     )
     val dusk = Brush.radialGradient(
         0f to Color.Transparent, .45f to Color.Transparent,
@@ -201,11 +205,23 @@ fun Modifier.tablecloth(table: Table, lamp: Offset = Offset(.5f, .12f)): Modifie
     val threads = tiled(table.weave)
     onDrawBehind {
         drawRect(table.cloth)
+        drawRect(glow)
         drawRect(threads)
-        drawRect(glow, blendMode = BlendMode.Plus)
         drawRect(dusk)
     }
 }
+
+/** What scrolls away melts into the cloth instead of being cut off. */
+fun Modifier.meltingEdges(top: Dp = 12.dp, bottom: Dp = 26.dp): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+        drawContent()
+        val high = top.toPx()
+        val low = bottom.toPx()
+        if (high > 0f) drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), 0f, high), size = Size(size.width, high), blendMode = BlendMode.DstIn)
+        if (low > 0f) drawRect(
+            Brush.verticalGradient(listOf(Color.Black, Color.Transparent), size.height - low, size.height), Offset(0f, size.height - low), Size(size.width, low), blendMode = BlendMode.DstIn,
+        )
+    }
 
 /** Torn along the holes: a row of small bites down both short sides. */
 class TornEdges(private val bite: Dp = 3.dp, private val step: Dp = 11.dp, private val corner: Dp = 5.dp) : Shape {

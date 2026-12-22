@@ -22,9 +22,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -236,7 +238,8 @@ private fun Playing(app: App, round: Round, front: Boolean) {
     val ready = round.ready(0)
 
     Box(Modifier.fillMaxSize()) {
-        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding(), Alignment.TopCenter) {
+        // While the board lies on top, nothing under it can be reached or read out
+        BoxWithConstraints(Modifier.fillMaxSize().then(if (board) Modifier.clearAndSetSemantics { } else Modifier).safeDrawingPadding(), Alignment.TopCenter) {
             val wide = maxWidth > maxHeight && maxWidth >= 560.dp
             val space = maxHeight
             val pageWidth = maxWidth
@@ -258,12 +261,12 @@ private fun Playing(app: App, round: Round, front: Boolean) {
             val calls: @Composable (Dp) -> Unit = { size ->
                 CallRow(round, size, if (app.settings.seconds == 0) null else ({ clock.floatValue }), app.settings.verses) { draw() }
             }
-            val seats: @Composable () -> Unit = { Seats(round) }
-            val prizes: @Composable () -> Unit = { Prizes(round, ready) { claim(it) } }
+            val seats: @Composable () -> Unit = { Seats(round, ready.isNotEmpty(), space < 700.dp && !wide) }
+            val prizes: @Composable () -> Unit = { Box(Modifier.graphicsLayer { alpha = if (ready.isNotEmpty() && !wide) 0f else 1f }) { Prizes(round, ready) { claim(it) } } }
             val tickets: @Composable (Dp) -> Unit = { tall ->
-                round.seats[0].tickets.forEachIndexed { i, id ->
+                round.seats[0].tickets.forEachIndexed { i, _ ->
                     TicketPaper(
-                        round.tickets(0)[i], round.marks[0][i], stamping(app), Modifier.widthIn(max = 620.dp), code = id.code, ring = rings[i], tall = tall,
+                        round.tickets(0)[i], round.marks[0][i], stamping(app), Modifier.widthIn(max = 620.dp), ring = rings[i], tall = tall,
                     ) { number ->
                         if (number in round.calls()) app.keep(now.stamp(0, i, number)) else {
                             feel.play(Sound.NOT_YET)
@@ -300,12 +303,12 @@ private fun Playing(app: App, round: Round, front: Boolean) {
                 Column(Modifier.widthIn(max = 640.dp).fillMaxSize().padding(horizontal = 10.dp).padding(top = 6.dp), Arrangement.spacedBy(10.dp)) {
                     top()
                     val several = round.seats[0].tickets.size > 1
-                    calls(if (several) 92.dp else minOf(132.dp, pageWidth * .32f))
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+                    calls(if (several) 92.dp else if (space < 700.dp) 112.dp else minOf(140.dp, pageWidth * .34f))
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
                         if (!several) seats()
                         tip()
-                        val left = space - 56.dp - (if (several) 110.dp else 270.dp) - 150.dp
-                        tickets((left / rows).coerceIn(if (round.kind == Kind.NINETY) 48.dp else 50.dp, 68.dp))
+                        val left = space - 56.dp - (if (several) 110.dp else if (space < 700.dp) 172.dp else 270.dp) - 176.dp
+                        tickets((left / rows).coerceIn(48.dp, 70.dp))
                         prizes()
                         if (several) seats()
                         Gap(if (ready.isEmpty()) 12.dp else 76.dp)
@@ -322,7 +325,7 @@ private fun Playing(app: App, round: Round, front: Boolean) {
                 ) { claim(prize) }
             }
             AnimatedVisibility(said != null, Modifier.align(Alignment.TopCenter), slideInVertically(spring(.7f, 420f)) { -it * 2 } + fadeIn(), slideOutVertically { -it * 2 } + fadeOut()) {
-                said?.let { SaidRibbon(it) }
+                said?.let { SaidRibbon(it, if (wide) 58.dp else 214.dp) }
             }
         }
         if (petals > 0) key(petals) { Petals(petals) }
@@ -333,10 +336,10 @@ private fun Playing(app: App, round: Round, front: Boolean) {
 }
 
 @Composable
-private fun SaidRibbon(said: Said) {
+private fun SaidRibbon(said: Said, from: Dp) {
     val look = table
     Row(
-        Modifier.padding(top = 62.dp).widthIn(max = 460.dp).paper(look, lift = 6.dp).padding(horizontal = 18.dp, vertical = 10.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        Modifier.padding(top = from).widthIn(max = 460.dp).paper(look, lift = 6.dp).padding(horizontal = 18.dp, vertical = 10.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
     ) {
         if (said.seat != null) Cup(said.seat, Modifier.size(38.dp))
@@ -421,7 +424,7 @@ private fun EmptyPlace(modifier: Modifier) {
 }
 
 @Composable
-private fun Seats(round: Round) {
+private fun Seats(round: Round, mineReady: Boolean, low: Boolean) {
     val look = table
     val open = round.prizes.filter { round.winOf(it) == null }
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
@@ -430,13 +433,13 @@ private fun Seats(round: Round) {
             val flowers = round.flowers(i)
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) { }, horizontalAlignment = Alignment.CenterHorizontally) {
                 Box {
-                    Cup(seat.cup, Modifier.size(54.dp), steaming = left == 1)
+                    Cup(seat.cup, Modifier.size(if (low) 44.dp else 54.dp), steaming = left == 1)
                     if (flowers > 0) Row(Modifier.align(Alignment.BottomEnd).offset(6.dp, 2.dp)) {
                         repeat(minOf(flowers, 4)) { Marigold(Modifier.size(17.dp).offset((-5 * it).dp)) }
                     }
                 }
                 Text(seat.name, color = look.thread, style = Type.strong, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(if (left == null) "" else stringResource(R.string.to_go, left), color = if (left == 1) look.gold else look.thread.copy(alpha = .8f), style = Type.small, maxLines = 1)
+                Text(if (left == null) "" else if (i == 0 && mineReady) stringResource(R.string.call_it) else stringResource(R.string.to_go, left), color = if (left == 1 || (i == 0 && mineReady)) look.gold else look.thread.copy(alpha = .8f), style = Type.small, maxLines = 1)
             }
         }
     }
@@ -446,18 +449,20 @@ private fun Seats(round: Round) {
 @Composable
 private fun Prizes(round: Round, ready: List<Prize>, onTap: (Prize) -> Unit) {
     val look = table
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+    // Up to five fit side by side. More of them, or large text, can be pushed along.
+    val fits = round.prizes.size <= 5 && LocalDensity.current.fontScale < 1.3f
+    Row(Modifier.fillMaxWidth().then(if (fits) Modifier.height(IntrinsicSize.Min) else Modifier.horizontalScroll(rememberScrollState())).padding(vertical = 4.dp), Arrangement.spacedBy(if (fits) 6.dp else 8.dp, Alignment.CenterHorizontally)) {
         for (prize in round.prizes) {
             val win = round.winOf(prize)
             val lit = prize in ready
             val color = when { lit -> look.gold; win != null -> lerp(look.patch, look.clothDeep, .6f); else -> look.patch }
             val ink = if (lit) look.print else look.thread
             Column(
-                Modifier.widthIn(min = 82.dp).press(onTap = { onTap(prize) }).patch(look, color, if (lit) look.print.copy(alpha = .5f) else look.thread.copy(alpha = if (win == null) .55f else .25f), lift = if (win == null) 2.dp else 0.dp)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                (if (fits) Modifier.weight(1f).fillMaxHeight() else Modifier.widthIn(min = 82.dp)).press(onTap = { onTap(prize) }).patch(look, color, if (lit) look.print.copy(alpha = .5f) else look.thread.copy(alpha = if (win == null) .55f else .25f), lift = if (win == null) 2.dp else 0.dp)
+                    .padding(horizontal = if (fits) 8.dp else 12.dp, vertical = 10.dp),
                 Arrangement.spacedBy(5.dp), Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.size(56.dp, 26.dp), Alignment.Center) {
+                Box(Modifier.widthIn(max = 56.dp).fillMaxWidth().height(26.dp), Alignment.Center) {
                     if (win == null) PrizeArt(prize, Modifier.fillMaxSize(), if (lit) look.print else look.gold, ink.copy(alpha = .26f))
                     else Row { win.seats.take(3).forEach { Cup(round.seats[it].cup, Modifier.size(27.dp)) } }
                 }
@@ -492,7 +497,8 @@ fun ResultPage(app: App, round: Round) {
     val mine = round.passing || 0 in winners
     val title = stringResource(if (mine) R.string.result_won else R.string.result_lost)
     Box(Modifier.fillMaxSize()) {
-        ScrollPage(title, { app.home() }) {
+        ScrollPage(nameOf(round.kind), { app.home() }) {
+            Centered(Modifier.padding(top = 2.dp)) { Stitched(title, color = if (mine) look.gold else look.thread, cell = 6.2f.dp) }
             val names = winners.joinToString(" + ") { round.seats[it].name }
             Text(
                 when {
@@ -501,7 +507,7 @@ fun ResultPage(app: App, round: Round) {
                     winners[0] == 0 && !round.passing -> stringResource(R.string.result_you)
                     else -> stringResource(R.string.result_name, names)
                 },
-                color = look.thread, style = Type.head,
+                Modifier.fillMaxWidth(), color = look.thread, style = Type.title, textAlign = TextAlign.Center,
             )
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Alignment.Bottom) {
                 round.seats.forEachIndexed { i, seat ->

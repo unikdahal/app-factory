@@ -7,17 +7,22 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -47,11 +52,13 @@ fun HomePage(app: App) {
         if (app.waiting(kind) == null) app.deal(kind, you, others)
         app.go("play:${kind.name}")
     }
-    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding(), Alignment.TopCenter) {
+    val inset = WindowInsets.safeDrawing.asPaddingValues()
+    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), Alignment.TopCenter) {
         val wide = maxWidth >= 600.dp
         val large = LocalDensity.current.fontScale > 1.35f
         Column(
-            Modifier.widthIn(max = 980.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
+            Modifier.widthIn(max = 980.dp).fillMaxSize().meltingEdges(inset.calculateTopPadding() + 8.dp, inset.calculateBottomPadding() + 12.dp).verticalScroll(rememberScrollState())
+                .padding(start = 14.dp, end = 14.dp, top = inset.calculateTopPadding(), bottom = inset.calculateBottomPadding()),
             Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally,
         ) {
             Column(Modifier.padding(top = 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
@@ -136,9 +143,9 @@ private fun CallerCard(app: App, modifier: Modifier, onTap: () -> Unit) {
     val name = stringResource(R.string.call_title)
     val calling = app.evening.calling?.takeIf { it.called > 0 && !it.empty }
     Column(modifier.press(name, onTap = onTap).graphicsLayer { rotationZ = -.6f }.paper(look, lift = 5.dp).padding(12.dp), Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.weight(1f, fill = false).fillMaxWidth().heightIn(min = 140.dp).clearAndSetSemantics { }, Alignment.Center) {
-            Pouch(Modifier.size(112.dp).offset((-24).dp, (-8).dp))
-            NumberButton(calling?.kind ?: Kind.NINETY, calling?.current ?: 27, 78.dp, Modifier.offset(34.dp, 30.dp))
+        Box(Modifier.weight(1f).fillMaxWidth().heightIn(min = 150.dp).clearAndSetSemantics { }, Alignment.Center) {
+            Pouch(Modifier.offset((-24).dp, (-8).dp).size(124.dp))
+            NumberButton(calling?.kind ?: Kind.NINETY, calling?.current ?: 27, 84.dp, Modifier.offset(36.dp, 34.dp))
         }
         Text(name, color = look.print, style = Type.head)
         Text(if (calling != null) stringResource(R.string.carry_on, calling.called, calling.kind.numbers) else stringResource(R.string.call_note), color = look.printSoft, style = Type.small)
@@ -148,7 +155,7 @@ private fun CallerCard(app: App, modifier: Modifier, onTap: () -> Unit) {
 @Composable
 private fun CardWords(title: String, note: String, onChange: () -> Unit) {
     val look = table
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, color = look.print, style = Type.head)
             Text(note, color = look.printSoft, style = Type.small)

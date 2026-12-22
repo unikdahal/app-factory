@@ -55,11 +55,12 @@ fun DrawScope.crosses(cells: List<Offset>, cell: Float, color: Color, origin: Of
         over.moveTo(x + a, y + b)
         over.lineTo(x + b, y + a)
     }
-    val thread = Stroke(cell * .34f, cap = StrokeCap.Round)
+    // Small stitches need thicker thread to be read
+    val thread = Stroke(cell * if (cell < 4.2f.dp.toPx()) .4f else .34f, cap = StrokeCap.Round)
     under.translate(Offset(0f, cell * .13f))
     drawPath(under, Color.Black.copy(alpha = .3f), style = thread)
     under.translate(Offset(0f, -cell * .13f))
-    drawPath(under, lerp(color, Color.Black, .2f), style = thread)
+    drawPath(under, lerp(color, Color.Black, if (cell < 4.2f.dp.toPx()) .1f else .2f), style = thread)
     drawPath(over, color, style = thread)
 }
 

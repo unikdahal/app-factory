@@ -12,15 +12,20 @@ import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -48,7 +53,7 @@ import androidx.compose.ui.unit.dp
 fun TopRow(title: String, onBack: () -> Unit, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
     Row(modifier.fillMaxWidth().heightIn(min = 56.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         RoundPatch(Icon.BACK, stringResource(R.string.back), onTap = onBack)
-        Box(Modifier.weight(1f)) { Stitched(title, cell = 2.7f.dp) }
+        Box(Modifier.weight(1f)) { Stitched(title, cell = 3.6f.dp) }
         actions()
     }
 }
@@ -56,11 +61,12 @@ fun TopRow(title: String, onBack: () -> Unit, modifier: Modifier = Modifier, act
 /** A page that scrolls, with the same margins everywhere and a sensible width on a tablet. */
 @Composable
 fun ScrollPage(title: String, onBack: () -> Unit, wide: Dp = 640.dp, actions: @Composable RowScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
-    Box(Modifier.fillMaxSize().safeDrawingPadding(), Alignment.TopCenter) {
+    val below = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)), Alignment.TopCenter) {
         Column(Modifier.widthIn(max = wide).fillMaxSize()) {
             TopRow(title, onBack, Modifier.padding(horizontal = 14.dp, vertical = 4.dp), actions)
             Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 28.dp),
+                Modifier.weight(1f).fillMaxWidth().meltingEdges(12.dp, below + 12.dp).verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = below + 24.dp),
                 Arrangement.spacedBy(16.dp), content = content,
             )
         }

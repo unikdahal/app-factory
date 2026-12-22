@@ -131,7 +131,8 @@ fun Choice(chosen: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier, en
     }
 }
 
-// Numbers come out of the bag as big coat buttons, sewn through four holes.
+// Numbers come out of the bag as turned wooden counters, like the ones in an old family lotto set.
+// A painted ring tells the column. No marks on the rim: those would make it look like a casino chip.
 
 private val BUTTON_DYES = listOf(0xFFC4472F, 0xFFE09A1E, 0xFF4256B4, 0xFF3F7F5B, 0xFF93407F, 0xFFD1693F, 0xFF2F7C8C, 0xFF7A4FA0, 0xFF9A5A2A)
 
@@ -143,7 +144,7 @@ fun NumberButton(kind: Kind, number: Int, size: Dp, modifier: Modifier = Modifie
     val color = buttonColor(kind, number)
     Box(modifier.size(size), Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            coatButton(color, look)
+            counter(color, number)
             if (timer != null) {
                 val left = timer().coerceIn(0f, 1f)
                 val line = this.size.minDimension * .035f
@@ -155,7 +156,7 @@ fun NumberButton(kind: Kind, number: Int, size: Dp, modifier: Modifier = Modifie
             }
         }
         val scale = LocalDensity.current
-        val digits = with(scale) { (size * if (letter != null) .36f else .42f).toSp() }
+        val digits = with(scale) { (size * if (letter != null) .37f else .44f).toSp() }
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             if (letter != null) {
                 val small = with(scale) { (size * .15f).toSp() }
@@ -166,24 +167,30 @@ fun NumberButton(kind: Kind, number: Int, size: Dp, modifier: Modifier = Modifie
     }
 }
 
-private fun DrawScope.coatButton(color: Color, look: Table) {
+private fun DrawScope.counter(color: Color, seed: Int) {
     val r = size.minDimension / 2 * .93f
     val c = center
-    drawCircle(Color.Black.copy(alpha = .16f), r, c + Offset(r * .03f, r * .1f))
-    drawCircle(Color.Black.copy(alpha = .14f), r * .98f, c + Offset(r * .02f, r * .06f))
-    drawCircle(Brush.linearGradient(listOf(lerp(color, Color.White, .3f), color, lerp(color, Color.Black, .32f)), c - Offset(r, r), c + Offset(r, r)), r, c)
-    drawCircle(lerp(color, Color.Black, .3f), r * .84f, c, style = Stroke(r * .035f))
-    drawCircle(Color.White.copy(alpha = .3f), r * .885f, c, style = Stroke(r * .025f))
-    // Thread through the rim, at the four quarters
-    for (i in 0 until 4) rotate(45f + i * 90f, c) {
-        for (side in listOf(-1f, 1f)) {
-            val x = c.x + side * r * .07f
-            drawLine(Color.Black.copy(alpha = .35f), Offset(x + r * .015f, c.y - r * .95f), Offset(x + r * .015f, c.y - r * .74f), r * .06f, StrokeCap.Round)
-            drawLine(look.thread, Offset(x, c.y - r * .96f), Offset(x, c.y - r * .75f), r * .05f, StrokeCap.Round)
+    val wood = Color(0xFFE3B877)
+    drawCircle(Color.Black.copy(alpha = .15f), r, c + Offset(r * .03f, r * .12f))
+    drawCircle(Color.Black.copy(alpha = .16f), r * .99f, c + Offset(r * .02f, r * .07f))
+    // The side of the disc shows below, because the lamp hangs above the table
+    drawCircle(Color(0xFF9A6633), r, c + Offset(0f, r * .035f))
+    drawCircle(Brush.linearGradient(listOf(lerp(wood, Color.White, .4f), wood, lerp(wood, Color(0xFF8A5523), .34f)), c - Offset(r, r), c + Offset(r, r)), r * .985f, c - Offset(0f, r * .02f))
+    val face = Path().apply { addOval(androidx.compose.ui.geometry.Rect(c - Offset(0f, r * .02f), r * .975f)) }
+    clipPath(face) {
+        // Growth rings, off to one side, a little different on every counter
+        val random = Random(seed * 31)
+        val heart = c + Offset(-r * (1.5f + random.nextFloat() * .7f), r * (random.nextFloat() * 1.6f - .8f))
+        var far = r * .55f
+        while (far < r * 3.6f) {
+            drawCircle(Color(0xFF9C6430).copy(alpha = .1f + random.nextFloat() * .14f), far, heart, style = Stroke(r * (.012f + random.nextFloat() * .025f)))
+            far += r * (.07f + random.nextFloat() * .11f)
         }
     }
-    drawCircle(lerp(color, Color.Black, .42f), r * .69f, c)
-    drawCircle(Brush.linearGradient(listOf(look.paper, look.paper, look.paperShade), c - Offset(r, r) * .6f, c + Offset(r, r) * .6f), r * .655f, c + Offset(0f, r * .012f))
+    val middle = c - Offset(0f, r * .02f)
+    drawCircle(color, r * .82f, middle, style = Stroke(r * .085f))
+    drawCircle(Color.Black.copy(alpha = .16f), r * .865f, middle, style = Stroke(r * .014f))
+    drawCircle(Color.White.copy(alpha = .3f), r * .775f, middle, style = Stroke(r * .014f))
 }
 
 /** The bag the numbers come out of, tied with a cord. */
@@ -246,7 +253,7 @@ fun Cup(index: Int, modifier: Modifier = Modifier, steaming: Boolean = false) {
             drawOval(lerp(color, Color.Black, .22f), Offset(6f, 79f), Size(88f, 16f))
             drawOval(color, Offset(6f, 76f), Size(88f, 16f))
             drawOval(band.copy(alpha = .8f), Offset(13f, 78f), Size(74f, 11.5f), style = Stroke(1.8f))
-            drawArc(lerp(color, Color.Black, .18f), -80f, 170f, false, Offset(64f, 44f), Size(26f, 24f), style = Stroke(6.5f, cap = StrokeCap.Round))
+            drawArc(lerp(color, Color.Black, .1f), -80f, 170f, false, Offset(64f, 44f), Size(26f, 24f), style = Stroke(6.5f, cap = StrokeCap.Round))
             val body = Path().apply {
                 moveTo(18f, 36f)
                 lineTo(78f, 36f)

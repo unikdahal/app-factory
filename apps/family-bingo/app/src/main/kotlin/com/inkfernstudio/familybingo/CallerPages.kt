@@ -207,8 +207,8 @@ private fun CallerTable(app: App, calling: Calling, front: Boolean, onNew: () ->
         } else {
             val size = minOf(maxWidth * .62f, maxHeight * .34f)
             Column(Modifier.widthIn(max = 640.dp).fillMaxSize().padding(horizontal = 14.dp)) {
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
-                    top()
+                Box(Modifier.padding(top = 4.dp)) { top() }
+                Column(Modifier.weight(1f).meltingEdges(10.dp, 20.dp).verticalScroll(rememberScrollState()).padding(top = 10.dp, bottom = 20.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
                     number(size)
                     below()
                 }
