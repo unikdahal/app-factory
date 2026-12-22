@@ -32,6 +32,11 @@ class Walk(unittest.TestCase):
         for path in ROOT.glob("apps/*/shots.txt"):
             read_steps(path)
 
+    def test_look_knows_its_words(self):
+        self.assertEqual(steps("look landscape\n"), [(1, "look", "landscape")])
+        with self.assertRaises(ValueError):
+            steps("look sideways\n")
+
     def test_percents(self):
         self.assertEqual(percents("50% 7.5%"), [50.0, 7.5])
         self.assertEqual(percents("50% off"), [])
