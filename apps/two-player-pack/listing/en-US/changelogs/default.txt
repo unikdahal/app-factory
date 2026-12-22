@@ -1,0 +1,1 @@
+First version: tic tac toe, dots and boxes, four in a row and ping pong, for 2 players on one phone or 1 player against the phone.
