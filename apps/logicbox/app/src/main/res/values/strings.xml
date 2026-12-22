@@ -85,10 +85,10 @@
     <string name="record">%1$d solved · %2$d s average · %3$d errors</string>
     <string name="weak">Practise next</string>
     <string name="statempty">Complete a puzzle to see your pace and errors.</string>
-    <string name="hintstart">1. Check row %1$d, column %2$d.</string>
-    <string name="hintfail">2. Trying %1$s here leaves no complete board that satisfies the clues.</string>
-    <string name="hintpass">3. That leaves %1$s. Follow the arrow to put it in place.</string>
-    <string name="repair">2. Your entry %1$s here conflicts with the unique solution. Recheck the crossing clues.</string>
+    <string name="hintstart">Hint %1$d of 3   ·   Row %2$d, column %3$d</string>
+    <string name="hintfail">With %1$s here, the remaining clues cannot all be satisfied.</string>
+    <string name="hintpass">Only one choice fits all the clues. Place %1$s in the highlighted square.</string>
+    <string name="repair">Your entry %1$s here conflicts with the unique solution. Recheck the crossing clues.</string>
     <string name="apply">Place it</string>
     <string name="reason">Why this cell?</string>
     <string name="mixrule">Weekend mix combines Sudoku boxes with Skyscrapers. Edge numbers count the visible heights looking inward.</string>
@@ -96,7 +96,7 @@
     <string name="nextpage">Next</string>
     <string name="solvedcount">%1$d of 400 solved</string>
     <string name="statsrow">%1$s · %2$d s</string>
-    <string name="spark">Solved stops carry a tick</string>
+    <string name="spark">Tap a number to play. A tick marks a solved puzzle.</string>
     <string name="clearboard">Choose a different type to start another layout.</string>
     <string name="practiceagain">Practice</string>
     <string name="moveon">Continue</string>
@@ -237,4 +237,41 @@
         <item>Try a blocker where two clue lines cross. Recount both lines.</item>
     </string-array>
     <string name="courseprogress">%1$d of 3 practice boards complete</string>
+    <string name="dailyname">Daily five</string>
+    <string name="cove">Deducove</string>
+    <string name="library">Library</string>
+    <string name="extras">More</string>
+    <string name="edition">EEE, MMM d</string>
+    <string name="dailycount">%1$d / 5</string>
+    <string name="playtoday">Play</string>
+    <string name="morepuzzles">All 20 puzzles</string>
+    <string name="ongoing">Keep solving</string>
+    <string name="todaytile">Daily puzzle %1$d</string>
+    <string name="dailyguide">Play one puzzle at a time. A check marks each finish.</string>
+    <string name="howtoplay">Rules</string>
+    <string name="easyhint">Check the fixed cells for clues.</string>
+    <string name="allclear">Looking good so far</string>
+    <string name="donefive">All five solved</string>
+    <string name="pickmore">Create and practise</string>
+    <string name="resumeany">Continue where you left off</string>
+    <string name="todayprogress">%1$d of 5 done</string>
+    <string name="firststeps">Three lessons in each puzzle</string>
+    <string name="trypuzzle">Set your own size and difficulty</string>
+    <string name="newbook">Twenty puzzles with answers</string>
+    <string name="routeintro">A path of 400 puzzles</string>
+    <string name="savedwork">Saved puzzles</string>
+    <string name="guidemove">Tap to fill, cross or clear a blank.</string>
+    <string name="numbermove">Pick a number, then tap a blank.</string>
+    <string name="remaining">%1$d left</string>
+    <string name="rightnow">On the board</string>
+    <string name="inputerase">Erase</string>
+    <string name="usehint">Explain a move</string>
+    <string name="playrule">How to play</string>
+    <string name="freshstart">Start a fresh board</string>
+    <string name="daytip">Corners with dots are fixed.</string>
+    <string name="stepno">Lesson %1$d</string>
+    <string name="levelbook">Play &amp; learn</string>
+    <string name="clocklabel">%1$d:%2$02d</string>
+    <string name="playprogress">%1$d / %2$d</string>
+    <string-array name="arrows"><item>↑</item><item>→</item><item>↓</item><item>←</item></string-array>
 </resources>

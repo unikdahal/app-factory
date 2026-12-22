@@ -5,12 +5,16 @@ import android.media.SoundPool
 import androidx.activity.compose.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.*
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource as names
 import androidx.compose.ui.res.stringResource as str
+import androidx.compose.ui.unit.*
 import com.inkfernstudio.mancala.logic.*
 import dev.factory.ui.*
 import kotlinx.coroutines.*
@@ -49,7 +53,7 @@ fun DropSound(type: Int, step: Int) {
 
 @Composable
 fun Workshop(c: Club, save: (Club) -> Unit) {
-    PitBoard(Board(c.rule), wood = c.wood, seed = c.seedType)
+    DisplayBoard(Board(c.rule), c.wood, c.seedType)
     Title(str(R.string.material))
     Select(R.array.materials, c.wood) { save(c.copy(wood = it)) }
     Title(str(R.string.pieces))
@@ -69,13 +73,46 @@ fun Workshop(c: Club, save: (Club) -> Unit) {
 
 @Composable
 fun Profile(c: Club, save: (Club) -> Unit) {
-    Title(str(R.string.level, c.level))
-    Text(str(R.string.status, c.wins.values.sum(), c.solved.size))
-    Text(str(R.string.cupcount, c.cups))
-    Text(str(R.string.passport, c.stamps.size))
+    Row(
+        Modifier.fillMaxWidth()
+            .background(Color(0xff123f36), RoundedCornerShape(24.dp))
+            .padding(20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Box(
+            Modifier.size(68.dp).border(2.dp, Color(0xffeabe78), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Glyph(Symbol.Cup, 36.dp, Color(0xffeabe78))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                str(R.string.level, c.level),
+                style = MaterialTheme.typography.headlineMedium,
+                color = Color.White,
+            )
+            Text(str(R.string.status, c.wins.values.sum(), c.solved.size), color = Color.White)
+            Text(str(R.string.cupcount, c.cups), color = Color(0xffffd39a))
+            Text(str(R.string.passport, c.stamps.size), color = Color(0xffffd39a))
+        }
+    }
     Title(str(R.string.badges))
     names(R.array.badges).forEachIndexed { i, name ->
-        Text(str(if (i in c.badges) R.string.earned else R.string.locked, name))
+        val earned = i in c.badges
+        Row(
+            Modifier.fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
+                .padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Glyph(
+                if (earned) Symbol.Tick else Symbol.Lock,
+                20.dp,
+                MaterialTheme.colorScheme.primary,
+            )
+            Text(str(if (earned) R.string.earned else R.string.locked, name))
+        }
     }
     var rule by rememberSaveable { mutableIntStateOf(c.rule.ordinal) }
     Select(R.array.names, rule) { rule = it }

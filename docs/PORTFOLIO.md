@@ -16,6 +16,23 @@ Slugs have hyphens, package names can't. The working titles aren't store names: 
 
 The package name can never change after the first upload, so it's worth a last look before then.
 
+## Building them side by side
+Each app has its own chat, branch and pull request. To stay out of each other's way:
+- Touch only `apps/<slug>/`, `site/privacy/<slug>.html` and, when it can't be avoided, `core/`. Put a change to `core/` in its own small pull request, merge that first, and only add to what is there.
+- Before each push, and before merging: `git fetch origin && git merge origin/main`.
+- Don't restyle, fix or tidy another app. Don't edit this file from an app's branch.
+- Every app has its own look, below. If yours starts to resemble another one, change yours.
+
+| Slug | Its own world |
+| --- | --- |
+| `two-player-pack` | Painted wooden toys and two birds. Bright, flat, thick lower edges, heavy headlines |
+| `family-bingo` | A kitchen table in the evening: an embroidered cloth, printed paper tickets with soft edges, ink that blots when it stamps, lamplight. Marigold, brick, indigo dye, cream |
+| `ludo-snakes` | Lacquered wood and folk painting from a hill town: carved pieces with weight, brushed borders, long friendly snakes. Deep teal, vermilion, saffron, ivory |
+| `glow-colouring` | Night and light. The page is dark and everything the child touches gives off light. The controls are lanterns, not toolbars |
+| `truck-house-builder` | A cardboard and cut-paper model: layers with real shadows, tape, crayon marks, string. Kraft brown with a few strong colours |
+| `baby-phone-animals` | Soft clay and felt: huge squashy shapes that dent under a finger. Few colours at a time, no text for the child |
+| `balloon-bubble-pop` | Watercolour sky and glassy, see-through bubbles. The light moves from morning to night as they play |
+
 ## For all seven
 - Rules are immutable, seeded and tested before there is a screen. The same seed and moves give the same game.
 - Every move is saved in a versioned `JsonStore`. A game survives being closed.
