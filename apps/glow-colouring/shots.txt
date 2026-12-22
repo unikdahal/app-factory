@@ -1,0 +1,144 @@
+# One picture from the first tap to the finished tune, then a drawing, the book and the wall.
+# The page lies in the middle of the screen: x runs over the whole width, y from about 14% to 70%.
+# Android says once that the app fills the screen.
+tap Got it
+see Color: Fox
+tap Color: Fox
+wait 3
+# The lanterns scroll sideways.
+swipe 15% 81% 95% 81%
+swipe 15% 81% 95% 81%
+tap Orange
+tap 50% 32.5%
+tap 77.5% 24%
+tap 22.5% 24%
+tap 37.5% 59%
+tap 87% 54%
+tap Gold
+tap 13% 25%
+swipe 90% 81% 5% 81%
+swipe 90% 81% 5% 81%
+tap White
+tap 64% 45%
+tap 36% 45%
+tap 87% 44%
+tap 50% 55%
+tap Pink
+tap 70% 29%
+tap 30% 29%
+tap Violet
+tap 50% 19%
+wait 2
+shot color-a-page
+tap Fill
+tap Stars
+tap Blue
+tap 4% 54%
+swipe 15% 81% 95% 81%
+tap Mint
+tap 78% 68%
+swipe 15% 81% 95% 81%
+tap Coral
+tap 41% 66%
+tap 58.5% 66%
+tap Red
+tap 50% 45%
+see Play the tune
+wait 2
+shot finished-page
+back
+see Hedgehog
+tap Home
+tap Draw
+see Clear the page
+tap Mirror
+tap Mirror in 12 parts
+swipe 90% 81% 5% 81%
+swipe 90% 81% 5% 81%
+tap Pink
+swipe 50% 39% 66% 28%
+tap Size
+tap Thin
+tap Light blue
+swipe 50% 36% 44% 24%
+swipe 57% 34% 52% 22%
+tap Brush
+tap Star brush
+tap Size
+tap Medium
+swipe 15% 81% 95% 81%
+swipe 15% 81% 95% 81%
+tap Lime
+swipe 50% 31% 50% 20%
+tap Brush
+tap Glow brush
+tap Yellow
+swipe 50% 41.5% 53% 40.5%
+wait 2
+shot draw-with-mirrors
+tap Done
+see My drawing
+back
+see My drawing
+restart
+tap Space
+tap Rocket
+wait 3
+tap 50% 47%
+swipe 15% 81% 95% 81%
+swipe 15% 81% 95% 81%
+tap Red
+tap 50% 24%
+tap 72% 52%
+tap 28% 52%
+tap Gold
+tap 90% 60%
+tap 17% 28%
+tap 85% 27%
+wait 1
+back
+see Astronaut
+wait 2
+shot pages-to-color
+tap Home
+wait 2
+shot start
+tap Vehicles
+tap Train
+wait 3
+swipe 90% 81% 5% 81%
+swipe 90% 81% 5% 81%
+tap Light blue
+tap 38% 46%
+tap 27% 43%
+tap Purple
+tap 74% 40%
+tap Pink
+tap 74% 31%
+wait 1
+back
+tap Home
+tap My pictures
+see Rocket
+wait 2
+shot my-pictures
+tap Home
+tap Parents
+wait 1
+shot for-parents
+# Sharing for real, behind the sum, and then the same page with the phone on its side.
+tap Home
+tap My pictures
+tap Fox
+tap Share
+gate
+wait 4
+back
+see Play the tune
+tap Keep coloring
+see Fill
+turn sideways
+wait 2
+see Fill
+shot sideways
+turn upright
