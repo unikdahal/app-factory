@@ -156,7 +156,8 @@ shot side-levels
 turn upright
 tap Back
 # Four players with two dice each: the fullest table there is
-tap Snakes and Ladders
+shot many-games
+tap 75% 55%
 tap Pick a die
 tap Start
 tap Roll for Maya

@@ -88,7 +88,7 @@ fun HomePage(app: App) {
                         }
                     } else {
                         // The lids give way a little, so that everything fits when games are waiting.
-                        val taken = when (app.house.tables.size) { 0 -> 318.dp; 1 -> 402.dp; else -> 466.dp }
+                        val taken = when (app.house.tables.size) { 0 -> 318.dp; 1 -> 402.dp; else -> 452.dp }
                         val half = (wide - 44.dp) / 2
                         Row(Modifier.fillMaxWidth().height((space - taken).coerceIn(half * 1.02f, half * 1.34f)), Arrangement.spacedBy(12.dp)) {
                             Lid(app, Kind.LUDO, Modifier.weight(1f).fillMaxHeight())
@@ -127,7 +127,7 @@ private fun CarryOn(app: App) {
     val others = app.house.tables.size - 1
     val gone = stringResource(R.string.game_removed)
     var more by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().sheet(l).padding(12.dp), Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().sheet(l).padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = if (others > 0) 4.dp else 12.dp), Arrangement.spacedBy(2.dp)) {
         TableRow(table) { app.go("table:${table.id}") }
         if (others > 0) {
             val feel = LocalFeel.current
@@ -161,13 +161,14 @@ private fun TableRow(table: Table, onClick: () -> Unit) {
             Say(stringResource(R.string.turn_of, table.current.name), size = 14.sp, colour = l.soft, lines = 2)
         }
     }
+    val row = Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.carry_on), onClick = onClick)
     if (narrow) {
-        Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+        Column(row, Arrangement.spacedBy(8.dp)) {
             words(Modifier.fillMaxWidth())
             Block(stringResource(R.string.carry_on), Modifier.fillMaxWidth(), sign = Sign.PLAY, size = 18.sp, onClick = onClick)
         }
     } else {
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        Row(row, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             Box(Modifier.width((34 + 20 * (table.players.size - 1)).dp)) {
                 table.players.forEachIndexed { i, p -> FacePic(p.face, 36.dp, Modifier.offset(x = (i * 20).dp), Ink.sides[table.colour(i)]) }
             }
@@ -194,7 +195,8 @@ private fun Lid(app: App, kind: Kind, modifier: Modifier) {
             val h = this.size.height
             val colour = if (kind == Kind.LUDO) Ink.Vermilion else Color(0xFF1C7C6B)
             lacquer(androidx.compose.ui.geometry.Rect(0f, 0f, w, h), colour, 24.dp.toPx(), 7.dp.toPx(), Ink.Ivory, gleam = .12f)
-            val board = minOf(w * .88f, h * .72f)
+            // The name needs the lower end of the lid, whatever its height.
+            val board = minOf(w * .88f, h * .945f - 68.dp.toPx())
             val inner = androidx.compose.ui.graphics.drawscope.CanvasDrawScope()
             withTransform({
                 translate((w - board) / 2, h * .055f)
@@ -204,15 +206,17 @@ private fun Lid(app: App, kind: Kind, modifier: Modifier) {
                     if (kind == Kind.LUDO) ludoBoard(painted(paint), listOf(0, 1, 2, 3)) else hillBoard(painted(paint), Hill.of("QUICK_HILL"))
                 }
             }
-            val s = w / 400f
+            val s = board / 352f
+            val left = (w - board) / 2
+            val foot = h * .055f + board
             if (kind == Kind.LUDO) {
-                pawn(0, Offset(76f * s, h * .055f + board * .98f), 78f * s)
-                pawn(1, Offset(140f * s, h * .055f + board * 1.03f), 78f * s)
-                die(6, Offset(320f * s, h * .055f + board * .9f), 66f * s)
+                pawn(0, Offset(left + 50f * s, foot * .985f), 74f * s)
+                pawn(1, Offset(left + 114f * s, foot * 1.01f), 74f * s)
+                die(6, Offset(left + 298f * s, foot - board * .1f), 64f * s)
             } else {
-                pawn(2, Offset(330f * s, h * .055f + board * 1.0f), 78f * s)
-                pawn(3, Offset(268f * s, h * .055f + board * 1.04f), 78f * s)
-                die(5, Offset(72f * s, h * .055f + board * .9f), 66f * s)
+                pawn(2, Offset(left + 306f * s, foot * .99f), 74f * s)
+                pawn(3, Offset(left + 244f * s, foot * 1.01f), 74f * s)
+                die(5, Offset(left + 48f * s, foot - board * .1f), 64f * s)
             }
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 21.dp), horizontalAlignment = Alignment.CenterHorizontally) {
