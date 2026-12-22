@@ -1,0 +1,41 @@
+extends Node
+# Test build only. No billing flow can be opened here.
+var client: BillingClient
+var movie: RewardedAd
+var video_state := "test_load"
+var billing_state := "test_load"
+var loading := false
+var callbacks := RewardedAdLoadCallback.new()
+
+func probe() -> void:
+	if loading or OS.get_name() != "Android" or not OS.is_debug_build():
+		return
+	loading = true
+	client = BillingClient.new()
+	add_child(client)
+	client.connected.connect(func() -> void:
+		client.query_product_details(PackedStringArray(["no_ads","good_hands"]),BillingClient.ProductType.INAPP))
+	client.connect_error.connect(func(code:int,_reason:String) -> void: billing_state = "test_error"; print("Billing ",code))
+	client.query_product_details_response.connect(func(data:Dictionary) -> void:
+		print("Test query ",data.get("response_code",-1))
+		billing_state = "test_ok" if data.get("response_code",-1) == 0 else "test_error")
+	client.start_connection()
+	var config := RequestConfiguration.new()
+	config.max_ad_content_rating = RequestConfiguration.MAX_AD_CONTENT_RATING_G
+	config.tag_for_child_directed_treatment = RequestConfiguration.TagForChildDirectedTreatment.TRUE
+	MobileAds.set_request_configuration(config)
+	MobileAds.initialize()
+	callbacks.on_ad_loaded = func(ad:RewardedAd) -> void:
+		movie = ad
+		video_state = "test_watch"
+	callbacks.on_ad_failed_to_load = func(_error:LoadAdError) -> void: video_state = "test_error"
+	RewardedAdLoader.new().load("ca-app-pub-3940256099942544/5224354917",AdRequest.new(),callbacks)
+
+func show_test() -> void:
+	if movie and video_state == "test_watch":
+		video_state = "test_ok"
+		movie.show()
+
+func _exit_tree() -> void:
+	if movie: movie.destroy()
+	if client: client.end_connection()

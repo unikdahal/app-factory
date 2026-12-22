@@ -1,0 +1,1 @@
+Work only on game/one-room-to-rich and its side branches. Never target main. Keep English simple and put visible language in text/en.json. Use original art and sounds. Never check in credentials or real ad units. Respect the owner playtest gate in STATUS.md.

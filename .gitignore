@@ -1,0 +1,12 @@
+.godot/
+addons/
+android/build/
+android/.build_version
+*.apk
+*.aab
+*.idsig
+*.keystore
+*.jks
+*.pck
+__pycache__/
+out/
