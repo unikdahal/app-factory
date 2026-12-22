@@ -8,13 +8,13 @@ CI starts the emulator and installs the app first. The walk is apps/<slug>/shots
   tap 50% 80%             tap a place on the screen
   hold 90% 10%            press for two seconds
   swipe 50% 80% 50% 30%   drag from one place to another
-  type 12                 type into the focused field
+  type 12                 type into the focused field, then close the keyboard if it is open
   back                    the system Back button
   wait 2                  seconds
   see Final count         fail unless this is on the screen within 10 seconds
   gate                    solve the sum that keeps children out, and go on to what is behind it
-  turn wide, turn tall    lay the phone on its side, or stand it up again
   restart                 kill the app and open it again, to prove that nothing is lost
+  turn sideways           lay the phone on its side. "turn upright" puts it back
   shot board              save the screen as a store screenshot. The order in the file is the order in the store
   # comment
 
@@ -30,7 +30,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WIDTH, HEIGHT = 1080, 1920
-STEPS = {"tap", "hold", "swipe", "type", "back", "wait", "see", "gate", "turn", "restart", "shot"}
+STEPS = {"tap", "hold", "swipe", "type", "back", "wait", "see", "gate", "restart", "shot", "turn"}
 
 
 def read_steps(path):
@@ -46,14 +46,14 @@ def read_steps(path):
             raise ValueError(f"line {number}: no step called {verb!r}")
         if (verb in {"back", "gate", "restart"}) == bool(rest):
             raise ValueError(f"line {number}: wrong use of {verb}")
-        if verb == "turn" and rest not in {"wide", "tall"}:
-            raise ValueError(f"line {number}: turn wide or turn tall")
         if verb == "shot":
             if not re.fullmatch(r"[a-z0-9-]+", rest) or rest in names:
                 raise ValueError(f"line {number}: a shot needs its own name in lowercase, digits and hyphens")
             names.add(rest)
         if verb == "wait":
             float(rest)
+        if verb == "turn" and rest not in {"sideways", "upright"}:
+            raise ValueError(f"line {number}: turn sideways or turn upright")
         if verb in {"hold", "swipe"} and len(percents(rest)) != (2 if verb == "hold" else 4):
             raise ValueError(f"line {number}: {verb} needs places such as 50% 80%")
         steps.append((number, verb, rest))
@@ -111,11 +111,8 @@ class Phone:
         self.shell("logcat -b all -c", check=False)
 
     def tidy_bar(self):
-        """10:00, a full battery and nothing else. A change of text size or theme resets it, so do it before each picture."""
-        demo = "am broadcast -a com.android.systemui.demo -e command "
-        for command in ("enter", "clock -e hhmm 1000", "battery -e level 100 -e plugged false",
-                        "network -e wifi hide -e mobile hide -e airplane hide", "notifications -e visible false"):
-            self.shell(demo + command)
+        """An empty status bar: no clock, no icons. A change of text size or theme resets it, so do it before each picture."""
+        self.shell("cmd statusbar send-disable-flag clock system-icons notification-icons", check=False)
         time.sleep(0.5)
 
     def open(self):
@@ -199,16 +196,20 @@ class Phone:
             time.sleep(0.8)
         elif verb == "type":
             self.shell("input text '" + rest.replace("'", "").replace(" ", "%s") + "'")
+            time.sleep(0.5)
+            if "mInputShown=true" in self.shell("dumpsys input_method", check=False):
+                self.shell("input keyevent KEYCODE_BACK")
+                time.sleep(0.5)
         elif verb == "back":
             self.shell("input keyevent KEYCODE_BACK")
             time.sleep(0.8)
         elif verb == "wait":
             time.sleep(float(rest))
+        elif verb == "turn":
+            self.shell(f"cmd window user-rotation lock {1 if rest == 'sideways' else 0}")
+            time.sleep(2)
         elif verb == "see":
             self.wait_for(rest, 10)
-        elif verb == "turn":
-            self.shell(f"cmd window user-rotation lock {1 if rest == 'wide' else 0}")
-            time.sleep(4)
         elif verb == "gate":
             self.wait_for("×", 8)
             answer = product(self.labels())
