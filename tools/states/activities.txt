@@ -1,0 +1,59 @@
+expect rain
+drag 254 488 116 384
+wait 1.5
+tap 283 668
+expect tea
+tap 180 719
+wait 2.5
+tap 180 721
+expect coin
+tap 180 743
+tap 180 774
+wait 2.2
+expect coin
+tap 180 737
+tap 180 772
+wait 3.2
+tap 176 743
+expect day
+tap 73 350
+expect task
+see count
+tap 180 573
+tap 269 734
+expect day
+drag 175 506 180 351
+expect task
+tap 69 463
+see fruit
+tap 273 734
+tap 300 346
+expect task
+tap 90 376
+tap 176 376
+see pair
+tap 271 734
+expect choice
+tap 74 722
+expect give
+tap 180 767
+expect choice
+tap 74 722
+tap 180 710
+wait 1
+expect result
+tap 320 44
+tap 185 485
+see album
+tap 319 252
+tap 173 606
+see settings
+tap 265 569
+tap 266 569
+see big
+tap 180 760
+tap 179 737
+expect result
+tap 180 738
+expect photo
+see shoes

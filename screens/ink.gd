@@ -31,20 +31,21 @@ var down := Vector2.ZERO
 var mouse := Vector2.ZERO
 var pane := ""
 var album := -1
-var index := 0
+
 var amount := 0
 var hint := 0.0
+var sequence_message := ""
 var auto_pour := false
 var pouring := false
 var flash := 0.0
 var tap_count := 0
 var view := 0.0
 var drift := 0.0
-var taps := false
+
 var capture := false
 var film_time := -1.0
 var economical := false
-var swipe := 0.0
+
 
 func t(key:String) -> String:
 	return str(words.get(key,key))
@@ -182,7 +183,7 @@ func actor(who:int,x:float,y:float,k:float=1.0,mood:int=0,gesture:float=0.0,walk
 				plaque(-9+j*12,-7,18,8,NIGHT,INK,1,2)
 				stroke(-8+j*12,0,8+j*12,0,GOLD)
 	var expression := mood
-	if mood==0 and not s.calm and fmod(time+who*1.4,4.8)>.0 and fmod(time+who*1.4,4.8)<.12: expression=5
+	if mood==0 and not s.calm and fmod(time+who*1.4,4.8)<.12: expression=5
 	transform(Vector2(x,y+(v-20)*k),k,wave*.036+walk*.06)
 	draw_texture_rect_region(FACES,Rect2(-32,-36,64,72),Rect2(expression*192,who*216,192,216))
 	transform()

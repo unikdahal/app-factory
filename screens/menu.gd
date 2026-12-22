@@ -23,7 +23,7 @@ func panel() -> void:
 					button("album" if i==0 else key,t(key),180,y+268+61*i,279,1)
 				if s.stall:
 					label(t("demo"),180,y+440,14,PAPER,302)
-					label(t("best")%s.best,180,y+472,14,MINT)
+					label(t("best_run")%s.star_best if s.rounds>0 else t("best")%s.best,180,y+472,14,MINT)
 				button("home",t("home"),180,bottom-56,277)
 			"settings":
 				for i in range(6):
@@ -62,7 +62,7 @@ func panel() -> void:
 					elif i in [2,3]:item(i+2,x,b+47,44)
 					else:actor(1,x,b+89,.41,1,.5)
 					label(t("age")%Life.AGES[i],x,b+105,14,INK,116)
-					hit("pic"+str(i),x-66,b,132,126,t("age")%Life.AGES[i])
+					hit("photo_"+str(i),x-66,b,132,126,t("age")%Life.AGES[i])
 				small("close",t("back"),180,bottom-48)
 			"memories":
 				if s.memories.is_empty(): label(t("empty_mem"),180,y+208,14)

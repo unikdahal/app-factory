@@ -7,7 +7,7 @@ mkdir -p "$dest/web"
 work=${OFFLINE_DIR:-"$dest/offline"}
 mkdir -p "$work"
 touch "$dest/.gdignore"
-cp -R art rules screens hands sound text world project.godot export_presets.cfg "$work/"
+cp -R art stories rules screens hands sound text world project.godot export_presets.cfg "$work/"
 cd "$work"
 sed -i '/^enabled=PackedStringArray/c enabled=PackedStringArray()' project.godot
 sed -i -e "/gradle_build\/min_sdk=/d" -e "/gradle_build\/target_sdk=/d" export_presets.cfg

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 mkdir -p out
+python3 tests/stories.py
 godot --headless --script tests/rules.gd >out/rules.txt 2>&1
 cat out/rules.txt
 grep -q PASS out/rules.txt

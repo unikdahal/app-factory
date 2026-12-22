@@ -97,3 +97,15 @@ see photo
 tap 180 745
 expect end
 see end
+tap 180 666
+expect end
+see cushions
+tap 263 729
+wait 1
+see valley
+tap 180 734
+wait 1
+tap 96 728
+expect tea
+tap 299 771
+expect end

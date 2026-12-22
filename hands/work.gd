@@ -3,7 +3,6 @@ const KETTLE = preload("res://art/kettle.png")
 const THREAD := [Vector2(180,274),Vector2(227,317),Vector2(284,362),Vector2(232,413),Vector2(180,482),Vector2(128,413),Vector2(76,362),Vector2(133,317),Vector2(180,364)]
 const FRUITS := [2,0,1,0,2,1]
 const ROOF := [2,5,0,7,3,6,1,4]
-const DROP := Vector2(180,470)
 
 func counter() -> void:
 	sky(true)
@@ -84,6 +83,7 @@ func pour_scene() -> void:
 	stroke(106,y,233,y,INK,4)
 	stroke(106,y,233,y,GOLD,2)
 	var intro := t(s.side) if s.cups==0 and age_time<3.4 else t("cup")%[s.cups+1,life.cups_needed()]
+	if s.side=="play" and s.cups>0: intro=t("run")%[s.cups+1,s.stars]
 	header(t("tea"),t("tap_fill" if s.taps else "pour"),intro)
 	if bottom>757:
 		for i in range(life.cups_needed()):
@@ -109,6 +109,7 @@ func spend() -> void:
 	sky(false)
 	room()
 	var haggle:bool = s.step=="offer"
+	if haggle and s.tries==3:amount=life.minimum_offer()
 	var costly:bool = amount>=life.minimum_offer()
 	var mood:int = 1 if costly else (2 if amount<200 else 3)
 	actor(2 if haggle else 0,179,489,1.5,mood if haggle else (1 if amount>=50 else 3),.30+amount/(740.0 if haggle else 80.0))
@@ -116,6 +117,12 @@ func spend() -> void:
 		var title := t("offer")
 		if s.tries==1: title=t("price2")%(life.minimum_offer()+40)
 		if s.tries==2: title=t("offer_tip")%life.minimum_offer()
+		if s.tries==3:
+			header(t("last_price"),money(life.minimum_offer()))
+			pic(TIN,103,479,154)
+			bundle(177,492,life.minimum_offer())
+			button("bid",t("pay_last")%life.minimum_offer(),180,bottom-63)
+			return
 		header(title,t("hint2" if s.goat==0 else "hint"),t("tries")%(s.tries+1))
 	else:
 		item(s.choice,259,397,63)

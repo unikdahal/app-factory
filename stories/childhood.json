@@ -1,0 +1,28 @@
+[
+  {
+    "id": "school_starts", "age": 6, "place": "home",
+    "cast": ["mother", "raju"], "strange": false,
+    "lines": ["choice", "fever", "price"], "gentle": "gentle",
+    "acts": [
+      {"do": "give", "word": "shoes",    "cost": 50, "then": "foot"},
+      {"do": "give", "word": "medicine", "cost": 50, "then": "well"}
+    ],
+    "then": {
+      "foot": {"remember": "bought", "photo": 0},
+      "well": {"remember": "bare", "photo": 0}
+    }
+  },
+  {
+    "id": "goat_ate_rent_paper", "age": 8, "place": "home",
+    "cast": ["bir", "goat"], "strange": true,
+    "lines": ["goat", "chew", "leaf", "rent", "rent2"],
+    "acts": [
+      {"do": "rent", "word": "pay", "cost": 30, "then": "trust"},
+      {"do": "rent", "word": "save", "cost": 0, "then": "kept"}
+    ],
+    "then": {
+      "trust": {"remember": "paid", "photo": 1, "cart_price": 360},
+      "kept": {"remember": "saved", "photo": 1, "cart_price": 400}
+    }
+  }
+]

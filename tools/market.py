@@ -21,7 +21,7 @@ def goat():
  # shaggy coat
  path(paper,'M42 61 Q9 62 7 40 Q29 40 42 61',ink,2)
  for x in [35,45,83,94]:
-  poly('#'.strip('#') or ('bd8157' if x in [45,94] else 'ffdb8d'),[x-6,72,x+8,72,x+6,111,x-4,111],ink,1.8)
+  poly(('bd8157' if x in [45,94] else 'ffdb8d'),[x-6,72,x+8,72,x+6,111,x-4,111],ink,1.8)
   box(x-5,105,15,9,ink,None,1,2)
  path('fff1bc','M19 67 Q20 44 42 47 L76 49 Q98 40 97 27 L122 34 L107 75 Q100 96 68 88 L46 88 Q23 95 19 67',ink,2)
  path('cc8546','M28 52 Q37 45 48 49 C44 60 58 63 46 69 Q29 75 28 52')
@@ -97,41 +97,4 @@ def objects():
  line(ink,1.4,360,5,360,67);path(None,'M330 28 Q359 20 390 28',paper,1.5)
  for i in range(3):shingle(20+i*11,411,469)
  save('objects')
-def valley():
- start(480,920)
- box(0,0,480,920,ramp(0,0,0,800,'09112b','192550','3b5077','192f55','0d1936','080f21'))
- for j in range(244):dot(U(0,480),U(0,319),U(.15,1.1),paper)
- glow(324,187,65,light,.25);dot(324,187,23,light)
- for i in range(3):
-  pts=[]
-  for j in range(13):
-   x=j*40;y=U(227,283)+i*49
-   pts.extend((x,y))
-  poly(['506a8e','27496b','1f3557'][i],pts+[490,480,0,480])
-  if i==0:
-   for x,y in zip(pts[0::2],pts[1::2]):
-    if y<263:poly('a1b9bf',[x-19,y+19,x,y-6,x+24,y+16,x+2,y+6,x+8,y+16,x-8,y+9])
- path(ramp(0,300,0,800,'5382a0','153155','0e213e'),'M216 369 Q466 390 320 437 Q144 493 272 558 Q544 677 204 818 L62 815 Q470 692 204 566 Q105 475 288 434 Q444 399 216 369')
- for j in range(165):
-  y=U(370,780);x=U(0,480);el(x,y,U(4,20),U(.3,1.1),('a7d4cc',.16))
- for side in range(2):
-  put(side*480,0,1-2*side,0,1)
-  for j in range(12):
-   x=U(-20,90);y=U(362,721)
-   el(x,y,130,39,pick(['112440','142545','172c4d']))
-  for j in range(90):
-   x=U(0,200);y=U(358,721)
-   if abs(x-200)<65 and abs(y-470)<65:continue
-   put(x,y,U(.23,.82))
-   if j%2:
-    poly(deep,[-6,0,0,-30,6,0]);poly('101f3a',[-8,-6,0,-30,7,-6])
-   else:
-    box(0,0,29,24,'10172f','42607d',.85)
-    poly('372441',[-3,0,8,-9,24,-9,32,0],'6b5767',1)
-    for i in [4,20]:box(i,6,4,6,'46607b')
-   end()
-  end()
- el(232,493,118,34,'11203a')
- for x,y,s in [(80,214,1),(424,271,.8),(156,171,.43)]:cloud(x,y,s,('bbd4d9',.26))
- save('valley')
-if __name__=='__main__':kettle();goat();stall();objects();valley()
+if __name__=='__main__':kettle();goat();stall();objects()

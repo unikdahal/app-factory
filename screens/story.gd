@@ -12,8 +12,8 @@ func choose() -> void:
 		var y := bottom-144
 		plaque(x-71,y-45,142,91,Color(NIGHT,.94),GOLD,1.5,11)
 		item(j,x,y,77)
-		hit("pick"+str(j),x-73,y-50,146,105,tx("objects",j))
-		button("pick"+str(j),tx("objects",j),x,bottom-63,148,1 if j else 0)
+		hit("pick"+str(j),x-73,y-50,146,105,t(Life.stories[0].acts[j].word))
+		button("pick"+str(j),t(Life.stories[0].acts[j].word),x,bottom-63,148,1 if j else 0)
 
 func day_scene() -> void:
 	sky(true)
@@ -76,8 +76,8 @@ func goat_scene() -> void:
 	else:
 		item(2,302,398,30)
 		header(t("rent"),t("rent2"))
-		button("rent0",t("pay"),96,bottom-70,148)
-		button("rent1",t("save"),264,bottom-70,148,1)
+		button("rent0",t(Life.stories[1].acts[0].word),96,bottom-70,148)
+		button("rent1",t(Life.stories[1].acts[1].word),264,bottom-70,148,1)
 
 func result_scene() -> void:
 	sky(s.age!=14)
@@ -171,7 +171,23 @@ func rise_scene() -> void:
 			caption(t("rise"),bottom-129)
 			button("return",t("return"),180,bottom-65)
 		else:
-			caption(t("ended"),bottom-141)
+			if s.decor<Life.PRICES.size():
+				var cost:int = Life.PRICES[s.decor]
+				var name_of_item := tx("wishes",s.decor)
+				if cost<=s.cash:
+					button("wish",t("wish_label")%[name_of_item,cost],180,bottom-133,315,1)
+				else:
+					caption(t("wish_need")%[name_of_item.capitalize(),cost-s.cash],bottom-141)
+					box(31,bottom-125,298,3,INK)
+					box(31,bottom-125,298*float(s.cash)/cost,3,GOLD)
+			else:caption(t("ended"),bottom-141)
+			if hint>0:
+				if sequence_message=="wish" and s.decor>0:caption(tx("bought_home",s.decor-1),top+94)
+				elif sequence_message=="tin":
+					caption(t("cup_stars")%[s.stars,s.star_best],top+94)
+					for j in range(5):
+						ball(104+j*38,top+138,14,NIGHT)
+						star(104+j*38,top+138,11,GOLD if j<s.stars else Color("645879"))
 			button("earn",t("sale"),96,bottom-68,148)
 			button("view",t("room_view"),264,bottom-68,148,1)
 		hit("zoom",307,263,52,277,t("room_view"))

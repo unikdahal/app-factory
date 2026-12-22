@@ -2,6 +2,10 @@ extends "res://screens/menu.gd"
 var sounds: Dictionary = {}
 var fx: Array[AudioStreamPlayer] = []
 var channel := 0
+var pinching := false
+var fingers := {}
+var pinch_span := 0.0
+var pinch_origin := 0.0
 var rain_player := AudioStreamPlayer.new()
 var tea_player := AudioStreamPlayer.new()
 var suspended := false
@@ -10,12 +14,9 @@ var end_zoom := 0.0
 var change := 0.0
 var autosave := 0.0
 var slow := 0.0
-var pot_was_dry := false
 var focus_map := {}
 var sequence := ""
-var task_time := 0.0
 var active_finger := -1
-var pending_stitch := false
 var pour_hold := false
 var transfer_time := 0.0
 var transfer_to := 0
@@ -27,6 +28,8 @@ func _ready() -> void:
 	life.transient = capture
 	if not capture:
 		life.load_game()
+		if s.step=="offer": amount=100 if s.tries==0 else life.minimum_offer()
+		debug_state("open")
 		come_back()
 	for key in ["rain","tap","pour","paper","ting","tock","clink","pick","camera","shut","win","open","sell"]:
 		var stream:AudioStreamWAV = load("res://sound/"+key+".wav")
@@ -51,6 +54,10 @@ func _ready() -> void:
 		add_child(driver)
 		driver.call_deferred("begin",self,args)
 
+func debug_state(action:String) -> void:
+	if OS.is_debug_build() and OS.get_name()=="Android":
+		print("ROOM_TEST ",action," ",s.step," ",s.cups)
+
 func come_back() -> void:
 	life.away(int(Time.get_unix_time_from_system()))
 	if s.away>0: pane="away"
@@ -67,6 +74,8 @@ func _notification(what:int) -> void:
 		NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT:
 			if not suspended and not capture:
 				suspended=true
+				fingers.clear()
+				pinching=false
 				press=""
 				active_finger=-1
 				pouring=false
@@ -172,7 +181,7 @@ func _draw() -> void:
 	if not capture:access()
 
 func access() -> void:
-	var codes := ""
+	var codes := str(center)
 	for entry in hitboxes:
 		codes+=entry.id+"|"+entry.title
 	if sequence==codes:return
@@ -214,6 +223,8 @@ func perform(a:String,v:int=0) -> void:
 		transfer_time=.88
 		transfer_to=0 if a=="give" else 2
 	if was!=s.step:
+		debug_state(a)
+		fingers.clear()
 		hitboxes.clear()
 		queue_redraw()
 		hint=0.0
@@ -226,6 +237,9 @@ func perform(a:String,v:int=0) -> void:
 		amount=100 if s.step=="offer" else 0
 		if s.step=="photo":flash=.97
 	if a=="answer":hint=1.05
+	if a=="wish":hint=1.8
+	if a=="tin" and s.step=="end":hint=3.5
+	if a=="wish" or (a=="tin" and s.step=="end"):sequence_message=a
 	if was=="task" and s.step=="day":hint=1.3
 	if a=="bid" and s.step=="offer":amount=life.minimum_offer()
 	match a:
@@ -234,9 +248,9 @@ func perform(a:String,v:int=0) -> void:
 		"part":effect("pick",1+s.progress*.08)
 		"bid","give","rent":effect("paper")
 		"cup":effect("sell")
-		"room":effect("win")
+		"room","wish":effect("win")
 		"photo":effect("camera")
-		"collect","visitor","tin":effect("clink")
+		"collect","visitor","tin":effect("win" if s.step=="end" and a=="tin" and s.stars>=3 else "clink")
 		_:effect("tap")
 	buzz()
 
@@ -251,7 +265,7 @@ func activate(id:String) -> void:
 		store()
 		effect("tap")
 		return
-	if id.begins_with("pic") and id.substr(3).is_valid_int() and int(id.substr(3)) < s.photos.size():
+	if id.begins_with("photo_") and int(id.substr(6)) < s.photos.size():
 		album=int(id.right(1))
 		pane="single"
 		return
@@ -283,6 +297,7 @@ func activate(id:String) -> void:
 			perform(id)
 			pane="visitors" if s.visits>0 else ""
 		"auto":
+			s.guided=true
 			auto_pour=true
 			pouring=true
 		"pour":
@@ -340,7 +355,6 @@ func pointer(p:Vector2,is_down:bool) -> void:
 				else:tap_count=0
 			else:pouring=true
 		return
-	if capture: print("release ",p," hit ",press," state ",s.step," tea ",s.fill," held ",pour_hold," taps ",tap_count)
 	var action:=press
 	press=""
 	var dragged:=down.distance_to(p)>11
@@ -378,8 +392,36 @@ func pointer(p:Vector2,is_down:bool) -> void:
 						activate(action)
 						break
 
+func pinch(e:InputEvent) -> bool:
+	if s.step!="end" or pane!="":return false
+	if e is InputEventMagnifyGesture:
+		view=clampf(view+log(e.factor)*-1.7,0,1)
+		return true
+	if e is InputEventScreenTouch:
+		if e.pressed:
+			fingers[e.index]=e.position
+			if fingers.size()==2:
+				pinching=true
+				press=""
+				change=0
+				pinch_origin=view
+				pinch_span=fingers.values()[0].distance_to(fingers.values()[1])
+		else:
+			fingers.erase(e.index)
+			if pinching and fingers.is_empty():
+				pinching=false
+				active_finger=-1
+				return true
+	elif e is InputEventScreenDrag and e.index in fingers:
+		fingers[e.index]=e.position
+		if fingers.size()==2:
+			var span:float=fingers.values()[0].distance_to(fingers.values()[1])
+			view=clampf(pinch_origin+(pinch_span-span)/200,0,1)
+	return pinching and not (e is InputEventKey)
+
 func _input(e:InputEvent) -> void:
 	if suspended:return
+	if pinch(e):return
 	if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE:go_back()
 	if e is InputEventScreenTouch:
 		if e.pressed and active_finger<0:active_finger=e.index

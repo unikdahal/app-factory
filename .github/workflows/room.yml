@@ -21,6 +21,8 @@ jobs:
           tools/film.sh
           tools/play.sh tools/states/opening.txt 2>&1 | tee out/touch.log
           grep -q "TOUCH DONE end" out/touch.log
+          tools/play.sh tools/states/activities.txt 2>&1 | tee out/tasks.log
+          grep -q "TOUCH DONE photo" out/tasks.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -4,18 +4,20 @@ const Day = preload("res://rules/day.gd")
 const ACTIVE_YEAR := 900
 const AWAY_YEAR := 365 * 86400 / 20
 const PROFIT := 500
+const PRICES := [80,200,400]
 const AGES := [6,8,10,12,14,16]
 const PLACES := ["school","mother","friend"]
 const NEXT := ["choice","goat","kite","load","tiles","cart"]
 const STEPS := ["rain","cloth","tea","coin","choice","give","result","photo","day","task","goat","rent","kite","load","tiles","cart","offer","build","rise","end"]
 const FILE := "user://room_"
+static var stories: Array = JSON.parse_string(FileAccess.get_file_as_string("res://stories/childhood.json"))
 var s: Dictionary
 var transient := false
 var failed := false
 
 func _init() -> void:
-	s = {"version":1,"step":"rain","age":6,"colour":0,"cash":0,"cups":0,"best":0,
-		"fill":0.0,"choice":-1,"goat":-1,"tries":0,"offer":0,"price":0,
+	s = {"version":1,"step":"rain","age":6,"colour":0,"cash":0,"cups":0,"best":0,"decor":0,"rounds":0,
+		"stars":0,"star_best":0,"guided":false,"fill":0.0,"choice":-1,"goat":-1,"tries":0,"offer":0,"price":0,
 		"task":{},"progress":0,"day":[],"photos":[],"memories":[],"skills":[0,0,0],
 		"room":false,"stall":false,"finished":false,"away":0,"last":0,
 		"active":0.0,"rest":0.0,"breakdown":0,"side":"","target":0.74,
@@ -74,6 +76,7 @@ func away(now:int) -> void:
 
 func remember(key:String) -> void:
 	s.memories.append([s.age,key])
+	if s.memories.size()>8:s.memories.pop_at(3)
 
 func step(name:String) -> void:
 	assert(name in STEPS)
@@ -96,14 +99,30 @@ func result(key:String,reward:int=0) -> void:
 func start_tea(key:String) -> void:
 	s.side = key
 	s.cups = 0
-	s.target = 0.74
+	s.stars = 0
+	s.guided = false
+	s.target = 0.74 if key!="play" else target_level()
 	step("tea")
+
+func target_level() -> float:
+	return .46+float(posmod(11*s.rounds+17*s.cups+3*s.colour,42))*.01
 
 func cups_needed() -> int:
 	return 3 if s.side == "first" else (5 if s.side == "play" else 2)
 
 func minimum_offer() -> int:
-	return 360 if s.goat==0 else 400
+	var goat:Dictionary=stories[1]
+	var pick:int=0 if s.goat==0 else 1
+	return int(goat.then[goat.acts[pick].then].cart_price)
+
+func resolve(index:int,selected:int) -> void:
+	var story:Dictionary=stories[index]
+	var action:Dictionary=story.acts[selected]
+	var price:=int(action.cost)
+	if s.cash<price:return
+	s.cash-=price
+	remember(story.then[action.then].remember)
+	result(action.then)
 
 func finish_task(v:int) -> void:
 	s.day.append(v)
@@ -135,7 +154,10 @@ func act(a:String,v:int=0) -> bool:
 			var score := maxi(0,100-roundi(absf(s.fill-s.target)*180))
 			s.record = score
 			s.short = s.fill<s.target
-			s.best = maxi(s.best,score)
+			if not s.guided:
+				s.best = maxi(s.best,score)
+				if s.side=="play" and score>93:s.stars += 1
+			s.guided=false
 			s.cups += 1
 			s.gifts = 20 if s.side == "first" else 10+roundi(score*.2)
 			step("coin")
@@ -143,20 +165,20 @@ func act(a:String,v:int=0) -> bool:
 			if s.step != "coin": return false
 			s.cash += s.gifts
 			if s.cups < cups_needed():
-				s.target = [0.74,0.53,0.82,0.61,0.68][s.cups]
+				s.target = target_level() if s.side=="play" else [0.74,0.53,0.82,0.61,0.68][s.cups]
 				step("tea")
 			elif s.side == "first": step("day")
-			elif s.side == "play": step("end")
+			elif s.side == "play":
+				s.star_best=maxi(s.star_best,s.stars)
+				s.rounds+=1
+				step("end")
 			else: step("build")
 		"pick":
 			if s.step=="choice" and v in [0,1]:
 				s.choice = v
 				step("give")
 		"give":
-			if s.step=="give" and s.cash>=50:
-				s.cash -= 50
-				remember("bought" if s.choice==0 else "bare")
-				result("foot" if s.choice==0 else "well")
+			if s.step=="give": resolve(0,s.choice)
 		"back":
 			if s.step=="give": step("choice")
 		"next":
@@ -189,9 +211,7 @@ func act(a:String,v:int=0) -> bool:
 		"rent":
 			if s.step=="rent" and v in [0,1]:
 				s.goat = v
-				s.cash -= 30 if v == 0 else 0
-				remember("paid" if v==0 else "saved")
-				result("trust" if v==0 else "kept")
+				resolve(1,v)
 		"part":
 			var n:int = {"kite":9,"load":6,"tiles":8}.get(s.step,0)
 			if n and v==s.progress:
@@ -205,14 +225,15 @@ func act(a:String,v:int=0) -> bool:
 			if s.step=="cart": step("offer")
 		"bid":
 			if s.step!="offer" or v<=0 or v>mini(s.cash,500): return false
-			s.tries+=1
+			if s.tries==3 and v!=minimum_offer():return false
+			s.tries = mini(3,s.tries+1)
 			s.offer = v
-			if v >= minimum_offer() or s.tries == 3:
-				s.price = v if v>=minimum_offer() else minimum_offer()
+			if v >= minimum_offer():
+				s.price = v
 				s.cash -= s.price
 				s.stall = true
 				s.visitor_day = s.last/86400
-				remember("fair" if v>=minimum_offer() else "help")
+				remember("fair" if s.tries<3 else "lowest")
 				start_tea("stall")
 		"room":
 			if s.step=="build" and s.cash>=150:
@@ -224,6 +245,10 @@ func act(a:String,v:int=0) -> bool:
 			elif s.step=="end": start_tea("play")
 		"photo":
 			if s.step=="rise": make_photo()
+		"wish":
+			if s.step=="end" and s.decor<PRICES.size() and s.cash>=PRICES[s.decor]:
+				s.cash-=PRICES[s.decor]
+				s.decor+=1
 		"finish":
 			if s.finished and s.side=="play": step("end")
 	assert(s.cash>=0)

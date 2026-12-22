@@ -30,15 +30,15 @@
   "cup": "Glass %d of %d",
   "first": "Mina lets you help after school.",
   "stall": "Bir smiles. The cart is yours!",
-  "play": "How close can you get?",
+  "play": "Pour to the line for a star!",
   "coin": "Put the coin in your tin.",
   "perfect": "Right on the line!",
   "close": "Almost there!",
   "again": "Try a little less next time.",
   "more": "Try a little more next time.",
   "choice": "School starts tomorrow.",
-  "fever": "Raju has a fever.",
-  "gentle": "Raju needs cough drops.",
+  "fever": "Your brother Raju has a fever.",
+  "gentle": "Your brother Raju needs cough drops.",
   "price": "You have ₹60. Each costs ₹50.",
   "shoes": "Shoes",
   "medicine": "Medicine",
@@ -85,9 +85,9 @@
     "Play together"
   ],
   "day_end": [
-    "You count mangoes.",
-    "You help Mina sell tea.",
-    "Maya shows you her kite."
+    "You counted the fruit.",
+    "You helped Mina sell fruit.",
+    "You played with Maya."
   ],
   "goat": "Bir brought the rent paper.",
   "chew": "His goat is eating it!",
@@ -95,7 +95,7 @@
   "rent": "That was my only copy!",
   "rent2": "You saved ₹60 this summer.",
   "pay": "Pay ₹30",
-  "save": "Keep it",
+  "save": "Keep ₹30",
   "paid": "You paid without a paper.",
   "saved": "I still have that tiny scrap.",
   "trust": "Bir promises to help you.",
@@ -257,5 +257,27 @@
   "face": "Watch Bir’s face.",
   "grateful": "Thank you for paying the rent.",
   "light": "My home",
-  "happened": "That year"
+  "happened": "That year",
+  "last_price": "This is my lowest price.",
+  "pay_last": "Pay ₹%d",
+  "wishes": [
+    "cushions",
+    "a radio",
+    "lights"
+  ],
+  "bought_home": [
+    "Soft cushions for the beds.",
+    "Mina turns on the radio.",
+    "The whole house lights up!"
+  ],
+  "wish_label": "Buy %s · ₹%d",
+  "wish_need": "%s · Save ₹%d more",
+  "complete": "Our little home",
+  "caught": "You caught the drip!",
+  "pride": "Mina kept your first coin.",
+  "gained": "You earned ₹%d.",
+  "lowest": "We settled on my lowest price.",
+  "run": "Glass %d of 5  ·  Stars %d",
+  "cup_stars": "Stars %d of 5  ·  Best %d",
+  "best_run": "Best round  ·  %d of 5 stars"
 }

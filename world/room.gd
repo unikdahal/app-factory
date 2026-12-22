@@ -11,7 +11,6 @@ const CART = preload("res://art/cart.png")
 const BEDS = [preload("res://art/bed0.png"),preload("res://art/bed1.png"),preload("res://art/bed2.png")]
 const LEAK := Vector2(116,384)
 const PAN := Vector2(254,488)
-const AVATAR := Vector2(178,494)
 const DEST := [Vector2(66,373),Vector2(180,373),Vector2(294,373)]
 
 func sky(daytime:bool=false) -> void:
@@ -153,14 +152,14 @@ func town(q:float,building:float=1.0) -> void:
 	shift=Vector2(180,y)-Vector2(180,434)*z
 	transform()
 	if q>.03:
-		for i in [-3,-2,-1,1,2,3]:
-			var u:float = i*371.0
-			pic(HOUSE,u,230-38*(i%2),360,390,Color(.26,.32,.47))
-		pic(CART,378,434,174,155,Color(.62,.56,.61))
-		for i in range(8):
-			pic(HOUSE,i*258-832,-27+(i%2)*26,243,260,Color(.21,.28,.45))
+		# Small groups along the path on both sides of the lamp.
+		for house in [Vector3(-720,202,213),Vector3(-500,126,268),Vector3(-237,232,225),Vector3(365,225,246),Vector3(613,74,235),Vector3(836,28,163)]:
+			var pos:Vector3=house
+			pic(HOUSE,pos.x,pos.y,pos.z,pos.z*1.08,Color(.21,.31,.53,.84))
+		pic(CART,452,445,133,120,Color(.53,.59,.76))
 	room()
 	upper_floor(building)
+	keepsakes()
 	family_group(16,false,true)
 	zoom=1
 	shift=Vector2.ZERO
@@ -186,3 +185,31 @@ func hud() -> void:
 	if s.step in ["end","day"]:
 		plaque(135,y-16,75,32,NIGHT)
 		label(tx("seasons",season),173,y,12,PAPER,69)
+
+func keepsakes() -> void:
+	if s.decor>0:
+		for x in [65,215]:
+			plaque(x,228,39,22,family(),WINE,1.4,6)
+			plaque(x+3,231,33,16,Color.TRANSPARENT,GOLD,.75,3)
+			star(x+20,239,7,GOLD)
+	if s.decor>1:
+		stroke(208,447,227,410,INK,1.7)
+		plaque(169,436,49,32,Color("753625"),INK,1.6,3)
+		plaque(173,440,26,24,GOLD,WINE,1,3)
+		for i in range(5):stroke(176,444+i*4,196,444+i*4,WINE)
+		for y in [446,458]:
+			ball(208,y,5,INK)
+			ball(208,y,3,PAPER)
+		if not s.calm:
+			for i in range(3):
+				var v:=fmod(time*.6+i*.33,1)
+				var u:=217+v*20+sin(time*2)*5
+				star(u,439-v*42,4,Color(GOLD,1-v))
+	if s.decor>2:
+		for i in range(22):
+			var x := 20+15*i
+			var y := 118+absf(sin(i*PI/7))*15
+			stroke(x,110,x,y,INK,1)
+			shine(x,y,15+sin(time*3+i)*3,GOLD)
+			ball(x,y,4,GOLD)
+			ball(x,y,2,PAPER)

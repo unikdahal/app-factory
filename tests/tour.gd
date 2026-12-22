@@ -2,10 +2,9 @@ extends Node
 var game
 var path:String
 var only := ""
-var settings := {}
 var fail := false
 func shot(key:String,when:float=2.8) -> void:
-	if only!="" and only!=key:return
+	if only!="" and not key in only.split(","):return
 	game.film_time=when
 	game.time=when
 	game.age_time=when
@@ -36,6 +35,7 @@ func begin(g,args:PackedStringArray) -> void:
 		await shot("pot%02d"%j,.1*j)
 	g.press=""
 	g.perform("pot")
+	await shot("splash",.4)
 	await shot("cloth")
 	g.perform("dye",3)
 	for age in range(6,17,2):
@@ -87,6 +87,8 @@ func begin(g,args:PackedStringArray) -> void:
 				g.amount=300
 				await shot("offer")
 				g.perform("bid",400)
+				g.transfer_time=.28
+				await shot("paid")
 				g.transfer_time=0
 				for j in range(2):
 					s.fill=s.target
@@ -103,6 +105,20 @@ func begin(g,args:PackedStringArray) -> void:
 		await shot("photo%d"%age)
 		g.perform("next")
 	await shot("end")
+	g.perform("earn")
+	for j in range(5):
+		s.fill=s.target if j!=2 else .1
+		g.perform("cup")
+		g.perform("tin")
+	await shot("stars")
+	s.cash=720
+	for j in range(3):g.perform("wish")
+	g.hint=0
+	await shot("lit")
+	s.tries=3
+	s.step="offer"
+	await shot("last_bid")
+	s.step="end"
 	for key in ["menu","album","memories","settings","credits","reset"]:
 		g.pane=key
 		await shot(key)

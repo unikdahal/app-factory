@@ -59,6 +59,9 @@ func play(id:int,full:bool=false) -> Dictionary:
 				check(not l.act("bid",501),"No overpayment")
 				for n in range(3):
 					if s.step=="offer":l.act("bid",20+((id/4)%25)*20)
+				if s.step=="offer":
+					check(s.tries==3 and not l.act("bid",5),"No price change without approval")
+					l.act("bid",l.minimum_offer())
 				check(s.stall and s.step=="tea","Bir offers help")
 				var guard:=0
 				while s.step=="tea" or s.cash<150:
@@ -102,5 +105,18 @@ func _init() -> void:
 	check(s.away==250 and s.visits==3,"Away cap")
 	p.act("collect")
 	check(not p.act("collect"),"No duplicate collection")
+	for price in Life.PRICES:
+		var balance:int=s.cash
+		check(p.act("wish") and s.cash==balance-price,"Decorations charged once")
+	check(not p.act("wish"),"No fourth spend")
+	for limit in [3,5,1]:
+		p.act("earn")
+		for i in range(5):
+			s.fill=s.target
+			s.guided=i>=limit
+			p.act("cup")
+			p.act("tin")
+		check(s.stars==limit and s.step=="end","Only self-poured cups count as stars")
+	check(s.star_best==5,"Remember best five-cup round")
 	print("PASS ",count," checks. 100 paths. Ending cash ",low,"–",high,".")
 	quit()

@@ -11,6 +11,7 @@ func probe() -> void:
 	if loading or OS.get_name() != "Android" or not OS.is_debug_build():
 		return
 	loading = true
+	print("ROOM_TEST plugin check")
 	client = BillingClient.new()
 	add_child(client)
 	client.connected.connect(func() -> void:
@@ -27,8 +28,12 @@ func probe() -> void:
 	MobileAds.initialize()
 	callbacks.on_ad_loaded = func(ad:RewardedAd) -> void:
 		movie = ad
+		print("ROOM_TEST video ready")
+		movie.full_screen_content_callback.on_ad_showed_full_screen_content = func() -> void: print("ROOM_TEST video playing")
 		video_state = "test_watch"
-	callbacks.on_ad_failed_to_load = func(_error:LoadAdError) -> void: video_state = "test_error"
+	callbacks.on_ad_failed_to_load = func(_error:LoadAdError) -> void:
+		video_state = "test_error"
+		print("ROOM_TEST no video")
 	RewardedAdLoader.new().load("ca-app-pub-3940256099942544/5224354917",AdRequest.new(),callbacks)
 
 func show_test() -> void:
