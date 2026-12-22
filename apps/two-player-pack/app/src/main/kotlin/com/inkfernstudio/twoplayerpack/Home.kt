@@ -28,6 +28,7 @@ fun HomePage(app: App) {
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
         val wide = maxWidth > maxHeight && maxWidth > 560.dp
         val big = LocalDensity.current.fontScale > 1.4f
+        val art = if (maxWidth > 500.dp) 150.dp else 104.dp
         if (wide) {
             Row(Modifier.fillMaxSize().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 Column(
@@ -52,7 +53,7 @@ fun HomePage(app: App) {
                 Masthead(app)
                 Rivals(app)
                 Seats(app)
-                Tiles(app, big, if (maxWidth > 500.dp) 150.dp else 104.dp)
+                Tiles(app, big, art)
                 Extras(app, stacked = big)
                 if (app.unsaved) Plain(stringResource(R.string.unsaved), color = LocalPalette.current.ember)
             }
