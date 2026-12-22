@@ -225,7 +225,8 @@ private fun DishView(stage: Stage, table: Table, seat: Int, active: Boolean) {
             .then(if (mayPick) Modifier else Modifier.clickable(source, null, enabled = mayRoll, role = Role.Button) { stage.ask(Act.Roll) }.semantics { contentDescription = label }),
         Alignment.Center,
     ) {
-        val shown = dish.values.ifEmpty { if (two) listOf(1, 6) else listOf(1) }
+        // An empty dish stays empty until its owner is about to roll.
+        val shown = dish.values.ifEmpty { if (!mayRoll) emptyList() else if (two) listOf(1, 6) else listOf(6) }
         Row(Modifier.fillMaxSize(), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
             shown.forEachIndexed { i, value ->
                 val pickable = mayPick && value in table.options
@@ -239,8 +240,7 @@ private fun DishView(stage: Stage, table: Table, seat: Int, active: Boolean) {
                             if (pickable) drawCircle(if (stage.tip == value) Ink.Ivory else Ink.Saffron, edge * (.86f + pulse.value * .08f), c, style = Stroke(2.5.dp.toPx()))
                             val idle = if (mayRoll) pulse.value * .12f else 0f
                             die(value, c, edge, dish.spin * (if (i == 0) 1f else 1.22f), dish.lift + idle)
-                        }
-                        .alpha(if (active || !dish.values.isEmpty()) 1f else .55f),
+                        },
                 )
             }
         }
