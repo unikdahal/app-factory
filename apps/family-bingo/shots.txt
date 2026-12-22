@@ -161,14 +161,14 @@ tap Number 52
 wait 4
 shot bingo
 turn sideways
-shot side-bingo
+check side-bingo
 turn upright
 look large-text
-shot large-bingo
-look normal
+check large-bingo
+look normal-text
 look dark
-shot dark-bingo
-look normal
+check dark-bingo
+look light
 tap Back
 tap Options: Play bingo
 wait 1
@@ -232,11 +232,11 @@ tap 50% 91.5%
 wait 1
 shot caller
 turn sideways
-shot side-caller
+check side-caller
 turn upright
 look large-text
-shot large-caller
-look normal
+check large-caller
+look normal-text
 tap Check a ticket
 tap Code, such as K7MQ2-3
 type K7MQ2-3
