@@ -100,14 +100,14 @@ fun NightRoom(askGrownUp: () -> Unit) {
                 pieces = {
                     listOf(Toys.clay(moved(Toys.moon(104f), 0f, 0f), 0xFFF9DB8A, 31f, 0.8f, 0.9f)) + if (playing) {
                         listOf(
-                            Toys.clay(snake(3.4f, 3.4f, -66f, -14f, -54f, -6f, -40f, -13f), 0xFF9A7434, 3f, 0.15f, 0f),
-                            Toys.clay(snake(3f, 3f, -52f, 30f, -38f, 38f, -24f, 34f), 0xFF9A7434, 3f, 0.15f, 0f),
+                            Toys.clay(snake(3.4f, 3.4f, -69f, -14f, -63f, -8.5f, -54f, -6f, -45f, -8.5f, -39f, -14f), 0xFF9A7434, 3f, 0.15f, 0f),
+                            Toys.clay(snake(3f, 3f, -55f, 29f, -49f, 35.5f, -40f, 38f, -31f, 36f, -25f, 30f), 0xFF9A7434, 3f, 0.15f, 0f),
                             Toys.clay(ell(-74f, 18f, 11f, 8f), 0xFFF1AE73, 6f, 0.05f, 0f),
                         )
                     } else {
                         listOf(
                             Toys.clay(ell(-54f, -10f, 7f, 9f), 0xFF5C4430, 7f, 0.15f, 0f),
-                            Toys.clay(snake(3f, 3f, -52f, 30f, -38f, 38f, -24f, 34f), 0xFF9A7434, 3f, 0.15f, 0f),
+                            Toys.clay(snake(3f, 3f, -55f, 29f, -49f, 35.5f, -40f, 38f, -31f, 36f, -25f, 30f), 0xFF9A7434, 3f, 0.15f, 0f),
                             Toys.clay(ell(-74f, 18f, 11f, 8f), 0xFFF1AE73, 6f, 0.05f, 0f),
                         )
                     }
@@ -120,7 +120,7 @@ fun NightRoom(askGrownUp: () -> Unit) {
                 val x = when (i) {
                     0 -> maxWidth * if (wide) 0.20f else -0.04f
                     1 -> (maxWidth - size) / 2
-                    else -> maxWidth * (if (wide) 0.80f else 1.04f) - size
+                    else -> maxWidth * (if (wide) 0.80f else 1.0f) - size
                 }
                 val label = stringResource(R.string.sleeping, animal.label())
                 Box(

@@ -14,7 +14,8 @@ shot animals
 tap Elephant
 wait 2
 tap Feed
-wait 2
+wait 3
+shot first-care
 tap Feed
 wait 2
 tap Feed
@@ -24,6 +25,7 @@ wait 2
 tap Feed
 wait 2
 tap Feed
+wait 2
 wait 4
 shot friend
 # A number reaches a friend, who answers.
@@ -67,6 +69,31 @@ wait 1
 tap Pig
 wait 1
 shot animal-keys
+# Every game on its side as well.
+turn wide
+shot wide-phone
+tap Animals
+wait 3
+shot wide-animals
+tap Frog
+wait 3
+shot wide-friend
+tap Xylophone
+wait 3
+shot wide-xylophone
+tap Peekaboo
+wait 3
+shot wide-peekaboo
+tap Bedtime
+wait 3
+shot wide-bedtime
+tap Toy phone
+tap Call a friend
+tap Answer
+wait 3
+shot wide-call
+tap Hang up
+turn tall
 # The grown-ups' page is behind a sum.
 tap For grown-ups
 gate

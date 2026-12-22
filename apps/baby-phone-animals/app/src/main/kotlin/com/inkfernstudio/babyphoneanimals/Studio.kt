@@ -42,11 +42,17 @@ object Studio {
     private val small = HashMap<Animal, MutableState<LivePuppet?>>()
     private val large = LinkedHashMap<Animal, MutableState<LivePuppet?>>(8, 0.75f, true)
     private const val LARGE_KEPT = 3
+    private const val ROUGH = 0.3f
 
     /** Call on the main thread. The same [name] has to mean the same pieces. */
     fun image(name: String, scale: Float, grain: Float = 1f, pieces: () -> List<Piece>): MutableState<ClayImage?> = shelf.getOrPut("$name@${(scale * 100).toInt()}") {
         mutableStateOf<ClayImage?>(null).also { state ->
-            scope.launch { state.value = withContext(bench) { develop(Kiln.bake(scale, pieces(), grain)) } }
+            scope.launch {
+                val parts = withContext(bench) { pieces() }
+                // First a rough one, there almost at once, then the fine one in the same place. Nobody looks at a gap.
+                state.value = withContext(bench) { develop(Kiln.bake(scale * ROUGH, parts, grain)) }
+                state.value = withContext(bench) { develop(Kiln.bake(scale, parts, grain)) }
+            }
         }
     }
 

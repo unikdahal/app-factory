@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +49,7 @@ import com.inkfernstudio.babyphoneanimals.logic.clay.slab
 import com.inkfernstudio.babyphoneanimals.logic.sound.Effect
 import dev.factory.ui.ParentalGate
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** The felt table that everything lies on: one room at a time, and the row of pictures that leads to the others. */
@@ -64,7 +66,11 @@ fun Table() {
     LaunchedEffect(Unit) {
         // Friends are shaped in the background, the one in the window first.
         delay(150)
-        (listOf(den.friend) + Animal.entries).forEach { Studio.small(it, smallScale(screen)) }
+        // One after another, so they never hold up what is on the screen.
+        (listOf(den.friend) + Animal.entries).forEach { friend ->
+            val made = Studio.small(friend, smallScale(screen))
+            snapshotFlow { made.value }.first { it != null }
+        }
     }
     LaunchedEffect(Unit) {
         var last = 0L

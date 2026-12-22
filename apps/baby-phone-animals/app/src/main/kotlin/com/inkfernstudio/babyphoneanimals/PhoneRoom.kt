@@ -184,6 +184,7 @@ private fun Window(animal: Animal, state: PuppetState, beads: Int, counting: Ani
         val w = maxWidth.value
         val h = maxHeight.value
         FeltTable(animal.ground, Modifier.fillMaxSize().padding(9.dp).clip(RoundedCornerShape(30.dp)).pokePuppet(name, animal, state, Frame.BUST, onPress)) {
+            Hillside(animal.ground, 0.34f)
             key(animal) { PuppetView(animal, state, Modifier.fillMaxSize(), Frame.BUST) }
             if (beads > 0) Box(
                 Modifier.fillMaxSize().drawBehind {

@@ -116,7 +116,7 @@ object Motion {
             Part.SMILE -> on(still, if (m.voice > 0.10f) 0f else 1f, withHead = true)
             Part.MOUTH -> {
                 val beaked = limb.pivotY < 450f
-                val open = if (beaked) 0.12f + m.voice * 0.95f else m.voice
+                val open = if (beaked) 0.12f + m.voice * 0.95f else 0.30f + m.voice * 0.70f
                 val shown = beaked || m.voice > 0.10f
                 on(Affine.around(px, py, 0f, 0.86f + open * 0.14f, max(0.06f, open)), if (shown) 1f else 0f, withHead = true)
             }
