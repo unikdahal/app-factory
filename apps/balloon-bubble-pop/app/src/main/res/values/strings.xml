@@ -1,0 +1,157 @@
+<resources>
+    <string name="app_name">Balloon and Bubble Pop</string>
+    <string name="privacy_url" translatable="false">https://YOUR-SITE/privacy/balloon-bubble-pop.html</string>
+
+    <!-- The games, in the order of Place. They are written with the app's own brush: letters, digits, spaces and hyphens only. -->
+    <string-array name="places">
+        <item>Balloons</item>
+        <item>Bubbles</item>
+        <item>Blow bubbles</item>
+        <item>Letters</item>
+        <item>Numbers</item>
+        <item>Shapes</item>
+        <item>Night sky</item>
+    </string-array>
+    <string name="sticker_book">Sticker book</string>
+    <string name="good_night">Good night</string>
+    <string name="book_empty">Pop bubbles\nto find stickers</string>
+
+    <string name="sky_about">%1$s are floating by</string>
+    <string name="pop_one">Pop one</string>
+    <string name="go_home">Home, hold to leave</string>
+    <string name="hold_home">Hold to go home</string>
+    <string name="new_morning">Wake the sun, hold to go home</string>
+    <string name="close_app">Close the app, hold to leave</string>
+    <string name="hold_close">Hold to close</string>
+    <string name="undo">Undo</string>
+
+    <string-array name="pages">
+        <item>Garden page</item>
+        <item>Sea page</item>
+        <item>Sky page</item>
+        <item>Night page</item>
+    </string-array>
+    <plurals name="page_about">
+        <item quantity="one">%1$s, %2$d sticker on it</item>
+        <item quantity="other">%1$s, %2$d stickers on it</item>
+    </plurals>
+    <string name="put_on_page">Put it on the page</string>
+    <string name="not_found_yet">A sticker that is still to be found</string>
+
+    <!-- In the order of Sticker. The voice says them too. -->
+    <string-array name="stickers">
+        <item>Apple</item>
+        <item>Butterfly</item>
+        <item>Ladybird</item>
+        <item>Snail</item>
+        <item>Mushroom</item>
+        <item>Violet</item>
+        <item>Queen bee</item>
+        <item>Hedgehog</item>
+        <item>Rabbit</item>
+        <item>Egg</item>
+        <item>Crab</item>
+        <item>Fish</item>
+        <item>Jellyfish</item>
+        <item>Octopus</item>
+        <item>Turtle</item>
+        <item>Whale</item>
+        <item>Duck</item>
+        <item>Shell</item>
+        <item>Starfish</item>
+        <item>Frog</item>
+        <item>Rainbow</item>
+        <item>Kite</item>
+        <item>Umbrella</item>
+        <item>Nest</item>
+        <item>Bird</item>
+        <item>Sun</item>
+        <item>Cloud</item>
+        <item>Hot-air balloon</item>
+        <item>Ice cream</item>
+        <item>Grapes</item>
+        <item>Moon</item>
+        <item>Star</item>
+        <item>Planet</item>
+        <item>Owl</item>
+        <item>Rocket</item>
+        <item>Lantern</item>
+        <item>Cat</item>
+        <item>Fox</item>
+        <item>Yarn</item>
+        <item>Zebra</item>
+    </string-array>
+    <string-array name="shapes">
+        <item>circle</item>
+        <item>square</item>
+        <item>triangle</item>
+        <item>star</item>
+        <item>heart</item>
+        <item>diamond</item>
+        <item>oval</item>
+        <item>hexagon</item>
+        <item>crescent</item>
+    </string-array>
+    <string-array name="colours">
+        <item>Pink</item>
+        <item>Yellow</item>
+        <item>Green</item>
+        <item>Turquoise</item>
+        <item>Blue</item>
+        <item>Purple</item>
+        <item>Orange</item>
+    </string-array>
+
+    <!-- The grown-ups' page -->
+    <string name="grown_ups">Grown-ups</string>
+    <string name="back_to_game">Back to the game</string>
+    <string name="set_time">Play time</string>
+    <string name="set_time_why">Set a time and the sun sets slowly while your child plays. When the time is up, the moon says good night and there is nothing left to pop.</string>
+    <string name="no_limit">No limit</string>
+    <string name="minutes">%1$d min</string>
+    <string name="set_sound">Sound</string>
+    <string-array name="loudness">
+        <item>Off</item>
+        <item>Soft</item>
+        <item>Full</item>
+    </string-array>
+    <string name="set_voice">Say the words</string>
+    <string name="set_voice_why">Letters, numbers, shapes and stickers, in English, with your phone\'s own voice.</string>
+    <string name="set_music">Play over other music</string>
+    <string name="set_music_why">When this is off, the game stays silent while another app plays music.</string>
+    <string name="set_buzz">Vibration</string>
+    <string name="set_learning">Letters and numbers</string>
+    <string name="set_letters">Letters</string>
+    <string-array name="letter_styles">
+        <item>A</item>
+        <item>a</item>
+        <item>Aa</item>
+    </string-array>
+    <string name="set_numbers">Count</string>
+    <string name="up_to">1 to %1$d</string>
+    <string name="set_motion">Movement</string>
+    <string name="set_speed">Speed</string>
+    <string-array name="speeds">
+        <item>Slow</item>
+        <item>Normal</item>
+        <item>Lively</item>
+    </string-array>
+    <string name="set_calm">Calm pictures</string>
+    <string name="set_calm_why">Less wobble and fewer sparkles.</string>
+    <string name="stickers_title">Stickers</string>
+    <string name="stickers_found">%1$d of %2$d found</string>
+    <string name="record">Pops: %1$d. Whole days, morning to night: %2$d.</string>
+    <string name="share_title">Share a page as a picture</string>
+    <string name="share_none">Pages with stickers on them can be shared from here as a picture.</string>
+    <string name="share_failed">That didn\'t work. Is there room on the phone, and an app to share with?</string>
+    <string name="start_again">Start again from the first sticker</string>
+    <string name="started_again">All stickers and pages are cleared.</string>
+    <string name="stay_title">Keep your child in the game</string>
+    <string name="stay_corner">Every way out of a game takes a long press in the top corner.</string>
+    <string name="stay_pin">Android can also lock the phone to one app. Search your phone\'s settings for \"app pinning\".</string>
+    <string name="about_title">Ads and privacy</string>
+    <string name="about_ads">The only ad is here, on the grown-ups\' page. There are none in the games or in the sticker book, and there is nothing to buy.</string>
+    <string name="about_data">Stickers and settings are kept on this phone. The game works without internet.</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="ad_choices">Ad privacy choices</string>
+</resources>

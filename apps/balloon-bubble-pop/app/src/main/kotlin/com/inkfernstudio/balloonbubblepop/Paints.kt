@@ -1,0 +1,86 @@
+package com.inkfernstudio.balloonbubblepop
+
+import android.graphics.Bitmap
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import com.inkfernstudio.balloonbubblepop.logic.BalloonForm
+import com.inkfernstudio.balloonbubblepop.logic.Figure
+import com.inkfernstudio.balloonbubblepop.logic.Page
+import com.inkfernstudio.balloonbubblepop.logic.Sky
+import com.inkfernstudio.balloonbubblepop.logic.Sticker
+import com.inkfernstudio.balloonbubblepop.logic.paint.Aloft
+import com.inkfernstudio.balloonbubblepop.logic.paint.Glass
+import com.inkfernstudio.balloonbubblepop.logic.paint.Picture
+import com.inkfernstudio.balloonbubblepop.logic.paint.Scenery
+import com.inkfernstudio.balloonbubblepop.logic.paint.Stickers
+import com.inkfernstudio.balloonbubblepop.logic.paint.paperGrain
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+fun Picture.toBitmap(): Bitmap = Bitmap.createBitmap(argb, width, height, Bitmap.Config.ARGB_8888)
+
+/**
+ * Every picture is painted once, away from the main thread, and kept. Asking for one that isn't dry yet gives null
+ * and starts it. The answer is a state, so whatever draws it is drawn again when it's ready.
+ */
+class Paints(private val scope: CoroutineScope) {
+    private val ready = mutableStateMapOf<String, ImageBitmap>()
+    private val begun = HashSet<String>()
+
+    /** Two at a time: each one already uses all the cores it can get. */
+    private val easel = Dispatchers.Default.limitedParallelism(2)
+
+    private fun get(key: String, paint: () -> Picture): ImageBitmap? {
+        ready[key]?.let { return it }
+        if (begun.add(key)) scope.launch { ready[key] = withContext(easel) { paint().toBitmap().asImageBitmap() } }
+        return null
+    }
+
+    val grain: ImageBitmap? get() = get("grain") { paperGrain() }
+    val sun: ImageBitmap? get() = get("sun") { Aloft.sun(SPRITE) }
+    fun moon(asleep: Boolean): ImageBitmap? = get("moon$asleep") { Aloft.moon(if (asleep) 560 else SPRITE, true) }
+    fun cloud(seed: Int): ImageBitmap? = get("cloud$seed") { Aloft.cloud(420, 210, seed) }
+    fun bloom(seed: Int): ImageBitmap? = get("bloom$seed") { Aloft.bloom(300, seed) }
+    fun bubble(hue: Int): ImageBitmap? = get("bubble$hue") { Glass.bubble(SPRITE, hue) }
+    fun balloon(form: BalloonForm, hue: Int): ImageBitmap? = get("$form$hue") { Glass.balloon(SPRITE, form, hue) }
+    fun shape(figure: Figure, hue: Int): ImageBitmap? = get("$figure$hue") { Glass.shape(SPRITE, figure, hue) }
+    fun lantern(hue: Int): ImageBitmap? = get("lantern$hue") { Aloft.lantern(SPRITE, hue) }
+    fun sticker(sticker: Sticker): ImageBitmap? = get("sticker$sticker") { Stickers.paint(SPRITE, sticker) }
+    fun page(page: Page, width: Int, height: Int): ImageBitmap? {
+        val (w, h) = half(width, height)
+        return get("page$page $w $h") { Scenery.page(w, h, page) }
+    }
+
+    /** The land at one hour. Only a few hours are kept, because they are the largest pictures. */
+    fun hour(hour: Int, width: Int, height: Int): ImageBitmap? {
+        val (w, h) = half(width, height)
+        val key = "hour$hour $w $h"
+        ready[key]?.let { return it }
+        val old = begun.filter { it.startsWith("hour") && it != key && !(it.endsWith(" $w $h") && near(it[4] - '0', hour)) }
+        for (k in old) if (ready.remove(k) != null) begun.remove(k)
+        return get(key) { Scenery.paint(w, h, hour) }
+    }
+
+    private fun near(a: Int, b: Int) = (a - b).mod(7).let { it <= 1 || it >= 5 }
+
+    /** Watercolour is soft, so half the screen's sharpness is plenty. The paper on top is drawn at full size. */
+    private fun half(width: Int, height: Int): Pair<Int, Int> {
+        val part = (1000f / maxOf(width, height)).coerceAtMost(0.5f)
+        return (width * part).toInt().coerceAtLeast(1) to (height * part).toInt().coerceAtLeast(1)
+    }
+
+    /** The things a child meets first are painted before they are asked for. */
+    fun prepare() {
+        grain
+        for (i in 0 until Sky.HUES) bubble(i)
+        for (i in 0..2) { cloud(i + 1); bloom(i) }
+        for (i in 0 until Sky.HUES) balloon(BalloonForm.ROUND, i)
+    }
+
+    private companion object {
+        const val SPRITE = 320
+    }
+}
