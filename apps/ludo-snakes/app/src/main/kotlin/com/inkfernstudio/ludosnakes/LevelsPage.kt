@@ -1,0 +1,172 @@
+package com.inkfernstudio.ludosnakes
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.inkfernstudio.ludosnakes.logic.*
+import kotlin.math.sin
+
+private val STEP = 122.dp
+
+/** How far across the page level [n] stands. */
+private fun across(n: Int): Float = .5f + .27f * sin(n * 1.22f)
+
+/** The road up the hill: eighteen houses, each with its own rules and a lamp to light. */
+@Composable
+fun LevelsPage(app: App) {
+    val house = app.house
+    val names = stringArrayResource(R.array.face_names).toList() + stringResource(R.string.player_number, 1)
+    val titles = stringArrayResource(R.array.level_names)
+    val notes = stringArrayResource(R.array.level_notes)
+    var chosen by rememberSaveable { mutableIntStateOf(house.nextStop ?: Road.STOPS.size) }
+    val stop = Road.of(chosen)
+    val l = look
+    val light = remember(l.night) { Light(l.night) }
+    val scroll = rememberScrollState()
+    val count = Road.STOPS.size
+    val density = LocalDensity.current
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth > maxHeight
+        val view = maxHeight
+        LaunchedEffect(Unit) {
+            val y = with(density) { (STEP * (count - chosen) + 210.dp - view * .32f).roundToPx() }
+            scroll.scrollTo(y.coerceAtLeast(0))
+        }
+        val road: @Composable (Modifier) -> Unit = { m ->
+            BoxWithConstraints(m.verticalScroll(scroll)) {
+                val w = maxWidth
+                val tall = STEP * count + 260.dp
+                Canvas(Modifier.fillMaxWidth().height(tall)) {
+                    drawRect(Brush.verticalGradient(0f to light.skyTop, .10f to light.skyLow, .13f to light.hills[0], .5f to light.hills[2], 1f to light.hills[3], endY = size.height))
+                    val high = 200.dp.toPx()
+                    val sun = Offset(size.width * .5f, high * .62f)
+                    repeat(18) { drawPath(petal(polar(sun, high * .24f, it * 20f), high * .17f, high * .085f, it * 20f), if (l.night) light.ray else Ink.Saffron) }
+                    drawCircle(light.sun, high * .24f, sun)
+                    drawPath(shape(Offset(0f, high * 1.35f), Offset(size.width * .22f, high * .62f), Offset(size.width * .5f, high * 1.35f)), light.far)
+                    drawPath(shape(Offset(size.width * .22f, high * .62f), Offset(size.width * .30f, high * .83f), Offset(size.width * .22f, high * .79f), Offset(size.width * .14f, high * .85f)), light.snow)
+                    drawPath(shape(Offset(size.width * .5f, high * 1.35f), Offset(size.width * .82f, high * .52f), Offset(size.width * 1.1f, high * 1.35f)), light.far.light(.12f))
+                    drawPath(shape(Offset(size.width * .82f, high * .52f), Offset(size.width * .92f, high * .81f), Offset(size.width * .82f, high * .74f), Offset(size.width * .72f, high * .79f)), light.snow)
+                    drawRect(Brush.verticalGradient(listOf(light.hills[0], light.hills[0].copy(alpha = 0f)), high * 1.3f, high * 1.9f), Offset(0f, high * 1.3f))
+                    // Terraces.
+                    val gap = 46.dp.toPx()
+                    var y = high * 1.5f
+                    var row = 0
+                    while (y < size.height) {
+                        val path = androidx.compose.ui.graphics.Path()
+                        for (i in 0..24) {
+                            val x = size.width * i / 24
+                            val yy = y + sin(i * .42f + row * .5f) * 13.dp.toPx()
+                            if (i == 0) path.moveTo(x, yy) else path.lineTo(x, yy)
+                        }
+                        drawPath(path, Ink.Ivory, alpha = .09f, style = androidx.compose.ui.graphics.drawscope.Stroke(1.6.dp.toPx(), cap = StrokeCap.Round))
+                        y += gap
+                        row++
+                    }
+                    // The road: laid stones from house to house.
+                    val way = androidx.compose.ui.graphics.Path()
+                    for (i in 0..(count - 1) * 12) {
+                        val n = 1 + i / 12f
+                        val at = Offset(size.width * (.5f + .27f * sin(n * 1.22f)), size.height - (STEP * n - 20.dp).toPx())
+                        if (i == 0) way.moveTo(at.x, at.y) else way.lineTo(at.x, at.y)
+                    }
+                    drawPath(way, Color(0x55031A1E), style = androidx.compose.ui.graphics.drawscope.Stroke(24.dp.toPx(), cap = StrokeCap.Round))
+                    drawPath(way, Ink.IvoryDeep.dark(if (l.night) .45f else .05f), style = androidx.compose.ui.graphics.drawscope.Stroke(17.dp.toPx(), cap = StrokeCap.Round))
+                    drawPath(
+                        way, Ink.SaffronDeep.dark(.25f), alpha = .5f,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(17.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(1.6.dp.toPx(), 11.dp.toPx()))),
+                    )
+                }
+                for (n in 1..count) {
+                    val lit = n in house.lamps
+                    val open = house.opened(n)
+                    val label = stringResource(if (lit) R.string.level_label_done else if (open) R.string.level_label_open else R.string.level_label_closed, n, titles[n - 1])
+                    val feel = LocalFeel.current
+                    Box(
+                        Modifier.offset(x = w * across(n) - 62.dp, y = tall - STEP * n - 96.dp).size(124.dp, 124.dp)
+                            .clickable(role = Role.Button) { feel.tap(); chosen = n }.clearAndSetSemantics {
+                                contentDescription = label
+                                role = Role.Button
+                                selected = chosen == n
+                                onClick { chosen = n; true }
+                            },
+                    ) {
+                        Picture(Modifier.fillMaxSize(), lit, open, chosen == n, l.night) {
+                            val foot = Offset(size.width / 2, size.height * .84f)
+                            if (chosen == n) drawOval(Ink.Saffron, Offset(foot.x - 54.dp.toPx(), foot.y - 13.dp.toPx()), androidx.compose.ui.geometry.Size(108.dp.toPx(), 32.dp.toPx()))
+                            drawOval(light.hills[1].light(.12f), Offset(foot.x - 48.dp.toPx(), foot.y - 9.dp.toPx()), androidx.compose.ui.geometry.Size(96.dp.toPx(), 24.dp.toPx()))
+                            if (lit) drawCircle(Brush.radialGradient(listOf(Color(0x88FFC94D), Color(0x00FFC94D)), foot - Offset(0f, 34.dp.toPx()), 60.dp.toPx()), 60.dp.toPx(), foot - Offset(0f, 34.dp.toPx()))
+                            house(foot, 45.dp.toPx(), 2, light, if (open) (if (n % 2 == 0) Ink.Vermilion else Color(0xFFB4532A)) else Color(0xFF5E6F70), lit)
+                        }
+                        // The number stands on a lacquered plate at the door.
+                        Box(Modifier.align(Alignment.BottomCenter).size(38.dp, 30.dp), Alignment.Center) {
+                            Picture(Modifier.fillMaxSize(), lit, open) {
+                                lacquer(Rect(0f, 0f, size.width, size.height), if (lit) Ink.Saffron else if (open) Ink.Vermilion else Color(0xFF51605F), 9.dp.toPx(), 3.dp.toPx())
+                                number(n, Offset(size.width / 2, size.height * .45f), 13.dp.toPx(), if (lit) Ink.Soot else Ink.Ivory)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val card: @Composable (Modifier) -> Unit = { m ->
+            Column(m.sheet(l, 24.dp).padding(18.dp), Arrangement.spacedBy(10.dp)) {
+                val open = house.opened(chosen)
+                val lit = chosen in house.lamps
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    Lantern(lit)
+                    Column(Modifier.weight(1f)) {
+                        Say(stringResource(R.string.level_line, chosen, stringResource(if (stop.kind == Kind.LUDO) R.string.ludo else R.string.snakes)), size = 14.sp, colour = l.soft)
+                        Title(titles[chosen - 1], size = 23.sp)
+                    }
+                }
+                Say(notes[chosen - 1])
+                Say(stop.foes.map { skillName(it) }.joinToString(" · "), size = 14.sp, colour = l.soft)
+                val waiting = house.tables.any { it.stop == chosen }
+                Block(
+                    stringResource(if (!open) R.string.level_shut else if (waiting) R.string.carry_on else if (lit) R.string.play_again else R.string.play), Modifier.fillMaxWidth(),
+                    sign = if (open) Sign.PLAY else Sign.LOCK, enabled = open,
+                ) { app.level(chosen, names) }
+                if (!open) Say(stringResource(R.string.level_shut_why), Modifier.fillMaxWidth(), 14.sp, l.soft, align = TextAlign.Center)
+            }
+        }
+        val top: @Composable (Modifier) -> Unit = { m ->
+            Row(m.padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Key(Sign.BACK, stringResource(R.string.back)) { app.back() }
+                Row(Modifier.sheet(l, 18.dp).padding(horizontal = 16.dp, vertical = 9.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    Title(stringResource(R.string.levels), Modifier.semantics { heading() }, 19.sp)
+                    Say(stringResource(R.string.lamps_lit, house.lamps.size, count), size = 14.sp, colour = l.soft)
+                }
+            }
+        }
+        if (wide) {
+            Row(Modifier.fillMaxSize().background(l.groundLow)) {
+                road(Modifier.weight(1f).fillMaxHeight())
+                Box(Modifier.weight(1f).fillMaxHeight().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(12.dp)) { card(Modifier.fillMaxWidth()) }
+            }
+            top(Modifier.align(Alignment.TopStart).safeDrawingPadding())
+        } else {
+            Column(Modifier.fillMaxSize().background(light.hills[3])) {
+                road(Modifier.weight(1f).fillMaxWidth())
+                card(Modifier.fillMaxWidth().padding(horizontal = 10.dp).navigationBarsPadding().padding(bottom = 10.dp))
+            }
+            top(Modifier.align(Alignment.TopStart).statusBarsPadding())
+        }
+    }
+}

@@ -1,4 +1,4 @@
 <resources>
-    <!-- Pick a color no other app of yours uses. Keep MainActivity's seed in step with it. -->
-    <color name="icon_background">#00696F</color>
+    <color name="icon_background">#0E4F55</color>
+    <color name="window">#0A3D43</color>
 </resources>

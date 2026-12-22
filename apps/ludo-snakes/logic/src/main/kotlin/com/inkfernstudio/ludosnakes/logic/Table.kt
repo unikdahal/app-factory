@@ -64,6 +64,9 @@ data class Table(
 
     fun ranking(): List<Int> = climb?.ranking() ?: ludo?.ranking().orEmpty()
 
+    /** The colour of a seat, 0 to 3. Two players sit opposite each other in both games. */
+    fun colour(seat: Int): Int = ludo?.sides?.get(seat)?.colour ?: Ludo.corners(players.size)[seat]
+
     /** The winner's seat, once there is one. */
     val winner: Int? get() = (climb?.places ?: ludo?.places)?.firstOrNull()
 

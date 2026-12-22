@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A die with five pips. The drawing stays inside the middle 66 of 108. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M38,30h32a8,8 0 0 1 8,8v32a8,8 0 0 1 -8,8h-32a8,8 0 0 1 -8,-8v-32a8,8 0 0 1 8,-8z M42,38a4,4 0 1 0 0,8a4,4 0 1 0 0,-8z M66,38a4,4 0 1 0 0,8a4,4 0 1 0 0,-8z M54,50a4,4 0 1 0 0,8a4,4 0 1 0 0,-8z M42,62a4,4 0 1 0 0,8a4,4 0 1 0 0,-8z M66,62a4,4 0 1 0 0,8a4,4 0 1 0 0,-8z" />
+</vector>

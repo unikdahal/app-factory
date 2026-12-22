@@ -45,7 +45,7 @@ class Hill(val id: String, val side: Int, val ladders: Map<Int, Int>, val snakes
             // The long way up: nine ladders, ten snakes.
             Hill(
                 "OLD_ROAD", 10,
-                mapOf(2 to 23, 8 to 30, 15 to 44, 21 to 42, 28 to 74, 36 to 57, 51 to 67, 71 to 92, 78 to 98),
+                mapOf(2 to 23, 8 to 30, 15 to 44, 21 to 42, 28 to 74, 32 to 50, 51 to 67, 71 to 92, 78 to 98),
                 mapOf(17 to 6, 33 to 12, 48 to 27, 54 to 34, 63 to 41, 69 to 49, 87 to 24, 91 to 72, 95 to 76, 99 to 61),
             ),
             // More ladders than snakes, and short snakes.
@@ -57,13 +57,13 @@ class Hill(val id: String, val side: Int, val ladders: Map<Int, Int>, val snakes
             // Many snakes.
             Hill(
                 "MONSOON", 10,
-                mapOf(4 to 25, 13 to 46, 20 to 41, 40 to 59, 43 to 77, 62 to 81, 74 to 93),
+                mapOf(4 to 25, 13 to 46, 20 to 41, 34 to 53, 43 to 77, 62 to 81, 74 to 93),
                 mapOf(18 to 5, 30 to 9, 39 to 22, 52 to 31, 57 to 36, 65 to 44, 70 to 50, 85 to 63, 89 to 48, 94 to 66, 97 to 78, 99 to 80),
             ),
             // Five minutes.
             Hill(
                 "QUICK_HILL", 6,
-                mapOf(3 to 16, 11 to 23, 20 to 33),
+                mapOf(5 to 17, 13 to 25, 20 to 33),
                 mapOf(14 to 4, 26 to 9, 34 to 22),
             ),
         )

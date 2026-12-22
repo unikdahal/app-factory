@@ -1,2 +1,17 @@
-# TODO: write the walk that CI plays on an emulator. It takes the store screenshots and proves that the app runs.
-# Steps are explained in scripts/phone_run.py. Show the main job first, with believable data. Use restart once.
+# The walk that CI plays on an emulator. Steps are explained in scripts/phone_run.py
+# The birth date question comes first, once
+see When were you born?
+tap Day
+type 14
+tap Month (1 to 12)
+type 6
+tap Year
+type 1994
+back
+tap Continue
+see How to play
+shot home
+# A full table of ludo: level 3 starts with everybody on the road, and has the same dice for everyone
+tap Levels
+wait 1
+shot levels
