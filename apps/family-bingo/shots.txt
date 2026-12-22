@@ -1,2 +1,285 @@
-# Written once the screens are up
+# The walk that CI plays on an emulator. Steps are explained in scripts/phone_run.py
+# The first game of each kind is the same for everyone, so its numbers can be written down here.
+# The birth date question comes first, once
 see When were you born?
+shot age
+tap Day
+type 14
+tap Month (1 to 12)
+type 6
+tap Year
+type 1994
+back
+tap Continue
+see Play tambola
+wait 1
+shot first
+tap Play tambola
+see 47 is on your ticket. Tap it.
+shot lesson
+tap Number 47
+tap Pause
+tap Next number
+tap Next number
+tap Number 45
+tap Next number
+tap Number 15
+tap Next number
+tap Next number
+tap Number 25
+tap Next number
+tap Next number
+tap Number 13
+tap Call Early five!
+wait 1
+shot five
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Number 66
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Number 21
+tap Next number
+tap Number 30
+tap Next number
+tap Next number
+tap Next number
+tap Number 75
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Number 8
+tap Show all numbers
+wait 1
+shot numbers
+tap Back
+shot tambola
+restart
+see Carry on: 31 of 90 called
+shot home
+tap Play tambola
+see Paused. Your game is saved.
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Number 54
+tap Next number
+tap Next number
+tap Number 50
+shot claim
+tap Call Top line!
+tap Next number
+tap Number 90
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Number 61
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Number 48
+tap Call Full house!
+see You won!
+wait 3
+shot result
+swipe 50% 80% 50% 20%
+shot result-more
+tap Home
+tap Play bingo
+wait 1
+tap Pause
+tap Number 22
+tap Next number
+tap Next number
+tap Number 67
+tap Next number
+tap Number 23
+tap Next number
+tap Next number
+tap Next number
+tap Number 74
+tap Next number
+tap Next number
+tap Number 55
+tap Next number
+tap Next number
+tap Next number
+tap Number 50
+tap Next number
+tap Number 8
+tap Call Any line!
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Number 19
+tap Next number
+tap Number 26
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Next number
+tap Number 53
+tap Next number
+tap Next number
+tap Number 52
+wait 4
+shot bingo
+tap Back
+tap Options: Play bingo
+wait 1
+shot options
+swipe 50% 80% 50% 25%
+shot options-more
+tap Back
+tap Call numbers
+wait 2
+shot caller-start
+swipe 50% 80% 50% 25%
+shot caller-voice
+tap Start calling
+wait 1
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+tap 50% 91.5%
+wait 1
+shot caller
+tap Check a ticket
+tap Code, such as K7MQ2-3
+type K7MQ2-3
+back
+see Yes, it's good!
+shot check
+tap Name
+type Maya
+back
+tap Save winner
+wait 1
+swipe 50% 75% 50% 20%
+shot caller-more
+tap Back
+tap Pass the phone
+wait 1
+shot pass-start
+tap First person
+type Asha
+back
+tap Start
+see Everyone has a ticket.
+shot pass-table
+tap Draw 5 numbers
+see Pass the phone to Asha
+shot pass-to
+tap I am Asha
+wait 1
+shot pass-turn
+tap Back
+tap My tickets
+tap 3
+tap Get my tickets
+wait 1
+shot hand
+tap Back
+tap Print tickets
+wait 1
+shot print
+swipe 50% 80% 50% 25%
+shot print-sheet
+tap Back
+tap Past games
+wait 1
+shot past
+tap Back
+tap Patterns
+wait 1
+shot patterns
+tap Back
+tap How to play
+wait 1
+shot rules
+tap Back
+tap Settings
+wait 1
+shot settings
+swipe 50% 80% 50% 25%
+shot settings-more
+tap Back
