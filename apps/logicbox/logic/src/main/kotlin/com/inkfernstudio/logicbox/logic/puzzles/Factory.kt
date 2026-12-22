@@ -1,13 +1,14 @@
 package com.inkfernstudio.logicbox.logic.puzzles
 import kotlin.random.Random
 
-fun generate(kind:Kind,n:Int,level:Int,seed:Long,check:()->Unit={}):Puzzle{
+fun generate(kind:Kind,n:Int,level:Int,seed:Long,mix:Boolean=false,check:()->Unit={}):Puzzle{
  require(n in kind.sizes && level in 0..2)
  val rng=Random(seed)
  val board=MutableList(n*n){2}
  val walls=MutableList(n*n){-1}
  val sides=MutableList<List<Int>>(4*n){emptyList()}
- val base=Puzzle(kind,n,board,walls,sides,seed)
+ val marks=MutableList(n*n){0}
+ val base=Puzzle(kind,n,board,walls,sides,seed,marks,mix)
  val order=board.indices.shuffled(rng)
  when(kind){
    Kind.TENTS->{
@@ -22,7 +23,7 @@ fun generate(kind:Kind,n:Int,level:Int,seed:Long,check:()->Unit={}):Puzzle{
       for(i in order)if(walls[i]<0 && rays(base,i).none{board[it]==1})board[i]=1
       for(i in order)if(walls[i]>=0)walls[i]=around(n,i).count{board[it]==1}
    }
-   Kind.TOWERS,Kind.SUDOKU->{
+   Kind.TOWERS,Kind.SUDOKU,Kind.FUTOSHIKI,Kind.DOTS,Kind.SANDWICH->{
       val digits=(1..n).shuffled(rng)
       val cols=(0 until n).toList()
       val xs=if(kind==Kind.SUDOKU)cols.chunked(n/2).shuffled(rng).flatMap{it.shuffled(rng)} else cols.shuffled(rng)
@@ -47,16 +48,26 @@ fun generate(kind:Kind,n:Int,level:Int,seed:Long,check:()->Unit={}):Puzzle{
       order.take(n*n/4).forEach{board[it]=1}
       for(i in order)if(board[i]==2 && around(n,i,true).any{board[it]==1} && rng.nextInt(4)!=0)walls[i]=around(n,i,true).count{board[it]==1}
    }
-   Kind.STARS->{
+   Kind.STARS,Kind.QUEENS->{
       val xs=(0 until n).toList()
-      val perm=generateSequence{xs.shuffled(rng)}.first{it.zipWithNext().all{(a,b)->kotlin.math.abs(a-b)>1}}
+      val perm=permutation(xs.shuffled(rng),kind==Kind.QUEENS)
       perm.forEachIndexed{y,x->board[y*n+x]=1}
    }
+   else->construct(kind,n,board,walls,marks,rng)
+ }
+ if(kind==Kind.FUTOSHIKI || kind==Kind.DOTS){
+    for(i in order)if(i%n!=n-1){
+       val a=board[i];val b=board[i+1]
+       marks[i]=if(kind==Kind.DOTS){if(kotlin.math.abs(a-b)==1)1 else 0}else if(a>b)1 else 2
+    }
  }
  for(j in 0 until 2*n){
     val values=line(n,j).map{board[it]}
+    if(kind==Kind.TOWERS || mix){sides[j]=listOf(visible(values));sides[j+2*n]=listOf(visible(values.reversed()))}
     when(kind){
-       Kind.TOWERS->{sides[j]=listOf(visible(values));sides[j+2*n]=listOf(visible(values.reversed()))}
+       Kind.SANDWICH->sides[j]=listOf(sandwich(values))
+       Kind.KAKURASU->sides[j]=listOf(values.indices.sumOf{if(values[it]==1)it+1 else 0})
+       Kind.MAGNETS->{sides[j]=listOf(values.count{it==1});sides[j+2*n]=listOf(values.count{it==2})}
        Kind.TENTS->sides[j]=listOf(values.count{it==1})
        Kind.PICTURE->sides[j]=runs(values)
        else->Unit
@@ -64,13 +75,13 @@ fun generate(kind:Kind,n:Int,level:Int,seed:Long,check:()->Unit={}):Puzzle{
  }
  kotlin.check(valid(base,board))
  var result=base
- val open=order.filter{walls[it]<0}
+ val open=order.filter{walls[it]<0 && !(kind==Kind.RECTANGLES && marks[it]>0)}
  val target=listOf(maxOf(2,open.size/3),open.size*2/3,open.size)[level]
  var removed=0
  for(i in open.shuffled(rng)){
     check()
     val trial=result.copy(fixed=result.fixed.toMutableList().apply{this[i]=0})
-    if(solve(trial,if(level==2)1200 else 450,check).count==1){result=trial;removed++}
+    if(solve(trial,if(level==2)420 else 220,check).count==1){result=trial;removed++}
     if(removed>=target)break
  }
  return result

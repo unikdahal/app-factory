@@ -16,7 +16,7 @@ fun daily(day:Long)=Kind.entries.shuffled(Random(day)).take(5)
  fun target()=cells.indices.firstOrNull{cells[it]!=0 && cells[it]!=answer[it]}?:cells.indexOf(0)
  fun hint():Session{val i=target();return if(i<0)this else set(i,answer[i])}
 }
-@Serializable data class Journal(val version:Int=1,val stack:List<String> = listOf("Today"),
+@Serializable data class Journal(val editor:Puzzle?=null,val lastStop:Int=0,val version:Int=1,val stack:List<String> = listOf("Today"),
  val days:Set<Long> = emptySet(),val kind:Kind=Kind.TENTS,val n:Int=4,val level:Int=0,
  val current:String="",val serial:Long=0,val learned:Set<Kind> = emptySet()){
  fun visit(day:Long)=copy(days=days+day)

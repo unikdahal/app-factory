@@ -3,7 +3,7 @@ package com.inkfernstudio.logicbox.logic.puzzles
 import kotlinx.serialization.Serializable
 
 enum class Kind(val numbers:Boolean=false,val even:Boolean=false){
- TENTS,LIGHTS,TOWERS(true),PICTURE,BINARY(even=true),MINES,SUDOKU(true,true),STARS;
+ TENTS,LIGHTS,TOWERS(true),PICTURE,BINARY(even=true),MINES,SUDOKU(true,true),STARS,FUTOSHIKI(true),DOTS(true),SANDWICH(true),KAKURASU,MOSAIC,ISLANDS,RECTANGLES(true),QUEENS,HITORI,DOMINO(true,true),MAGNETS(true,true),SIGHT;
  val sizes get()=if(even)listOf(4,6)else listOf(4,5,6)
 }
 
@@ -11,9 +11,9 @@ enum class Kind(val numbers:Boolean=false,val even:Boolean=false){
  val kind:Kind,val n:Int,val fixed:List<Int>,
  val walls:List<Int> = List(n*n){-1},
  val side:List<List<Int>> = List(n*4){emptyList()},
- val seed:Long=0
+ val seed:Long=0,val marks:List<Int> = emptyList(),val mix:Boolean=false
 ){
- val max get()=if(kind.numbers)n else 2
+ val max get()=when(kind){Kind.DOMINO->4;Kind.MAGNETS->3;else->if(kind.numbers)n else 2}
 }
 
 fun around(n:Int,i:Int,diagonal:Boolean=false):List<Int>{
@@ -51,7 +51,7 @@ fun rays(p:Puzzle,i:Int):List<Int>{
  }
  return result
 }
-private fun possible(line:List<Int>,goal:Int)=line.count{it==1}<=goal && line.count{it!=2}>=goal
+private fun possible(line:List<Int>,goal:Int)=line.count{it==1}<=goal && line.count{it==0 || it==1}>=goal
 private fun unique(line:List<Int>):Boolean{
  var used=0
  for(v in line)if(v!=0){
@@ -82,12 +82,16 @@ fun valid(p:Puzzle,c:List<Int>):Boolean{
  for(j in 0 until 2*n){
     if(j==n)seen.clear()
     val row=line(n,j).map{c[it]}
-    if(k.numbers && !unique(row))return false
+    if(k in latin && !unique(row))return false
+    if(k==Kind.TOWERS || p.mix)if(0 !in row && (visible(row)!=p.side[j].firstOrNull() || visible(row.reversed())!=p.side[j+2*n].firstOrNull()))return false
     when(k){
-       Kind.TOWERS->if(0 !in row && (visible(row)!=p.side[j].firstOrNull() || visible(row.reversed())!=p.side[j+2*n].firstOrNull()))return false
+       Kind.SANDWICH->if(0 !in row && sandwich(row)!=p.side[j].first())return false
+       Kind.KAKURASU->if(!weights(row,p.side[j].first()))return false
+       Kind.MAGNETS->if(!possible(row,p.side[j].first()) || !possible(row.map{if(it==2)1 else if(it==0)0 else 2},p.side[j+2*n].first()))return false
+       Kind.HITORI->if(!unique(line(n,j).map{if(c[it]==2)p.marks[it] else 0}))return false
        Kind.PICTURE->if(0 !in row && runs(row)!=p.side[j])return false
        Kind.TENTS->if(!possible(row,p.side[j].firstOrNull()?:return false))return false
-       Kind.STARS->if(!possible(row,1))return false
+       Kind.STARS,Kind.QUEENS->if(!possible(row,1))return false
        Kind.BINARY->if(!balanced(row) || 0 !in row && !seen.add(row))return false
        else->Unit
     }
@@ -96,7 +100,7 @@ fun valid(p:Puzzle,c:List<Int>):Boolean{
     Kind.SUDOKU->for(y in 0 until n step 2)for(x in 0 until n step n/2){
        if(!unique(List(n){c[(y+it/(n/2))*n+x+it%(n/2)]}))return false
     }
-    Kind.TENTS,Kind.STARS->{
+    Kind.TENTS,Kind.STARS,Kind.QUEENS->{
        for(i in c.indices)if(c[i]==1){
           if(around(n,i,true).any{c[it]==1})return false
           if(k==Kind.TENTS && around(n,i).none{p.walls[it]>=0})return false
@@ -113,5 +117,5 @@ fun valid(p:Puzzle,c:List<Int>):Boolean{
     }
     else->Unit
  }
- return true
+ return extended(p,c)
 }
