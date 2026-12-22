@@ -130,6 +130,7 @@
         <item>Quick</item>
         <item>Measured</item>
         <item>Slow</item>
+        <item>Instant</item>
     </string-array>
     <string-array name="flags">
         <item>Reedvale</item>
@@ -175,4 +176,33 @@
     </string-array>
     <string name="share">Share moves</string>
     <string name="summary">%1$s · %2$d – %3$d\nPit numbers in play order, counting toward each store\n%4$s</string>
+    <string name="seedhush">Seedhush</string>
+    <string name="table">Table</string>
+    <string name="explore">Explore</string>
+    <string name="variation">Game</string>
+    <string name="difficulty">Opponent</string>
+    <string name="boardtab">Style</string>
+    <string name="match_summary">%1$s · %2$d seeds per pit</string>
+    <string name="versus_phone">Play vs phone</string>
+    <string name="play_local">Pass &amp; play</string>
+    <string name="active_game">In progress</string>
+    <string name="my_turn">Your turn</string>
+    <string name="player_one">You</string>
+    <string name="your_side">Choose a pit in the lower row</string>
+    <string name="other_side">Choose a pit in the upper row</string>
+    <string name="match_options">Match settings</string>
+    <string name="opponent_hint">Finding a move…</string>
+    <string name="practice_mode">Train your eye</string>
+    <string name="match_rate">%1$d wins against %2$s</string>
+    <string name="play_set">%1$d pits · %2$d seeds each</string>
+    <string name="move_count">Move %1$d</string>
+    <string name="speed_change">Change speed</string>
+    <string name="skip">Skip</string>
+    <string name="undo_move">Undo move</string>
+    <string name="paused">Game paused</string>
+    <string name="winning">You won</string>
+    <string name="revisit">Try a different opening in the replay or play another round.</string>
+    <string name="drawn">Evenly matched</string>
+    <string name="lost">The phone won</string>
+    <string name="turn_hint">See where the lead changed in Turning points.</string>
 </resources>

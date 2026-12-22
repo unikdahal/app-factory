@@ -18,6 +18,8 @@ import kotlinx.coroutines.*
 sealed class Screen(val key: String, val id: Int) {
     object Home : Screen("Home", R.string.app_name)
 
+    object Explore : Screen("Explore", R.string.explore)
+
     object Rules : Screen("Rules", R.string.rules)
 
     object Play : Screen("Play", R.string.game)
@@ -40,7 +42,20 @@ sealed class Screen(val key: String, val id: Int) {
 
     companion object {
         val all =
-            listOf(Home, Rules, Play, Result, Replay, Map, Cup, Boards, Coach, Tactics, Profile)
+            listOf(
+                Home,
+                Explore,
+                Rules,
+                Play,
+                Result,
+                Replay,
+                Map,
+                Cup,
+                Boards,
+                Coach,
+                Tactics,
+                Profile,
+            )
     }
 }
 
@@ -116,119 +131,114 @@ fun Table(store: JsonStore<Club>) {
         go(Screen.Play, club.copy(stack = listOf("Home"), match = match, serial = club.serial + 1))
     }
     BackHandler(page != Screen.Home) { back() }
+
+    val tabs = listOf(Screen.Home, Screen.Explore, Screen.Boards, Screen.Profile)
+    val nav =
+        listOf(
+                Symbol.Table to R.string.table,
+                Symbol.Route to R.string.explore,
+                Symbol.Palette to R.string.boardtab,
+                Symbol.User to R.string.profile,
+            )
+            .mapIndexed { i, (icon, label) ->
+                Destination(icon, str(label)) { go(tabs[i], club.copy(stack = listOf("Home"))) }
+            }
+    val privacy = str(R.string.privacy_url)
+    val title =
+        if (page == Screen.Play && m != null) names(R.array.names)[m.board.rule.ordinal]
+        else str(page.id)
     AppFrame(
-        str(page.id),
-        str(R.string.privacy_url),
+        title,
+        privacy,
         if (page == Screen.Home) BuildConfig.BANNER_UNIT else "",
+        header = {
+            PageHeader(
+                title,
+                privacy,
+                back = if (page in tabs) null else ({ back() }),
+                brand = if (page == Screen.Home) ({ Seedhush() }) else null,
+            ) {
+                if (page == Screen.Play)
+                    GlyphButton(Symbol.Book, str(R.string.rules)) { go(Screen.Rules) }
+                else if (page !in tabs)
+                    GlyphButton(Symbol.Home, str(R.string.exit)) { go(Screen.Home) }
+            }
+        },
+        navigation = { if (page in tabs) SectionBar(nav, tabs.indexOf(page)) },
     ) { padding ->
         key(page) {
-            Column(
-                Modifier.padding(padding)
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                if (page != Screen.Home)
-                    Line {
-                        TextButton(onClick = { back() }) { Text(str(R.string.back)) }
-                        TextButton(onClick = { go(Screen.Home) }) { Text(str(R.string.home)) }
-                    }
-                when (page) {
-                    Screen.Home -> {
-                        if (m != null && !m.board.over) {
-                            Lead(R.string.resume) { go(Screen.Play) }
-                            Text(str(R.string.prompt))
-                        } else {
-                            Lead(R.string.play) { start(true) }
-                            Lead(R.string.pair) { start(false) }
-                            if (m != null) Option(R.string.historic) { go(Screen.Result) }
-                        }
-                        Select(R.array.names, club.rule.ordinal) {
-                            save(club.copy(rule = Rule.entries[it]))
-                        }
-                        Option(R.string.rules) { go(Screen.Rules) }
-                        Title(str(R.string.strength))
-                        Select(R.array.levels, club.strength) { save(club.copy(strength = it)) }
-                        Text(str(R.string.won, club.wins[club.rule.name + club.strength] ?: 0))
-                        Text(str(R.string.intro))
-                        listOf(
-                                Screen.Map,
-                                Screen.Tactics,
-                                Screen.Cup,
-                                Screen.Boards,
-                                Screen.Profile,
-                            )
-                            .forEach { s ->
-                                OutlinedButton(
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                    onClick = { go(s) },
-                                ) {
-                                    Text(str(s.id))
+            Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                Column(
+                    Modifier.widthIn(max = 730.dp)
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(
+                            horizontal = if (page == Screen.Play) 10.dp else 18.dp,
+                            vertical = 10.dp,
+                        ),
+                    verticalArrangement =
+                        Arrangement.spacedBy(if (page == Screen.Play) 10.dp else 14.dp),
+                ) {
+                    when (page) {
+                        Screen.Home -> Lobby(club, { save(it) }, { start(it) }) { go(it) }
+                        Screen.Explore -> Explore(club) { go(it) }
+                        Screen.Map -> Route(club) { begin(it) }
+                        Screen.Tactics -> Tactics(club) { save(it) }
+                        Screen.Cup -> Cup(club) { begin(it) }
+                        Screen.Boards -> Workshop(club) { save(it) }
+                        Screen.Profile -> Profile(club) { save(it) }
+                        Screen.Coach -> if (m != null) Coach(m)
+                        Screen.Rules ->
+                            RuleBook(club, { save(it) }) {
+                                if (m == null || m.board.over) start(false) else go(Screen.Play)
+                            }
+                        Screen.Play ->
+                            if (m != null) {
+                                Playing(
+                                    m,
+                                    club,
+                                    { save(it) },
+                                    { save(club.register(m, it)) },
+                                    { go(Screen.Result, club.copy(stack = listOf("Home"))) },
+                                    { go(Screen.Rules) },
+                                )
+                            }
+                        Screen.Result ->
+                            if (m != null) {
+                                val b = m.board
+                                ResultPanel(m, club)
+                                Line {
+                                    Option(R.string.replay) { go(Screen.Replay) }
+                                    Option(R.string.coach) { go(Screen.Coach) }
+                                }
+                                if (m.field.size == 1 && b.winner == 0) Title(str(R.string.champ))
+                                Lead(R.string.next) {
+                                    if (activity != null && !m.acknowledged)
+                                        Ads.onTaskFinished(activity)
+                                    if (m.field.isNotEmpty())
+                                        go(
+                                            Screen.Cup,
+                                            club.copy(
+                                                stack = listOf("Home"),
+                                                match = m.copy(acknowledged = true),
+                                            ),
+                                        )
+                                    else
+                                        begin(
+                                            Match(
+                                                Board(m.start.rule),
+                                                level = m.level,
+                                                solo = m.solo,
+                                                seed = club.serial,
+                                                country = m.country,
+                                            )
+                                        )
                                 }
                             }
+                        Screen.Replay -> if (m != null) Replay(m)
                     }
-                    Screen.Map -> Route(club) { begin(it) }
-                    Screen.Tactics -> Tactics(club) { save(it) }
-                    Screen.Cup -> Cup(club) { begin(it) }
-                    Screen.Boards -> Workshop(club) { save(it) }
-                    Screen.Profile -> Profile(club) { save(it) }
-                    Screen.Coach -> if (m != null) Coach(m)
-                    Screen.Rules ->
-                        RuleBook(club, { save(it) }) {
-                            if (m == null || m.board.over) start(false) else go(Screen.Play)
-                        }
-                    Screen.Play ->
-                        if (m != null) {
-                            Playing(
-                                m,
-                                club,
-                                { save(it) },
-                                { save(club.register(m, it)) },
-                                { go(Screen.Result, club.copy(stack = listOf("Home"))) },
-                                { go(Screen.Rules) },
-                            )
-                        }
-                    Screen.Result ->
-                        if (m != null) {
-                            val b = m.board
-                            val who =
-                                str(
-                                    if (b.winner == 0) R.string.you
-                                    else if (m.solo) R.string.phone else R.string.them
-                                )
-                            Title(
-                                if (b.winner < 0) str(R.string.tie) else str(R.string.winner, who)
-                            )
-                            Text(
-                                str(R.string.score, b.score(0), b.score(1)),
-                                style = MaterialTheme.typography.displayMedium,
-                            )
-                            PitBoard(b)
-                            Line {
-                                Option(R.string.replay) { go(Screen.Replay) }
-                                Option(R.string.coach) { go(Screen.Coach) }
-                            }
-                            if (m.field.size == 1 && b.winner == 0) Title(str(R.string.champ))
-                            Lead(R.string.next) {
-                                if (activity != null && !m.acknowledged) Ads.onTaskFinished(activity)
-                                if (m.field.isNotEmpty())
-                                    go(Screen.Cup, club.copy(stack = listOf("Home"), match = m.copy(acknowledged = true)))
-                                else
-                                    begin(
-                                        Match(
-                                            Board(m.start.rule),
-                                            level = m.level,
-                                            solo = m.solo,
-                                            seed = club.serial,
-                                            country = m.country,
-                                        )
-                                    )
-                            }
-                        }
-                    Screen.Replay -> if (m != null) Replay(m)
+                    Spacer(Modifier.height(16.dp))
                 }
-                Spacer(Modifier.height(16.dp))
             }
         }
     }

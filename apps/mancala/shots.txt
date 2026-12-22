@@ -1,0 +1,30 @@
+see Play vs phone
+shot table
+tap Play vs phone
+see Lower row, pit 3
+tap Lower row, pit 3
+wait 2
+see Undo move
+shot match
+restart
+see Undo move
+tap Find a move
+wait 4
+shot hint
+back
+see Continue game
+tap Explore
+tap World route
+shot route
+back
+tap Tactics
+see Position 1
+tap Show solution
+shot tactics
+back
+tap Style
+tap Clay
+tap Shells
+shot workshop
+tap Table
+see Continue game
