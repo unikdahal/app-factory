@@ -68,43 +68,83 @@ fun Journey(j: Journal, db: Archive, save: (Journal) -> Unit, open: (Request) ->
     Header(str(R.string.solvedcount, solved.size))
     Text(str(R.string.spark))
     LineNav(first, { save(j.copy(lastStop = it)) })
-    val label = str(R.string.journey)
-    Canvas(
-        Modifier.fillMaxWidth()
-            .height(180.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(Color(0xff222750))
-            .semantics { contentDescription = label }
+    fun visit(index: Int) {
+        save(j.copy(lastStop = index))
+        open(Request("J$index", Kind.entries[index % 20], 4, 0, index.toLong()))
+    }
+    val kinds = names(R.array.types)
+    val solvedLabel = str(R.string.solved)
+    val cell = maxOf(54.dp, 43.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale)
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xff222750))
     ) {
-        val unit = size.width / 6
-        val vert = size.height / 5
-        var previous = Offset.Zero
-        repeat(20) { i ->
-            val pos =
-                Offset(unit * (1 + if (i / 5 % 2 == 0) i % 5 else 4 - i % 5), vert * (i / 5 + 1))
-            if (i > 0) drawLine(Color(0xff7795bc), previous, pos, 6f)
-            previous = pos
-            val radius = vert * .35f
-            drawCircle(
-                if (first + i == j.lastStop) Color(0xfff4aa64) else Color(0xff415285),
-                radius,
-                pos,
-            )
-            if ("J" + (first + i) in solved) {
-                val bottom = pos + Offset(0f, radius * .48f)
-                drawLine(Color.White, pos - Offset(radius * .55f, 0f), bottom, 4f)
-                drawLine(Color.White, bottom, pos + Offset(radius * .55f, -radius * .6f), 4f)
+        val column = maxOf(cell, (maxWidth - 16.dp) / 5)
+        Box(Modifier.horizontalScroll(rememberScrollState()).padding(8.dp)) {
+            Canvas(Modifier.size(column * 5, cell * 4)) {
+                val dx = size.width / 5
+                val dy = size.height / 4
+                fun center(i: Int) =
+                    Offset(
+                        dx * (.5f + if (i / 5 % 2 == 0) i % 5 else 4 - i % 5),
+                        dy * (i / 5 + .5f),
+                    )
+                for (i in 1..19) drawLine(Color(0xff757bae), center(i - 1), center(i), 3.dp.toPx())
+            }
+            repeat(20) { i ->
+                val index = first + i
+                val done = "J$index" in solved
+                val active = index == j.lastStop
+                val stop = str(R.string.stop, index + 1)
+                val desc =
+                    listOfNotNull(stop, kinds[i], solvedLabel.takeIf { done }).joinToString(", ")
+                val col = if (i / 5 % 2 == 0) i % 5 else 4 - i % 5
+                val face =
+                    when {
+                        done -> Color(0xff8bead0)
+                        active -> Color(0xffffbf68)
+                        else -> Color(0xff444e87)
+                    }
+                Box(
+                    Modifier.offset(column * col, cell * (i / 5))
+                        .size(column, cell)
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable(role = Role.Button) { visit(index) }
+                        .semantics {
+                            contentDescription = desc
+                            selected = active
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val shape = RoundedCornerShape(35)
+                    Box(
+                        Modifier.size(cell * .78f)
+                            .background(Color(0xff0f1435), shape)
+                            .padding(bottom = 4.dp)
+                            .background(face, shape)
+                            .border(
+                                if (active) 2.dp else 1.dp,
+                                if (active) Color.White else Color(0xff8f9cdb),
+                                shape,
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (done) Glyph(Symbol.Tick, 22.dp, Color(0xff181c44))
+                        else
+                            Text(
+                                (index + 1).toString(),
+                                Modifier.clearAndSetSemantics {},
+                                color = if (active) Color(0xff181c44) else Color.White,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                            )
+                    }
+                }
             }
         }
     }
     repeat(20) { i ->
         val index = first + i
-        val k = Kind.entries[i]
-        val id = "J$index"
-        Tile(k, str(R.string.stop, index + 1), id in solved) {
-            save(j.copy(lastStop = index))
-            open(Request(id, k, 4, 0, index.toLong()))
-        }
+        Tile(Kind.entries[i], str(R.string.stop, index + 1), "J$index" in solved) { visit(index) }
     }
     LineNav(first, { save(j.copy(lastStop = it)) })
 }

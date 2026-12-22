@@ -96,7 +96,7 @@
     <string name="nextpage">Next</string>
     <string name="solvedcount">%1$d of 400 solved</string>
     <string name="statsrow">%1$s · %2$d s</string>
-    <string name="spark">Solved stops carry a tick</string>
+    <string name="spark">Tap a number to play. A tick marks a solved puzzle.</string>
     <string name="clearboard">Choose a different type to start another layout.</string>
     <string name="practiceagain">Practice</string>
     <string name="moveon">Continue</string>
