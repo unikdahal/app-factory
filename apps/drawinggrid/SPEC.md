@@ -1,5 +1,5 @@
 # Gridplume
-Status: first version in development
+Status: first version awaiting Android checks
 
 An artist can pick a reference and see it on a paper grid in seconds. The focus is hand transfer and tonal studies. Design 001 supplies both searches (“drawing grid”, “grid maker for artists”) and the rival snapshot (Drawing Grid, 1M+, November 2026 update). Reports of costly locked tools motivated unrestricted study controls. No search volume assumed.
 

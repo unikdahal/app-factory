@@ -1,0 +1,64 @@
+<resources>
+    <string name="app_name">Gridplume</string>
+    <string name="privacy_url" translatable="false">https://YOUR-SITE/privacy/drawinggrid.html</string>
+    <string name="choose">Choose photo</string>
+    <string name="recent">On the easel</string>
+    <string name="start">Start with a photo. Fit your paper, then copy one cell at a time.</string>
+    <string name="paper">Paper</string>
+    <string name="grid">Grid</string>
+    <string name="draw">Draw</string>
+    <string name="custom">Custom size in millimetres</string>
+    <string name="width">Width</string>
+    <string name="height">Height</string>
+    <string name="invalid">Use positive sizes up to 10,000 mm with a ratio between 1:5 and 5:1.</string>
+    <string name="apply">Apply size</string>
+    <string name="flip">Turn paper</string>
+    <string name="adjust">Change paper</string>
+    <string name="cols">Columns</string>
+    <string name="rows">Rows</string>
+    <string name="weight">Line weight</string>
+    <string name="labels">Show labels</string>
+    <string name="mono">Black and white</string>
+    <string name="ink">Line colour</string>
+    <string name="progress">%1$d of %2$d complete</string>
+    <string name="lock">Lock reference</string>
+    <string name="unlock">Unlock</string>
+    <string name="tick">Mark complete</string>
+    <string name="untick">Mark unfinished</string>
+    <string name="zoom">Tap a cell to enlarge it or choose it below.</string>
+    <string name="whole">Whole sheet</string>
+    <string name="back">Back</string>
+    <string name="save">Save PNG</string>
+    <string name="print">Print</string>
+    <string name="saved">Grid saved</string>
+    <string name="error">Could not open or save this work. Check storage and try again.</string>
+    <string name="cancel">Cancel</string>
+    <string name="retry">Retry</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="title">Study %1$s</string>
+    <string name="desc">Reference photo with a %1$d by %2$d grid</string>
+    <string name="value">%1$s · %2$d</string>
+    <string name="measure">%1$.1f × %2$.1f mm per cell</string>
+    <string name="done">%1$s ✓</string>
+    <string name="left">Horizontal crop</string>
+    <string name="up">Vertical crop</string>
+    <string name="guide">The white frame shows what stays on paper.</string>
+    <string name="clear">Changing the grid count resets check marks.</string>
+    <string name="home">Start</string>
+    <string name="next">Next cell</string>
+    <string name="prev">Previous cell</string>
+    <string-array name="papers">
+        <item>A5</item>
+        <item>A4</item>
+        <item>A3</item>
+        <item>Letter</item>
+        <item>Square</item>
+    </string-array>
+    <string-array name="inks">
+        <item>Snow</item>
+        <item>Carbon</item>
+        <item>Ochre</item>
+        <item>Mint</item>
+        <item>Rose</item>
+    </string-array>
+</resources>
