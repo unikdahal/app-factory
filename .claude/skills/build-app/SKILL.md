@@ -5,6 +5,8 @@ argument-hint: "<slug>"
 ---
 App: $ARGUMENTS. Read `docs/EXPERIENCE.md`, then `apps/$0/SPEC.md`.
 
+**The UI and UX must be the highest level possible.** Design the look, motion and sound before the first screen. An average interface is a failed build, even when CI is green.
+
 1. If SPEC.md has a TODO, fill it in from `docs/PORTFOLIO.md` or `docs/top-100/`, and decide what is open. Ask me only for facts that you can't look up.
 2. Say in five lines or fewer what you'll build, and start.
 3. Write failing tests in `logic/` for each rule, including empty input, huge input, zero, wrong format, and a date in a leap year if dates matter.

@@ -1,5 +1,7 @@
 # The experience bar
 
+**The UI and UX must be the highest level possible. Nothing else in this repo matters more.**
+
 An app is finished when a stranger would choose it over the leader in its category and still have it a month later. These are the questions to answer in `SPEC.md` and to check on the pictures from CI. They aren't a list of screens. Use as many screens, modes and features as the experience needs, and leave out any that don't make it better.
 
 ## The first minute

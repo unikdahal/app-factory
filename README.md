@@ -1,6 +1,6 @@
 # App factory
 
-Offline Android apps and games, built with coding agents and GitHub Actions. The bar is in `docs/EXPERIENCE.md`. Set up once with `docs/SETUP.md`. To put a finished app on Google Play, follow `docs/PUBLISH.md`.
+Offline Android apps and games, built with coding agents and GitHub Actions. **The UI and UX must be the highest level possible:** the bar is in `docs/EXPERIENCE.md`. Set up once with `docs/SETUP.md`. To put a finished app on Google Play, follow `docs/PUBLISH.md`.
 
 | Step | Command | Who |
 | --- | --- | --- |

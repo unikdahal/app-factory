@@ -4,6 +4,13 @@ One repo, many Android apps and games. Kotlin, Jetpack Compose, AdMob, fully off
 
 **The goal is an app people keep.** Build the whole experience, from first launch to the hundredth. There is no fixed number of screens or features. `docs/EXPERIENCE.md` is the bar.
 
+## Most important rule: the UI and UX must be the highest level possible
+This outranks speed, scope and the number of apps. Every screen has to look and feel like the work of a top studio: distinctive, polished, fluid, and obvious to use the first time.
+- Design before you code: palette, type, shapes, motion and sound, written in `SPEC.md`. Never ship default Material screens, stacked plain buttons or the template's layout.
+- Every touch gets an answer, every change moves, and every state is designed: empty, loading, winning, losing, error.
+- Look at every picture from the phone run at full size, and compare it with the best app in the category. If ours isn't clearly better to look at and to use, keep working.
+- **A green build with an average interface is a failed build. Don't mark it ready and don't merge it.**
+
 ## Map
 - `apps/<slug>/SPEC.md`: what the app does. Read it first.
 - `apps/<slug>/logic/`: plain Kotlin rules and their unit tests. No Android imports.
@@ -42,7 +49,8 @@ These come from Google's rules, the law or my privacy, so no design reason outwe
 - User-visible text goes in `strings.xml`.
 - Never invent facts, official limits, reviews, tester feedback or Play Console answers. Say what you couldn't test.
 - Never put keys, passwords, tester names or live IDs that I didn't give you in the repo.
-- Merging, releases, signing, store forms, payments and accounts are mine.
+- You may merge your own pull request into `main` when all of "Done means" is true. Never merge red, never force-push `main`, never merge someone else's work.
+- Releases, signing, store forms, payments and accounts are mine.
 - Never weaken a check, a test, lint or shrinking to get green. If a check is wrong, say why and fix the check in its own commit.
 
 ## Done means
