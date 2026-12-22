@@ -98,11 +98,8 @@ class Phone:
         self.shell("logcat -b all -c", check=False)
 
     def tidy_bar(self):
-        """10:00, a full battery and nothing else. A change of text size or theme resets it, so do it before each picture."""
-        demo = "am broadcast -a com.android.systemui.demo -e command "
-        for command in ("enter", "clock -e hhmm 1000", "battery -e level 100 -e plugged false",
-                        "network -e wifi hide -e mobile hide -e airplane hide", "notifications -e visible false"):
-            self.shell(demo + command)
+        """An empty status bar: no clock, no icons. A change of text size or theme resets it, so do it before each picture."""
+        self.shell("cmd statusbar send-disable-flag clock system-icons notification-icons", check=False)
         time.sleep(0.5)
 
     def open(self):

@@ -34,11 +34,21 @@ tap Back
 # Against the phone: dots and boxes
 tap Me and the phone
 tap Dots and boxes
-tap Line across, row 2, column 2
+tap 34% 44%
 wait 2
-tap Line down, row 3, column 3
+tap 52% 60%
 wait 2
-tap Line across, row 4, column 1
+tap 80% 50%
+wait 2
+tap 20% 70%
+wait 2
+tap 60% 36%
+wait 2
+tap 44% 72%
+wait 2
+tap 70% 64%
+wait 2
+tap 30% 55%
 wait 2
 shot dots
 tap Back

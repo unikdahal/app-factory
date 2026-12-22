@@ -28,7 +28,7 @@ fun HomePage(app: App) {
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
         val wide = maxWidth > maxHeight && maxWidth > 560.dp
         val big = LocalDensity.current.fontScale > 1.4f
-        val art = if (maxWidth > 500.dp) 150.dp else 104.dp
+        val art = if (maxWidth > 500.dp) 150.dp else 88.dp
         if (wide) {
             Row(Modifier.fillMaxSize().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 Column(
@@ -92,7 +92,7 @@ private fun Rivals(app: App) {
 @Composable
 private fun Perched(side: Side, name: String, mood: Mood, modifier: Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Bird(side, mood, Modifier.size(92.dp))
+        Bird(side, mood, Modifier.size(80.dp))
         Loud(name, 16, color = LocalPalette.current.ink, align = TextAlign.Center, lines = 1)
     }
 }
@@ -108,7 +108,7 @@ private fun DrawScope.stage(p: Palette) {
     })
     drawCircle(p.sun.copy(alpha = if (p.dark) 0.28f else 0.6f), sun, Offset(size.width / 2, size.height * 0.62f))
     drawCircle(p.plate.copy(alpha = if (p.dark) 0.16f else 0.35f), sun * 1.55f, Offset(size.width / 2, size.height * 0.62f))
-    val y = 10.dp.toPx() + 88.dp.toPx()
+    val y = 10.dp.toPx() + 76.dp.toPx()
     drawLine(p.plateLip, Offset(size.width * 0.06f, y), Offset(size.width * 0.36f, y), 6.dp.toPx(), StrokeCap.Round)
     drawLine(p.plateLip, Offset(size.width * 0.64f, y), Offset(size.width * 0.94f, y), 6.dp.toPx(), StrokeCap.Round)
     drawContext.canvas.restore()
@@ -174,7 +174,7 @@ private fun Tile(app: App, game: Game, art: Dp, modifier: Modifier) {
         Toy(
             { app.go("setup:${game.name}") },
             Modifier.align(Alignment.TopEnd).padding(4.dp).size(48.dp, 52.dp),
-            coat.face, coat.lip, 24.dp, label = stringResource(R.string.change, title(game)),
+            Color.White.copy(alpha = 0.3f), Color.Transparent, 24.dp, label = stringResource(R.string.change, title(game)),
         ) { Icon(Glyph.TUNE, coat.ink, 22.dp) }
     }
 }

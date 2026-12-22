@@ -172,7 +172,7 @@ private fun Lines(b: Dots, name: (Side) -> String, modifier: Modifier, onMove: (
             b.lines.forEachIndexed { i, owner ->
                 val (from, to) = ends(i)
                 if (owner == null) {
-                    drawLine(p.soft.copy(alpha = 0.16f), from, to, s * 0.05f, StrokeCap.Round)
+                    drawLine(p.soft.copy(alpha = 0.24f), from, to, s * 0.05f, StrokeCap.Round)
                 } else {
                     val end = if (i == last) from + (to - from) * grown else to
                     drawLine(p.of(owner), from, end, s * 0.13f, StrokeCap.Round)
@@ -242,12 +242,15 @@ private fun Drop(b: Four, name: (Side) -> String, modifier: Modifier, onMove: ((
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val s = size.width / b.columns
-            val top = s
+            val lip = s * 0.12f
+            val top = s - lip
             val r = s * 0.4f
             fun center(col: Int, row: Int) = Offset((col + 0.5f) * s, top + (b.rows - row - 0.5f) * s)
-            drawRoundRect(p.tray, Offset(s * 0.1f, top + s * 0.1f), Size(size.width - s * 0.2f, size.height - top - s * 0.2f), CornerRadius(s * 0.3f))
+            drawRoundRect(p.plateLip, Offset(0f, size.height - 2 * s), Size(size.width, 2 * s), CornerRadius(s * 0.36f))
+            // What shows through the holes.
+            drawRoundRect(p.tray, Offset(s * 0.05f, top + s * 0.05f), Size(size.width - s * 0.1f, size.height - top - lip - s * 0.1f), CornerRadius(s * 0.3f))
             over?.let { col ->
-                drawRoundRect(p.of(b.turn).copy(alpha = 0.25f), Offset(col * s, top), Size(s, size.height - top), CornerRadius(s * 0.3f))
+                drawRoundRect(p.of(b.turn).copy(alpha = 0.25f), Offset(col * s, top), Size(s, size.height - top - lip), CornerRadius(s * 0.3f))
             }
             val last = b.moves.lastOrNull()
             for (col in 0 until b.columns) for (row in 0 until b.rows) {
@@ -259,16 +262,9 @@ private fun Drop(b: Four, name: (Side) -> String, modifier: Modifier, onMove: ((
             }
             val plate = Path().apply {
                 fillType = PathFillType.EvenOdd
-                addRoundRect(RoundRect(Rect(0f, top, size.width, size.height - s * 0.1f), CornerRadius(s * 0.36f)))
+                addRoundRect(RoundRect(Rect(0f, top, size.width, size.height - lip), CornerRadius(s * 0.36f)))
                 for (col in 0 until b.columns) for (row in 0 until b.rows) addOval(Rect(center(col, row), s * 0.385f))
             }
-            val under = Path().apply {
-                fillType = PathFillType.EvenOdd
-                addRoundRect(RoundRect(Rect(0f, size.height - s * 0.6f, size.width, size.height), CornerRadius(s * 0.36f)))
-                addRect(Rect(0f, size.height - s * 0.6f, size.width, size.height - s * 0.42f))
-            }
-            drawPath(plate, p.plate)
-            clipBelow(size.height - s * 0.42f) { drawPath(under, p.plateLip) }
             drawPath(plate, p.plate)
             for (col in 0 until b.columns) for (row in 0 until b.rows) {
                 drawCircle(p.plateLip.copy(alpha = 0.55f), s * 0.385f, center(col, row), style = Stroke(s * 0.05f))
@@ -279,7 +275,7 @@ private fun Drop(b: Four, name: (Side) -> String, modifier: Modifier, onMove: ((
             // The next stone waits above the board, or above the column under the finger.
             if (onMove != null) {
                 val col = over ?: (b.columns / 2)
-                stone(b.turn, Offset((col + 0.5f) * s, s * 0.46f), r * 0.92f, p, if (over == null) 0.55f else 1f)
+                stone(b.turn, Offset((col + 0.5f) * s, s * 0.42f), r * 0.92f, p, if (over == null) 0.55f else 1f)
             }
         }
         Row(Modifier.fillMaxSize()) {
@@ -299,13 +295,6 @@ private fun Drop(b: Four, name: (Side) -> String, modifier: Modifier, onMove: ((
             }
         }
     }
-}
-
-private inline fun DrawScope.clipBelow(y: Float, block: DrawScope.() -> Unit) {
-    drawContext.canvas.save()
-    drawContext.canvas.clipRect(0f, y, size.width, size.height)
-    block()
-    drawContext.canvas.restore()
 }
 
 fun DrawScope.stone(side: Side, at: Offset, radius: Float, p: Palette, alpha: Float = 1f) {
