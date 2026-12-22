@@ -251,7 +251,7 @@ object Glow {
      * A brush line, under every turn of its mirror. The same code draws the line under a moving finger and the
      * finished one, so nothing changes when the finger lifts.
      */
-    fun stroke(canvas: Canvas, spots: List<Spot>, mark: Mark, onPage: Boolean, paint: Int? = null) {
+    fun stroke(canvas: Canvas, spots: List<Spot>, mark: Mark, onPage: Boolean, paint: Int? = null, coarse: Boolean = false) {
         if (spots.isEmpty()) return
         val turns = if (onPage) listOf(null) else mark.mirror.turns
         val path = Strokes.outline(spots).path()
@@ -273,7 +273,7 @@ object Glow {
                 canvas.translate(-500f, -500f)
             }
             when (mark.brush) {
-                Brush.GLOW, Brush.RAINBOW -> light(canvas, path, rgb, width, if (mark.brush == Brush.RAINBOW) bow() else null)
+                Brush.GLOW, Brush.RAINBOW -> light(canvas, path, rgb, width, if (mark.brush == Brush.RAINBOW) bow() else null, coarse)
                 Brush.DARK -> {
                     val pen = line(paint ?: Night.PAGE, width * 1.7f)
                     if (!onPage && paint == null) pen.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
@@ -308,25 +308,27 @@ object Glow {
     private fun shade(rgb: Int, stamp: Stamp) = mix(rgb, Night.WHITE, stamp.tone % 5 * .1f)
 
     /** Layers of the same line, each narrower and brighter. */
-    private fun light(canvas: Canvas, path: Path, rgb: Int, width: Float, shader: Shader?) {
+    private fun light(canvas: Canvas, path: Path, rgb: Int, width: Float, shader: Shader?, coarse: Boolean) {
         fun layer(size: Float, alpha: Float, tone: Int = rgb, colours: Shader? = shader) {
             canvas.drawPath(path, line(tone, size, alpha).apply { this.shader = colours })
         }
-        layer(width * 3.3f, .045f)
-        layer(width * 2.75f, .055f)
-        layer(width * 2.25f, .075f)
-        layer(width * 1.85f, .1f)
-        layer(width * 1.5f, .16f)
-        layer(width * 1.22f, .3f)
+        // Many faint layers look like one soft light. Under a moving finger half of them will do.
+        val layers = if (coarse) 7 else 14
+        for (i in 0 until layers) {
+            val t = i / (layers - 1f)
+            layer(width * (3.6f - 2.5f * t), (.018f + .075f * t * t) * 14 / layers)
+        }
         layer(width, 1f)
         layer(width * .62f, .35f, Night.WHITE, null)
         layer(width * .36f, .75f, Night.WHITE, null)
     }
 
     private fun glow(canvas: Canvas, x: Float, y: Float, r: Float, rgb: Int) {
-        canvas.drawCircle(x, y, r * 2.4f, solid(rgb, .07f))
-        canvas.drawCircle(x, y, r * 1.95f, solid(rgb, .1f))
-        canvas.drawCircle(x, y, r * 1.5f, solid(rgb, .16f))
+        val paint = solid(rgb)
+        paint.shader = RadialGradient(
+            x, y, r * 2.6f, intArrayOf(rgb.at(.62f), rgb.at(.4f), rgb.at(.13f), rgb.at(0f)), floatArrayOf(0f, .36f, .66f, 1f), Shader.TileMode.CLAMP,
+        )
+        canvas.drawCircle(x, y, r * 2.6f, paint)
     }
 
     private fun bulb(canvas: Canvas, stamp: Stamp, rgb: Int, r: Float) {

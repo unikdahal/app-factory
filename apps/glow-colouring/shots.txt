@@ -121,6 +121,6 @@ see Rocket
 wait 2
 shot my-pictures
 tap Home
-tap For grown ups
+tap Parents
 wait 1
 shot for-parents

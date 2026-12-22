@@ -1,7 +1,6 @@
 package com.inkfernstudio.glowcolouring
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -94,15 +94,15 @@ private fun Tall(studio: Studio, width: Dp, height: Dp) {
             Moth(unit * 10f, Modifier.align(Alignment.CenterEnd).offset(x = 6.dp, y = unit * 2.4f))
             Speaker(studio, Modifier.align(Alignment.TopStart))
         }
-        DrawTile(studio, Modifier.fillMaxWidth().height(unit * 18.5f))
+        DrawTile(studio, Modifier.fillMaxWidth().height(unit * 16.5f))
         for (pair in World.entries.chunked(2)) {
-            Row(Modifier.fillMaxWidth().height(unit * 24.5f), Arrangement.spacedBy(14.dp)) {
+            Row(Modifier.fillMaxWidth().height(unit * 22.4f), Arrangement.spacedBy(14.dp)) {
                 for (world in pair) WorldTile(studio, world, Modifier.weight(1f).fillMaxHeight())
             }
         }
-        Row(Modifier.fillMaxWidth().height(unit * 14.5f), Arrangement.SpaceBetween, Alignment.Bottom) {
-            WallHouse(studio, unit * 14.5f)
-            GoOn(studio, unit * 12.5f)
+        Row(Modifier.fillMaxWidth().height(unit * 13.5f), Arrangement.SpaceBetween, Alignment.Bottom) {
+            WallHouse(studio, unit * 13.5f)
+            GoOn(studio, unit * 11.5f)
             GlassLamp(Sign.GROWN_UP, stringResource(R.string.grown_ups), light = Light.HONEY) { studio.go(Route.GrownUps) }
         }
     }
@@ -155,15 +155,25 @@ private fun Speaker(studio: Studio, modifier: Modifier) {
 }
 
 /** A pane of coloured light around something to open. */
-fun DrawScope.pane(light: Light, corner: Float) {
+fun DrawScope.pane(light: Light, corner: Float, edge: Boolean = true) {
     val round = CornerRadius(corner)
     for ((grow, alpha) in listOf(9f to .05f, 6f to .08f, 3f to .15f)) {
         val by = grow.dp.toPx()
         drawRoundRect(tint(light.rgb, alpha), Offset(-by / 2, -by / 2), Size(size.width + by, size.height + by), CornerRadius(corner + by / 2), Stroke(by))
     }
     drawRoundRect(Brush.verticalGradient(listOf(tint(mix(light.rgb, Night.PAGE, .72f)), tint(mix(light.rgb, Night.PAGE, .88f)))), cornerRadius = round)
-    drawRoundRect(tint(mix(light.rgb, Night.WHITE, .45f)), cornerRadius = round, style = Stroke(2.4.dp.toPx()))
+    if (edge) edge(light, corner)
 }
+
+private fun DrawScope.edge(light: Light, corner: Float) =
+    drawRoundRect(tint(mix(light.rgb, Night.WHITE, .45f)), cornerRadius = CornerRadius(corner), style = Stroke(3.dp.toPx()))
+
+/** A picture behind coloured glass: the light around it, the picture, and the frame over its edge. */
+fun Modifier.framed(light: Light, corner: Dp): Modifier = drawWithContent {
+    pane(light, corner.toPx(), edge = false)
+    drawContent()
+    edge(light, corner.toPx())
+}.clip(RoundedCornerShape(corner))
 
 @Composable
 private fun DrawTile(studio: Studio, modifier: Modifier) {
@@ -174,8 +184,7 @@ private fun DrawTile(studio: Studio, modifier: Modifier) {
     Box(
         modifier
             .lamp(stringResource(R.string.draw), Light.MINT.note) { studio.draw() }
-            .drawBehind { pane(Light.ROSE, 30.dp.toPx()) }
-            .clip(RoundedCornerShape(30.dp)),
+            .framed(Light.ROSE, 30.dp),
     ) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f).fillMaxHeight(), Alignment.Center) { NeonText(stringResource(R.string.draw), Light.LEMON, 30.dp) }
@@ -230,20 +239,18 @@ private fun WorldTile(studio: Studio, world: World, modifier: Modifier) {
     Box(
         modifier
             .lamp(stringResource(R.string.world_progress, title, lit, stars), world.light.note) { studio.go(Route.Book(world)) }
-            .drawBehind { pane(world.light, 28.dp.toPx()) }
-            .clip(RoundedCornerShape(28.dp)),
+            .framed(world.light, 28.dp),
     ) {
         image?.let { Image(it, null, Modifier.fillMaxSize(), alignment = if (hero.id == "fox") Alignment.TopCenter else Alignment.Center, contentScale = ContentScale.Crop) }
         // A shade at the foot, so that the name can always be read.
         Box(
-            Modifier.fillMaxWidth().align(Alignment.BottomCenter).height(74.dp)
-                .drawBehind { drawRect(Brush.verticalGradient(listOf(Color.Transparent, tint(Night.DEEP, .9f)))) },
+            Modifier.fillMaxWidth().align(Alignment.BottomCenter).height(92.dp)
+                .drawBehind { drawRect(Brush.verticalGradient(0f to Color.Transparent, .42f to tint(Night.DEEP, .8f), 1f to tint(Night.DEEP, .96f))) },
         )
         Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
             NeonText(title, world.light, 15.dp)
             StarRow(lit, stars, world.light, Modifier.padding(bottom = 9.dp).offset(y = (-5).dp))
         }
-        Box(Modifier.fillMaxSize().border(2.4.dp, tint(mix(world.light.rgb, Night.WHITE, .45f)), RoundedCornerShape(28.dp)))
     }
 }
 
@@ -317,11 +324,9 @@ private fun GoOn(studio: Studio, side: Dp) {
                 val wood = tint(0x6E7FD6)
                 drawLine(wood, Offset(size.width * .2f, size.height * .5f), Offset(size.width * .06f, size.height * 1.1f), pen, StrokeCap.Round)
                 drawLine(wood, Offset(size.width * .8f, size.height * .5f), Offset(size.width * .94f, size.height * 1.1f), pen, StrokeCap.Round)
-                pane(Light.LIME, 18.dp.toPx())
             }
-            .clip(RoundedCornerShape(18.dp)),
+            .framed(Light.LIME, 18.dp),
     ) {
         Thumb(studio, page, entry, side, Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().border(2.4.dp, tint(mix(Light.LIME.rgb, Night.WHITE, .45f)), RoundedCornerShape(18.dp)))
     }
 }

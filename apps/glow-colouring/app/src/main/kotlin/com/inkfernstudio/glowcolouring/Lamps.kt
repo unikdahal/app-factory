@@ -154,16 +154,20 @@ fun NeonText(text: String, light: Light, size: Dp, modifier: Modifier = Modifier
     val high = Tubes.LOW - Tubes.TOP + edge * 2
     Box(label.width((wide * unit).dp).aspectRatio(wide / high)) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
+            // Light reaches further than the word's own room, so the painting is larger than its place.
+            val fit = constraints.maxWidth / wide
+            val more = (70 * fit).toInt()
             val image = remember(small, light, on, constraints) {
-                Painted.get("t$small$light$on", constraints.maxWidth, constraints.maxHeight) { canvas ->
-                    canvas.scale(constraints.maxWidth / wide, constraints.maxHeight / high)
+                Painted.get("t$small$light$on", constraints.maxWidth + more * 2, constraints.maxHeight + more * 2) { canvas ->
+                    canvas.translate(more.toFloat(), more.toFloat())
+                    canvas.scale(fit, fit)
                     canvas.translate(edge, edge - Tubes.TOP)
                     val path = android.graphics.Path()
                     word.lines.forEach { path.addPath(it.path()) }
                     Glow.tube(canvas, path, light.rgb, 11.5f, on)
                 }
             }
-            Image(image, null, Modifier.fillMaxSize())
+            Canvas(Modifier.fillMaxSize()) { drawImage(image, Offset(-more.toFloat(), -more.toFloat())) }
         }
     }
 }
@@ -434,13 +438,13 @@ private fun DrawScope.moon(at: Offset, r: Float) {
 }
 
 private fun hill(width: Float, height: Float, at: Float, swell: Float, waves: Float, shift: Float) = Path().apply {
-    moveTo(0f, height)
-    var x = 0f
-    while (x <= width + 8) {
+    moveTo(-12f, height + 12)
+    var x = -12f
+    while (x <= width + 16) {
         lineTo(x, height * (at + swell * .5f * sin(shift + x / width * 2 * PI.toFloat() * waves * .5f)))
         x += 8
     }
-    lineTo(width, height)
+    lineTo(width + 16, height + 12)
     close()
 }
 

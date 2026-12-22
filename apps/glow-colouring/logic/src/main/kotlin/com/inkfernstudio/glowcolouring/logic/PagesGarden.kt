@@ -120,7 +120,7 @@ internal fun gardenPages() = listOf(
         wire(curve("465,650 500,672 535,650"))
         ground("-800,760 -300,690 120,770 500,720 880,770 1300,700 1800,750")
         move(Motion.DRIFT)
-        fill(cloudAt(170f, 690f, 138f), cloudAt(830f, 690f, 138f))
+        fill(cloud(170f, 690f, 138f), cloud(830f, 690f, 138f))
         still()
         fill(blob("160,90 222,196 190,260 130,260 98,196"), blob("850,70 912,176 880,240 820,240 788,176"))
         ground("-800,880 -300,850 200,885 700,850 1200,890 1800,860")
@@ -150,8 +150,3 @@ private fun arch(cx: Float, cy: Float, outer: Float, inner: Float): Outline {
         ),
     )
 }
-
-private fun cloudAt(x: Float, y: Float, s: Float) = blob(
-    listOf(-1.15f to .35f, -1.12f to -.08f, -.7f to -.25f, -.4f to -.62f, .1f to -.62f, .45f to -.32f, .85f to -.32f, 1.14f to .05f, .98f to .4f, 0f to .48f)
-        .joinToString(" ") { (dx, dy) -> "${x + dx * s},${y + dy * s}" },
-)

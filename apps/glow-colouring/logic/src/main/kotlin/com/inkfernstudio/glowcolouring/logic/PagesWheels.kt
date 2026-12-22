@@ -18,11 +18,6 @@ private fun PageKit.wheel(x: Float, y: Float, r: Float, spokes: Int = 6) {
     still()
 }
 
-private fun cloud(x: Float, y: Float, s: Float) = blob(
-    listOf(-1.1f to .35f, -1.12f to -.05f, -.7f to -.22f, -.42f to -.6f, .1f to -.66f, .42f to -.3f, .85f to -.3f, 1.12f to .05f, .95f to .38f)
-        .joinToString(" ") { (dx, dy) -> "${x + dx * s},${y + dy * s}" },
-)
-
 internal fun wheelPages() = listOf(
     page("camper", World.VEHICLES) {
         sky()

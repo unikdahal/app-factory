@@ -271,3 +271,40 @@ fun bloom(cx: Float, cy: Float, r: Float, petals: Int = 6, turn: Float = 0f): Ou
         ),
     )
 }
+
+/** One outward arc from corner to corner. [swell] is how far it bulges, as a share of its length. */
+private fun puff(from: Spot, to: Spot, swell: Float): Bend {
+    val dx = to.x - from.x
+    val dy = to.y - from.y
+    // Out is to the left of the way, seen in screen terms, when the shape is drawn clockwise.
+    val ox = dy * swell
+    val oy = -dx * swell
+    return Bend(from.x + ox - dx * .08f, from.y + oy - dy * .08f, to.x + ox + dx * .08f, to.y + oy + dy * .08f, to.x, to.y)
+}
+
+/** A cloud of round puffs on a soft base. */
+fun cloud(x: Float, y: Float, s: Float): Outline {
+    fun at(dx: Float, dy: Float) = Spot(x + dx * s, y + dy * s)
+    val corners = listOf(at(-.95f, .4f), at(-.78f, -.12f), at(-.18f, -.36f), at(.5f, -.2f), at(.95f, .4f))
+    val swells = listOf(.62f, .62f, .55f, .66f)
+    val bends = corners.zipWithNext().mapIndexed { i, (a, b) -> puff(a, b, swells[i]) }
+    val base = Bend(x + .6f * s, y + .47f * s, x - .6f * s, y + .47f * s, corners[0].x, corners[0].y)
+    return Outline(listOf(Track(corners[0], bends + base, closed = true)))
+}
+
+/** One half of a planet's ring, seen from the side: the [front] half, or the one behind the planet. */
+fun ring(cx: Float, cy: Float, rx: Float, ry: Float, inner: Float, turn: Float, front: Boolean): Outline {
+    val k = .5523f
+    val down = if (front) 1f else -1f
+    val ix = rx * inner
+    // The hole sits a little higher than the ring, as it does from above.
+    val iy = ry * inner * .82f
+    fun half(from: Float, w: Float, h: Float) = listOf(
+        Bend(cx + from * w, cy + down * k * h, cx + from * k * w, cy + down * h, cx, cy + down * h),
+        Bend(cx - from * k * w, cy + down * h, cx - from * w, cy + down * k * h, cx - from * w, cy),
+    )
+    val across = Bend(cx + rx, cy, cx + ix, cy, cx + ix, cy)
+    val home = Bend(cx - ix, cy, cx - rx, cy, cx - rx, cy)
+    val shape = Outline(listOf(Track(Spot(cx - rx, cy), half(-1f, rx, ry) + across + half(1f, ix, iy) + home, closed = true)))
+    return if (turn == 0f) shape else shape.turned(turn, cx, cy)
+}

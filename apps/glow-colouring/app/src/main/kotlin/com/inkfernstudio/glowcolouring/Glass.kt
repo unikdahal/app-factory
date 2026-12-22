@@ -195,7 +195,7 @@ class Glass(private val page: Page?, private val size: IntSize, val frame: Frame
                     // On the screen itself there is nothing to cut out, so the line shows the night instead.
                     Glow.stroke(canvas, line.spots, line.mark, onPage = false, paint = Night.FAR)
                 } else {
-                    Glow.stroke(canvas, line.spots, line.mark, onPage = page != null)
+                    Glow.stroke(canvas, line.spots, line.mark, onPage = page != null, coarse = true)
                 }
                 canvas.restore()
             }

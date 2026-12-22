@@ -26,12 +26,12 @@ internal fun spacePages() = listOf(
         fill(oval(850f, 850f, 74f))
         fill(star(840f, 140f, 96f, 4, .46f), star(110f, 500f, 86f, 4, .46f), star(440f, 890f, 90f, 4, .46f))
         move(Motion.SWAY, 500, 510)
-        fill(blob("70,700 40,640 160,540 400,430 700,330 900,290 965,320 940,400 800,500 790,440 860,380 700,400 420,500 190,620 150,680 240,690 230,730"))
+        fill(ring(500f, 520f, 470f, 150f, .74f, -20f, front = false))
         fill(oval(500f, 510f, 280f))
         fill(blob("262,365c 420,330 600,260 640,268c 735,335 762,410c 600,440 400,520 226,560c 212,450"))
         fill(blob("232,585c 420,560 640,470 776,455c 785,520 770,590c 620,620 440,690 285,690c 250,650"))
         fill(oval(580f, 720f, 74f, 46f, -18f))
-        fill(blob("70,700 60,735 160,745 420,690 740,560 940,400 975,330 1010,380 960,480 760,640 420,790 150,830 30,790 20,720 45,650"))
+        fill(ring(500f, 520f, 470f, 150f, .74f, -20f, front = true))
         eyes(425, 590, 478, 25)
         wire(curve("470,528 510,548 548,518"))
     },
@@ -85,7 +85,7 @@ internal fun spacePages() = listOf(
     page("robot", World.SPACE) {
         sky()
         fill(star(140f, 610f, 84f, 5, .55f, 12f), oval(850f, 170f, 84f))
-        fill(blob("728,232 712,184 850,140 1000,70 1016,122 880,196"))
+        fill(ring(850f, 170f, 158f, 58f, .5f, -22f, front = true))
         ground("-800,800 -300,760 100,810 500,770 900,815 1300,760 1800,800")
         move(Motion.PULSE, 500, 120)
         fill(oval(500f, 100f, 54f))
@@ -129,12 +129,7 @@ internal fun spacePages() = listOf(
         fill(blob("218,418 226,366 340,318 470,282 580,238 612,278 590,326 470,366 330,410 250,446"))
         fill(oval(778f, 345f, 62f))
         move(Motion.DRIFT)
-        fill(cloud2(260f, 850f, 170f), cloud2(740f, 880f, 180f))
-        fill(cloud2(500f, 950f, 150f))
+        fill(cloud(260f, 850f, 170f), cloud(740f, 880f, 180f))
+        fill(cloud(500f, 950f, 150f))
     },
-)
-
-private fun cloud2(x: Float, y: Float, s: Float) = blob(
-    listOf(-1.25f to .3f, -1.2f to -.1f, -.8f to -.3f, -.4f to -.58f, .1f to -.5f, .5f to -.6f, .9f to -.25f, 1.25f to .02f, 1.15f to .35f, 0f to .45f)
-        .joinToString(" ") { (dx, dy) -> "${x + dx * s},${y + dy * s}" },
 )

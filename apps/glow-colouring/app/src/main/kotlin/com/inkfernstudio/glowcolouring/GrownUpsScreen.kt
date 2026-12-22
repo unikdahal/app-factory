@@ -176,12 +176,12 @@ private fun Switch(title: Int, more: Int, on: Boolean, light: Light, onChange: (
             Text(stringResource(title), color = tint(INK), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             Text(stringResource(more), color = tint(SOFT), fontSize = 15.sp, lineHeight = 20.sp)
         }
-        Canvas(Modifier.size(64.dp, 38.dp)) {
+        Canvas(Modifier.padding(horizontal = 10.dp).size(62.dp, 36.dp)) {
             val r = size.height / 2
             drawRoundRect(tint(mix(0x10173F, mix(light.rgb, Night.PAGE, .55f), at)), cornerRadius = CornerRadius(r))
             drawRoundRect(tint(mix(Night.MOON, light.rgb, at), .5f + .5f * at), cornerRadius = CornerRadius(r), style = Stroke(1.6.dp.toPx()))
             val middle = Offset(r + (size.width - 2 * r) * at, r)
-            drawCircle(Brush.radialGradient(listOf(tint(light.rgb, .8f * at), Color.Transparent), middle, r * 1.5f), r * 1.5f, middle)
+            drawCircle(Brush.radialGradient(listOf(tint(light.rgb, .8f * at), Color.Transparent), middle, r * 1.45f), r * 1.45f, middle)
             drawCircle(tint(mix(0x7180C4, mix(light.rgb, Night.WHITE, .55f), at)), r * .72f, middle)
         }
     }

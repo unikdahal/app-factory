@@ -10,7 +10,7 @@
     <string name="world_garden">Garden</string>
     <string name="world_progress">%1$s, %2$d of %3$d stars</string>
     <string name="my_pictures">My pictures</string>
-    <string name="grown_ups">For grown ups</string>
+    <string name="grown_ups">Parents</string>
     <string name="start_page">Color: %1$s</string>
     <string name="go_on_page">Keep coloring: %1$s</string>
     <string name="sound_on">Turn sound on</string>

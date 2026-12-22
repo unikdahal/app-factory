@@ -1,6 +1,5 @@
 package com.inkfernstudio.glowcolouring
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,12 +19,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
@@ -120,12 +117,10 @@ fun BookScreen(studio: Studio, world: World) {
                                     for (x in listOf(.28f, .72f)) {
                                         drawLine(tint(0x5A6BC0), Offset(size.width * x, -22.dp.toPx()), Offset(size.width * x, 0f), 2.2.dp.toPx(), StrokeCap.Round)
                                     }
-                                    pane(world.light, 26.dp.toPx())
                                 }
-                                .clip(RoundedCornerShape(26.dp)),
+                                .framed(world.light, 26.dp),
                         ) {
                             Thumb(studio, page, entry, side, Modifier.fillMaxSize())
-                            Box(Modifier.fillMaxSize().border(2.4.dp, tint(mix(world.light.rgb, Night.WHITE, .45f)), RoundedCornerShape(26.dp)))
                             if (done) Box(Modifier.align(Alignment.BottomEnd).padding(9.dp)) { StarLight(true, Light.HONEY, 30.dp) }
                         }
                     }
