@@ -134,7 +134,7 @@ fun ShowScreen(studio: Studio, fresh: Boolean) {
             live = live, tick = tick, awake = awake.asState(),
             onPainted = { count -> live.removeAll { line -> beats.take(count).any { it.mark === line.mark } } },
         )
-        if (!playing) Fireflies()
+        if (!playing && !feel.calm) Fireflies()
         val lamps = @Composable {
             GlassLamp(Sign.TUNE, stringResource(if (playing) R.string.stop else R.string.play_tune), on = playing, light = Light.LIME) {
                 live.clear()

@@ -139,7 +139,8 @@ fun EaselScreen(studio: Studio) {
                 if (wide) {
                     Frame.fit(left + 136.dp.toPx(), top + 4.dp.toPx(), size.width - right - 142.dp.toPx(), size.height - bottom - 4.dp.toPx())
                 } else {
-                    Frame.fit(0f, top + 62.dp.toPx(), size.width.toFloat(), size.height - bottom - PANEL.toPx())
+                    // The same room at the top with and without a camera hole, so that the page never moves under a finger.
+                    Frame.fit(0f, maxOf(top.toFloat(), 40.dp.toPx()) + 62.dp.toPx(), size.width.toFloat(), size.height - bottom - PANEL.toPx())
                 }
             }
         }

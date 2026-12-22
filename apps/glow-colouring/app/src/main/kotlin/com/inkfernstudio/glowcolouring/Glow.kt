@@ -163,7 +163,9 @@ object Glow {
             canvas.clipPath(path)
             if (fill != null && !back) {
                 // The glass is brighter towards its edge.
-                for ((width, alpha) in listOf(46f to .1f, 28f to .14f, 14f to .22f)) canvas.drawPath(path, line(mix(light, Night.WHITE, .5f), width, alpha))
+                val edge = line(mix(light, Night.WHITE, .5f), 26f, .42f)
+                edge.maskFilter = BlurMaskFilter(16f, BlurMaskFilter.Blur.NORMAL)
+                canvas.drawPath(path, edge)
             }
             for (mark in strokes) stroke(canvas, mark.spots, mark, onPage = true)
             canvas.restore()

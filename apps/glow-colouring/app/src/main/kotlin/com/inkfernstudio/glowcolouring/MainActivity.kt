@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -86,6 +87,8 @@ private fun App(studio: Studio) {
     val quiet = studio.route is Route.Show || studio.route == Route.GrownUps
     Alive(feel) {
         Box(Modifier.fillMaxSize().background(tint(Night.DEEP))) {
+            // Behind the banner's place lies the ground of the night, so an empty place still looks finished.
+            if (quiet) NightGround(Modifier.align(Alignment.BottomCenter))
             AppStage(if (quiet) BuildConfig.BANNER_UNIT else "") {
                 BackHandler(studio.route != Route.Home) { studio.back() }
                 AnimatedContent(

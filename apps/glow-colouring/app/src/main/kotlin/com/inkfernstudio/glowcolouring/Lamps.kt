@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -441,6 +442,33 @@ private fun hill(width: Float, height: Float, at: Float, swell: Float, waves: Fl
     }
     lineTo(width, height)
     close()
+}
+
+/** A strip of dark meadow with a few fireflies in the grass. */
+@Composable
+fun NightGround(modifier: Modifier = Modifier) {
+    val blades = remember {
+        val random = Random(5)
+        List(120) { floatArrayOf(random.nextFloat(), 8f + random.nextFloat() * 20f, random.nextFloat() * 2 - 1, random.nextFloat()) }
+    }
+    Canvas(modifier.fillMaxWidth().height(170.dp)) {
+        drawRect(Brush.verticalGradient(listOf(tint(0x1B2767), tint(0x0D1440), tint(Night.DEEP))))
+        for (blade in blades) {
+            val x = blade[0] * size.width
+            val y = size.height * (.3f + .62f * blade[3])
+            val high = blade[1].dp.toPx()
+            val path = Path().apply {
+                moveTo(x, y)
+                quadraticTo(x, y - high * .6f, x + blade[2] * high * .5f, y - high)
+            }
+            drawPath(path, tint(0x3C4FA8, .55f), style = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round))
+        }
+        for (blade in blades.take(14)) {
+            val at = Offset(blade[3] * size.width, size.height * (.3f + .6f * blade[0]))
+            drawCircle(Brush.radialGradient(listOf(tint(Light.LEMON.rgb, .5f), Color.Transparent), at, 11.dp.toPx()), 11.dp.toPx(), at)
+            drawCircle(tint(0xFFFDE0, .9f), 1.7.dp.toPx(), at)
+        }
+    }
 }
 
 /** A rope from edge to edge that sags in the middle. */
