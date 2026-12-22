@@ -115,7 +115,12 @@ private fun DrawScope.scene(index: Int, snakes: Boolean) {
             }
         } else {
             when (index) {
-                0 -> { board(1.7f, .30f, .82f); die(6, Offset(w * .82f, h * .5f), w * .17f) }
+                0 -> {
+                    board(1.7f, .30f, .82f)
+                    for (x in listOf(.26f, .47f)) pawn(0, Offset(w * x, h * .72f), w * .11f)
+                    pawn(0, Offset(w * .735f, h * .84f), w * .11f)
+                    die(6, Offset(w * .89f, h * .32f), w * .13f)
+                }
                 1 -> { board(2.1f, .42f, .74f); pawn(0, Offset(w * .55f, h * .62f), p) }
                 2 -> { board(2.1f, .2f, .57f); pawn(0, Offset(w * .60f, h * .62f), p); pawn(2, Offset(w * .36f, h * .72f), p, lift = .5f) }
                 3 -> { board(2.6f, .195f, .565f); pawn(1, Offset(w * .5f, h * .66f), p) }
@@ -178,7 +183,7 @@ fun SettingsPage(app: App) {
                             .selectable(on, enabled = open, role = Role.RadioButton) { feel.tap(); app.manner { it.copy(paint = paint) } }.padding(7.dp),
                         Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally,
                     ) {
-                        Picture(Modifier.fillMaxWidth().aspectRatio(1f / (1f + FRAME * .55f)), paint, open) {
+                        Picture(Modifier.fillMaxWidth().aspectRatio(1f / (1f + FRAME * .55f)), paint, open, l) {
                             ludoBoard(painted(paint), listOf(0, 1, 2, 3))
                             if (!open) drawRoundRect(l.panel, cornerRadius = CornerRadius(12.dp.toPx(), 12.dp.toPx()), alpha = .55f)
                         }

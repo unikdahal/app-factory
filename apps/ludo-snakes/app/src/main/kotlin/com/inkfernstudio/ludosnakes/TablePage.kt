@@ -18,10 +18,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,9 +48,13 @@ fun TablePage(app: App, id: Long) {
         app.swap("result:$id")
     }
     val table = stage.table
+    val density = LocalDensity.current
     Ground {
-        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
-            if (maxWidth > maxHeight) Wide(app, stage, table, maxWidth, maxHeight) else Tall(app, stage, table, maxWidth, maxHeight)
+        // The board and the trays share one screen, so their words grow only as far as the trays have room.
+        CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, 1.3f))) {
+            BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
+                if (maxWidth > maxHeight) Wide(app, stage, table, maxWidth, maxHeight) else Tall(app, stage, table, maxWidth, maxHeight)
+            }
         }
         if (table.ownDice && table.next == Next.ROLL && stage.waiting) OwnDice(stage, Modifier.align(Alignment.BottomCenter))
     }
@@ -145,11 +151,11 @@ private fun Tray(stage: Stage, table: Table, seat: Int, modifier: Modifier, turn
                 val drop = 4.dp.toPx()
                 val main = Ink.sides[colour]
                 drawRoundRect(Color(0x55021418), Offset(0f, drop), size, r)
-                drawRoundRect(androidx.compose.ui.graphics.lerp(l.panel, main, if (l.night) .12f + glow * .1f else .06f + glow * .14f), Offset.Zero, size, r)
+                drawRoundRect(androidx.compose.ui.graphics.lerp(l.panel, if (l.night) Ink.sidesDeep[colour] else main, if (l.night) .14f + glow * .5f else .06f + glow * .14f), Offset.Zero, size, r)
                 val line = 2.dp.toPx() + glow * 2.dp.toPx()
                 drawRoundRect(androidx.compose.ui.graphics.lerp(l.edge, main, glow), Offset(line / 2, line / 2), Size(size.width - line, size.height - line), r, style = Stroke(line))
             }
-            .alpha(.72f + glow * .28f)
+            .alpha(.84f + glow * .16f)
             .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {
@@ -180,7 +186,20 @@ private fun Standing(table: Table, seat: Int, colour: Int) {
     val climb = table.climb
     if (climb != null) {
         val square = climb.squares[seat]
-        Say(if (square == 0) stringResource(R.string.not_started) else stringResource(R.string.on_square, square), size = 13.sp, colour = l.soft, lines = 1)
+        val words = if (square == 0) stringResource(R.string.not_started) else stringResource(R.string.on_square, square)
+        if (table.players.size == 2) {
+            Say(words, size = 14.sp, colour = l.soft, lines = 1)
+        } else {
+            // No room for the word: the number stands on a square of the board.
+            Box(
+                Modifier.size(40.dp, 32.dp).drawBehind {
+                    val r = CornerRadius(7.dp.toPx(), 7.dp.toPx())
+                    drawRoundRect(Ink.IvoryDeep.dark(.18f), cornerRadius = r)
+                    drawRoundRect(Color(0xFFFDF4DF), Offset(1.5.dp.toPx(), 1.5.dp.toPx()), Size(size.width - 3.dp.toPx(), size.height - 3.dp.toPx()), r)
+                }.clearAndSetSemantics { contentDescription = words },
+                Alignment.Center,
+            ) { Title("$square", size = 17.sp, colour = Color(0xFF7A3B1C), lines = 1) }
+        }
         return
     }
     val side = table.ludo!!.sides[seat]
@@ -235,9 +254,9 @@ private fun DishView(stage: Stage, table: Table, seat: Int, active: Boolean) {
                     Modifier.weight(1f).fillMaxHeight()
                         .then(if (pickable) Modifier.clickable(role = Role.Button) { stage.ask(Act.Choose(value)) }.semantics { contentDescription = pick } else Modifier)
                         .drawBehind {
-                            val edge = minOf(size.width, size.height) * .54f
+                            val edge = minOf(size.width, size.height) * (if (two) .5f else .54f)
                             val c = Offset(size.width / 2, size.height * .5f)
-                            if (pickable) drawCircle(if (stage.tip == value) Ink.Ivory else Ink.Saffron, edge * (.86f + pulse.value * .08f), c, style = Stroke(2.5.dp.toPx()))
+                            if (pickable) drawCircle(if (stage.tip == value) Ink.Ivory else Ink.Saffron, edge * (.82f + pulse.value * .06f), c, style = Stroke(2.5.dp.toPx()))
                             val idle = if (mayRoll) pulse.value * .12f else 0f
                             die(value, c, edge, dish.spin * (if (i == 0) 1f else 1.22f), dish.lift + idle)
                         },

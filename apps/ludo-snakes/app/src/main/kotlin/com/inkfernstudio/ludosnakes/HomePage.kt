@@ -31,7 +31,7 @@ import java.time.LocalDate
 
 /** Words painted on the sky: a pale outline first, then the colour. */
 @Composable
-private fun Painted(text: String, size: TextUnit, colour: Color, edge: Color, modifier: Modifier = Modifier) {
+fun Painted(text: String, size: TextUnit, colour: Color, edge: Color, modifier: Modifier = Modifier) {
     val style = TextStyle(fontFamily = Hillbrush, fontSize = size, lineHeight = 1.em, textAlign = TextAlign.Center)
     val wide = with(LocalDensity.current) { size.toPx() } * .2f
     Box(modifier, Alignment.Center) {
@@ -54,17 +54,19 @@ fun HomePage(app: App) {
         }
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
             if (maxWidth > maxHeight) {
-                val tall = minOf(maxHeight * .84f, (maxWidth * .5f - 30.dp) / 2 * 1.4f)
+                val tall = minOf(maxHeight - 122.dp, (maxWidth * .5f - 30.dp) / 2 * 1.4f)
                 Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), Arrangement.spacedBy(18.dp), Alignment.CenterVertically) {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
                         Name(.8f)
                         CarryOn(app)
                         Doors(app)
-                        Ways(app)
                     }
-                    Row(Modifier.weight(1.05f).height(tall), Arrangement.spacedBy(12.dp)) {
-                        Lid(app, Kind.LUDO, Modifier.weight(1f).fillMaxHeight())
-                        Lid(app, Kind.SNAKES, Modifier.weight(1f).fillMaxHeight())
+                    Column(Modifier.weight(1.05f).verticalScroll(rememberScrollState()).padding(top = 26.dp), Arrangement.spacedBy(10.dp)) {
+                        Row(Modifier.fillMaxWidth().height(tall), Arrangement.spacedBy(12.dp)) {
+                            Lid(app, Kind.LUDO, Modifier.weight(1f).fillMaxHeight())
+                            Lid(app, Kind.SNAKES, Modifier.weight(1f).fillMaxHeight())
+                        }
+                        Ways(app)
                     }
                 }
             } else {
@@ -210,7 +212,7 @@ private fun Lid(app: App, kind: Kind, modifier: Modifier) {
             }
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 21.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Title(name, size = if (kind == Kind.LUDO) 24.sp else 17.sp, colour = Ink.Ivory, align = TextAlign.Center, lines = 2)
+            Title(name, size = if (kind == Kind.LUDO) 24.sp else 16.sp, colour = Ink.Ivory, align = TextAlign.Center, lines = 2)
             Say(players, size = 13.sp, colour = Ink.Ivory, align = TextAlign.Center, lines = 1)
         }
     }

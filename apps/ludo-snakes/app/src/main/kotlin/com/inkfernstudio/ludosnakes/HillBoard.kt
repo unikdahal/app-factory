@@ -72,8 +72,8 @@ fun DrawScope.hillBoard(p: Painted, hill: Hill) {
 }
 
 private fun DrawScope.ladder(hill: Hill, foot: Int, head: Int, at: Offset, u: Float) {
-    val a = HillLayout.middle(hill, foot).let { Offset(at.x + (it.x + .1f) * u, at.y + (it.y + .16f) * u) }
-    val b = HillLayout.middle(hill, head).let { Offset(at.x + (it.x + .1f) * u, at.y + (it.y - .1f) * u) }
+    val a = HillLayout.middle(hill, foot).let { Offset(at.x + (it.x + .16f) * u, at.y + (it.y + .16f) * u) }
+    val b = HillLayout.middle(hill, head).let { Offset(at.x + (it.x + .16f) * u, at.y + (it.y - .1f) * u) }
     val d = b - a
     val length = d.getDistance()
     val n = Offset(-d.y / length, d.x / length)

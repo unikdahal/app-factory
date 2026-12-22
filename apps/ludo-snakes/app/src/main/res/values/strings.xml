@@ -161,12 +161,12 @@
     <string name="rolls_in_game">Rolls so far: %1$d</string>
     <string name="taken_back">Moves taken back: %1$d. The roll stays the same when a move is taken back.</string>
     <string name="each_player">Each player</string>
-    <string name="player_rolls">Rolls %1$d, sixes %2$d, average %3$.1f, longest wait for a six %4$d</string>
+    <string name="player_rolls">Rolls %1$d, sixes %2$d, average %3$.1f. Longest wait for a six: %4$d</string>
     <string name="seal_title">The seal</string>
     <string name="seal_running">The phone fixed its rolls behind this seal before you started. When the game is over the secret is shown here and you can check every roll.</string>
     <string name="seal_over">The game is over, so here is the secret behind the seal.</string>
     <string name="seal_open">Levels and today’s game have the same dice for everybody, so nothing is hidden here.</string>
-    <string name="seal_word">Your word: %1$s</string>
+    <string name="seal_word">Word: %1$s</string>
     <string name="seal_secret">Secret: %1$s</string>
     <string name="check_now">Check every roll</string>
     <string name="check_good">All %1$d rolls are right</string>
@@ -204,7 +204,7 @@
     <string name="no_games_why">Play one and you’ll see here who won.</string>
     <string name="players">Players</string>
     <string name="person_marks">Games %1$d, caught %2$d, sixes %3$d</string>
-    <string name="wins_label">wins</string>
+    <string name="wins_label">won</string>
     <string name="finished_games">Finished games</string>
     <string name="game_line">%1$s, %2$s</string>
     <string name="show_more">Show more</string>

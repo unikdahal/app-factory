@@ -73,13 +73,13 @@ private val pips = listOf(
  * A real cube, turned and lit, of old ivory. [spin] runs from 1 at the throw to 0 at rest, where [value] faces the eye
  * and the die leans a little so that two more sides show. [size] is the length of an edge, [lift] is in edges.
  */
-fun DrawScope.die(value: Int, centre: Offset, size: Float, spin: Float = 0f, lift: Float = 0f) {
+fun DrawScope.die(value: Int, centre: Offset, size: Float, spin: Float = 0f, lift: Float = 0f, shadow: Boolean = true) {
     val first = rest(value)
     val second = Turn(-.34f + spin * 9.4f, .28f + spin * 7.1f, -.08f + spin * 2.2f)
     val h = size / 2f
     val wide = 1f + lift * .4f
     val ground = centre + Offset(size * .12f, size * .6f)
-    withTransform({ scale(1f, .38f, ground) }) {
+    if (shadow) withTransform({ scale(1f, .38f, ground) }) {
         drawCircle(
             Brush.radialGradient(listOf(Color(0xA6100704), Color(0x66100704), Color(0x00100704)), ground, size * .92f * wide),
             size * .92f * wide, ground, alpha = 1f - (lift * .45f).coerceAtMost(.7f),

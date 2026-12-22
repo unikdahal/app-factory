@@ -143,3 +143,14 @@ tap Back
 tap Settings
 tap Same as phone
 tap Back
+# Lying on its side
+tap Carry on
+turn sideways
+shot side-table
+tap Back
+wait 1
+shot side-home
+tap Levels
+wait 1
+shot side-levels
+turn upright

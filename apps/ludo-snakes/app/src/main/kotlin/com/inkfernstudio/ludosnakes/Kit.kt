@@ -141,7 +141,7 @@ fun PawnPic(side: Int, width: Dp, modifier: Modifier = Modifier) = Picture(modif
 
 @Composable
 fun DiePic(value: Int, size: Dp, modifier: Modifier = Modifier) = Picture(modifier.size(size), value) {
-    die(value, Offset(this.size.width * .5f, this.size.height * .47f), this.size.width * .62f)
+    die(value, Offset(this.size.width * .5f, this.size.height * .52f), this.size.width * .68f, shadow = false)
 }
 
 /** Our own signs, drawn with the same fat round brush. */

@@ -119,9 +119,9 @@ private fun Winner(chapter: Chapter) {
             }
             FacePic(winner.face, 136.dp, rim = Ink.sides[colour])
         }
-        Title(
-            stringResource(R.string.wins, winner.name), Modifier.fillMaxWidth().semantics { heading(); liveRegion = LiveRegionMode.Polite },
-            38.sp, if (look.night) Ink.Ivory else Ink.TealDeep, TextAlign.Center,
+        Painted(
+            stringResource(R.string.wins, winner.name), 38.sp, if (look.night) Ink.Saffron else Ink.Vermilion, if (look.night) Color(0xFF0B2F3A) else Ink.Ivory,
+            Modifier.fillMaxWidth().semantics { heading(); liveRegion = LiveRegionMode.Polite },
         )
     }
 }
@@ -130,7 +130,7 @@ private fun Winner(chapter: Chapter) {
 fun Lantern(lit: Boolean, modifier: Modifier = Modifier) = Picture(modifier.size(40.dp, 52.dp), lit) {
     val w = size.width
     val h = size.height
-    if (lit) drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0x99FFC94D), Color(0x00FFC94D)), Offset(w / 2, h * .52f), w * .7f), w * .7f, Offset(w / 2, h * .52f))
+    if (lit) drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0xCCFFC94D), Color(0x00FFC94D)), Offset(w / 2, h * .56f), w * .5f), w * .5f, Offset(w / 2, h * .56f))
     val glass = if (lit) Color(0xFFFFC94D) else Color(0xFF8A9A98)
     drawLine(Ink.VermilionDeep, Offset(w / 2, 0f), Offset(w / 2, h * .2f), w * .06f)
     drawPath(shape(listOf(Offset(w * .3f, h * .22f), Offset(w * .7f, h * .22f), Offset(w * .84f, h * .38f), Offset(w * .16f, h * .38f))), if (lit) Ink.Vermilion else Color(0xFF6B5A54))
