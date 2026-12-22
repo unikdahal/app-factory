@@ -1,5 +1,5 @@
 # Seedhush Mancala
-Status: full build for review
+Status: redesigned table, offline emulator walkthrough and store captures included. Physical device and publishing checks remain.
 
 One tap starts an offline seed game against the phone or a second person. Design 002 supplies “mancala offline” and “mancala 2 player”, and the rival snapshots Mancala (5M+, Aug 2026) and Mancala Online (1M+, Dec 2026). Keep results readable before any ad. The focus here is sowing and replay.
 
@@ -23,5 +23,13 @@ Full edition adds an illustrated route through eight fictional countries, eight 
 - Every ten points grants a level. A solo win gives two and each distinct puzzle one, so ten puzzles give level two. Five or eight seeds in one move and an extra turn unlock badges. Win data is keyed by rule and phone level. Notes trim whitespace and go newest first.
 - Board and piece combinations use original vector drawing and three synthesized decaying tones. All map nations and opponents are invented.
 
+## Table redesign
+Use malachite felt, a warm linen background, honey highlights, a high-contrast serif wordmark and sans numerals. Carved bowls have deep contact shadows and elliptical seeds with a highlight and a cast shadow. Lift, travel and settle show the sowing direction. Slow, measured, quick and instant settings plus Skip let the player set the pace. Original drop sounds are opt-in on new installs. No new permission. Keep the board level in play for accurate touches. Route, Cup, Tactics and the rule book live in Explore. A raised play marker and text identify the active row. Debug IDs end in .debug.v2 for side-by-side comparisons.
+A live local game can undo one move. A solo undo returns to the last human decision, including all automatic replies. Example, open from pit 1, let the phone sow twice, undo to the initial 48 seeds. Empty or completed histories stay unchanged. Earned achievements remain in the profile.
+The score trays show up to twenty decorative seeds. The number always gives the exact store value. A short prompt explains the active rule or another turn. The general audience is independent strategy players.
+
+The workshop repeats the chosen material and pieces on the preview table. A check accompanies the selected label so colour is optional.
+
 ## Store facts
 - Permissions: none
+- The shaded launcher, store icon and feature art are original SVG illustrations for the project, available for commercial use. Feature lettering uses DejaVu fonts under the DejaVu font licence. The adaptive icon keeps a separate high-contrast monochrome layer.

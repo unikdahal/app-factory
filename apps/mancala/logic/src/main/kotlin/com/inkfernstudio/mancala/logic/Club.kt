@@ -31,7 +31,7 @@ data class Club(
     val badges: Set<Int> = emptySet(),
     val wood: Int = 0,
     val seedType: Int = 0,
-    val sound: Boolean = true,
+    val sound: Boolean = false,
     val notes: Items = Items(),
     val version: Int = 1,
     val stack: List<String> = listOf("Home"),

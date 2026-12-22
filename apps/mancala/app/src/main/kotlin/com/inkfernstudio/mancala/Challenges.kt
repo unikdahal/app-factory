@@ -3,12 +3,15 @@ package com.inkfernstudio.mancala
 import androidx.activity.compose.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.res.stringArrayResource as names
@@ -26,10 +29,20 @@ fun Route(c: Club, start: (Match) -> Unit) {
     Text(str(R.string.passport, c.stamps.size))
     val mapLabel = str(R.string.map)
     Canvas(
-        Modifier.fillMaxWidth().height(178.dp).background(Color(0xff153d4c)).semantics {
-            contentDescription = mapLabel
-        }
+        Modifier.fillMaxWidth()
+            .height(178.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(Brush.linearGradient(listOf(Color(0xff11463e), Color(0xff112e2a))))
+            .semantics { contentDescription = mapLabel }
     ) {
+        for (i in 0..18) {
+            drawCircle(
+                Color(0x19c2e1cf),
+                size.width * (.15f + i * .025f),
+                Offset(size.width, 0f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()),
+            )
+        }
         var prev = Offset.Zero
         repeat(8) { i ->
             val x = size.width * (.14f + .24f * (if (i < 4) i else 7 - i))
@@ -51,11 +64,11 @@ fun Route(c: Club, start: (Match) -> Unit) {
                     lineTo(x, y - radius * .6f)
                     close()
                 },
-                if (i in c.stamps) Color.Green else Color.White,
+                if (i in c.stamps) Color(0xff6afccd) else Color.White,
             )
             if (i == index)
                 drawCircle(
-                    Color.Yellow,
+                    Color(0xffffd28c),
                     radius * 1.55f,
                     p,
                     style = androidx.compose.ui.graphics.drawscope.Stroke(5f),
