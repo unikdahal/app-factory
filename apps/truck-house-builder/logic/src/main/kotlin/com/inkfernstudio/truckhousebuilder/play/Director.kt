@@ -80,7 +80,7 @@ abstract class Scene(val d: Director) {
 
     protected fun Pen.knob(id: String, x: Float, y: Float, r: Float, color: Int, icon: Icon) {
         val push = d.press(id)
-        at(x, y + push * r * 0.07f, 0f, 1 - push * 0.09f) { sprite(Triple("knob", icon, color to r), boxAt(0f, r * 0.08f, r * 2.3f, r * 2.45f)) { knob(r, color, icon) } }
+        at(x, y + push * r * 0.07f, 0f, 1 - push * 0.09f) { sprite(Triple("knob", icon, color to r), boxAt(4f, r * 0.08f + 6, r * 2.16f + 34, r * 2.2f + 40)) { knob(r, color, icon) } }
     }
 
     protected fun round(id: String, w: Word, x: Float, y: Float, r: Float, holds: Boolean = false) =

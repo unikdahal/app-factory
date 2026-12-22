@@ -192,7 +192,7 @@ class TownScene(d: Director, private val show: Int? = null) : Scene(d) {
             camera(s)
             sprite("yardhole", Box(60f, 400f, 440f, 500f)) { paper(poly(82f, 422f, 398f, 422f, 394f, 446f, 86f, 446f, round = 6f), if (begun.stage < Stage.BUILD) Tint.soil else rgb(0xC9C2B4), 0.6f) }
             if (begun.placed.isNotEmpty()) plotOf(begun)
-            at(240f, 300f, 0f, (if (d.calm) 1f else 1 + 0.045f * sin(d.time * 3.4f)) * (1 - 0.08f * d.press("plot"))) { sprite("goon", boxAt(0f, 4f, 122f, 128f)) { knob(48f, Tint.sun, Icon.APART) } }
+            at(240f, 300f, 0f, (if (d.calm) 1f else 1 + 0.045f * sin(d.time * 3.4f)) * (1 - 0.08f * d.press("plot"))) { sprite("goon", boxAt(3f, 8f, 146f, 152f)) { knob(48f, Tint.sun, Icon.APART) } }
         } else if (x - cam < stage + 200) at(x, ground) {
             camera(s)
             sprite("plot", Box(-150f, -270f, 150f, 20f)) {
@@ -202,7 +202,7 @@ class TownScene(d: Director, private val show: Int? = null) : Scene(d) {
                 for (k in 0..5) paper(poly(-92f + k * 34, -25f + (if (k in 1..4) 4 else 0), -76f + k * 34, -24f + (if (k in 1..4) 4 else 0), -84f + k * 34, -6f, round = 1f), PARTY[k % 4], 0.5f)
             }
             val beat = if (d.calm) 1f else 1 + 0.045f * sin(d.time * 3.4f)
-            at(0f, -84f, 0f, beat * (1 - 0.08f * d.press("plot"))) { sprite("plus", boxAt(0f, 4f, 122f, 128f)) { knob(48f, Tint.leaf, Icon.PLUS) } }
+            at(0f, -84f, 0f, beat * (1 - 0.08f * d.press("plot"))) { sprite("plus", boxAt(3f, 8f, 146f, 152f)) { knob(48f, Tint.leaf, Icon.PLUS) } }
         }
     }
 
@@ -248,7 +248,7 @@ class TownScene(d: Director, private val show: Int? = null) : Scene(d) {
     }
 
     private fun Pen.gear() = at(left + 26, top + 26, 0f, 1 - 0.1f * d.press("grown")) {
-        sprite("gear", boxAt(0f, 2f, 64f, 66f)) { paper(disc(0f, 0f, 24f), Tint.kraftLight, 1f); icon(Icon.GEAR, Tint.kraftDark, 0.3f) }
+        sprite("gear", boxAt(1f, 3f, 74f, 76f)) { paper(disc(0f, 0f, 24f), Tint.kraftLight, 1f); icon(Icon.GEAR, Tint.kraftDark, 0.3f) }
     }
 
     private fun Pen.toyBoxes() {

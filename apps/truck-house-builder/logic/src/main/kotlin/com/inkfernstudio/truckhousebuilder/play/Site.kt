@@ -198,7 +198,7 @@ class HouseScene(d: Director, private val id: Int) : Scene(d) {
             for (i in 0..2) {
                 val on = b.stage.ordinal == i + 3
                 at(stepX(i), top + 32, 0f, (if (on) 1.08f else 0.94f) * (1 - 0.08f * d.press("step$i"))) {
-                    sprite(listOf("step", i, on), boxAt(0f, 3f, 66f, 72f)) {
+                    sprite(listOf("step", i, on), boxAt(2f, 6f, 84f, 88f)) {
                         board(disc(0f, 0f, 26f), if (on) Tint.cream else Tint.kraftLight, 4f, 1f)
                         when (i) { 0 -> at(0f, 0f, 0f, 0.86f) { icon(Icon.PAPER) }; 1 -> at(0f, 19f, 0f, 0.36f) { decor(Decor.SUNFLOWER) }; else -> badge(Badge.MOON, 16f, Tint.sun) }
                     }
@@ -303,7 +303,7 @@ class HouseScene(d: Director, private val id: Int) : Scene(d) {
     private fun Pen.camera(x: Float, y: Float) {
         val push = d.press("snap")
         at(x, y, 0f, 1 - 0.08f * push) {
-            sprite("camera", boxAt(0f, 4f, 116f, 106f)) {
+            sprite("camera", boxAt(2f, 7f, 130f, 122f)) {
                 board(card(-46f, -28f, 92f, 62f, 9f), Tint.tomato, 6f, 1.4f)
                 paper(card(-34f, -40f, 28f, 16f, 4f), Tint.coal, 0.7f)
                 paper(disc(2f, 3f, 25f), Tint.white, 0.9f)
