@@ -156,12 +156,12 @@ class HouseScene(d: Director, private val id: Int) : Scene(d) {
             val k = 0.86f * s
             val act = if (digWork >= 0) sin(digWork / 0.7f * 3.14f) else 0f
             val x = px(digAt) - 262 * k
-            shadow(x + 122 * k, ground - 2, 100 * k)
+            at(x, ground - 2 - GROUND * k) { truckShadow(Truck.DIGGER, k) }
             at(x, ground - 2 - GROUND * k) { camera(k); truck(Truck.DIGGER, world.truck(Truck.DIGGER).livery, act = act, bounce = if (d.calm) 0f else sin(d.time * 30) * 0.8f) }
         } else {
             val k = 0.78f * s
             val x = px(268f)
-            shadow(x + 170 * k, ground - 2, 150 * k)
+            at(x, ground - 2 - GROUND * k) { truckShadow(Truck.MIXER, k) }
             if (pouring) line(curve(x - 4 * k, ground - 66 * k, x - 22 * k, ground - 58 * k, x - 24 * k, py(468 - 50 * b.poured)), rgb(0xC9C2B4), 17 * k)
             at(x, ground - 2 - GROUND * k) { camera(k); truck(Truck.MIXER, world.truck(Truck.MIXER).livery, act = if (pouring) (d.time * 0.3f) % 1f else 0f, bounce = if (d.calm) 0f else sin(d.time * 30) * 0.8f) }
         }
@@ -169,7 +169,7 @@ class HouseScene(d: Director, private val id: Int) : Scene(d) {
 
     private fun Pen.building() {
         at(px(60f), py(0f)) { camera(s); house(b.house, b.look, b.placed, pop = bench::pop) }
-        bench.ghosts(this, b.look, b.house, Tint.white, rgb(0xFFF8E8), 0.66f)
+        bench.ghosts(this, b.look, b.house, Tint.white, rgb(0x7FA6B5), 0.8f)
     }
 
     private fun Pen.finished() {
@@ -315,9 +315,9 @@ class HouseScene(d: Director, private val id: Int) : Scene(d) {
     }
 
     private fun Pen.hint(x: Float, y: Float) {
-        if (idle < 1.6f) return
+        if (idle < 3f) return
         val t = if (d.calm) 0f else sin(d.time * 5)
-        at(x, y + 14 + t * 8) { sprite("hand", Box(-40f, -52f, 44f, 48f)) { hand() } }
+        point(x, y + t * 8)
     }
 
     /** The flash, and the picture that comes out of the camera. */

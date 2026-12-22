@@ -89,6 +89,16 @@ fun Pen.hillRow(name: String, color: Int, cam: Float, w: Float, y: Float, wide: 
 
 fun Pen.shadow(cx: Float, y: Float, rx: Float) = at(cx, y) { val r = rx.toInt().coerceAtLeast(4) * 0.92f; sprite("shadow$r", boxAt(0f, 0f, r * 2.4f, r * 0.5f)) { blur(disc(0f, 0f, r, r * 0.07f), 0x702A1406, 3f) } }
 
+/** The paper hand, with the tip of its finger at a place. */
+fun Pen.point(x: Float, y: Float, alpha: Float = 1f) = at(x, y + 30) { camera(0.76f); sprite("hand", Box(-40f, -52f, 44f, 48f), alpha) { hand() } }
+
+/** The shadow under a truck that stands at 0, 0 in its own space. */
+fun Pen.truckShadow(t: Truck, scale: Float, thin: Float = 1f) = when (t) {
+    Truck.DIGGER -> shadow(122 * scale, GROUND * scale, 112 * scale * thin)
+    Truck.ROLLER -> shadow(180 * scale, GROUND * scale, 150 * scale * thin)
+    else -> shadow(168 * scale, GROUND * scale, 158 * scale * thin)
+}
+
 fun Pen.dim(w: Float, h: Float, dusk: Float) {
     if (dusk > 0.01f) film(page(w, h), mix(rgb(0xFFFFFF), NIGHT_FILM, dusk))
 }

@@ -65,7 +65,7 @@ class DriveScene(d: Director, private val t: Truck) : Scene(d) {
         if (leaving?.let { trip.jobs[it].x < drive.x - 20 } == true) leaving = null
         (drive.splashed - before.splashed).forEach { i ->
             d.phone.play(Sfx.SPLASH); d.phone.buzz(true)
-            d.change { it.with(it.truck(t).splash(trip.seed * 10 + i)) }
+            d.change { it.with(it.truck(t).splash(trip.seed * 10 + i, zones(t))) }
             repeat(14) { k -> drops.add(floatArrayOf(trip.puddles[i] + k * 4, 0f, (k - 5) * 22f + moved / dt * 0.6f, 160f + (k * 53) % 170, 0f)) }
         }
         drops.forEach { it[0] += it[2] * dt; it[1] += it[3] * dt; it[3] -= 640 * dt }
@@ -244,7 +244,7 @@ class DriveScene(d: Director, private val t: Truck) : Scene(d) {
         val up = if (hop >= 0) sin(hop / 0.6f * PI.toFloat()) * 62 else 0f
         val shake = if (d.calm) 0f else sin(d.time * 34) * (if (drive.speed > 20) 1.5f else 0.7f)
         if (towed > 0) for (i in 0 until towed) car(drive.x - 74f - i * 104f, trip.road(drive.x - 74f - i * 104f), i)
-        shadow(sx(x0 + 170), sy(x0 + 170) + 2, (150 - up * 0.7f) * s)
+        at(sx(x0), sy(x0 + 168) - GROUND * s + 2) { truckShadow(t, s, 1 - up * 0.005f) }
         at(sx(x0 + 168), sy(x0 + 168) - up * s, tilt) {
             camera(s)
             at(-168f, -GROUND) {
@@ -371,7 +371,7 @@ class DriveScene(d: Director, private val t: Truck) : Scene(d) {
         }
         val ready = !go && drive.job == null && arrived < 0
         at(goX, midY, 0f, if (ready && !d.calm) 1 + 0.045f * abs(sin(d.time * 3.4f)) else 1f) { kept { move(-goX, -midY); knob("go", goX, midY, goR, if (go) Tint.orange else Tint.leaf, if (go) Icon.STOP else Icon.GO) } }
-        if (idle > 3f && !go && arrived < 0 && work < 0) at((if (here) workX else goX) + 14, midY + 26 + if (d.calm) 0f else sin(d.time * 5) * 7) { sprite("hand", Box(-40f, -52f, 44f, 48f)) { hand() } }
+        if (idle > 3f && !go && arrived < 0 && work < 0) point((if (here) workX else goX) + 12, midY + 30 + if (d.calm) 0f else sin(d.time * 5) * 7)
     }
 
     /** The whole trip on a string: a bead for every job, and the truck on its way. */
@@ -523,7 +523,7 @@ class WashScene(d: Director, private val t: Truck, private val season: Season = 
             board(card(w * 0.1f, top + 70, w * 0.8f, 15f, 6f), Tint.cobalt, 5f, 1.4f)
             for (i in 0..4) paper(poly(w * (0.18f + i * 0.16f) - 8, top + 88, w * (0.18f + i * 0.16f) + 8, top + 88, w * (0.18f + i * 0.16f) + 13, top + 102, w * (0.18f + i * 0.16f) - 13, top + 102, round = 3f), Tint.sun, 0.8f)
         }
-        shadow(ox + 170 * k, floor + 2, 158 * k)
+        at(ox, floor - GROUND * k + 2) { truckShadow(t, k) }
         val hop = if (shine in 0f..1f) -abs(sin(shine * 9)) * 18 * (1 - shine) else 0f
         at(ox, floor - GROUND * k + hop) { camera(k); truck(t, livery); mud(world.truck(t).mud) }
         for (f in foam) at(f[0], f[1], 0f, f[2] / 14f * overshoot(f[3])) { sprite("foam", boxAt(0f, 0f, 42f, 42f)) { paper(disc(0f, 0f, 14f), rgb(0xFBFFFE), 0.8f); line(curve(-8f, -3f, -6f, -9f, 0f, -9f), 0xFFBFDDE2.toInt(), 2f) } }
@@ -546,8 +546,8 @@ class WashScene(d: Director, private val t: Truck, private val season: Season = 
             if (idle > 3f && water < 0) {
                 val m = world.truck(t).mud.firstOrNull()
                 val wob = if (d.calm) 0f else sin(d.time * 5) * 12
-                if (m != null) at(ox + m.x * k + wob, floor - (GROUND - m.y) * k + 24) { sprite("hand", Box(-40f, -52f, 44f, 48f)) { hand() } }
-                else at(rinseX + 10, rinseY + 30 + wob * 0.6f) { sprite("hand", Box(-40f, -52f, 44f, 48f)) { hand() } }
+                if (m != null) point(ox + m.x * k + wob, floor - (GROUND - m.y) * k)
+                else point(rinseX + 10, rinseY + 26 + wob * 0.6f)
             }
         } else {
             knob("town", hx, hy, 40f, Tint.cobalt, Icon.HOME)

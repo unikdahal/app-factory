@@ -133,8 +133,8 @@ class PaintScene(d: Director, private val t: Truck) : Scene(d) {
         // A round table that the truck stands on.
         at(cx, floor) {
             sprite(listOf("table", k), Box(-210 * k, -34f, 210 * k, 60f)) { board(disc(0f, 4f, 178 * k, 20f), Tint.kraftPale, 13f, 1.8f); line(disc(0f, 3f, 166 * k, 15f), tone(Tint.kraftPale, 0.8f), 2f, 8f, 6f) }
-            shadow(0f, 2f, 150 * k)
         }
+        at(cx - 170 * k, floor - GROUND * k + 2) { truckShadow(t, k) }
         val up = if (hop > 0) -abs(sin(hop * 9)) * 26 * hop else 0f
         at(cx - 170 * k, floor - GROUND * k + up) { camera(k); truck(t, livery); mud(world.truck(t).mud) }
         for (i in 0..2) knobTab(i)
@@ -225,8 +225,8 @@ fun Pen.mud(all: List<Splat>) {
         val v = (m.x.toInt() + m.y.toInt()) % 3
         val r = m.r
         sprite(listOf("mud", v, r.toInt()), boxAt(0f, 0f, r * 3.4f, r * 3.4f), 0.25f + 0.75f * m.left) {
-            val s = FloatArray(20)
-            for (i in 0 until 10) { val (x, y) = ray(i * 0.628f, r * (if (i % 2 == 0) 1.12f else 0.94f) * (1 + 0.2f * wobble(i.toFloat(), v.toFloat()))); s[i * 2] = x; s[i * 2 + 1] = y }
+            val s = FloatArray(32)
+            for (i in 0 until 16) { val (x, y) = ray(i * 0.3927f, r * (1 + 0.2f * wobble(i.toFloat(), v + 2f) + if (i % 3 == v) 0.3f else 0f)); s[i * 2] = x; s[i * 2 + 1] = y }
             paper(smooth(*s), Tint.soil, 0.5f)
             for (i in 0..2) { val (x, y) = ray(i * 2.1f + v, r * 1.4f); paper(disc(x, y, r * 0.17f), Tint.soil, 0.3f) }
         }

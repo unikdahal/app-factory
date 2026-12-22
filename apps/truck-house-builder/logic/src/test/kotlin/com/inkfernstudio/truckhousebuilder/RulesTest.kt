@@ -81,6 +81,15 @@ class RulesTest {
         while (b.mud.isNotEmpty()) { b = b.scrub(b.mud.first().x, b.mud.first().y); assertTrue(rubs++ < 200) }
     }
 
+    @Test fun `mud only sticks to a piece of the truck`() {
+        for (t in Truck.entries) {
+            assertTrue("$t", zones(t).size >= 2)
+            for (seed in 0..60) for (m in TruckBuild(t).splash(seed, zones(t)).mud) {
+                assertTrue("$t $m", pieces(t).any { kotlin.math.abs(m.x - it.x) <= it.w / 2 && kotlin.math.abs(m.y - it.y) <= it.h / 2 })
+            }
+        }
+    }
+
     @Test fun `rubbing somewhere else changes nothing`() {
         val b = TruckBuild(Truck.DIGGER).splash(1)
         assertEquals(b, b.scrub(-900f, -900f))

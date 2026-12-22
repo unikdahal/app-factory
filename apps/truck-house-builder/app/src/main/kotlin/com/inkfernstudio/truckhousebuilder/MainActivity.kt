@@ -17,17 +17,24 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.core.graphics.createBitmap
+import androidx.core.view.WindowCompat
 import com.inkfernstudio.truckhousebuilder.logic.Photo
 import com.inkfernstudio.truckhousebuilder.logic.Truck
 import com.inkfernstudio.truckhousebuilder.logic.World
@@ -59,6 +66,7 @@ class MainActivity : ComponentActivity(), Phone {
     private val waiting = AtomicReference<World?>(null)
     private var page by mutableStateOf(false)
     private var awake by mutableStateOf(false)
+    private var nightfall by mutableStateOf(false)
     private var world by mutableStateOf(World())
     private var cleared by mutableStateOf<World?>(null)
 
@@ -77,7 +85,13 @@ class MainActivity : ComponentActivity(), Phone {
         val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         director = Director(world, this, dark, still)
         setContent {
-            MaterialTheme(if (isSystemInDarkTheme()) Dark else Light) {
+            val dark = isSystemInDarkTheme()
+            // White signs in the status bar over a night sky, black ones over a day sky.
+            LaunchedEffect(page, nightfall, dark) {
+                val light = if (page) !dark else !nightfall
+                WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = light }
+            }
+            MaterialTheme(if (dark) Dark else Light, Cut, Bold) {
                 // The only banner is on the page for grown-ups, where a child has nothing to tap.
                 AppStage(bannerUnit = if (page) BuildConfig.BANNER_UNIT else "") {
                     val links = rememberPrivacyLinks(stringResource(R.string.privacy_url))
@@ -93,7 +107,7 @@ class MainActivity : ComponentActivity(), Phone {
                             onClose = { page = false; cleared = null },
                         ) else {
                             BackHandler { if (!director.back()) moveTaskToBack(true) }
-                            Stage(director, playing = awake && gated == null)
+                            Stage(director, playing = awake && gated == null, onNight = { nightfall = it })
                         }
                     }
                     gated?.let { act -> ParentalGate(onPassed = { gated = null; act() }, onDismiss = { gated = null }) }
@@ -187,6 +201,8 @@ class MainActivity : ComponentActivity(), Phone {
     }
 
     private companion object {
+        val Cut = Shapes(extraLarge = RoundedCornerShape(14.dp), extraSmall = RoundedCornerShape(8.dp))
+        val Bold = Typography().run { copy(headlineSmall = headlineSmall.copy(fontWeight = FontWeight.Black), bodyMedium = bodyLarge.copy(fontWeight = FontWeight.Medium), labelLarge = labelLarge.copy(fontWeight = FontWeight.Black, fontSize = bodyLarge.fontSize)) }
         val Light = lightColorScheme(primary = Color(0xFF2C6BA4), surface = Color(0xFFF8EDD6), surfaceContainerHigh = Color(0xFFF8EDD6), onSurface = Color(0xFF33302F), onSurfaceVariant = Color(0xFF5B4637))
         val Dark = darkColorScheme(primary = Color(0xFFF3B12E), surface = Color(0xFF4A3B32), surfaceContainerHigh = Color(0xFF4A3B32), onSurface = Color(0xFFF8EDD6), onSurfaceVariant = Color(0xFFDCC7A8))
     }

@@ -3,6 +3,7 @@ package com.inkfernstudio.truckhousebuilder
 import com.inkfernstudio.truckhousebuilder.art.homeSlots
 import com.inkfernstudio.truckhousebuilder.art.lights
 import com.inkfernstudio.truckhousebuilder.art.slots
+import com.inkfernstudio.truckhousebuilder.art.zones
 import com.inkfernstudio.truckhousebuilder.logic.*
 import com.inkfernstudio.truckhousebuilder.paper.*
 import com.inkfernstudio.truckhousebuilder.play.*
@@ -80,7 +81,7 @@ class PlayTest {
 
     private fun rich(): World {
         var w = World(trips = 3, finds = setOf(Find.KITE))
-        for (t in Truck.entries) w = w.with(TruckBuild(t, placed = slots(t).map { it.id }.toSet(), built = true).splash(t.ordinal))
+        for (t in Truck.entries) w = w.with(TruckBuild(t, placed = slots(t).map { it.id }.toSet(), built = true).splash(t.ordinal, zones(t)))
         for (h in House.entries) {
             val (n, id) = w.start(h)
             w = n.with(n.house(id)!!.copy(stage = Stage.LIGHTS, poured = 1f, placed = homeSlots(h).map { it.id }.toSet(), finished = true, lit = lights(h).map { it.first }.toSet(), garden = Decor.entries.map { Planted(it, 30f * it.ordinal, 450f) }))

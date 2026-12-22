@@ -103,7 +103,7 @@ class TruckShelf(d: Director) : Shelf(d, Word.TRUCKS, Truck.entries.size, { if (
         at(-170 * k, base - GROUND * k) {
             camera(k)
             if (build.built) {
-                at(170f, GROUND) { shadow(0f, 0f, 150f) }
+                truckShadow(t, 1f)
                 truck(t, build.livery)
             } else {
                 sprite(listOf("plan", t), Box(-12f, -12f, 352f, 222f)) { ghost(Tint.white, rgb(0x4A7FA9)) { truck(t, Livery()) } }

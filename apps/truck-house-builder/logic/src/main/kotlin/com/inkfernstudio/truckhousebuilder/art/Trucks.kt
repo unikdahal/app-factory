@@ -316,6 +316,12 @@ fun Pen.drum(l: Livery, spin: Float) = at(0f, 0f, -9f) {
 /** The places the pieces of a truck belong. Big pieces click from further away. */
 fun slots(t: Truck): List<Slot> = pieces(t).filterNot { it.given }.map { Slot(it.id, it.fits, it.x, it.y, maxOf(74f, maxOf(it.w, it.h) * 0.62f)) }
 
+/** Where mud lands: on the big flat pieces, not in the air between them and not on the part that moves. */
+fun zones(t: Truck): List<Zone> = pieces(t).filter { it.id in setOf("engine", "cab", "body", "deck", "tracks", "stand") || (it.id == "bed") }.map { p ->
+    val top = if (p.id == "bed") p.h * 0.5f else p.h * 0.2f
+    Zone(p.x - p.w * 0.36f, p.y - p.h / 2 + top, p.w * 0.72f, p.h * 0.85f - top)
+}
+
 private class Pivot(val x: Float, val y: Float, val turn: Float = 0f, val dx: Float = 0f, val dy: Float = 0f, val parent: String? = null)
 
 /** How the working part of a truck moves. [act] goes from 0 to 1 and back again. */

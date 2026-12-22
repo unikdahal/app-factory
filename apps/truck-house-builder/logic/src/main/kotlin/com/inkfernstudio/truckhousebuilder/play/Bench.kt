@@ -5,6 +5,7 @@ import com.inkfernstudio.truckhousebuilder.logic.*
 import com.inkfernstudio.truckhousebuilder.paper.*
 import com.inkfernstudio.truckhousebuilder.sound.Sfx
 import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.min
 
 /**
@@ -50,7 +51,9 @@ class Bench<T>(private val d: Director, private val pieces: List<Piece<T>>, slot
 
     private fun small(id: String, cell: Box): Float {
         val p = byId.getValue(id)
-        return min(scale, min((cell.width - 12) / (p.w + 6), (cell.height - 12) / (p.h + 6)))
+        // A small piece lies there larger than life, so it can be seen and picked up.
+        val large = max(scale, min(scale * 1.7f, 56f / max(p.w, p.h)))
+        return min(large, min((cell.width - 12) / (p.w + 6), (cell.height - 12) / (p.h + 6)))
     }
 
     fun update(dt: Float) {
@@ -183,6 +186,6 @@ class Bench<T>(private val d: Director, private val pieces: List<Piece<T>>, slot
         val a = min(1f, min(t * 8, (1 - t) * 6))
         val x = cells[i].cx + (ox + home.x * scale - cells[i].cx) * k
         val y = cells[i].cy + (oy + home.y * scale - cells[i].cy) * k + 24
-        p.at(x, y) { sprite("hand", Box(-40f, -52f, 44f, 48f), a) { hand() } }
+        p.point(x, y - 24, a)
     }
 }

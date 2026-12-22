@@ -41,7 +41,7 @@ import kotlin.math.roundToInt
 
 /** Shows the game: one canvas that is drawn on every frame, with an invisible button over everything that can be touched. */
 @Composable
-fun Stage(director: Director, playing: Boolean) {
+fun Stage(director: Director, playing: Boolean, onNight: (Boolean) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val direction = LocalLayoutDirection.current
@@ -71,6 +71,7 @@ fun Stage(director: Director, playing: Boolean) {
                 if (last != 0L) director.update((now - last) / 1e9f)
                 last = now
                 frame++
+                onNight(director.dusk > 0.5f)
                 if (frame % 8 == 0L) {
                     // Things that move only get a new place for the screen reader when they rest, or now and then.
                     val found = director.targets().map(::rounded)

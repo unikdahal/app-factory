@@ -217,14 +217,13 @@ class TownScene(d: Director, private val show: Int? = null) : Scene(d) {
         }
         if (built.isEmpty()) {
             val t = if (d.calm) 0f else sin(d.time * 3.2f)
-            at(waitingX - cam + 300 * truckScale, road + 8 + t * 6) { sprite("hand", Box(-40f, -52f, 44f, 48f)) { hand() } }
+            point(waitingX - cam + 250 * truckScale, road - 34 + t * 6)
         }
         built.forEachIndexed { i, b ->
             val x = parked(i) - cam + if (leaving == b.truck) gone else 0f
             if (x < -100 || x > stage + 100) return@forEachIndexed
-            shadow(x, road, 150 * truckScale)
             val hum = if (d.calm) 0f else abs(sin(d.time * 9 + i)) * 1.4f
-            at(x - 170 * truckScale, road - GROUND * truckScale) { camera(truckScale); truck(b.truck, b.livery, roll = if (leaving == b.truck) gone * 2.4f else 0f, bounce = -hum) }
+            at(x - 170 * truckScale, road - GROUND * truckScale) { truckShadow(b.truck, truckScale); camera(truckScale); truck(b.truck, b.livery, roll = if (leaving == b.truck) gone * 2.4f else 0f, bounce = -hum) }
         }
     }
 
@@ -320,8 +319,12 @@ fun Pen.plotLights(b: HouseBuild, power: Float) {
 
 /** Headlights. Drawn after the night film. */
 fun Pen.beam(t: Truck, power: Float) {
-    val y = if (t == Truck.DIGGER) 60f else if (t == Truck.ROLLER) 100f else 146f
-    val x = when (t) { Truck.DIGGER -> 178f; Truck.ROLLER -> 232f; Truck.VAN -> 307f; Truck.CRANE -> 306f; Truck.TOW -> 296f; Truck.FIRE -> 304f; else -> 302f }
-    fill(poly(x, y - 3, x + 210, y + 14, x + 210, y + 84, x, y + 4, round = 6f), alpha(rgb(0xFFE08A), 0.2f * power))
+    val y = when (t) { Truck.DIGGER -> 30f; Truck.ROLLER -> 100f; else -> 146f }
+    val x = when (t) { Truck.DIGGER -> 156f; Truck.ROLLER -> 232f; Truck.VAN -> 307f; Truck.CRANE -> 306f; Truck.TOW -> 296f; Truck.FIRE -> 304f; else -> 302f }
+    // The light thins out: each layer reaches a little further than the one before.
+    for (i in 0..6) {
+        val far = 80f + i * 26
+        fill(poly(x, y - 3, x + far, y - 3 + far * 0.08f, x + far, y + 4 + far * 0.36f, x, y + 4, round = 7f), alpha(rgb(0xFFE08A), 0.055f * power))
+    }
     glow(x + 4, y, 34f, alpha(rgb(0xFFD070), 0.8f * power))
 }

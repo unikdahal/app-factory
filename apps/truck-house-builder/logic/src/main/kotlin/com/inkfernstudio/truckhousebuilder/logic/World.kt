@@ -8,10 +8,13 @@ import kotlin.random.Random
 @Serializable
 data class Splat(val x: Float, val y: Float, val r: Float, val left: Float = 1f)
 
+/** A part of a truck that mud can stick to. */
+data class Zone(val x: Float, val y: Float, val w: Float, val h: Float)
+
 @Serializable
 data class TruckBuild(
     val truck: Truck,
-    val livery: Livery = Livery(paper = truck.ordinal, driver = Driver.entries[truck.ordinal % Driver.entries.size]),
+    val livery: Livery = Livery(paper = FIRST_PAPER[truck.ordinal], driver = Driver.entries[truck.ordinal % Driver.entries.size]),
     val placed: Set<String> = emptySet(),
     val built: Boolean = false,
     val mud: List<Splat> = emptyList(),
@@ -26,9 +29,9 @@ data class TruckBuild(
     fun apart() = copy(placed = emptySet(), built = false)
 
     /** Driving through a puddle. More than [MOST_MUD] splashes would hide the truck. */
-    fun splash(seed: Int, count: Int = 4): TruckBuild {
+    fun splash(seed: Int, zones: List<Zone> = listOf(Zone(24f, 70f, 290f, 110f)), count: Int = 4): TruckBuild {
         val r = Random(seed)
-        val more = List(count) { Splat(24f + r.nextFloat() * 290f, 70f + r.nextFloat() * 110f, 13f + r.nextFloat() * 15f) }
+        val more = List(count) { val z = zones[r.nextInt(zones.size)]; Splat(z.x + r.nextFloat() * z.w, z.y + r.nextFloat() * z.h, 13f + r.nextFloat() * 13f) }
         return copy(mud = (mud + more).takeLast(MOST_MUD))
     }
 
@@ -45,6 +48,9 @@ data class TruckBuild(
 
     companion object {
         const val MOST_MUD = 18
+
+        /** A yellow digger, a red fire engine: the colours a child expects, until it chooses others. */
+        private val FIRST_PAPER = intArrayOf(1, 4, 2, 3, 0, 6, 10, 5)
     }
 }
 
