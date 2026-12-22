@@ -106,4 +106,88 @@
         <item>Add red to blue for violet</item>
         <item>Mix white and black for neutral grey</item>
     </string-array>
+    <string-array name="subjects">
+        <item>Apple</item>
+        <item>Pear</item>
+        <item>Cup</item>
+        <item>Kite</item>
+        <item>Leaf</item>
+        <item>Bottle</item>
+        <item>House</item>
+        <item>Boat</item>
+        <item>Mushroom</item>
+        <item>Tulip</item>
+        <item>Fish</item>
+        <item>Hill path</item>
+        <item>Candle</item>
+        <item>Bird</item>
+        <item>Shell</item>
+        <item>Teapot</item>
+        <item>Butterfly</item>
+        <item>Cat</item>
+        <item>Eye</item>
+        <item>Face</item>
+    </string-array>
+    <string-array name="steps">
+        <item>Block in a squat oval.</item>
+        <item>Dip the top contour around the stem.</item>
+        <item>Leave the upper left highlight bare.</item>
+        <item>Locate the narrow neck above centre.</item>
+        <item>Join the neck to a wide round base.</item>
+        <item>Hatch under the right curve.</item>
+        <item>Use two ellipses for the rim and base.</item>
+        <item>Join the sides and round the bottom.</item>
+        <item>Cut a small window in the handle.</item>
+        <item>Mark the four points of the sail.</item>
+        <item>Draw the two spars through the centre.</item>
+        <item>Follow the tail with a loose wrist.</item>
+        <item>Draw a diagonal from base to tip.</item>
+        <item>Bow two sides away from that line.</item>
+        <item>Angle the veins toward the tip.</item>
+        <item>Mark the shoulder line.</item>
+        <item>Keep both edges of the neck parallel.</item>
+        <item>Curve the label around the cylinder.</item>
+        <item>Set a rectangle below the roof.</item>
+        <item>Extend the eaves on each side.</item>
+        <item>Keep the door upright.</item>
+        <item>Sketch the long shallow hull.</item>
+        <item>Lift a mast from its centre.</item>
+        <item>Leave space between the sails.</item>
+        <item>Find the widest part of the cap.</item>
+        <item>Taper the stalk near the top.</item>
+        <item>Place the dots on a curved path.</item>
+        <item>Start with a deep bowl.</item>
+        <item>Turn the rim into three petals.</item>
+        <item>Follow the bend of the stem.</item>
+        <item>Trace an oval with pointed ends.</item>
+        <item>Attach a tail beyond its narrow end.</item>
+        <item>Separate the fin and the gill.</item>
+        <item>Place the skyline above halfway.</item>
+        <item>Overlap two slopes.</item>
+        <item>Widen the path at your feet.</item>
+        <item>Start the flame at its highest point.</item>
+        <item>Draw the wax rim as a broken ellipse.</item>
+        <item>Build the drips at unequal lengths.</item>
+        <item>Locate the head above the body.</item>
+        <item>Use a long curve to join back and tail.</item>
+        <item>Darken the folded wing.</item>
+        <item>Place the fan around a low centre.</item>
+        <item>Join the scallops with short arcs.</item>
+        <item>Pull the ribs toward the hinge.</item>
+        <item>Mark a broad low body.</item>
+        <item>Fit the spout and handle around it.</item>
+        <item>Place the lid directly above the base.</item>
+        <item>Draw a slim central body.</item>
+        <item>Mirror the wide upper wings.</item>
+        <item>Use smaller loops for the lower wings.</item>
+        <item>Draw two peaks above the cheeks.</item>
+        <item>Centre the nose between the eyes.</item>
+        <item>Bend the mouth around the muzzle.</item>
+        <item>Connect the corners with unequal arcs.</item>
+        <item>Tuck the iris beneath the lid.</item>
+        <item>Keep a pinpoint of light inside the pupil.</item>
+        <item>Taper an oval toward the chin.</item>
+        <item>Line up both eyes before adding the nose.</item>
+        <item>Compare the mouth corners to the pupils.</item>
+    </string-array>
 </resources>

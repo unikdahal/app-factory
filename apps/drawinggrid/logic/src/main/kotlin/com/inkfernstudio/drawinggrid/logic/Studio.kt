@@ -49,9 +49,15 @@ data class Study(
     val seconds: Long = 0,
     val x: Float = .5f,
     val y: Float = .5f,
-    val effects: Effects = Effects(), val lesson:Int?=null, val after:String?=null, val blend:Int=50, val notes:Items=Items(),
+    val effects: Effects = Effects(),
+    val lesson: Int? = null,
+    val after: String? = null,
+    val blend: Int = 50,
+    val notes: Items = Items(),
 ) {
-    val cellRatio get() = size.ratio * rows / columns
+    val cellRatio
+        get() = size.ratio * rows / columns
+
     val count
         get() = columns * rows
 

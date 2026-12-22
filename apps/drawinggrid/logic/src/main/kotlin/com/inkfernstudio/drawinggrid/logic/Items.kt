@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable data class Item(val id: Long, val text: String, val createdAt: Long)
 
-/** Placeholder logic: an immutable list. Replace it with the rules in SPEC.md. */
+/** Notes are kept with the study they describe. */
 @Serializable
 data class Items(val all: List<Item> = emptyList()) {
     fun add(text: String, now: Long): Items {

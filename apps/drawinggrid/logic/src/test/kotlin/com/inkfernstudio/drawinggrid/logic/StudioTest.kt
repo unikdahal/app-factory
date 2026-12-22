@@ -24,7 +24,7 @@ class StudioTest {
     fun grid() {
         val d = Study("a")
         assertEquals(48, d.count)
-        assertEquals(1f, d.copy(size=Paper(6f,8f)).cellRatio,0.0001f)
+        assertEquals(1f, d.copy(size = Paper(6f, 8f)).cellRatio, 0.0001f)
         assertEquals("B3", d.label(13))
         assertEquals("Z26", d.resize(26, 26).label(675))
         assertEquals(1, d.resize(0, -1).count)
@@ -55,16 +55,16 @@ class StudioTest {
     @Test
     fun allGridCountsPreserveAspectAndUniqueLabels() {
         for (columns in 1..26) for (rows in 1..26) {
-            val d = Study("page", columns=columns, rows=rows)
-            assertEquals(d.count,(0 until d.count).map(d::label).toSet().size)
-            assertEquals(d.size.ratio,d.cellRatio * columns / rows,0.00001f)
+            val d = Study("page", columns = columns, rows = rows)
+            assertEquals(d.count, (0 until d.count).map(d::label).toSet().size)
+            assertEquals(d.size.ratio, d.cellRatio * columns / rows, 0.00001f)
         }
-        for (source in listOf(.01f,.5f,1f,2f,100f)) for (target in papers) {
-            for (position in listOf(-1f,.5f,2f)) {
-                val frame=crop(source,target.ratio,position,position)
-                assertTrue(frame.x>=0 && frame.y>=0)
-                assertTrue(frame.x+frame.w<=1 && frame.y+frame.h<=1)
-                assertEquals(target.ratio,frame.w*source/frame.h,0.00001f)
+        for (source in listOf(.01f, .5f, 1f, 2f, 100f)) for (target in papers) {
+            for (position in listOf(-1f, .5f, 2f)) {
+                val frame = crop(source, target.ratio, position, position)
+                assertTrue(frame.x >= 0 && frame.y >= 0)
+                assertTrue(frame.x + frame.w <= 1 && frame.y + frame.h <= 1)
+                assertEquals(target.ratio, frame.w * source / frame.h, 0.00001f)
             }
         }
     }

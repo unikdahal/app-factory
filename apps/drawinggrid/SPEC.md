@@ -1,5 +1,5 @@
 # Gridplume
-Status: first version awaiting Android checks
+Status: full feature build for review, live camera pending owner approval
 
 An artist can pick a reference and see it on a paper grid in seconds. The focus is hand transfer and tonal studies. Design 001 supplies both searches (“drawing grid”, “grid maker for artists”) and the rival snapshot (Drawing Grid, 1M+, November 2026 update). Reports of costly locked tools motivated unrestricted study controls. No search volume assumed.
 
@@ -17,4 +17,4 @@ The full studio adds straighten, crop placement, contrast and background removal
 
 ## Data and scope
 Version 1 JSON and bounded private reference copies. No account, permissions or app network service. Only shared ads and consent use the network. Banner on Start, shared pacing after visible export success. Original artwork, instructions and graphics created for this project, available to the owner for commercial use. No third-party assets.
-Live overlay deferred for camera permission approval. Use the system picker for existing drawing photos. Photo editing and school features follow the first CI build.
+Live overlay deferred for camera permission approval. Use the system picker for existing drawing photos. Photo edits are reversible. 20 original vector drawings rendered to PNG have 4×4 to 10×10 grids. Notes are trimmed and newest first (e.g. “ sky ” becomes “sky”). Drawing time is sampled in five-second intervals. Comparison uses a centred cover crop. A share sheet sends a locally rendered PNG with hours and minutes.
