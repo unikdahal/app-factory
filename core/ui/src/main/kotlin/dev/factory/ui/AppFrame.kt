@@ -38,12 +38,13 @@ import androidx.compose.ui.unit.dp
 fun AppTheme(primary: Color, useDynamicColor: Boolean = false, content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
     val context = LocalContext.current
-    val colors = when {
-        useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        dark -> darkColorScheme(primary = primary)
-        else -> lightColorScheme(primary = primary)
-    }
+    val colors =
+        when {
+            useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+                if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            dark -> darkColorScheme(primary = primary)
+            else -> lightColorScheme(primary = primary)
+        }
     MaterialTheme(colorScheme = colors, content = content)
 }
 
@@ -54,13 +55,20 @@ fun AppFrame(
     title: String,
     privacyUrl: String,
     bannerUnit: String,
+    header: (@Composable () -> Unit)? = null,
+    navigation: (@Composable () -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Scaffold(
-        topBar = { TopAppBar(title = { Text(title) }, actions = { MoreMenu(privacyUrl) }) },
+        topBar = {
+            if (header != null) header()
+            else TopAppBar(title = { Text(title) }, actions = { MoreMenu(privacyUrl) })
+        },
         bottomBar = {
             Column(Modifier.navigationBarsPadding()) {
-                HorizontalDivider(Modifier.padding(bottom = 8.dp))
+                navigation?.invoke()
+                if (header == null || bannerUnit.isNotBlank())
+                    HorizontalDivider(Modifier.padding(bottom = 8.dp))
                 BottomBanner(bannerUnit)
             }
         },
@@ -69,11 +77,12 @@ fun AppFrame(
 }
 
 @Composable
-private fun MoreMenu(privacyUrl: String) {
+internal fun MoreMenu(privacyUrl: String, compact: Boolean = false) {
     var open by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val activity = LocalActivity.current
-    TextButton(onClick = { open = true }) { Text(stringResource(R.string.factory_more)) }
+    if (compact) GlyphButton(Symbol.More, stringResource(R.string.factory_more)) { open = true }
+    else TextButton(onClick = { open = true }) { Text(stringResource(R.string.factory_more)) }
     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
         DropdownMenuItem(
             text = { Text(stringResource(R.string.factory_privacy_policy)) },
