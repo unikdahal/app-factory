@@ -118,6 +118,8 @@ class Phone:
                         "settings put system accelerometer_rotation 0", "settings put system user_rotation 0",
                         "settings put secure show_ime_with_hard_keyboard 0", "settings put global sysui_demo_allowed 1"):
             self.shell(command)
+        # The emulator's own launcher sometimes freezes, and its dialog would cover the app. Trouble in our app is read from the log.
+        self.shell("settings put global hide_error_dialogs 1")
         self.shell("logcat -b all -c", check=False)
 
     def tidy_bar(self):
