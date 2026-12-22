@@ -1,0 +1,32 @@
+see Choose photo
+shot studio
+tap Try this scene
+see Find a cell
+shot reference
+tap Find a cell
+tap B2
+see Done
+tap Done
+see Unmark
+restart
+see Unmark
+shot focus
+back
+tap Grid
+see Columns
+shot grid
+back
+back
+tap Learn
+see Apple
+shot lessons
+tap Apple
+see Lesson steps
+tap Lesson steps
+shot guide
+back
+back
+tap Portfolio
+shot portfolio
+tap Studio
+see On the easel

@@ -439,7 +439,7 @@ fun Drawing(
         else
             Column {
                 stage(Modifier.weight(1f).fillMaxWidth())
-                rail(Modifier.fillMaxWidth().heightIn(max = maxHeight * .46f))
+                rail(Modifier.fillMaxWidth().heightIn(max = this@BoxWithConstraints.maxHeight * .46f))
             }
     }
     if (cells)
