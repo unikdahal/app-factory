@@ -51,22 +51,25 @@ tap Draw
 see Clear the page
 tap Mirror
 tap Mirror in 12 parts
+swipe 90% 81% 5% 81%
+swipe 90% 81% 5% 81%
 tap Pink
 swipe 50% 35.4% 66% 24.4%
 tap Size
 tap Thin
-tap Turquoise
+tap Light blue
 swipe 50% 32.4% 44% 20.4%
 swipe 57% 30.4% 52% 18.4%
 tap Brush
 tap Star brush
 tap Size
 tap Medium
+swipe 15% 81% 95% 81%
+swipe 15% 81% 95% 81%
 tap Lime
 swipe 50% 27.4% 50% 16.4%
 tap Brush
 tap Glow brush
-swipe 15% 81% 95% 81%
 tap Yellow
 swipe 50% 37.9% 53% 36.9%
 wait 2
@@ -101,7 +104,9 @@ shot start
 tap Vehicles
 tap Train
 wait 3
-tap Turquoise
+swipe 90% 81% 5% 81%
+swipe 90% 81% 5% 81%
+tap Light blue
 tap 38% 42.4%
 tap 27% 39.4%
 tap Purple
