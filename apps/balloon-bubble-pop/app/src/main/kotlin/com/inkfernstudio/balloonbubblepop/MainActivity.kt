@@ -61,7 +61,7 @@ private fun Game(store: JsonStore<Journey>, ads: AdConfig, fullScreen: (Boolean)
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val dark = isSystemInDarkTheme()
-    val app = remember { App(store, Feel(context, view), Paints(scope)).also { it.paints.prepare(it.shownOnBook) } }
+    val app = remember { App(store, Feel(context, view), Paints(scope, context.cacheDir)).also { it.paints.prepare(it.shownOnBook) } }
     // Someone who has switched animations off on the phone gets the calm version as well.
     LaunchedEffect(Unit) {
         val still = Phone.Global.getFloat(context.contentResolver, Phone.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
@@ -97,6 +97,7 @@ private fun Game(store: JsonStore<Journey>, ads: AdConfig, fullScreen: (Boolean)
         onDispose {
             owner.lifecycle.removeObserver(watch)
             app.feel.close()
+            app.paints.close()
         }
     }
     // One banner, on the grown-ups' page only.

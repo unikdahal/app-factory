@@ -196,9 +196,10 @@ fun BookPage(app: App, clock: () -> Long) {
             val shape = Path().apply { addRoundRect(RoundRect(leaf, CornerRadius(corner))) }
             drawRoundRect(Fill.verticalGradient(listOf(Ink.copy(alpha = 0.10f), Ink.copy(alpha = 0.34f)), leaf.top, leaf.bottom + 14f), leaf.topLeft + Offset(0f, 5.dp.toPx()), leaf.size, CornerRadius(corner))
             clipPath(shape) {
-                val picture = app.paints.page(page, leaf.width.toInt(), leaf.height.toInt())
-                if (picture == null) drawRect(Color(0xFFBFE0EE), leaf.topLeft, leaf.size) else withTransform({ translate(leaf.left, leaf.top) }) {
-                    drawImage(picture, dstSize = IntSize(leaf.width.toInt() + 1, leaf.height.toInt() + 1))
+                val layers = app.paints.page(page, leaf.width.toInt(), leaf.height.toInt())
+                if (layers.isEmpty() || layers[0].second < 1f) drawRect(Fill.verticalGradient(tabColour(page), leaf.top, leaf.bottom), leaf.topLeft, leaf.size)
+                withTransform({ translate(leaf.left, leaf.top) }) {
+                    for ((image, clear) in layers) drawImage(image, dstSize = IntSize(leaf.width.toInt() + 1, leaf.height.toInt() + 1), alpha = clear)
                 }
                 val busy = held.values.mapNotNull { it.from }
                 sheet.stuck.forEachIndexed { i, s ->

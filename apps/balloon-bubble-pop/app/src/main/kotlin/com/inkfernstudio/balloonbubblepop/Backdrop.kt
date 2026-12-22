@@ -48,11 +48,10 @@ private fun DrawScope.land(paints: Paints, light: Float) {
     val h = size.height.toInt()
     val top = lerp(Color(wash[now].first), Color(wash[next].first), part)
     val low = lerp(Color(wash[now].second), Color(wash[next].second), part)
-    val a = paints.hour(now, w, h)
-    val risen = paints.risen(now, w, h)
-    if (a == null || risen < 1f) drawRect(Fill.verticalGradient(listOf(top, low)))
-    if (a != null) drawImage(a, dstSize = IntSize(w, h), alpha = risen)
-    if (part > 0f) paints.hour(next, w, h)?.let { drawImage(it, dstSize = IntSize(w, h), alpha = part * paints.risen(next, w, h)) }
+    val layers = paints.hour(now, w, h)
+    if (layers.isEmpty() || layers[0].second < 1f) drawRect(Fill.verticalGradient(listOf(top, low)))
+    for ((image, clear) in layers) drawImage(image, dstSize = IntSize(w, h), alpha = clear)
+    if (part > 0f) for ((image, clear) in paints.hour(next, w, h)) drawImage(image, dstSize = IntSize(w, h), alpha = part * clear)
 }
 
 private fun DrawScope.stars(light: Float, t: Long) {

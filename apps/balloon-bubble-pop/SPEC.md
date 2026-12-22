@@ -33,7 +33,7 @@ Watercolour on cold-pressed paper, with things of thin glass in front of it.
 - **Writing:** the app has its own brush alphabet in school letter shapes, used for letters, numbers, labels and headings. Running text on the grown-ups' page is the phone's own font, so that it can grow to 200%.
 - **Motion:** things drift and lean, strings trail behind, a pop throws drops and then a wet bloom, stickers spring up and settle. "Calm pictures" takes out wobble and rays, and is the start setting on phones with animations switched off.
 - **Sound:** a soft pop, a rising blip, a thumb piano and night chimes, all worked out in code. Seven tunes, traditional or more than a century old.
-- Everything is painted by `logic/paint`, pixel by pixel, on the phone. No picture files except the launcher icon, which the same code made.
+- Everything is painted by `logic/paint`, pixel by pixel, on the phone, and kept in its cache for the next start. The land comes as a quick wash first and sharpens. No picture files except the launcher icon, which the same code made.
 
 ## Screens
 1. Home: seven bubbles, the sticker book on the grass, a long press to close, the way to the grown-ups.

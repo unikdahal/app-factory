@@ -26,9 +26,7 @@ swipe 10% 70% 90% 70%
 # The sticker bubble rises: sweep where it has to pass
 swipe 10% 88% 90% 88%
 swipe 10% 80% 90% 80%
-check reveal-1
 swipe 10% 72% 90% 72%
-check reveal-2
 swipe 10% 88% 90% 88%
 swipe 10% 80% 90% 80%
 swipe 10% 72% 90% 72%
@@ -107,27 +105,35 @@ check bubbles-split
 swipe 10% 35% 90% 35%
 swipe 10% 55% 90% 55%
 swipe 10% 85% 90% 85%
+check reveal-1
 swipe 10% 70% 90% 70%
 swipe 10% 50% 90% 50%
 swipe 10% 40% 90% 40%
+check reveal-2
 swipe 10% 85% 90% 85%
 swipe 10% 75% 90% 75%
 swipe 10% 65% 90% 65%
+check reveal-3
 swipe 10% 85% 90% 85%
 swipe 10% 60% 90% 60%
 swipe 10% 60% 90% 60%
+check reveal-4
 swipe 10% 45% 90% 45%
 swipe 10% 75% 90% 75%
 swipe 10% 30% 90% 30%
+check reveal-5
 swipe 10% 85% 90% 85%
 swipe 10% 55% 90% 55%
 swipe 10% 40% 90% 40%
+check reveal-6
 swipe 10% 70% 90% 70%
 swipe 10% 80% 90% 80%
 swipe 10% 50% 90% 50%
+check reveal-7
 swipe 10% 65% 90% 65%
 swipe 10% 35% 90% 35%
 swipe 10% 85% 90% 85%
+check reveal-8
 swipe 10% 60% 90% 60%
 swipe 10% 75% 90% 75%
 hold Home, hold to leave
@@ -176,13 +182,14 @@ tap Sky page
 tap Kite
 tap Kite
 tap Kite
+tap Kite
 check book-sky
 tap Sea page
 tap Fish
 tap Fish
 tap Fish
 tap Fish
-tap 30% 50.6%
+tap 43.8% 36%
 shot book
 turn sideways
 check book-landscape
@@ -206,6 +213,11 @@ swipe 50% 80% 50% 20%
 check grown-ups-4
 swipe 50% 80% 50% 20%
 check grown-ups-5
+tap Garden page
+wait 4
+check share
+back
+see Ads and privacy
 look dark
 check grown-ups-dark
 look light
@@ -213,21 +225,4 @@ look large-text
 check grown-ups-large
 look normal-text
 back
-see Sticker book
-
-# The sunset, once: five minutes of play, then the good night screen
-tap Grown-ups
-gate
-tap 5 min
-back
-tap Balloons
-wait 345
-see Good night
-tap 30% 80%
-tap 70% 75%
-check good-night
-turn sideways
-check good-night-landscape
-turn upright
-hold Wake the sun
 see Sticker book
