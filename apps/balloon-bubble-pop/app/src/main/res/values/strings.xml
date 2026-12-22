@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Balloon and Bubble Pop</string>
+    <string name="app_name">Balloon Pop</string>
     <string name="privacy_url" translatable="false">https://YOUR-SITE/privacy/balloon-bubble-pop.html</string>
 
     <!-- The games, in the order of Place. They are written with the app's own brush: letters, digits, spaces and hyphens only. -->

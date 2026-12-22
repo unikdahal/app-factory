@@ -1,6 +1,6 @@
 # Balloon and Bubble Pop
 
-Status: built, in review. The pull request has the handover.
+Status: ready to package. Everything that is left needs the owner: the support email, the site address and the live ad IDs. The handover is in pull request 15.
 
 ## The one job
 A child aged 1 to 5 can pop balloons and bubbles within three seconds of opening the app, with all fingers at once, without meeting an ad, a lost game or a way out.
@@ -68,10 +68,15 @@ Watercolour on cold-pressed paper, with things of thin glass in front of it.
 - No full-screen ads at all.
 
 ## Decisions
-- **Plain names.** The owner asked for names that say what each game is. So "Balloon and Bubble Pop", "Letters", "Blow bubbles", and a store text that lists them.
+- **Plain names.** The owner asked for names that say what each game is. So "Balloon and Bubble Pop", "Letters", "Blow bubbles", and a store text that lists them. Under the icon it says "Balloon Pop", because a launcher cuts longer names.
 - **No banner on the home screen.** It is the calmest place a child sees, but a child taps everywhere on it. The most common complaint about the rivals is exactly this. It costs income, and it is one line in `MainActivity` if the owner decides otherwise.
 - **A sum as the gate,** the shared one from `core/ui`.
 - **No faces on balloons.** Popping a face can upset a small child. Faces are on stickers, which are never popped.
 - **The voice** is the phone's own, and only one that works offline. Without one the game is silent but whole.
 - **Silent while other music plays,** unless a grown-up allows both.
 - **Left out:** scores, levels, timers to beat, streaks, a daily reminder, animal sounds (they belong to baby phone and animals), recording a child's voice (a permission).
+
+## What was tested, and what wasn't
+- On an emulator in CI, offline: every game, the sticker reveal, the book, closing and reopening, turning the phone in a game and in the book, the gate, the whole grown-ups' page, sharing a page, dark mode, text at 200%. The five-minute sunset and the good night screen were walked once, in run 51190312452, and left out afterwards because they take six minutes.
+- Only in unit tests: several fingers at once. The emulator has one.
+- Not at all: a real phone, how the sounds and the voice sound to a person, a tablet, TalkBack by hand, real ads, real children.
