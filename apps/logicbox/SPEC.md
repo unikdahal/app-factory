@@ -1,5 +1,5 @@
 # Deducove
-Status: first version under construction
+Status: first version awaiting Android checks
 
 Open a daily puzzle with one tap. Design 003 gives the phrase “logic puzzles offline” and the rival snapshots. The leading free puzzle collection had 1M+ installs and a Sep 2025 update. Nurikabe had 50K+ and an Apr 2026 update. Skyscrapers had 10K+ and an Oct 2023 update. Confusing rules motivate short playable lessons. The collection combines lessons, daily sessions and printable books.
 All generation, solving, art, lessons and text are original work for commercial use in this project. No rival code, levels or assets were incorporated, so there is no third-party puzzle licence to reproduce.

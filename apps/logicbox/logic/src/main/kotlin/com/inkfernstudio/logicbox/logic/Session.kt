@@ -5,7 +5,7 @@ import kotlin.random.Random
 
 fun daily(day:Long)=Kind.entries.shuffled(Random(day)).take(5)
 @Serializable data class Session(val puzzle:Puzzle,val answer:List<Int>,val cells:List<Int> = puzzle.fixed,
- val history:List<List<Int>> = emptyList(),val seconds:Long=0,val misses:Int=0){
+ val history:List<List<Int>> = emptyList(),val seconds:Long=0,val misses:Int=0,val acknowledged:Boolean=false){
  val complete get()=cells==answer
  val errors get()=cells.indices.count{cells[it]!=0 && cells[it]!=answer[it]}
  fun set(i:Int,value:Int):Session{
