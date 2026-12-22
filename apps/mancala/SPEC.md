@@ -27,3 +27,7 @@ Full edition adds an illustrated route through eight fictional countries, eight 
 Use malachite felt, a warm linen background, honey highlights, a high-contrast serif wordmark and sans numerals. Carved bowls have deep contact shadows and elliptical seeds with a highlight and a cast shadow. Lift, travel and settle show the sowing direction. Slow, measured, quick and instant settings plus Skip let the player set the pace. Original drop sounds are opt-in on new installs. No new permission. Keep the board level in play for accurate touches. Route, Cup, Tactics and the rule book live in Explore. A raised play marker and text identify the active row. Debug IDs end in .debug.v2 for side-by-side comparisons.
 A live local game can undo one move. A solo undo returns to the last human decision, including all automatic replies. Example, open from pit 1, let the phone sow twice, undo to the initial 48 seeds. Empty or completed histories stay unchanged. Earned achievements remain in the profile.
 The score trays show up to twenty decorative seeds. The number always gives the exact store value. A short prompt explains the active rule or another turn. The general audience is independent strategy players.
+
+## Store facts
+- Permissions: none
+- The shaded launcher, store icon and feature art are original SVG illustrations for the project, available for commercial use. Feature lettering uses DejaVu fonts under the DejaVu font licence. The adaptive icon keeps a separate high-contrast monochrome layer.
