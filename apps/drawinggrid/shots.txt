@@ -9,6 +9,9 @@ shot draw
 restart
 wait 2
 shot reopened
+tap Start
+see Choose photo
+shot start
 tap Portfolio
 wait 1
 shot portfolio
