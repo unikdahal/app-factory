@@ -4,7 +4,7 @@ extends Control
 
 signal open_settings
 
-const WALL := 112.0
+const WALL := 104.0
 const DARK := Color(0.20, 0.12, 0.26)
 const GOLD := Color("#FFD98A")
 
@@ -115,7 +115,7 @@ func word(g: OverPlay, r: Dictionary, at: Vector3) -> void:
 		key = "wrong_side"
 	var p := g.cam.unproject_position(at)
 	_word = {"text": Words.say(key), "at": Vector2(clampf(p.x, 90.0, size.x - 90.0), p.y), "t": clampf(r.t / (142.0 * maxf(r.window, 0.2)), -1.0, 1.0),
-		"age": 0.0, "bar": r.stroke > BallRule.Stroke.BLOCK, "colour": GOLD if key == "perfect" else Looks.CHALK}
+		"age": 0.0, "burst": 1.0 if key == "perfect" else (0.6 if r.contact == BallRule.Contact.GOOD else 0.0), "seen": p, "bar": r.stroke > BallRule.Stroke.BLOCK, "colour": GOLD if key == "perfect" else Looks.CHALK}
 
 
 func result(_g: OverPlay, r: Dictionary) -> void:
@@ -153,13 +153,14 @@ func leave_summary() -> void:
 	_summary = {}
 
 
-func _process(dt: float) -> void:
+func _process(real_dt: float) -> void:
+	var dt := Clock.delta(real_dt)
 	if _write < 1.0:
 		_write = minf(1.0, _write + dt / 0.28)
 		_board.queue_redraw()
 	if not _word.is_empty():
 		_word.age += dt
-		if _word.age > 1.0:
+		if _word.age > 0.8:
 			_word = {}
 	if not _big.is_empty():
 		_big.age += dt
@@ -222,9 +223,11 @@ func _text(text: String, centre: Vector2, px: int, colour: Color, edge := 0.66) 
 func _draw_over() -> void:
 	var c := Looks.CHALK
 	if not _word.is_empty():
-		var a: float = clampf(_word.age / 0.06, 0.0, 1.0) * clampf((1.0 - _word.age) / 0.4, 0.0, 1.0)
+		var a: float = clampf(_word.age / 0.06, 0.0, 1.0) * clampf((0.8 - _word.age) / 0.4, 0.0, 1.0)
 		var at: Vector2 = _word.at - Vector2(0, 46.0 + 14.0 * (1.0 - exp(-_word.age * 6.0)))
 		at.y = maxf(at.y, top + WALL + 40)
+		if _word.burst > 0.0 and _word.age < 0.22:
+			_draw_burst(_word.seen, _word.age / 0.22, _word.burst)
 		_text(_word.text, at, 27, Color(_word.colour, a))
 		if _word.bar:
 			var y := at + Vector2(0, 23)
@@ -245,6 +248,20 @@ func _draw_over() -> void:
 		_bubble(_say, clampf(_say_t / 0.12, 0.0, 1.0) * clampf((2.2 - _say_t) / 0.25, 0.0, 1.0))
 	if not _summary.is_empty():
 		_draw_summary()
+
+
+## Chalk lines that jump away from the place where bat and ball met.
+func _draw_burst(at: Vector2, k: float, strength: float) -> void:
+	var go := 1.0 - pow(1.0 - k, 3.0)
+	var n := 9 if strength > 0.9 else 6
+	for i in n:
+		var a := TAU * (i + 0.3 * sin(i * 5.1)) / n + 0.35
+		var d := Vector2(cos(a), sin(a))
+		var far := (15.0 + 7.0 * absf(sin(i * 2.7))) * strength
+		var from := at + d * (11.0 + far * go)
+		var to := at + d * (11.0 + far * (0.35 + 1.35 * go))
+		_over.draw_line(from, to, Color(DARK, 0.45 * (1.0 - k)), 6.0 * strength * (1.0 - k) + 2.0, true)
+		_over.draw_line(from, to, Color(GOLD if strength > 0.9 else Looks.CHALK, 1.0 - k * k), 3.6 * strength * (1.0 - k) + 0.8, true)
 
 
 ## A thumb that shows the movement once and again.

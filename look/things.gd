@@ -69,17 +69,18 @@ static func circle(r: float, count: int, squash := 1.0) -> PackedVector2Array:
 
 ## An old bat with tape around the handle. The handle top is at 0, the toe at -0.86, the flat side looks along +z.
 static func bat() -> ArrayMesh:
+	var wood := Color("#F8DDB0")
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var c := PackedColorArray()
 	var tape := Color("#3E3557")
 	var tape2 := Color("#D9CDBE")
 	_loft([[0.035, circle(0.014, 8)], [0.02, circle(0.022, 8)], [-0.06, circle(0.020, 8)], [-0.12, circle(0.020, 8)], [-0.20, circle(0.020, 8)], [-0.27, circle(0.021, 8)], [-0.31, circle(0.026, 8)]],
-		[tape, tape, tape2, tape, tape2, Looks.WOOD * 0.86], v, n, c)
+		[tape, tape, tape2, tape, tape2, wood * 0.86], v, n, c)
 	var wide := func(w: float, back: float, edge: float) -> PackedVector2Array:
 		return PackedVector2Array([Vector2(-w, 0.012), Vector2(w, 0.012), Vector2(w, 0.012 - edge), Vector2(w * 0.35, 0.012 - back), Vector2(-w * 0.35, 0.012 - back), Vector2(-w, 0.012 - edge)])
 	_loft([[-0.285, wide.call(0.026, 0.030, 0.024)], [-0.345, wide.call(0.060, 0.044, 0.030)], [-0.60, wide.call(0.066, 0.066, 0.036)], [-0.72, wide.call(0.066, 0.068, 0.036)], [-0.755, wide.call(0.066, 0.066, 0.036)], [-0.84, wide.call(0.064, 0.044, 0.030)], [-0.862, wide.call(0.050, 0.030, 0.024)]],
-		[Looks.WOOD * 0.95, Looks.WOOD, Looks.WOOD * 1.03, Color("#C9BFB2"), Looks.WOOD * 0.98, Looks.WOOD * 0.85], v, n, c)
+		[wood * 0.95, wood, wood * 1.03, Color("#C9BFB2"), wood * 0.98, wood * 0.85], v, n, c)
 	return _mesh(v, n, c)
 
 

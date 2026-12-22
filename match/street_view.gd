@@ -167,6 +167,23 @@ func pose_batter(p: Pose, fix := Vector3.ZERO) -> void:
 			q.hand_r = wrist
 			q.grip_r = -down
 			q.point_r = -to
+	# Arms have a length. If the bat is farther away, the whole body goes along.
+	for turn in 2:
+		var short_ := Vector3()
+		var a := Rig.shoulder(q, 1.0)
+		var b := Rig.shoulder(q, -1.0)
+		var most := (Rig.UPPER + Rig.FORE) * 0.985
+		var da := q.hand_l - a
+		var db := q.hand_r - b
+		if da.length() > most:
+			short_ = da * (1.0 - most / da.length())
+		if db.length() > most:
+			var more := db * (1.0 - most / db.length())
+			short_ = more if more.length() > short_.length() else short_
+		if short_ == Vector3():
+			break
+		q.hips += short_ * Vector3(0.75, 0.55, 0.75)
+		q.chest_turn += Vector3(short_.z * 0.7, 0, -short_.x * 0.5)
 	if hand < 0.0:
 		q = q.mirrored()
 	batter.apply(q)

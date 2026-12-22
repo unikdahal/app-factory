@@ -25,6 +25,12 @@ static func theme() -> Theme:
 	t.default_font = font()
 	t.default_font_size = 17
 	t.set_color("font_color", "Label", INK)
+	t.set_constant("line_spacing", "Label", -5)
+	# A thin line shows how long a page is. Nobody has to hit it.
+	var thin := box(Color(INK, 0.28), 3, Vector4(2, 2, 2, 2))
+	for s in ["grabber", "grabber_highlight", "grabber_pressed"]:
+		t.set_stylebox(s, "VScrollBar", thin)
+	t.set_stylebox("scroll", "VScrollBar", StyleBoxEmpty.new())
 	return t
 
 

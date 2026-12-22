@@ -121,6 +121,14 @@ func apply(p: Pose) -> void:
 		skeleton.set_bone_pose_rotation(i, q.get_rotation_quaternion())
 
 
+## Where a shoulder is in a pose, without moving any bone.
+static func shoulder(p: Pose, side: float) -> Vector3:
+	var hips := Basis.from_euler(p.hips_turn, EULER_ORDER_YXZ)
+	var chest := Basis.from_euler(p.chest_turn, EULER_ORDER_YXZ)
+	var spine := hips.slerp(chest, 0.5)
+	return p.hips + hips * Vector3(0, 0.12, 0) + spine * Vector3(0, 0.13, 0) + chest * Vector3((SHOULDER.x + 0.05) * side, SHOULDER.y - 1.13, 0.04)
+
+
 ## A frame from a direction and a hint, so a limb never twists.
 static func _frame(dir: Vector3, hint: Vector3) -> Basis:
 	var y := dir.normalized()

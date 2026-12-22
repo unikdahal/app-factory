@@ -268,6 +268,7 @@ static func _missed(b: Dictionary, r: Dictionary, d: Dice) -> Dictionary:
 
 
 ## The way of the ball after the bat, second by second, and what the fielders make of it.
+## fielder is the place in `field`. One more is the bowler, two more the one behind the stumps.
 ## Returns {path, step, events, runs, four, six, out, fielder, gather_at, end_at, moves}
 static func flight(b: Dictionary, r: Dictionary, field: Array, ground: Dictionary, tune: Dictionary = TUNING) -> Dictionary:
 	var res := {"path": PackedFloat64Array(), "step": 1.0 / 60.0, "events": [], "runs": 0, "four": false, "six": false,
@@ -291,6 +292,11 @@ static func flight(b: Dictionary, r: Dictionary, field: Array, ground: Dictionar
 	for f: Array in field:
 		fx.append(f[1] * DMath.sin_deg(f[0]))
 		fz.append(-f[1] * DMath.cos_deg(f[0]))
+	# The bowler after his last step, and whoever stands behind the stumps. Both only reach slow balls.
+	fx.append(0.45)
+	fz.append(-ground.pitch + 2.2)
+	fx.append(0.15)
+	fz.append(3.4)
 	var path: PackedFloat64Array = res.path
 	var t := 0.0
 	var tick := 0
@@ -309,7 +315,8 @@ static func flight(b: Dictionary, r: Dictionary, field: Array, ground: Dictionar
 			if t >= busy_until and y < 2.35 and (y < 1.2 or not landed):
 				var who := -1
 				var spare := -1.0
-				for i in n:
+				var slow := flat < 13.0 and t > 0.25
+				for i in n + 2 if slow else n:
 					var dx := x - fx[i]
 					var dz := z - fz[i]
 					var need := sqrt(dx * dx + dz * dz)

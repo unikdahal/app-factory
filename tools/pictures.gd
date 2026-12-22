@@ -50,6 +50,8 @@ func run() -> void:
 			await grab("0")
 		"ball":
 			await strip(o)
+		"icon":
+			await icon(o)
 	quit()
 
 
@@ -96,3 +98,37 @@ func strip(o: OverPlay) -> void:
 			img.save_jpg("res://%s_%02d.jpg" % [a.out, next], 0.92)
 			next += 1
 		t += step
+
+
+## The app icon: the batter from the front side, evening sun, the ball leaves the bat.
+func icon(o: OverPlay) -> void:
+	main.hud.visible = false
+	o.paused = true
+	o.set_process(false)
+	for f in o.view.fielders + o.view.watchers + [o.view.bowler]:
+		f.visible = false
+	for s in o.view.stumps:
+		s.visible = false
+	var ball := Vector3(0.12, 0.62, 0.16)
+	var strip_ := Moves.shot(Moves.set_feet(0, 0.16), 0.09, ball, 24.0, 0, BallRule.Stroke.BIG)
+	o.view.pose_batter(strip_.at(float(a.err)))
+	o.view.batter.face(1)
+	o.view.place_ball(Vector3(0.95, 1.36, -0.42))
+	o.view.ball.scale = Vector3.ONE * 2.0
+	var round_ := SphereMesh.new()
+	round_.radius = 0.052
+	round_.height = 0.104
+	o.view.ball.mesh = round_
+	o.view.show_mark(Vector3(), 0, 0)
+	var from := Vector3(0.42, 0.86, -0.18)
+	var to := Vector3(0.95, 1.36, -0.42)
+	var line := PackedVector3Array()
+	for i in 12:
+		line.append(from.lerp(to, i / 11.0))
+	o.cam.position = Vector3(2.55, 0.95, -2.55)
+	o.cam.fov = 33.0
+	o.cam.look_at(Vector3(0.16, 0.94, -0.10))
+	o.view.draw_streak(line, o.cam.position, 0.10, Color(1, 0.97, 0.8, 0.95))
+	for i in 4:
+		await process_frame
+	await grab("0")

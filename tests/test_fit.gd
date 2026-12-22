@@ -1,0 +1,77 @@
+extends RefCounted
+## Timing fit, help and saving.
+
+var t: SceneTree
+
+
+func test_fit_finds_a_slow_phone() -> void:
+	var f := Fit.new()
+	var d := Dice.new(4)
+	for i in 60:
+		f.add_error(28.0 + 25.0 * d.bell())
+	t.near(f.used(), 28.0, 12.0, "finds 28 ms")
+	for i in 200:
+		f.add_error(90.0)
+	t.near(f.used(), 40.0, 0.01, "never more than 40 ms")
+	f.on = false
+	t.same(f.used(), 0.0, "off is off")
+
+
+func test_fit_moves_slowly() -> void:
+	var f := Fit.new()
+	var before := 0.0
+	for i in 50:
+		f.add_error(100.0)
+		t.ok(absf(f.ms - before) <= 2.0001, "2 ms a ball")
+		before = f.ms
+
+
+func test_help_stays_inside_its_limits() -> void:
+	var f := Fit.new()
+	for round_ in 20:
+		for i in 6:
+			f.add_ball(0, i % 2 == 0)
+		f.settle(20.0)
+	t.near(f.help, 1.25, 0.001, "most help")
+	for round_ in 40:
+		for i in 6:
+			f.add_ball(6, false)
+		f.settle(20.0)
+	t.near(f.help, 0.90, 0.001, "least help")
+	f.help_mode = 1
+	f.settle(20.0)
+	t.same(f.help, 1.0, "normal is normal")
+
+
+func test_saving_survives_a_broken_file() -> void:
+	Store.folder = "user://test_"
+	for i in 2:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_career_%d.json" % i))
+	Store.open()
+	Store._turn = 0
+	for i in 5:
+		Store.put("best", i)
+		t.ok(Store.save(), "saved")
+	Store.open()
+	t.same(int(Store.fetch("best", -1)), 4, "newest")
+	# The newest file is cut in the middle, as if the phone had died.
+	var last := "user://test_career_%d.json" % (1 - Store._turn)
+	var text := FileAccess.get_file_as_string(last)
+	var f := FileAccess.open(last, FileAccess.WRITE)
+	f.store_string(text.substr(0, text.length() / 2))
+	f.close()
+	Store.open()
+	t.same(int(Store.fetch("best", -1)), 3, "the one before")
+	Store.folder = "user://"
+
+
+func test_every_text_exists() -> void:
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/en.json"))
+	var finder := RegEx.create_from_string("Words\\.say\\(\"([a-z_]+)\"\\)")
+	for folder in ["match", "life", ""]:
+		for file in DirAccess.get_files_at("res://" + folder):
+			if file.ends_with(".gd"):
+				for m in finder.search_all(FileAccess.get_file_as_string("res://" + folder + "/" + file)):
+					t.ok(all.has(m.get_string(1)), "%s has no text %s" % [file, m.get_string(1)])
+	for key: String in all:
+		t.ok(String(all[key]).split(" ").size() <= 14, "%s is too long" % key)

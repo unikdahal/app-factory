@@ -7,3 +7,5 @@ out/
 __pycache__/
 *.keystore
 *.tmp
+*.fig
+*.msh

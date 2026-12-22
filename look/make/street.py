@@ -312,7 +312,7 @@ def build():
     house(m, 9.2, -38.5, -.22, 9.0, 8, 3, BRICK, CREAM, seed=5)
     house(m, -7.6, -52, .55, 9, 8, 3, ROSE, CREAM, seed=8, tank=True)
     house(m, 7.0, -54, -.55, 9, 8, 2, SAND, BRICK, seed=9)
-    house(m, .5, -72, 0, 11, 7, 2, CREAM, BRICK, seed=12)
+    house(m, .5, -72, 0, 11, 7, 1, CREAM, BRICK, seed=12)
     # The rest of the ring.
     k = 0
     for deg in list(range(36, 172, 19)) + list(range(190, 330, 19)):

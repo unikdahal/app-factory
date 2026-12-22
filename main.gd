@@ -37,6 +37,9 @@ func _ready() -> void:
 	over.ball_done.connect(_ball_done)
 	_show_hint()
 	over.start_over(_new_seed())
+	await RenderingServer.frame_post_draw
+	start_ms = Time.get_ticks_msec()
+	print("CC: first picture after %d ms, exact touch %s" % [start_ms, Phone.bridge() != null])
 
 
 func take_settings() -> void:
@@ -62,6 +65,8 @@ func _ball_done(r: Dictionary) -> void:
 	if r.is_empty():
 		_next_over()
 		return
+	if OS.is_debug_build():
+		print("CC: ball %d stroke %d t %.0f contact %d runs %d out %d" % [over.balls_ever, r.touch.stroke, r.t, r.contact, r.runs, r.out])
 	Store.put("balls", over.balls_ever)
 	Store.put("fit", over.fit.save())
 	_show_hint()

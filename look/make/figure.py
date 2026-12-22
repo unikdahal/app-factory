@@ -242,14 +242,16 @@ def w_trunk(p):
 def w_torso(p):
     w = w_trunk(p)
     x = np.abs(p[:, 0])
-    s = (np.stack([x, p[:, 1], p[:, 2]], 1) - SH) @ A
-    k = smooth(-.055, .055, s) * smooth(.10, .165, x)
+    q = np.stack([x, p[:, 1], p[:, 2]], 1) - SH
+    s = q @ A
+    off = np.linalg.norm(q - s[:, None] * A, axis=1)                     # only what lies around the arm goes with it
+    k = smooth(-.05, .07, s) * smooth(.095, .165, x) * smooth(.150, .085, off)
     for sign, name in [(1, "arm_l"), (-1, "arm_r")]:
         m = np.where(np.sign(p[:, 0]) == sign, k, 0)
         w = w * (1 - m[:, None])
         w[:, IDX[name]] += m
     # The hem of the shirt goes a little with the legs.
-    h = smooth(.93, .84, p[:, 1]) * .35
+    h = smooth(.93, .84, p[:, 1]) * .15
     for sign, name in [(1, "leg_l"), (-1, "leg_r")]:
         m = h * smooth(.01, .07, sign * p[:, 0])
         w = w * (1 - m[:, None])

@@ -353,7 +353,7 @@ func _play(t: float, now: float, dt: float) -> void:
 		else:
 			var g := thumb.stroke()
 			_build_shot(g.stroke, DMath.wrap_deg(g.angle * view.hand), false)
-	var contact: bool = _decided and _result.contact != BallRule.Contact.MISSED
+	var contact: bool = _decided and not (_result.contact in [BallRule.Contact.MISSED, BallRule.Contact.LEFT])
 	var met: bool = contact and t >= _contact
 	if not met:
 		_before_bat(t, dt)
@@ -559,10 +559,17 @@ func _beyond(s: float, n: int) -> Vector3:
 var _thrown_from := Vector3()
 
 
+## The person with this number. After the fielders comes the bowler, then a friend behind the stumps, out of the picture.
+func _who(i: int) -> Rig:
+	if i == view.fielders.size():
+		return view.bowler
+	return view.fielders[i] if i >= 0 and i < view.fielders.size() else null
+
+
 func _hands_of(i: int) -> Vector3:
-	if i < 0:
-		return Vector3()
-	var r := view.fielders[i]
+	var r := _who(i)
+	if r == null:
+		return _path[_path.size() - 1] if not _path.is_empty() else Vector3()
 	return r.global_transform * ((r.hand_l.origin + r.hand_r.origin) * 0.5 + Vector3(0, 0.03, 0.05))
 
 
@@ -663,6 +670,8 @@ func _show_bowler(t: float) -> void:
 	if t < 0.95:
 		r.apply(_bowl.at(t))
 		return
+	if state == State.AFTER and _result.get("gather_at", -1.0) >= 0.0 and _who(_result.fielder) == r:
+		return                                            # he runs after the ball himself
 	r.position = Vector3(0.52, 0, BOWLER_Z + 1.9)
 	if state == State.AFTER and _said and _result.out != BallRule.Out.NO:
 		r.apply(Moves.cheer(fmod(t * 1.5, 1.0)))
@@ -770,13 +779,14 @@ func _chase(s: float, ball: Vector3, dt: float) -> void:
 	var who: int = _result.fielder
 	var catching: bool = _result.out == BallRule.Out.CAUGHT
 	var meet := Vector3()
-	if who >= 0 and _result.gather_at >= 0.0:
+	var runner := _who(who)
+	if runner != null and _result.gather_at >= 0.0:
 		meet = _path[_path.size() - 1]
 		var high := meet.y
 		meet.y = 0.0
-		var home := _fielder_at[who]
+		var home := _fielder_at[who] if runner != view.bowler else Vector3(0.52, 0, BOWLER_Z + 1.9)
 		var way := meet - home
-		var r := view.fielders[who]
+		var r := runner
 		var facing := (ball - r.position) * Vector3(1, 0, 1)
 		var arms := 0.32 * r.scale.x
 		var stop := meet - (meet * Vector3(1, 0, 1)).normalized() * arms * (-1.0)
@@ -859,7 +869,7 @@ func _nearest() -> int:
 # ---------------------------------------------------------------- the eye
 
 func _home_eye() -> Array:
-	return [Vector3(0.24 * view.hand, 2.25, 6.6), Vector3(-0.22 * view.hand, 0.20, -4.0), 36.0]
+	return [Vector3(0.24 * view.hand, 1.98, 6.1), Vector3(-0.22 * view.hand, 0.36, -4.0), 40.0]
 
 
 func _settle_camera(k: float) -> void:
@@ -885,10 +895,10 @@ func _follow(ball: Vector3, s: float, dt: float) -> void:
 		at.y = 1.7 + s * 0.7
 		var slow := smoothstep(0.25, 1.0, s)
 		goal = home[1].lerp(goal, 0.35 + 0.65 * slow)
-	var soft := smoothstep(0.0, 0.35, s)
+	var soft := smoothstep(0.06, 0.60, s)
 	_cam_pos = _cam_pos.lerp(at, 1.0 - exp(-dt * 2.6 * soft))
 	_cam_look = _cam_look.lerp(goal, 1.0 - exp(-dt * 7.5 * soft))
-	_cam_fov = lerpf(_cam_fov, lerpf(44.0, 33.0, clampf(far / 45.0, 0.0, 1.0)), 1.0 - exp(-dt * 3.0 * soft))
+	_cam_fov = lerpf(_cam_fov, lerpf(46.0, 34.0, clampf(far / 45.0, 0.0, 1.0)), 1.0 - exp(-dt * 3.0 * soft))
 	_aim_camera()
 
 
