@@ -196,3 +196,22 @@ fun ChoiceRow(icon: Symbol, label: String, value: String = "", action: () -> Uni
         Glyph(Symbol.Next, 17.dp, scheme.onSurfaceVariant)
     }
 }
+
+/** Place the main action next to its supporting content on wide screens. */
+@Composable
+fun AdaptivePair(primary: @Composable ColumnScope.() -> Unit, secondary: @Composable ColumnScope.() -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val gap=Arrangement.spacedBy(12.dp)
+        if (maxWidth >= 580.dp) {
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(20.dp)){
+                Column(Modifier.weight(1f),verticalArrangement=gap,content=primary)
+                Column(Modifier.weight(1f),verticalArrangement=gap,content=secondary)
+            }
+        } else {
+            Column(Modifier.fillMaxWidth(),verticalArrangement=gap){
+                primary()
+                secondary()
+            }
+        }
+    }
+}
