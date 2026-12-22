@@ -71,9 +71,18 @@ jobs:
       - name: Lint, debug APK and shrunk release build
         run: |
           set -o pipefail
-          ./gradlew ":apps:$APP:app:lintRelease" ":apps:$APP:app:assembleDebug" \
-            ":apps:$APP:app:bundleRelease" ":apps:$APP:app:assembleRelease" \
-            --console=plain 2>&1 | tee build.log | grep -E '^(> Task .*FAILED|BUILD)'
+          build() {
+            ./gradlew ":apps:$APP:app:lintRelease" ":apps:$APP:app:assembleDebug" \
+              ":apps:$APP:app:bundleRelease" ":apps:$APP:app:assembleRelease" \
+              --console=plain 2>&1 | tee build.log | grep -E '^(> Task .*FAILED|BUILD)'
+          }
+          # Maven Central sometimes turns GitHub's shared machines away for a while. Only that is worth another try.
+          for pause in 60 120 0; do
+            build && exit 0
+            grep -qE 'status code (429|50[234])' build.log || exit 1
+            sleep "$pause"
+          done
+          exit 1
       - name: Short error report
         if: failure()
         run: |
