@@ -1,1 +1,1 @@
-The first version: four games for two people or one, matches, a game evening, 60 puzzles and 13 feathers to find.
+First version: tic tac toe, dots and boxes, four in a row and ping pong, for 2 players on one phone or 1 player against the phone.

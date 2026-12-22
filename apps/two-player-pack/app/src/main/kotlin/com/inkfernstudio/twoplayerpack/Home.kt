@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -64,8 +65,8 @@ fun HomePage(app: App) {
 @Composable
 private fun Masthead(app: App) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Heading(stringResource(R.string.app_name), Modifier.weight(1f), 34)
-        RoundTool(Glyph.FEATHER, stringResource(R.string.scores)) { app.go("scores") }
+        Heading(stringResource(R.string.app_name), Modifier.weight(1f), 28)
+        RoundTool(Glyph.TROPHY, stringResource(R.string.scores)) { app.go("scores") }
         RoundTool(Glyph.GEAR, stringResource(R.string.nest)) { app.go("nest") }
     }
 }
@@ -83,7 +84,10 @@ private fun Rivals(app: App) {
         Canvas(Modifier.fillMaxWidth().fillMaxHeight()) { stage(p) }
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Perched(Side.EMBER, name(Side.EMBER), if (ember >= indigo) Mood.CALM else Mood.LOOK, Modifier.weight(1f))
-            Loud("$ember–$indigo", 34, color = p.ink, align = TextAlign.Center)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Loud("$ember–$indigo", 34, color = p.ink, align = TextAlign.Center)
+                Plain(stringResource(R.string.total_wins), 14, color = p.ink)
+            }
             Perched(Side.INDIGO, far, if (indigo >= ember) Mood.CALM else Mood.LOOK, Modifier.weight(1f))
         }
     }
@@ -134,8 +138,8 @@ private fun Seats(app: App) {
 private fun Tiles(app: App, single: Boolean, art: Dp) {
     val rows = if (single) Game.entries.map { listOf(it) } else Game.entries.chunked(2)
     rows.forEach { row ->
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            row.forEach { game -> Tile(app, game, art, Modifier.weight(1f)) }
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            row.forEach { game -> Tile(app, game, art, Modifier.weight(1f).fillMaxHeight()) }
         }
     }
 }
@@ -160,15 +164,14 @@ private fun Tile(app: App, game: Game, art: Dp, modifier: Modifier) {
     val clock = rememberInfiniteTransition(label = "tile")
     val beat by clock.animateFloat(0f, 1f, infiniteRepeatable(tween(2600 + 350 * game.ordinal, easing = LinearEasing), RepeatMode.Reverse), label = "beat")
     Box(modifier) {
-        Toy({ app.open(game) }, Modifier.fillMaxWidth(), coat.face, coat.lip, 28.dp) {
-            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+        Toy({ app.open(game) }, Modifier.fillMaxWidth().fillMaxHeight(), coat.face, coat.lip, 28.dp) {
+            Column(Modifier.fillMaxWidth().align(Alignment.TopStart).padding(12.dp)) {
                 Canvas(Modifier.fillMaxWidth().height(art)) { emblem(game, p, beat) }
                 Loud(title(game), 18, Modifier.padding(top = 8.dp), color = coat.ink)
                 val waiting = app.club.waiting(game)
-                Plain(
-                    if (waiting) stringResource(R.string.go_on) else about(app.club.setup(game)),
-                    14, color = coat.ink.copy(alpha = 0.92f), lines = 2,
-                )
+                val setup = app.club.setup(game)
+                Plain(if (waiting) stringResource(R.string.go_on) else stringArrayResource(R.array.game_notes)[game.ordinal], 14, color = coat.ink, lines = 3)
+                if (!waiting && setup.copy(level = 1) != Setup(game)) Plain(about(setup), 13, color = coat.ink, lines = 1)
             }
         }
         Toy(
@@ -230,7 +233,7 @@ fun DrawScope.emblem(game: Game, p: Palette, beat: Float) {
         }
         Game.FOUR -> {
             val s = h / 3
-            val cols = (size.width / s).toInt().coerceIn(3, 5)
+            val cols = ((size.width - 40.dp.toPx()) / s).toInt().coerceIn(3, 5)
             val stones = mapOf((0 to 0) to Side.INDIGO, (1 to 0) to Side.EMBER, (2 to 0) to Side.INDIGO, (1 to 1) to Side.EMBER, (0 to 1) to Side.EMBER, (3 to 0) to Side.EMBER)
             drawRoundRect(p.sunLip, Offset(0f, s * 0.12f), Size(cols * s, h - s * 0.12f), CornerRadius(s * 0.3f))
             drawRoundRect(p.sun, Offset.Zero, Size(cols * s, h - s * 0.1f), CornerRadius(s * 0.3f))

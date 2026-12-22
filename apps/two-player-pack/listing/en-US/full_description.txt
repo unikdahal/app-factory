@@ -1,23 +1,30 @@
-Four 2 player games offline, on one phone, for two people who are sitting together.
-Tic tac toe, dots and boxes, four in a row and table pong. Tap a game and you're playing.
+Play four simple games with a friend on the same phone, or alone against the phone.
+No internet needed. Tap a game and it starts.
 
-Put the phone between you. The far side is turned round so that you can both read it, and the table takes on the colour of whoever moves next. Two birds, Ember and Indigo, keep score and have feelings about it.
+The four games
+• Tic tac toe: get three in a row. Bigger boards need four in a row.
+• Dots and boxes: draw lines between dots and close more boxes than the other player.
+• Four in a row: drop pieces into columns and get four in a line.
+• Ping pong: slide your finger to hit the ball. Both players can touch the screen at the same time.
 
-Nobody around? Play the phone. Chick is learning, Jay sees your plan and Owl gives nothing away. On the small tic tac toe board, a draw with Owl is as good as it gets.
+2 players
+Put the phone between you. The other player's side is turned around, so you can both read it. The screen changes colour to show whose turn it is. Red plays X and Blue plays O.
 
-What's on the table
-• Tic tac toe on 3 × 3, 4 × 4 and 5 × 5
-• Dots and boxes with up to 36 boxes
-• Four in a row on two board sizes
-• Table pong with two thumbs at once, on three tables
-• Single games, best of three or best of five
-• A game evening: all four in a row, with points at the end
-• 60 puzzles: find the stone that wins in two moves
-• Feathers to collect for good games
-• The last games to watch again, move by move
+1 player
+Play against the phone on Easy, Medium or Hard.
 
-Put in your names and keep a record between you. Pick one of four tables, by day or by night. Sounds and vibration can be switched off. Leave in the middle of a game and it will be waiting.
+More to do
+• Play one game, best of 3 or best of 5
+• Play all four games in a row and see who wins overall
+• Solve 60 four in a row puzzles
+• Keep score with your own names
+• Watch your last games again
+• Earn 13 badges
+• Choose from four colours, with a dark mode
+• Turn sound and vibration on or off
 
-What it doesn't do: there is no online play, no chat and no account.
+Your game is saved after every move. Close the app and continue later.
 
-Pairlark works without a connection. Names and scores stay on your phone. The app shows ads, never while you're playing.
+What it doesn't have: online play, chat or accounts. You need to be in the same place to play together.
+
+Names and scores stay on your phone. The app shows ads, but never during a game.

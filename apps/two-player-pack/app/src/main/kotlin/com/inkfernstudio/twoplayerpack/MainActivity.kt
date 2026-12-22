@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
             AdConfig(BuildConfig.ADMOB_APP_ID, BuildConfig.BANNER_UNIT, BuildConfig.INTERSTITIAL_UNIT, AudienceProfile.MIXED_AUDIENCE),
         )
         val store = JsonStore(File(filesDir, "club.json"), Club.serializer(), Club())
-        setContent { Pairlark(store) }
+        setContent { TwoPlayer(store) }
     }
 }
 
@@ -106,13 +106,13 @@ class App(private val store: JsonStore<Club>, private val stack: SnapshotStateLi
 }
 
 @Composable
-private fun Pairlark(store: JsonStore<Club>) {
+private fun TwoPlayer(store: JsonStore<Club>) {
     val view = LocalView.current
     val stack = rememberSaveable(saver = listSaver<SnapshotStateList<String>, String>(save = { it.toList() }, restore = { it.toMutableStateList() })) { mutableStateListOf<String>() }
     val feel = remember { Feel(view) }
     val app = remember { App(store, stack, feel).also { feel.sound = it.club.sound; feel.touch = it.club.touch } }
     DisposableEffect(feel) { onDispose { feel.close() } }
-    PairlarkTheme(app.club.look) {
+    GameTheme(app.club.look) {
         CompositionLocalProvider(LocalFeel provides feel) {
             val route = app.page.substringBefore(":")
             Box(Modifier.fillMaxSize().background(LocalPalette.current.page)) {
@@ -168,10 +168,10 @@ fun title(game: Game): String = stringArrayResource(R.array.games)[game.ordinal]
 @Composable
 fun levels(): List<String> = stringArrayResource(R.array.levels).toList()
 
-/** What a seat is called. Against the phone, Indigo's seat has the name of its level. */
+/** What a seat is called. Against the phone, the far seat says how strong it is. */
 @Composable
 fun naming(club: Club, solo: Boolean, level: Int): (Side) -> String {
     val ember = club.emberName.trim().ifEmpty { stringResource(R.string.ember) }
-    val far = if (solo) levels()[level] else club.indigoName.trim().ifEmpty { stringResource(R.string.indigo) }
+    val far = if (solo) stringResource(R.string.versus, levels()[level]) else club.indigoName.trim().ifEmpty { stringResource(R.string.indigo) }
     return { if (it == Side.EMBER) ember else far }
 }

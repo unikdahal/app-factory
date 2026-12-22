@@ -107,7 +107,7 @@ val LocalPalette = staticCompositionLocalOf { DAY[0] }
 val LocalFeel = staticCompositionLocalOf<Feel?> { null }
 
 @Composable
-fun PairlarkTheme(look: Int, content: @Composable () -> Unit) {
+fun GameTheme(look: Int, content: @Composable () -> Unit) {
     val p = palette(look, isSystemInDarkTheme())
     val base = if (p.dark) darkColorScheme() else lightColorScheme()
     val scheme = base.copy(
@@ -200,9 +200,10 @@ fun MainButton(text: String, modifier: Modifier = Modifier, side: Side? = null, 
 }
 
 @Composable
-fun SmallButton(text: String, glyph: Glyph? = null, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun SmallButton(text: String, glyph: Glyph? = null, modifier: Modifier = Modifier, sunk: Boolean = false, onClick: () -> Unit) {
     val p = LocalPalette.current
-    Toy(onClick, modifier.heightIn(min = 56.dp), radius = 20.dp) {
+    // On a card of the same colour, a button needs a colour of its own.
+    Toy(onClick, modifier.heightIn(min = 56.dp), if (sunk) p.tray else p.card, if (sunk && p.dark) p.soft.copy(alpha = 0.35f) else p.cardLip, radius = 20.dp) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (glyph != null) Icon(glyph, p.ink, 22.dp)
             Loud(text, 16, align = TextAlign.Center)
@@ -247,7 +248,7 @@ fun Picker(options: List<String>, chosen: Int, modifier: Modifier = Modifier, fa
 
 val DARK_INK = Color(0xFF2A1A3E)
 
-enum class Glyph { BACK, UNDO, RULES, GEAR, FEATHER, PAUSE, PLAY, CLOSE, CHECK, NEXT, PREVIOUS, MOON, PUZZLE, TUNE, HOME }
+enum class Glyph { BACK, UNDO, RULES, GEAR, TROPHY, PAUSE, PLAY, CLOSE, CHECK, NEXT, PREVIOUS, MOON, PUZZLE, TUNE, HOME }
 
 @Composable
 fun Icon(glyph: Glyph, color: Color, size: Dp, modifier: Modifier = Modifier) = Canvas(modifier.size(size)) { glyph(glyph, color) }
@@ -292,24 +293,29 @@ fun DrawScope.glyph(glyph: Glyph, color: Color) = scale(size.width / 24f, size.h
             )
         }
         Glyph.GEAR -> {
-            drawCircle(color, 4.2f, Offset(12f, 12f), style = pen)
+            drawCircle(color, 5.1f, Offset(12f, 12f), style = Stroke(3.6f))
             for (i in 0 until 8) {
-                val a = i * Math.PI.toFloat() / 4
+                val a = (i + 0.5f) * Math.PI.toFloat() / 4
                 val dx = kotlin.math.cos(a)
                 val dy = kotlin.math.sin(a)
-                drawLine(color, Offset(12 + dx * 7.6f, 12 + dy * 7.6f), Offset(12 + dx * 9.4f, 12 + dy * 9.4f), 3.4f, StrokeCap.Round)
+                drawLine(color, Offset(12 + dx * 6.4f, 12 + dy * 6.4f), Offset(12 + dx * 9.6f, 12 + dy * 9.6f), 4.2f, StrokeCap.Butt)
             }
         }
-        Glyph.FEATHER -> {
+        Glyph.TROPHY -> {
             drawPath(
                 Path().apply {
-                    moveTo(6.5f, 17.5f)
-                    cubicTo(3.5f, 9f, 11f, 2.5f, 20f, 3.5f)
-                    cubicTo(21.5f, 12.5f, 15f, 20.5f, 6.5f, 17.5f)
+                    moveTo(7f, 3.5f)
+                    lineTo(17f, 3.5f)
+                    lineTo(17f, 8.5f)
+                    cubicTo(17f, 15.5f, 7f, 15.5f, 7f, 8.5f)
+                    close()
                 },
-                color, style = pen,
+                color,
             )
-            line(3.5f, 20.5f, 14f, 10f)
+            line(7f, 5.5f, 3.4f, 5.5f, 4.2f, 9.5f, 7.6f, 11f)
+            line(17f, 5.5f, 20.6f, 5.5f, 19.8f, 9.5f, 16.4f, 11f)
+            line(12f, 13f, 12f, 18f)
+            line(7.5f, 20f, 16.5f, 20f)
         }
         Glyph.PAUSE -> {
             line(8f, 5f, 8f, 19f)

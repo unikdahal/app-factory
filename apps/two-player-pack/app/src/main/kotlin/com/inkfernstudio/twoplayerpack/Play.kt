@@ -280,8 +280,8 @@ private fun Verdict(app: App, table: Table, winner: Side?, name: (Side) -> Strin
                 if (done && activity != null) Ads.onTaskFinished(activity)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SmallButton(stringResource(R.string.look), modifier = Modifier.weight(1f)) { onPeek() }
-                SmallButton(stringResource(R.string.home), modifier = Modifier.weight(1f)) { app.home() }
+                SmallButton(stringResource(R.string.look), modifier = Modifier.weight(1f), sunk = true) { onPeek() }
+                SmallButton(stringResource(R.string.home), modifier = Modifier.weight(1f), sunk = true) { app.home() }
             }
         }
     }

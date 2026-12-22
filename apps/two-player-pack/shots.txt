@@ -9,7 +9,7 @@ tap Year
 type 1994
 back
 tap Continue
-see Two people
+see 2 players
 shot home
 # Four in a row between two people, kept when the app is closed
 tap Four in a row
@@ -27,12 +27,12 @@ tap Column 3
 wait 1
 shot four
 restart
-see Carry on playing
+see Continue game
 tap Four in a row
 tap Column 1
 tap Back
 # Against the phone: dots and boxes
-tap Me and the phone
+tap 1 player
 tap Dots and boxes
 tap 34% 44%
 wait 2
@@ -52,33 +52,42 @@ tap 30% 55%
 wait 2
 shot dots
 tap Back
-tap Two people
+tap 2 players
 # A whole round of tic tac toe with its result
 tap Tic tac toe
-tap Row 2, column 2
 tap Row 1, column 1
-tap Row 1, column 3
-tap Row 3, column 1
 tap Row 2, column 1
-tap Row 2, column 3
-tap Row 1, column 2
-tap Row 3, column 2
+tap Row 2, column 2
+tap Row 1, column 3
+tap Row 3, column 3
+wait 3
+tap Play again
+tap Row 1, column 1
+tap Row 2, column 1
+tap Row 2, column 2
+tap Row 1, column 3
+tap Row 3, column 3
+wait 3
+tap Play again
+tap Row 1, column 1
+tap Row 2, column 1
+tap Row 2, column 2
+tap Row 1, column 3
 tap Row 3, column 3
 wait 3
 shot result
 tap Home
-tap Table pong
-see Hands on the table
+tap Ping pong
+see Ready?
 tap Start
-wait 1
 shot pong
 wait 2
 tap Back
 see Paused
 tap Back
-tap Game evening
+tap Play all 4
 wait 1
-shot evening
+shot all-four
 tap Back
 tap Puzzles
 tap Puzzle 1
@@ -86,11 +95,11 @@ wait 2
 shot puzzle
 tap Back
 tap Back
-tap Scores and feathers
+tap Scores
 wait 1
 shot scores
 tap Back
-tap Names and table
+tap Settings
 wait 1
-shot nest
+shot settings
 tap Back
