@@ -2,4 +2,16 @@
     <string name="factory_more">More</string>
     <string name="factory_privacy_policy">Privacy policy</string>
     <string name="factory_ad_choices">Ad privacy choices</string>
+    <string name="factory_age_title">When were you born?</string>
+    <string name="factory_age_why">We use your birth date once, to choose which ads can be shown. The date itself isn\'t kept.</string>
+    <string name="factory_age_day">Day</string>
+    <string name="factory_age_month">Month (1 to 12)</string>
+    <string name="factory_age_year">Year</string>
+    <string name="factory_age_wrong">Check the date. It should be a real day, with four digits for the year.</string>
+    <string name="factory_continue">Continue</string>
+    <string name="factory_gate_title">Ask a grown-up</string>
+    <string name="factory_gate_question">What is %1$d × %2$d?</string>
+    <string name="factory_gate_answer">Answer</string>
+    <string name="factory_gate_wrong">Not quite. Here is another one.</string>
+    <string name="factory_gate_close">Go back</string>
 </resources>

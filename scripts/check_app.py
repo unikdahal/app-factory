@@ -2,7 +2,7 @@
 """Check an app against the store limits and our own rules before it is uploaded.
 
 Usage: check_app.py <slug> [--store] [--live]
-  (none)   spec and permissions
+  (none)   spec, permissions and what an audience under 13 needs
   --store  also listing texts and pictures (before a closed test)
   --live   also real AdMob IDs (before production)
 """
@@ -16,6 +16,28 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 ALLOWED_PERMISSIONS = {"android.permission.POST_NOTIFICATIONS", "android.permission.VIBRATE"}
 HYPE = re.compile(r"#1\b|\b(best|free|no\.? ?1|top|new|sale|popular|million|\d+% off)\b", re.I)
 TEST_PUBLISHER = "3940256099942544"
+
+AD_ID = "com.google.android.gms.permission.AD_ID"
+AUDIENCES = {"CHILD_DIRECTED": "child", "MIXED_AUDIENCE": "mixed", "GENERAL": "general"}
+
+
+def audience_of(slug):
+    """The profile in the app's AdConfig. An app that sets none is for a general audience, as in core/ui."""
+    code = "\n".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / "apps" / slug / "app/src/main").rglob("*.kt")))
+    found = {AUDIENCES[name] for name in re.findall(r"AudienceProfile\.(\w+)", code) if name in AUDIENCES}
+    if len(found) > 1:
+        sys.exit(f"{slug} names more than one AudienceProfile: {', '.join(sorted(found))}. An app has exactly one")
+    return found.pop() if found else "general"
+
+
+def manifest_permissions(text):
+    """(asked for, removed with tools:node), without comments."""
+    asked, removed = set(), set()
+    for tag in re.findall(r"<uses-permission\b[^>]*>", re.sub(r"<!--.*?-->", "", text, flags=re.S)):
+        name = re.search(r'android:name="([^"]+)"', tag)
+        if name:
+            (removed if re.search(r'tools:node="remove"', tag) else asked).add(name.group(1))
+    return asked, removed
 
 
 def png_size(path):
@@ -42,7 +64,11 @@ def check(slug, store=False, live=False):
             if p.is_file() and p.suffix in {".kt", ".kts", ".xml"} and re.search(r"__[A-Z]+__", p.read_text(encoding="utf-8"))]
     bad += [f"{p} still has a template placeholder" for p in left]
     manifest = (app / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
-    for perm in re.findall(r'uses-permission[^>]*android:name="([^"]+)"', manifest):
+    asked, removed = manifest_permissions(manifest)
+    audience = audience_of(slug)
+    if audience == "child" and AD_ID not in removed:
+        bad.append(f'AndroidManifest.xml: an app for children must remove {AD_ID} with tools:node="remove"')
+    for perm in sorted(asked):
         if perm not in ALLOWED_PERMISSIONS:
             bad.append(f"permission {perm}: remove it, or add it to ALLOWED_PERMISSIONS after reading docs/POLICY.md")
 
@@ -72,8 +98,11 @@ def check(slug, store=False, live=False):
         strings = (app / "app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
         if "YOUR-SITE" in strings:
             bad.append("strings.xml: privacy_url still points at YOUR-SITE")
-        if not (ROOT / "site/privacy" / f"{slug}.html").exists():
+        page = ROOT / "site/privacy" / f"{slug}.html"
+        if not page.exists():
             bad.append(f"site/privacy/{slug}.html is missing, run scripts/make_privacy.py {slug}")
+        elif f'name="audience" content="{audience}"' not in page.read_text(encoding="utf-8"):
+            bad.append(f"site/privacy/{slug}.html was written for another audience, the code says {audience}: run make_privacy.py again")
         mine = listing(slug, "full_description.txt")
         for other in sorted((ROOT / "apps").iterdir()):
             if other.name == slug or other.name.startswith("_") or not other.is_dir():

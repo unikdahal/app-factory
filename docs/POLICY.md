@@ -17,7 +17,7 @@ Read on Google's pages on 21 Dec 2026. Rules change, so open the link before you
 - Nothing in widgets, notifications or the lock screen. [Ads policy](https://support.google.com/googleplay/android-developer/answer/9857753)
 - Keep space between the banner and any button.
 
-- Children under 13 in the target audience change the ad rules. The shared ad code isn't ready for them. See "Apps that children use" in `PUBLISH.md`. [Families](https://support.google.com/googleplay/android-developer/answer/9893335)
+- Children under 13 in the target audience change the ad rules. Set the audience in `AdConfig`. See "Apps that children use" in `PUBLISH.md`. [Families](https://support.google.com/googleplay/android-developer/answer/9893335)
 
 ## Permissions
 - Default is none. The photo picker, file picker and share sheet need no permission.

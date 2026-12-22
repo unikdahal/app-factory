@@ -2,7 +2,10 @@
 """Shrink a Gradle log to the lines that matter, so Claude reads 40 lines and not 4,000.
 
 Usage: ci_errors.py <logfile> [max-lines]
+On GitHub Actions it also adds the report to the run as an annotation, so an agent can read it
+through the API without downloading a log.
 """
+import os
 import re
 import sys
 
@@ -28,4 +31,8 @@ def shrink(lines, limit=40):
 if __name__ == "__main__":
     with open(sys.argv[1], encoding="utf-8", errors="replace") as f:
         result = shrink(f, int(sys.argv[2]) if len(sys.argv) > 2 else 40)
-    print("\n".join(result) or "No known error lines found. Read the end of the full log.")
+    text = "\n".join(result) or "No known error lines found. Read the end of the full log."
+    print(text)
+    if os.environ.get("GITHUB_ACTIONS"):
+        safe = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+        print(f"::error title=Short error report::{safe}", file=sys.stderr)
