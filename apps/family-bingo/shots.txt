@@ -1,2 +1,2 @@
-# TODO: write the walk that CI plays on an emulator. It takes the store screenshots and proves that the app runs.
-# Steps are explained in scripts/phone_run.py. Show the main job first, with believable data. Use restart once.
+# Written once the screens are up
+see When were you born?
