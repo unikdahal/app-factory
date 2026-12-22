@@ -14,8 +14,8 @@
     <string-array name="game_notes">
         <item>Get 3 in a row</item>
         <item>Close the most boxes</item>
-        <item>Drop pieces, get 4 in a row</item>
-        <item>Hit the ball past the other player</item>
+        <item>Line up 4 pieces</item>
+        <item>Don\'t miss the ball</item>
     </string-array>
     <string name="total_wins">wins</string>
     <string-array name="levels">

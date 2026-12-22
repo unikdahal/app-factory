@@ -26,6 +26,9 @@ tap Column 6
 tap Column 3
 wait 1
 shot four
+turn sideways
+shot sideways-four
+turn upright
 restart
 see Continue game
 tap Four in a row
@@ -81,6 +84,9 @@ tap Ping pong
 see Ready?
 tap Start
 shot pong
+turn sideways
+shot sideways-pong
+turn upright
 wait 2
 tap Back
 see Paused

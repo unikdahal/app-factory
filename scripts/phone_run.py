@@ -13,6 +13,7 @@ CI starts the emulator and installs the app first. The walk is apps/<slug>/shots
   wait 2                  seconds
   see Final count         fail unless this is on the screen within 10 seconds
   restart                 kill the app and open it again, to prove that nothing is lost
+  turn sideways           lay the phone on its side. "turn upright" puts it back
   shot board              save the screen as a store screenshot. The order in the file is the order in the store
   # comment
 
@@ -28,7 +29,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WIDTH, HEIGHT = 1080, 1920
-STEPS = {"tap", "hold", "swipe", "type", "back", "wait", "see", "restart", "shot"}
+STEPS = {"tap", "hold", "swipe", "type", "back", "wait", "see", "restart", "shot", "turn"}
 
 
 def read_steps(path):
@@ -50,6 +51,8 @@ def read_steps(path):
             names.add(rest)
         if verb == "wait":
             float(rest)
+        if verb == "turn" and rest not in {"sideways", "upright"}:
+            raise ValueError(f"line {number}: turn sideways or turn upright")
         if verb in {"hold", "swipe"} and len(percents(rest)) != (2 if verb == "hold" else 4):
             raise ValueError(f"line {number}: {verb} needs places such as 50% 80%")
         steps.append((number, verb, rest))
@@ -188,6 +191,9 @@ class Phone:
             time.sleep(0.8)
         elif verb == "wait":
             time.sleep(float(rest))
+        elif verb == "turn":
+            self.shell(f"cmd window user-rotation lock {1 if rest == 'sideways' else 0}")
+            time.sleep(2)
         elif verb == "see":
             self.wait_for(rest, 10)
         elif verb == "restart":
