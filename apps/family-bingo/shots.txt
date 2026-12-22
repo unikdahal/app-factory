@@ -70,7 +70,7 @@ restart
 see Carry on: 31 of 90 called
 shot home
 tap Play tambola
-see Paused. Your game is saved.
+see Paused at 31 of 90
 tap Next number
 tap Next number
 tap Next number
@@ -161,6 +161,15 @@ tap Next number
 tap Number 52
 wait 4
 shot bingo
+look landscape
+shot side-bingo
+look normal
+look large-text
+shot large-bingo
+look normal
+look dark
+shot dark-bingo
+look normal
 tap Back
 tap Options: Play bingo
 wait 1
@@ -223,6 +232,12 @@ tap 50% 91.5%
 tap 50% 91.5%
 wait 1
 shot caller
+look landscape
+shot side-caller
+look normal
+look large-text
+shot large-caller
+look normal
 tap Check a ticket
 tap Code, such as K7MQ2-3
 type K7MQ2-3
@@ -278,6 +293,7 @@ wait 1
 shot rules
 tap Back
 tap Settings
+tap Flower
 wait 1
 shot settings
 swipe 50% 80% 50% 25%

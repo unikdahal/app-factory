@@ -248,7 +248,10 @@ private fun Playing(app: App, round: Round, front: Boolean) {
                     RoundPatch(Icon.BACK, stringResource(R.string.back)) { app.back() }
                     Column(Modifier.weight(1f).padding(start = 4.dp)) {
                         Text(nameOf(round.kind), color = table.thread, style = Type.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(stringResource(R.string.count, round.called, round.kind.numbers), color = table.thread.copy(alpha = .8f), style = Type.small)
+                        Text(
+                            stringResource(if (paused) R.string.paused_count else R.string.count, round.called, round.kind.numbers),
+                            color = if (paused) table.gold else table.thread.copy(alpha = .8f), style = Type.small, maxLines = 2,
+                        )
                     }
                     RoundPatch(if (app.settings.voice) Icon.VOICE else Icon.MUTE, stringResource(if (app.settings.voice) R.string.voice_off else R.string.voice_on)) {
                         voice.hush()
@@ -277,7 +280,6 @@ private fun Playing(app: App, round: Round, front: Boolean) {
             val tip: @Composable () -> Unit = {
                 val words = when {
                     lesson -> stringResource(R.string.tip_stamp, round.current ?: 0)
-                    paused -> stringResource(R.string.tip_paused)
                     app.evening.games == 0 && ready.isNotEmpty() -> stringResource(R.string.tip_claim)
                     else -> null
                 }
@@ -304,10 +306,10 @@ private fun Playing(app: App, round: Round, front: Boolean) {
                     top()
                     val several = round.seats[0].tickets.size > 1
                     calls(if (several) 92.dp else if (space < 700.dp) 112.dp else minOf(140.dp, pageWidth * .34f))
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
+                    Column(Modifier.weight(1f).meltingEdges(0.dp, 10.dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
                         if (!several) seats()
                         tip()
-                        val left = space - 56.dp - (if (several) 110.dp else if (space < 700.dp) 172.dp else 270.dp) - 176.dp
+                        val left = space - 56.dp - (if (several) 110.dp else if (space < 700.dp) 172.dp else 270.dp) - (if (round.kind == Kind.NINETY) 140.dp else 172.dp)
                         tickets((left / rows).coerceIn(48.dp, 70.dp))
                         prizes()
                         if (several) seats()
@@ -353,11 +355,11 @@ fun BoardOverlay(kind: Kind, called: List<Int>, stamping: Stamping, onClose: () 
     val look = table
     androidx.activity.compose.BackHandler(onBack = onClose)
     Box(Modifier.fillMaxSize().tablecloth(look).safeDrawingPadding(), Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 640.dp).fillMaxSize().padding(horizontal = 12.dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.widthIn(max = 640.dp).fillMaxSize().padding(horizontal = 12.dp).meltingEdges(0.dp, 18.dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(14.dp)) {
             TopRow(stringResource(R.string.numbers_title), onClose, Modifier.padding(vertical = 4.dp))
             CalledBoard(kind, called, stamping, tall = if (kind == Kind.NINETY) 38.dp else 36.dp)
             Text(stringResource(R.string.in_order), color = look.thread, style = Type.title)
-            Choices { called.asReversed().forEach { NumberButton(kind, it, 50.dp, Modifier.semantics { contentDescription = it.toString() }) } }
+            Choices { called.asReversed().forEach { NumberButton(kind, it, 47.dp, Modifier.semantics { contentDescription = it.toString() }) } }
             Gap(20.dp)
         }
     }

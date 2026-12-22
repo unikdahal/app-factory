@@ -51,7 +51,7 @@ import java.time.format.FormatStyle
 fun PastPage(app: App) {
     val look = table
     val games = app.evening.stitches
-    var open by rememberSaveable { mutableStateOf<Long?>(null) }
+    var open by rememberSaveable { mutableStateOf(games.lastOrNull()?.seed) }
     ScrollPage(stringResource(R.string.past_title), { app.back() }, 760.dp) {
         if (games.isEmpty()) {
             Column(Modifier.fillMaxWidth().padding(top = 30.dp), Arrangement.spacedBy(18.dp), Alignment.CenterHorizontally) {
@@ -258,7 +258,7 @@ fun SettingsPage(app: App) {
             first = {
                 Sheet(stringResource(R.string.set_stamp)) {
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) { for (seed in listOf(3, 8, 21)) InkSample(stamping(app), 58.dp, seed) }
-                    Choices { for (mark in Mark.entries) Pick(marks[mark.ordinal], mark.games, settings.mark == mark, { app.change(settings.copy(mark = mark)); feel.play(Sound.DAB) }) { InkSample(Stamping(if (settings.mark == mark) look.gold else look.print, mark), 28.dp) } }
+                    Choices { for (mark in Mark.entries) Pick(marks[mark.ordinal], mark.games, settings.mark == mark, { app.change(settings.copy(mark = mark)); feel.play(Sound.DAB) }) { InkSample(Stamping(if (settings.mark == mark) look.gold else look.print, mark, settings.mark == mark), 30.dp) } }
                     Text(stringResource(R.string.set_ink), color = look.print, style = Type.strong)
                     Choices { for (ink in Ink.entries) Pick(inks[ink.ordinal], ink.games, settings.ink == ink, { app.change(settings.copy(ink = ink)); feel.play(Sound.DAB) }) { Dot(inkColor(ink)) } }
                 }

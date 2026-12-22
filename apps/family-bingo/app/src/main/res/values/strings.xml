@@ -41,6 +41,7 @@
 
     <!-- A game -->
     <string name="count">%1$d of %2$d called</string>
+    <string name="paused_count">Paused at %1$d of %2$d</string>
     <string name="ticket_code">Ticket %1$s</string>
     <string name="number_on_ticket">Number %1$d</string>
     <string name="stamped">Stamped</string>
@@ -58,7 +59,6 @@
     <string name="board_words">Board: %1$d of %2$d numbers are out</string>
     <string name="tip_stamp">%1$d is on your ticket. Tap it.</string>
     <string name="tip_claim">You have it. Call it before someone else does.</string>
-    <string name="tip_paused">Paused. Your game is saved.</string>
     <string name="call_it">Call it!</string>
     <string name="to_go">%1$d to go</string>
     <string name="call_prize">Call %1$s!</string>

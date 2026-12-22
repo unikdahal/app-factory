@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.inkfernstudio.familybingo.logic.Daily
 import com.inkfernstudio.familybingo.logic.Kind
@@ -56,6 +57,7 @@ fun HomePage(app: App) {
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)), Alignment.TopCenter) {
         val wide = maxWidth >= 600.dp
         val large = LocalDensity.current.fontScale > 1.35f
+        val four = maxWidth >= 860.dp && !large
         Column(
             Modifier.widthIn(max = 980.dp).fillMaxSize().meltingEdges(inset.calculateTopPadding() + 8.dp, inset.calculateBottomPadding() + 12.dp).verticalScroll(rememberScrollState())
                 .padding(start = 14.dp, end = 14.dp, top = inset.calculateTopPadding(), bottom = inset.calculateBottomPadding()),
@@ -68,18 +70,18 @@ fun HomePage(app: App) {
             if (app.unsaved) Text(stringResource(R.string.unsaved), Modifier.fillMaxWidth().paper(table).padding(14.dp), color = table.print, style = Type.strong)
             if (wide) {
                 Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(16.dp)) {
-                    TambolaCard(app, Modifier.weight(1.35f)) { play(Kind.NINETY) }
+                    TambolaCard(app, 48.dp, Modifier.weight(1.35f).fillMaxHeight()) { play(Kind.NINETY) }
                     BingoCard(app, large, Modifier.weight(1f).fillMaxHeight()) { play(Kind.SEVENTY_FIVE) }
-                    CallerCard(app, Modifier.weight(1f).fillMaxHeight()) { app.go("caller") }
+                    CallerCard(app, false, Modifier.weight(1f).fillMaxHeight()) { app.go("caller") }
                 }
             } else {
-                TambolaCard(app, Modifier.fillMaxWidth()) { play(Kind.NINETY) }
+                TambolaCard(app, 38.dp, Modifier.fillMaxWidth()) { play(Kind.NINETY) }
                 if (large) {
                     BingoCard(app, true, Modifier.fillMaxWidth()) { play(Kind.SEVENTY_FIVE) }
-                    CallerCard(app, Modifier.fillMaxWidth()) { app.go("caller") }
+                    CallerCard(app, true, Modifier.fillMaxWidth()) { app.go("caller") }
                 } else Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(14.dp)) {
                     BingoCard(app, false, Modifier.weight(1f).fillMaxHeight()) { play(Kind.SEVENTY_FIVE) }
-                    CallerCard(app, Modifier.weight(1f).fillMaxHeight()) { app.go("caller") }
+                    CallerCard(app, false, Modifier.weight(1f).fillMaxHeight()) { app.go("caller") }
                 }
             }
             val today = App.today()
@@ -97,7 +99,7 @@ fun HomePage(app: App) {
                 { Tag(Icon.TICKET, stringResource(R.string.hand_title), stringResource(R.string.hand_note), it) { app.go("hand") } },
                 { Tag(Icon.PRINT, stringResource(R.string.print_title), stringResource(R.string.print_note), it) { app.go("print") } },
             )
-            for (pair in more.chunked(if (wide) 4 else if (large) 1 else 2)) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
+            for (pair in more.chunked(if (four) 4 else if (large && !wide) 1 else 2)) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
                 pair.forEach { it(Modifier.weight(1f).fillMaxHeight()) }
             }
             Seam(Modifier.padding(top = 4.dp))
@@ -112,14 +114,14 @@ fun HomePage(app: App) {
 }
 
 @Composable
-private fun TambolaCard(app: App, modifier: Modifier, onTap: () -> Unit) {
+private fun TambolaCard(app: App, tall: Dp, modifier: Modifier, onTap: () -> Unit) {
     val look = table
     val waiting = app.waiting(Kind.NINETY)
     val ticket = remember(waiting) { waiting?.tickets(0)?.first() ?: TicketId(5_210_033, 2).ticket(Kind.NINETY) }
     val marks = waiting?.marks?.get(0)?.first() ?: remember(ticket) { sample(ticket, listOf(1, 4, 6, 7, 12)) }
     val name = stringResource(R.string.play_tambola)
     Column(modifier.press(name, onTap = onTap).graphicsLayer { rotationZ = -.8f }.paper(look, lift = 5.dp).padding(14.dp), Arrangement.spacedBy(10.dp)) {
-        TicketPaper(ticket, marks, stamping(app), tall = 38.dp)
+        TicketPaper(ticket, marks, stamping(app), tall = tall)
         CardWords(name, if (waiting != null) stringResource(R.string.carry_on, waiting.called, waiting.kind.numbers) else stringResource(R.string.play_tambola_note)) { app.go("setup:NINETY") }
     }
 }
@@ -138,12 +140,12 @@ private fun BingoCard(app: App, flat: Boolean, modifier: Modifier, onTap: () -> 
 }
 
 @Composable
-private fun CallerCard(app: App, modifier: Modifier, onTap: () -> Unit) {
+private fun CallerCard(app: App, flat: Boolean, modifier: Modifier, onTap: () -> Unit) {
     val look = table
     val name = stringResource(R.string.call_title)
     val calling = app.evening.calling?.takeIf { it.called > 0 && !it.empty }
     Column(modifier.press(name, onTap = onTap).graphicsLayer { rotationZ = -.6f }.paper(look, lift = 5.dp).padding(12.dp), Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.weight(1f).fillMaxWidth().heightIn(min = 150.dp).clearAndSetSemantics { }, Alignment.Center) {
+        Box((if (flat) Modifier else Modifier.weight(1f)).fillMaxWidth().heightIn(min = 160.dp).clearAndSetSemantics { }, Alignment.Center) {
             Pouch(Modifier.offset((-24).dp, (-8).dp).size(124.dp))
             NumberButton(calling?.kind ?: Kind.NINETY, calling?.current ?: 27, 84.dp, Modifier.offset(36.dp, 34.dp))
         }
@@ -155,11 +157,9 @@ private fun CallerCard(app: App, modifier: Modifier, onTap: () -> Unit) {
 @Composable
 private fun CardWords(title: String, note: String, onChange: () -> Unit) {
     val look = table
+    Text(title, color = look.print, style = Type.head)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(title, color = look.print, style = Type.head)
-            Text(note, color = look.printSoft, style = Type.small)
-        }
+        Text(note, Modifier.weight(1f), color = look.printSoft, style = Type.small)
         val label = stringResource(R.string.options_for, title)
         Box(Modifier.size(48.dp).press(label, onTap = onChange).semantics { contentDescription = label }, Alignment.Center) { Options(look) }
     }

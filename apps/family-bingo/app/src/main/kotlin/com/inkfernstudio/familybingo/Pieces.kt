@@ -116,7 +116,7 @@ fun Choice(chosen: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier, en
     val look = table
     val ink = if (chosen) look.paper else look.print
     Row(
-        modifier.graphicsLayer { alpha = if (enabled) 1f else .4f }.press(enabled = enabled, role = Role.RadioButton, onTap = onTap)
+        modifier.graphicsLayer { alpha = if (enabled) 1f else .62f }.press(enabled = enabled, role = Role.RadioButton, onTap = onTap)
             .semantics { selected = chosen }
             .then(
                 if (chosen) Modifier.patch(look, look.print, look.gold, lift = 0.dp)

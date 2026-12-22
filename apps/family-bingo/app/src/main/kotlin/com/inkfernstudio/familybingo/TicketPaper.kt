@@ -63,7 +63,10 @@ import kotlin.random.Random
 private val LocalLetters = staticCompositionLocalOf<TextMeasurer> { error("No letters") }
 
 /** How ink looks on the tickets: its colour and the shape of the stamp. */
-class Stamping(val color: Color, val mark: Mark)
+class Stamping(val color: Color, val mark: Mark, private val onDark: Boolean = false) {
+    /** Ink darkens paper. On something dark it has to cover instead, or it would vanish. */
+    val blend: BlendMode get() = if (onDark) BlendMode.SrcOver else BlendMode.Multiply
+}
 
 /**
  * A printed ticket. Without [onTap] it is only a picture, and TalkBack skips its squares.
@@ -193,14 +196,20 @@ fun DrawScope.stamp(seed: Int, stamping: Stamping, radius: Float, spread: Float)
     translate(at.x, at.y) {
         scale(grown, Offset.Zero) {
             rotateBy(turn) {
-                drawPath(shape, stamping.color.copy(alpha = (.66f * wet).coerceAtMost(.9f)), blendMode = BlendMode.Multiply)
-                drawPath(shape, stamping.color.copy(alpha = .5f), style = Stroke(.085f), blendMode = BlendMode.Multiply)
-                scale(.62f, Offset(-.12f, -.1f)) { drawPath(shape, Color.White.copy(alpha = .11f)) }
+                drawPath(shape, stamping.color.copy(alpha = (.66f * wet).coerceAtMost(.9f)), blendMode = stamping.blend)
+                drawPath(shape, stamping.color.copy(alpha = .5f), style = Stroke(.085f), blendMode = stamping.blend)
+                if (stamping.mark == Mark.LEAF) {
+                    val vein = Color.White.copy(alpha = .45f)
+                    drawLine(vein, Offset(-.86f, 0f), Offset(.8f, 0f), .055f, StrokeCap.Round)
+                    for (x in listOf(-.45f, -.05f, .35f)) for (side in listOf(-1f, 1f)) drawLine(vein, Offset(x, 0f), Offset(x + .2f, side * .24f), .04f, StrokeCap.Round)
+                } else {
+                    scale(.62f, Offset(-.12f, -.1f)) { drawPath(shape, Color.White.copy(alpha = .11f)) }
+                }
             }
             repeat(3) {
                 val a = random.nextFloat() * 2 * PI.toFloat()
                 val far = 1.0f + random.nextFloat() * .16f
-                drawCircle(stamping.color.copy(alpha = .6f * spread.coerceIn(0f, 1f)), .03f + random.nextFloat() * .045f, Offset(cos(a), sin(a)) * far, blendMode = BlendMode.Multiply)
+                drawCircle(stamping.color.copy(alpha = .6f * spread.coerceIn(0f, 1f)), .03f + random.nextFloat() * .045f, Offset(cos(a), sin(a)) * far, blendMode = stamping.blend)
             }
         }
     }
@@ -223,20 +232,23 @@ private fun blot(mark: Mark, random: Random): Path {
         val rough = .022f * sin(a * 3 + wobble[0]) + .018f * sin(a * 5 + wobble[1]) + .014f * sin(a * 9 + wobble[2])
         val r = when (mark) {
             Mark.DAB -> .92f
-            Mark.FLOWER -> .8f + .17f * cos(a * 5 + PI.toFloat() / 2)
+            Mark.FLOWER -> .6f + .38f * kotlin.math.sqrt(kotlin.math.abs(cos(a * 2.5f)))
             Mark.STAR -> {
                 // Between points and valleys, a little rounded, as a cut potato would print it
                 val part = (a / (2 * PI.toFloat()) * 5 + .25f) % 1f
                 val up = kotlin.math.abs(part - .5f) * 2
                 .56f + .46f * up * up * (3 - 2 * up)
             }
-            Mark.LEAF -> .98f - .42f * kotlin.math.abs(sin(a)) * kotlin.math.abs(sin(a))
-            Mark.HEART -> 0f
+            Mark.LEAF, Mark.HEART -> 0f
         }
         if (mark == Mark.HEART) {
             val x = sin(a) * sin(a) * sin(a)
             val y = (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a)) / 15.5f
             Offset(x, -y) * (.94f + rough)
+        } else if (mark == Mark.LEAF) {
+            // Two arcs that meet in a point, fuller towards the stem
+            val y = sin(a) * kotlin.math.abs(sin(a))
+            Offset(cos(a) * 1.04f, y * (.56f - .14f * cos(a)) + rough * .5f)
         } else {
             Offset(cos(a), sin(a)) * (r + rough)
         }

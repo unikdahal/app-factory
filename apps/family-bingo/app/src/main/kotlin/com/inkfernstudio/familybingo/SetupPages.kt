@@ -2,6 +2,7 @@ package com.inkfernstudio.familybingo
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -174,7 +175,7 @@ private fun PassTable(app: App, round: Round, onNew: () -> Unit) {
             for (win in news) Text(
                 stringResource(R.string.pass_win, nameOf(win.prize), win.seats.joinToString(" + ") { round.seats[it].name }, win.call), color = look.print, style = Type.strong,
             )
-        } else Text(stringResource(if (round.called == 0) R.string.pass_ready else R.string.pass_nothing), color = look.thread, style = Type.head)
+        } else Text(stringResource(if (round.called == 0) R.string.pass_ready else R.string.pass_nothing), Modifier.fillMaxWidth(), color = look.thread, style = Type.head, textAlign = TextAlign.Center)
         Centered { Pouch(Modifier.size(150.dp), 1f - round.called.toFloat() / round.kind.numbers) }
         PatchButton(stringResource(R.string.pass_draw, minOf(Round.HANDFUL, round.kind.numbers - round.called)), Modifier.fillMaxWidth()) {
             feel.play(Sound.BUTTON)
@@ -205,16 +206,17 @@ private fun PassTurn(app: App, round: Round) {
         return
     }
     val missed = round.seats[seat].tickets.indices.map { round.missed(seat, it) }
-    Box(Modifier.fillMaxSize().safeDrawingPadding(), Alignment.TopCenter) {
-        Column(
-            Modifier.widthIn(max = 640.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally,
-        ) {
+    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding(), Alignment.TopCenter) {
+        val rows = round.seats[seat].tickets.size * round.kind.rows
+        val tall = ((maxHeight - (if (round.kind == Kind.NINETY) 320.dp else 370.dp)) / rows).coerceIn(50.dp, 92.dp)
+        Column(Modifier.widthIn(max = 640.dp).fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 RoundPatch(Icon.BACK, stringResource(R.string.back)) { app.back() }
                 Cup(round.seats[seat].cup, Modifier.size(46.dp))
                 Text(name, Modifier.weight(1f), color = look.thread, style = Type.head)
                 Text(stringResource(R.string.count, round.called, round.kind.numbers), color = look.thread, style = Type.small)
             }
+            Column(Modifier.weight(1f).meltingEdges(0.dp, 10.dp).verticalScroll(rememberScrollState()).padding(bottom = 12.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
             Text(stringResource(R.string.pass_stamp), color = look.gold, style = Type.title)
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
                 for (number in round.handful) NumberButton(round.kind, number, 64.dp, Modifier.semantics { contentDescription = number.toString() }, Voice.letter(round.kind, number))
@@ -222,8 +224,9 @@ private fun PassTurn(app: App, round: Round) {
             round.tickets(seat).forEachIndexed { i, ticket ->
                 TicketPaper(
                     ticket, round.marks[seat][i], stamping(app), code = round.seats[seat].tickets[i].code,
-                    ring = if (app.settings.help) missed[i] - round.handful.toSet() else emptySet(), tall = if (round.kind == Kind.NINETY) 66.dp else 62.dp,
+                    ring = if (app.settings.help) missed[i] - round.handful.toSet() else emptySet(), tall = tall,
                 ) { number -> if (number in round.calls()) app.keep(round.stamp(seat, i, number)) else feel.play(Sound.NOT_YET) }
+            }
             }
             PatchButton(stringResource(if (seat == round.seats.lastIndex) R.string.pass_done else R.string.pass_on), Modifier.fillMaxWidth()) { app.keep(round.passOn()) }
         }
