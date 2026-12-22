@@ -96,8 +96,7 @@ object Scenery {
                 // Grass: short strokes, in rows that get longer towards the viewer.
                 val depth = y - lawn
                 if (depth > 0.01f) {
-                    val blade = Noise.soft(x * 210f + sin(y * 90f + x * 14f) * 1.4f, y * 34f, 59)
-                    k = k.to(c.near, 0.34f * step(0.35f, 0.8f, blade) * step(0.01f, 0.06f, depth))
+                    k = tuft(k, x, y, depth, c)
                     k = flowers(k, x, y, depth, c)
                 }
                 // Puddles: the sky lies in the grass.
@@ -127,7 +126,25 @@ object Scenery {
         Page.GARDEN -> paint(width, height, 1, 0.42f)
         Page.WATER -> sea(width, height)
         Page.SKY -> paint(width, height, 2, 0.93f)
-        Page.NIGHT -> paint(width, height, 6, 0.74f)
+        Page.NIGHT -> paint(width, height, 6, 0.74f).also { starry(it) }
+    }
+
+    /** Stars that belong to the picture, because the night page has no sky moving behind it. */
+    private fun starry(night: Picture) {
+        val unit = min(night.width, night.height).toFloat()
+        for (i in 0 until 46) {
+            val cx = (i * 0.6180340f) % 1f * night.width
+            val cy = (i * 0.7548777f) % 1f * night.height * 0.56f
+            val r = unit * (0.0022f + 0.0009f * (i * 7 % 5))
+            val reach = (r * 4).toInt() + 1
+            for (y in max(0, cy.toInt() - reach)..min(night.height - 1, cy.toInt() + reach)) for (x in max(0, cx.toInt() - reach)..min(night.width - 1, cx.toInt() + reach)) {
+                val d = sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) / r
+                val shine = max(step(1.3f, 0.7f, d), 0.16f * step(4f, 0.5f, d))
+                val at = y * night.width + x
+                val k = Ink(night.argb[at] and 0xFFFFFF).to(Ink(0xFFFBEE), shine)
+                night.argb[at] = pack(1f, k.r, k.g, k.b)
+            }
+        }
     }
 
     /** Below the waves: light from above, sand and weeds at the bottom. */
@@ -219,6 +236,24 @@ object Scenery {
         list += Tree(across * 0.045f, ground + 0.075f, 0.082f, 131, true, true)
         list += Tree(across * 0.965f, ground + 0.070f, 0.070f, 137, true, false)
         return list
+    }
+
+    /** Here and there three blades of grass that grow from one spot. */
+    private fun tuft(k: Ink, x: Float, y: Float, depth: Float, c: Hour): Ink {
+        val cell = 0.058f
+        val ix = kotlin.math.floor(x / cell)
+        val iy = kotlin.math.floor(y / cell)
+        if (Noise.soft(ix * 4.3f + 0.5f, iy * 3.1f + 0.5f, 59) < -0.12f) return k
+        val size = 0.013f + min(0.4f, depth) * 0.030f
+        val u = (x - (ix + 0.5f + 0.26f * Noise.soft(ix * 1.9f, iy * 2.9f, 61)) * cell) / size
+        val v = ((iy + 0.72f) * cell - y) / size
+        if (v < 0f || v > 1f) return k
+        var on = 0f
+        for (b in -1..1) {
+            val tall = if (b == 0) 1f else 0.74f
+            if (v < tall) on = max(on, step(0.17f, 0.06f, abs(u - b * (0.12f + 0.55f * v * v)) / (1.05f - v / tall)))
+        }
+        return k.to(c.near, on * 0.5f * step(0.01f, 0.05f, depth))
     }
 
     private fun flowers(k: Ink, x: Float, y: Float, depth: Float, c: Hour): Ink {

@@ -66,6 +66,21 @@ swipe 10% 75% 90% 75%
 swipe 10% 65% 90% 65%
 swipe 10% 85% 90% 85%
 swipe 10% 60% 90% 60%
+swipe 10% 60% 90% 60%
+swipe 10% 45% 90% 45%
+swipe 10% 75% 90% 75%
+swipe 10% 30% 90% 30%
+swipe 10% 85% 90% 85%
+swipe 10% 55% 90% 55%
+swipe 10% 40% 90% 40%
+swipe 10% 70% 90% 70%
+swipe 10% 80% 90% 80%
+swipe 10% 50% 90% 50%
+swipe 10% 65% 90% 65%
+swipe 10% 35% 90% 35%
+swipe 10% 85% 90% 85%
+swipe 10% 60% 90% 60%
+swipe 10% 75% 90% 75%
 hold 10% 11%
 see Sticker book
 
@@ -155,12 +170,14 @@ shot home
 tap Sticker book
 see stickers on it
 tap Night page
-tap Star
-swipe 20% 90% 60% 30%
 tap Sky page
 tap Kite
 tap Kite
 tap Kite
+check book-sky
+tap Sea page
+tap Fish
+tap Fish
 shot book
 look landscape
 check book-landscape

@@ -105,6 +105,20 @@ class SkyTest {
         assertEquals((0 until seen.size).map { it % 26 }, seen)
     }
 
+    @Test fun `what comes from below goes past the button in the corner, not behind it`() {
+        for (place in listOf(Place.LETTERS, Place.NUMBERS, Place.SHAPES, Place.BALLOONS)) {
+            var sky = open(place)
+            val first = sky.nextId
+            for (i in 1..900) {
+                sky = sky.advance(i * 100L)
+                for (d in sky.drifters) if (d.id >= first && d.yAt(sky.now) in 60f..150f) {
+                    assertTrue("$place ${d.xAt(sky.now)}", d.xAt(sky.now) - d.r > 60f)
+                    assertTrue(d.xAt(sky.now) + d.r < 411f + 14f)
+                }
+            }
+        }
+    }
+
     @Test fun `numbers count from one to the number that was chosen`() {
         for (upTo in listOf(5, 10, 20)) {
             var sky = open(Place.NUMBERS, rules = Rules(upTo = upTo))

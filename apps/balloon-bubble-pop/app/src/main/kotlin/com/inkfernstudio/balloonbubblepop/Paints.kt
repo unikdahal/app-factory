@@ -1,6 +1,7 @@
 package com.inkfernstudio.balloonbubblepop
 
 import android.graphics.Bitmap
+import android.os.SystemClock
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -29,13 +30,18 @@ fun Picture.toBitmap(): Bitmap = Bitmap.createBitmap(argb, width, height, Bitmap
 class Paints(private val scope: CoroutineScope) {
     private val ready = mutableStateMapOf<String, ImageBitmap>()
     private val begun = HashSet<String>()
+    private val since = HashMap<String, Long>()
 
     /** Two at a time: each one already uses all the cores it can get. */
     private val easel = Dispatchers.Default.limitedParallelism(2)
 
     private fun get(key: String, paint: () -> Picture): ImageBitmap? {
         ready[key]?.let { return it }
-        if (begun.add(key)) scope.launch { ready[key] = withContext(easel) { paint().toBitmap().asImageBitmap() } }
+        if (begun.add(key)) scope.launch {
+            val image = withContext(easel) { paint().toBitmap().asImageBitmap() }
+            since[key] = SystemClock.uptimeMillis()
+            ready[key] = image
+        }
         return null
     }
 
@@ -45,8 +51,8 @@ class Paints(private val scope: CoroutineScope) {
     fun cloud(seed: Int): ImageBitmap? = get("cloud$seed") { Aloft.cloud(420, 210, seed) }
     fun bloom(seed: Int): ImageBitmap? = get("bloom$seed") { Aloft.bloom(300, seed) }
     fun bubble(hue: Int): ImageBitmap? = get("bubble$hue") { Glass.bubble(SPRITE, hue) }
-    fun balloon(form: BalloonForm, hue: Int): ImageBitmap? = get("$form$hue") { Glass.balloon(SPRITE, form, hue) }
-    fun shape(figure: Figure, hue: Int): ImageBitmap? = get("$figure$hue") { Glass.shape(SPRITE, figure, hue) }
+    fun balloon(form: BalloonForm, hue: Int): ImageBitmap? = get("balloon$form$hue") { Glass.balloon(SPRITE, form, hue) }
+    fun shape(figure: Figure, hue: Int): ImageBitmap? = get("shape$figure$hue") { Glass.shape(SPRITE, figure, hue) }
     fun lantern(hue: Int): ImageBitmap? = get("lantern$hue") { Aloft.lantern(SPRITE, hue) }
     fun sticker(sticker: Sticker): ImageBitmap? = get("sticker$sticker") { Stickers.paint(SPRITE, sticker) }
     fun page(page: Page, width: Int, height: Int): ImageBitmap? {
@@ -62,6 +68,12 @@ class Paints(private val scope: CoroutineScope) {
         val old = begun.filter { it.startsWith("hour") && it != key && !(it.endsWith(" $w $h") && near(it[4] - '0', hour)) }
         for (k in old) if (ready.remove(k) != null) begun.remove(k)
         return get(key) { Scenery.paint(w, h, hour) }
+    }
+
+    /** How much of the land has come up, 0 to 1. It fades in, so that nothing jumps. */
+    fun risen(hour: Int, width: Int, height: Int): Float {
+        val (w, h) = half(width, height)
+        return ((SystemClock.uptimeMillis() - (since["hour$hour $w $h"] ?: return 0f)) / 450f).coerceIn(0f, 1f)
     }
 
     private fun near(a: Int, b: Int) = (a - b).mod(7).let { it <= 1 || it >= 5 }

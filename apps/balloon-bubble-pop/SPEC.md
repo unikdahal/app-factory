@@ -54,6 +54,7 @@ Watercolour on cold-pressed paper, with things of thin glass in front of it.
 - 84 pops make a day. The light goes round without a jump. A sunset is over exactly when its minutes are.
 - Every step in the sticker book can be undone, the last 24 of them. A page holds 40.
 - Starting again keeps the settings, and can be undone while the page is open.
+- What comes up at the left is carried past the button in the top corner by a light wind.
 - Turning the phone keeps everything in its place.
 - No sound clips, and each starts and ends in silence.
 

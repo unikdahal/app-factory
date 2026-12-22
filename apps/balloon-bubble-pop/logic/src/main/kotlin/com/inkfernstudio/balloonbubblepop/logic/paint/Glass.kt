@@ -24,7 +24,7 @@ object Glass {
     /** A bubble in the form of a shape, with more colour, so that the shape is easy to see. */
     fun shape(size: Int, figure: Figure, hue: Int): Picture {
         val form = form(figure)
-        return soap(size, form, if (figure == Figure.CIRCLE || figure == Figure.OVAL) 0.8f else 0.42f, Ink(HUES[hue]), 0.62f, hue)
+        return soap(size, form, if (figure == Figure.CIRCLE || figure == Figure.OVAL) 0.8f else 0.42f, Ink(HUES[hue]), 0.80f, hue)
     }
 
     /** Thin rubber with the light coming through it. The round part is centred, the knot hangs below. */
@@ -106,7 +106,7 @@ object Glass {
             val swirl = Noise.cloud(x * 1.7f + seed * 3.1f, y * 1.7f, 77, 4)
             val thick = 1.15f + out * 1.5f + y * 0.55f + swirl * 1.5f
             val film = Ink(wave(thick, 0f), wave(thick, 0.33f), wave(thick, 0.67f)).to(Ink(1f, 1f, 1f), 0.24f)
-            var c = tint.to(film, 0.42f + 0.2f * out - fill * 0.55f)
+            var c = tint.to(film, max(0.05f, 0.42f - fill * 0.45f) + 0.2f * out)
             var a = fill * (0.75f + 0.25f * swirl) + rim * 0.52f + edge * 0.28f + 0.05f * max(0f, swirl)
             // A thin bright line just inside the edge, and a wide soft light at the bottom right.
             val line = exp(-((out - 0.9f) * (out - 0.9f)) / 0.0016f)

@@ -39,10 +39,12 @@ data class Drifter(
     val kickX: Float = 0f,
     val kickY: Float = 0f,
     val sticker: Sticker? = null,
+    /** A light wind to the right, dp a second. */
+    val wind: Float = 0f,
 ) {
     private fun age(now: Long) = (now - born) / 1000f
     private fun kick(now: Long) = 1f - exp(-2.4f * age(now))
-    fun xAt(now: Long): Float = x + kickX * kick(now) + sway * (sin(beat * age(now) + lean) - sin(lean))
+    fun xAt(now: Long): Float = x + wind * age(now) + kickX * kick(now) + sway * (sin(beat * age(now) + lean) - sin(lean))
     fun yAt(now: Long): Float = y + kickY * kick(now) - rise * age(now)
 
     /** How far it leans, -1 to 1. For drawing. */
@@ -136,7 +138,7 @@ data class Sky(
         if (w <= 0f || h <= 0f || (w == width && h == height)) return this
         val moved = drifters.map {
             it.copy(
-                born = now, kickX = 0f, kickY = 0f, lean = it.lean + it.beat * (now - it.born) / 1000f,
+                born = now, wind = 0f, kickX = 0f, kickY = 0f, lean = it.lean + it.beat * (now - it.born) / 1000f,
                 x = (it.xAt(now) / width * w).coerceIn(min(it.r, w / 2), max(w - it.r, w / 2)), y = it.yAt(now) / height * h,
             )
         }
@@ -207,6 +209,8 @@ data class Sky(
             nextId, kind, at, x, y, r, speed * rules.pace.factor, sway, d.between(0.6f, 1.1f), d.between(0f, 6.2f),
             // Neighbours never share a colour.
             turn * 3 % HUES, figure,
+            // What comes up at the very left is carried past the button in the top corner, so nothing hides behind it.
+            wind = if (place == Place.WAND || x - r > CORNER) 0f else ((CORNER + r - x) * speed * rules.pace.factor / max(120f, y - CORNER_LOW)).coerceAtMost(MOST_WIND),
         )
         return copy(drifters = drifters + made, nextId = nextId + 1, turn = turn + 1, dice = d.state, lanes = (lanes + lane).takeLast(2))
     }
@@ -216,6 +220,10 @@ data class Sky(
         const val SMALLEST = 28f
         const val LARGEST = 84f
         const val GIFT_SIZE = 62f
+        /** The button in the top corner: how far it reaches from the left, and how far down. */
+        const val CORNER = 88f
+        const val CORNER_LOW = 150f
+        const val MOST_WIND = 16f
         const val MOST = 40
         const val MOST_STARS = 60
 
