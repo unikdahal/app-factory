@@ -2,7 +2,8 @@
 
 Read CLAUDE.md, docs/top-100/README.md and only the current numbered design.
 Use apps/_template and core/{logic,ui} as references. Read docs/POLICY.md before
-permissions, ads or listing work. Keep private data, identities and credentials out
+permissions, ads or listing work. Read docs/PUBLISH.md before store texts,
+pictures, forms or releases, do only the agent's part and fill in its handover block. Keep private data, identities and credentials out
 of the public repo and PRs. Never invent evidence, feedback or test results.
 
 ## Build one app at a time
