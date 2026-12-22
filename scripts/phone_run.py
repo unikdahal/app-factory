@@ -13,6 +13,7 @@ CI starts the emulator and installs the app first. The walk is apps/<slug>/shots
   wait 2                  seconds
   see Final count         fail unless this is on the screen within 10 seconds
   gate                    solve the sum that keeps children out, and go on to what is behind it
+  turn wide, turn tall    lay the phone on its side, or stand it up again
   restart                 kill the app and open it again, to prove that nothing is lost
   shot board              save the screen as a store screenshot. The order in the file is the order in the store
   # comment
@@ -29,7 +30,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WIDTH, HEIGHT = 1080, 1920
-STEPS = {"tap", "hold", "swipe", "type", "back", "wait", "see", "gate", "restart", "shot"}
+STEPS = {"tap", "hold", "swipe", "type", "back", "wait", "see", "gate", "turn", "restart", "shot"}
 
 
 def read_steps(path):
@@ -45,6 +46,8 @@ def read_steps(path):
             raise ValueError(f"line {number}: no step called {verb!r}")
         if (verb in {"back", "gate", "restart"}) == bool(rest):
             raise ValueError(f"line {number}: wrong use of {verb}")
+        if verb == "turn" and rest not in {"wide", "tall"}:
+            raise ValueError(f"line {number}: turn wide or turn tall")
         if verb == "shot":
             if not re.fullmatch(r"[a-z0-9-]+", rest) or rest in names:
                 raise ValueError(f"line {number}: a shot needs its own name in lowercase, digits and hyphens")
@@ -203,6 +206,9 @@ class Phone:
             time.sleep(float(rest))
         elif verb == "see":
             self.wait_for(rest, 10)
+        elif verb == "turn":
+            self.shell(f"cmd window user-rotation lock {1 if rest == 'wide' else 0}")
+            time.sleep(4)
         elif verb == "gate":
             self.wait_for("×", 8)
             answer = product(self.labels())
