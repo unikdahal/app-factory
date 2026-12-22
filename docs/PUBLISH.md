@@ -17,10 +17,10 @@ Google's rules were read on Google's own pages on 22 Dec 2026, and each rule lin
 | --- | --- | --- | --- |
 | 1 | Decide who the app is for | Suggests, with reasons | Decides |
 | 2 | Store texts | Writes | Reads and corrects |
-| 3 | Icon, feature graphic, screenshots, video | Makes the first two, plans the others | Captures the screenshots |
+| 3 | Icon, feature graphic, screenshots, video | Makes the first two, takes the screenshots in CI | Looks at them |
 | 4 | Category, tags, contact details | Suggests | Enters |
 | 5 | Privacy policy | Generates the page | Checks and puts it online |
-| 6 | App content forms | Lists the facts from the code | Answers and submits |
+| 6 | App content forms | `facts.md` lists them from the build | Answers and submits |
 | 7 | Signed bundle, version, release notes | Checks and writes notes | Runs the release |
 | 8 | Closed test, then production access | Drafts messages, fixes problems | Finds testers, applies |
 | 9 | AdMob and app-ads.txt | Puts the IDs in the file | Creates them, verifies the app |
@@ -73,7 +73,7 @@ Sizes are from Google's [asset page](https://support.google.com/googleplay/andro
 | --- | --- | --- | --- |
 | Icon | `icon.png` | Required. 512x512, 32-bit PNG, 1,024 KB at most, full square | Agent |
 | Feature graphic | `featureGraphic.png` | Required. 1024x500, JPEG or PNG without transparency | Agent |
-| Phone screenshots | `phoneScreenshots/` | Required: 2 to 8. PNG without transparency or JPEG, 8 MB at most, sides 320 to 3,840 px, long side at most 2.3 times the short one | Owner captures |
+| Phone screenshots | `phoneScreenshots/` | Required: 2 to 8. PNG without transparency or JPEG, 8 MB at most, sides 320 to 3,840 px, long side at most 2.3 times the short one | Agent, from CI |
 | 7-inch tablet | `sevenInchScreenshots/` | Optional. At least 4, sides 1,080 to 7,680 px, 16:9 or 9:16 | Owner, if they have one |
 | 10-inch tablet | `tenInchScreenshots/` | Same | Owner, if they have one |
 | Foldable | In Play Console | Optional. 3 to 8, special shapes, needs an emulator | Skip at first |
@@ -84,6 +84,8 @@ Sizes are from Google's [asset page](https://support.google.com/googleplay/andro
 **Feature graphic:** show what the app is for. Keep the important part in the middle, don't repeat the icon, and avoid plain white, black or dark grey backgrounds. No picture of a phone, no store badges.
 
 **Phone screenshots**
+- CI takes them. It installs the shrunk release build on an emulator, plays `apps/<slug>/shots.txt`, and puts the pictures on the branch `shots/<slug>` at 1080x1920 without transparency. The steps are explained at the top of `scripts/phone_run.py`.
+- The agent looks at each one and copies the best four to eight to `phoneScreenshots/`. Captures from a real phone are just as good, and the points below are for those.
 - Our target is four pictures at 1080x1920 or larger, exactly 9:16. That makes the app eligible for larger spots in the store. Games need three.
 - Most phones are taller than 9:16. Crop the capture or place it on a plain background. Never stretch it.
 - Phones often save captures with a transparency layer. Remove it with `magick mogrify -alpha off *.png` on copies of the files.
@@ -92,7 +94,7 @@ Sizes are from Google's [asset page](https://support.google.com/googleplay/andro
 - A caption is optional, and takes at most 20% of the picture. No "download now", no ranking or price words, no fingers, no phone frames.
 - Every picture must come from the real app. Never draw a screen that doesn't exist.
 
-The agent lists which screens to capture, in order, with the data to show and a caption for each. The agent also writes alt text for each picture, 140 characters at most, not starting with "image of". The owner pastes it in Play Console.
+The agent writes alt text for each picture, 140 characters at most, not starting with "image of". The owner pastes it in Play Console.
 
 **Video:** a normal YouTube address, public or unlisted, with ads turned off, no age limit and embedding allowed. Google plays only the first 30 seconds by itself, and wants the real app on screen within 10 seconds.
 
@@ -137,6 +139,7 @@ After the first upload, open the bundle in Play Console and read its list of per
 
 ## 7. Bundle, signing and version
 **Checks by the agent**
+- The phone run in CI is green. It uses the same shrunk code as the bundle, so it finds crashes that a debug build hides. It isn't a real phone: feel, sound, speed and real ads are for the owner to try.
 - `python3 scripts/check_app.py <slug> --store` passes, and CI is green on `main`.
 - The package name is final. It can't be changed or used again after the first upload. `com.example` isn't accepted.
 - The target Android version meets [Google's current minimum](https://support.google.com/googleplay/android-developer/answer/11926878). The template targets API 36.
@@ -280,7 +283,6 @@ Collect these once:
 
 And for each app:
 - [ ] The age decision
-- [ ] Four phone screenshots
 - [ ] Answers to every App content form
 - [ ] The three AdMob IDs
 - [ ] The production application
@@ -296,7 +298,7 @@ Suggested category and tags (five at most):
 Suggested age groups, and why:
 Facts for the App content forms (table from docs/CONSOLE.md):
 Permissions in our manifest:
-Screens to capture, in order, with data, caption and alt text:
+Screenshots in order, with alt text:
 1.
 2.
 3.
