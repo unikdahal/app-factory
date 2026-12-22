@@ -53,9 +53,9 @@ class Manifest(unittest.TestCase):
 
     def test_facts_flag_location(self):
         with tempfile.TemporaryDirectory() as folder:
-            path = pathlib.Path(folder) / "AndroidManifest.xml"
-            path.write_text('<manifest package="a.b.c"><uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>'
-                            '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/></manifest>', encoding="utf-8")
+            path = pathlib.Path(folder) / "badging.txt"
+            path.write_text('package: name=\'a.b.c\' versionCode=\'1\'\nminSdkVersion:\'26\'\ntargetSdkVersion:\'36\'\n'
+                            'uses-permission: name=\'android.permission.ACCESS_FINE_LOCATION\'\n', encoding="utf-8")
             report, strange, bad = facts("mancala", path)
         self.assertIn("a.b.c", report)
         self.assertEqual(strange, ["android.permission.ACCESS_FINE_LOCATION"])

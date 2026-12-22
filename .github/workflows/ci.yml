@@ -88,13 +88,17 @@ jobs:
       # The phone run uses the shrunk code that Play will ship. A debug key is enough to install it.
       - name: Sign the release build for a phone and list its facts
         run: |
+          trap 'echo "::error title=Sign and facts::Stopped at: $BASH_COMMAND"' ERR
           out="apps/$APP/app/build/outputs"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           mkdir -p ready
-          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" sign \
-            --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --out ready/release.apk \
-            "$out"/apk/release/*-unsigned.apk
-          manifest=$(find "apps/$APP/app/build/intermediates/merged_manifests/release" -name AndroidManifest.xml | head -1)
-          python3 scripts/app_facts.py "$APP" "$manifest" "$out/bundle/release/app-release.aab" | tee ready/facts.md >> "$GITHUB_STEP_SUMMARY"
+          [ -f "$HOME/.android/debug.keystore" ] || keytool -genkeypair -keystore "$HOME/.android/debug.keystore" \
+            -storepass android -keypass android -alias androiddebugkey -keyalg RSA -validity 10000 -dname "CN=Debug"
+          "$tools/zipalign" -f 4 "$out"/apk/release/*-unsigned.apk aligned.apk
+          "$tools/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --out ready/release.apk aligned.apk
+          "$tools/aapt2" dump badging ready/release.apk > badging.txt
+          python3 scripts/app_facts.py "$APP" badging.txt "$out/bundle/release/app-release.aab" > ready/facts.md
+          cat ready/facts.md >> "$GITHUB_STEP_SUMMARY"
         shell: bash
       - uses: actions/upload-artifact@v7
         with:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the facts for Play Console's forms from the finished build, not from memory.
 
-Usage: app_facts.py <slug> <merged AndroidManifest.xml> [file.aab]
+Usage: app_facts.py <slug> <output of "aapt2 dump badging" for the release APK> [file.aab]
 It lists facts only. The owner decides and submits every answer: docs/CONSOLE.md.
 """
 import pathlib
@@ -24,18 +24,18 @@ FROM_ADS = {
 }
 
 
-def facts(slug, manifest, bundle=None):
-    text = pathlib.Path(manifest).read_text(encoding="utf-8")
-    package = re.search(r'package="([^"]+)"', text).group(1)
-    sdk = {k: re.search(rf'android:{k}="(\d+)"', text) for k in ("minSdkVersion", "targetSdkVersion")}
-    perms = sorted(set(re.findall(r'<uses-permission[^>]*android:name="([^"]+)"', text)))
+def facts(slug, badging, bundle=None):
+    text = pathlib.Path(badging).read_text(encoding="utf-8")
+    package = re.search(r"^package: name='([^']+)'", text, re.M).group(1)
+    sdk = {k: re.search(rf"^{k}:'(\d+)'", text, re.M).group(1) for k in ("(?:minSdk|sdk)Version", "targetSdkVersion")}
+    perms = sorted(set(re.findall(r"^uses-permission(?:-sdk-\d+)?: name='([^']+)'", text, re.M)))
     audience = audience_of(slug)
     ad_id = "com.google.android.gms.permission.AD_ID" in perms
     lines = [f"# Facts for Play Console: {listing(slug, 'title.txt')}", "",
              "Read from the release build. The owner decides every answer.", "",
              "| Fact | From the build |", "| --- | --- |",
              f"| Package | `{package}` |",
-             f"| Android versions | API {sdk['minSdkVersion'].group(1)} and later, target {sdk['targetSdkVersion'].group(1)} |"]
+             f"| Android versions | API {sdk['(?:minSdk|sdk)Version']} and later, target {sdk['targetSdkVersion']} |"]
     if bundle:
         lines.append(f"| Bundle size | {pathlib.Path(bundle).stat().st_size / 1e6:.1f} MB before Google splits it per phone |")
     lines += [f"| Audience in the code | {audience} |",
