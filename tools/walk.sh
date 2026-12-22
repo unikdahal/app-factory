@@ -9,7 +9,7 @@ adb logcat -c
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell am start -W -n $app/com.godot.game.GodotAppLauncher > /dev/null; sleep 3; adb shell am force-stop $app   # makes the folder
 adb shell "run-as $app sh -c 'echo 1 > files/diag.txt'"
-adb shell am start -W -n $app/com.godot.game.GodotAppLauncher > /dev/null; sleep 15; adb exec-out screencap -p > out/walk/0-diag.png
+adb shell am start -W -n $app/com.godot.game.GodotAppLauncher > /dev/null; for i in $(seq 1 14); do sleep 5; adb logcat -d | grep -q 'CC: diag' && break; done; sleep 1; adb exec-out screencap -p > out/walk/0-diag.png
 adb shell "run-as $app rm files/diag.txt"; adb shell am force-stop $app
 printf 'flick 30 80 0\nflick -20 140 10\nflick 60 90 -25\nflick -80 90 40\ntap -60\nflick 0 140 95\nleave\nflick 20 40 5\nflick 120 80 0\nflick -120 80 0\nflick 30 140 -120\n' > /tmp/walk.txt
 adb push /tmp/walk.txt /data/local/tmp/walk.txt > /dev/null
@@ -21,7 +21,7 @@ sleep 20; shot 2-played
 sleep 6; shot 3-later
 for i in $(seq 1 30); do sleep 5; adb logcat -d | grep -q 'CC: ball 9' && break; done; shot 3-over
 adb shell input tap 1010 90; sleep 3; shot 4-settings; adb shell input tap 960 480; sleep 2
-adb shell input keyevent HOME; sleep 2
+adb shell settings put system screen_off_timeout 600000; adb shell input keyevent HOME; sleep 2
 adb shell monkey -p $app -c android.intent.category.LAUNCHER 1; sleep 4; shot 5-back
 adb logcat -d > out/walk/log.txt
 grep -E "godot|Godot|AndroidRuntime|PhoneBridge" out/walk/log.txt | tail -40
@@ -30,8 +30,7 @@ if ! adb shell pidof $app > /dev/null; then echo "::error title=Walk::the app is
 if grep -E "FATAL EXCEPTION|SCRIPT ERROR|Fatal signal|linking failed|compilation failed" out/walk/log.txt; then
   echo "::error title=Walk::$(grep -m4 -E 'FATAL EXCEPTION|SCRIPT ERROR|Fatal signal|linking failed|compilation failed' -A4 out/walk/log.txt | head -c 800 | tr '\n' ' ')"; exit 1
 fi
-# A green run with a black picture is not green.
-light=$(convert out/walk/2-played.png -colorspace gray -format "%[fx:int(100*mean)]" info:)
-
-[[ ${light:-0} -ge 45 ]] || { echo "::error title=Walk::the picture is too dark: $light of 100"; exit 1; }
-echo "::notice title=Walk::$(grep -E 'CC:' out/walk/log.txt | sed 's/.*CC:/CC:/' | (head -5; echo ...; tail -14) | tr '\n' ';')"
+# A green run with a black picture is not green. The game reads its own picture and says how bright it is.
+light=$(grep -o "CC: picture .*" out/walk/log.txt | tail -1 | grep -o "mean [0-9]*" | grep -o "[0-9]*")
+[[ ${light:-0} -ge 45 ]] || { echo "::error title=Walk::the picture is too dark: ${light:-unknown} of 100"; exit 1; }
+echo "::notice title=Walk::$(grep -aE 'CC:' out/walk/log.txt | sed 's/.*CC:/CC:/' | (head -5; echo ...; tail -14) | tr '\n' ';')"

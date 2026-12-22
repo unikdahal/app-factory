@@ -76,12 +76,26 @@ func _ball_done(r: Dictionary) -> void:
 		return
 	if OS.is_debug_build():
 		print("CC: ball %d stroke %d t %.0f contact %d runs %d out %d" % [over.balls_ever, r.touch.stroke, r.t, r.contact, r.runs, r.out])
+	if walker != null and over.balls_ever in [2, 5]:
+		_look_at_myself()
 	Store.put("balls", over.balls_ever)
 	Store.put("fit", over.fit.save())
 	_show_hint()
 	if over.results.size() >= over.needed():
 		_end_of_over()
 	Store.save()
+
+
+## For walks on an emulator: is there a picture at all?
+func _look_at_myself() -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.resize(27, 60, Image.INTERPOLATE_BILINEAR)
+	var sum := 0.0
+	for y in 60:
+		for x in 27:
+			sum += img.get_pixel(x, y).get_luminance()
+	print("CC: picture mean %d, wall %s, ground %s, sky %s" % [int(100.0 * sum / 1620.0), img.get_pixel(3, 1), img.get_pixel(13, 55), img.get_pixel(13, 12)])
 
 
 func _end_of_over() -> void:

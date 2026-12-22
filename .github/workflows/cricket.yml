@@ -167,7 +167,8 @@ jobs:
         run: |
           git clone -q --depth 1 -b shots/cricket-career "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" /tmp/shots
           for p in out/walk/*.png; do convert "$p" -resize 540x -quality 88 "/tmp/shots/emulator-$(basename "$p" .png).jpg"; done
-          grep -E "godot|Godot|PhoneBridge" out/walk/log.txt | cut -c1-240 | tail -120 > /tmp/shots/emulator-log.txt
+          grep -E "godot|Godot|PhoneBridge" out/walk/log.txt | grep -v "WindowManager\|ActivityT" | cut -c32-260 | (head -150; echo ...; tail -80) > /tmp/shots/emulator-log.txt
+          cp out/walk/3-later.png /tmp/shots/raw.png
           cd /tmp/shots && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add . && git commit -q -m "Emulator pictures from ${GITHUB_SHA::7}" && git push -q
 
