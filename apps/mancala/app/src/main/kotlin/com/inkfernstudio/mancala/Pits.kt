@@ -59,5 +59,5 @@ fun Drops(
         } while (repeatMove)
         latest()
     }
-    PitBoard(frame, mark = mark, wood = wood, seed = seed, flight = flight)
+    PitBoard(frame, mark = mark, wood = wood, seed = seed, flight = flight, inMatch = !repeatMove)
 }

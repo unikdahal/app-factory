@@ -153,10 +153,10 @@ fun DisplayBoard(b: Board, wood: Int, seed: Int) {
                     style = Stroke(.65.dp.toPx()),
                 )
             }
-            gem(Offset(.12f * w, .40f * w), .024f * w, 1, 36f)
-            gem(Offset(.18f * w, .425f * w), .021f * w, 0, -40f)
-            gem(Offset(.865f * w, .08f * w), .022f * w, 0, 41f)
-            gem(Offset(.92f * w, .13f * w), .026f * w, 1, -25f)
+            gem(Offset(.092f * w, .44f * w), .024f * w, 1, 36f)
+            gem(Offset(.156f * w, .447f * w), .021f * w, 0, -40f)
+            gem(Offset(.838f * w, .037f * w), .022f * w, 0, 41f)
+            gem(Offset(.905f * w, .055f * w), .026f * w, 1, -25f)
         }
         val shape = RoundedCornerShape(15)
         Box(
@@ -214,6 +214,7 @@ fun PitBoard(
     wood: Int = 0,
     seed: Int = 0,
     flight: Flight? = null,
+    inMatch: Boolean = false,
     tap: (Int) -> Unit = {},
 ) {
     val legal = b.legal()
@@ -253,7 +254,7 @@ fun PitBoard(
             ) {
                 Canvas(Modifier.fillMaxSize()) {
                     val r = size.width * .42f
-                    bowl(center, r, count, seed, store, false)
+                    bowl(center, r, count, if (s == 0) seed else (seed + 1) % 3, store, false)
                     if (active || possible) {
                         val c = if (active) Color(0xff7cfff3) else Color(0xffffefba)
                         val inset = size.width * .052f
@@ -288,7 +289,8 @@ fun PitBoard(
                         .drawBehind { grain(wood) }
                         .padding(6.dp)
                 ) {
-                    if (!wide) StoreCount(b, 1)
+                    if (!wide && !inMatch) StoreCount(b, 1)
+                    if (inMatch) Direction(true)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (wide) pit(b.store(1), 1, true)
                         Column {
@@ -297,7 +299,8 @@ fun PitBoard(
                         }
                         if (wide) pit(b.store(0), 0, true)
                     }
-                    if (!wide) StoreCount(b, 0)
+                    if (!wide && !inMatch) StoreCount(b, 0)
+                    if (inMatch) Direction(false)
                 }
                 if (flight != null)
                     Canvas(Modifier.matchParentSize()) {
@@ -338,4 +341,23 @@ private fun ColumnScope.StoreCount(b: Board, s: Int) {
                 .background(Color(0xa5301910), CircleShape)
                 .padding(horizontal = 10.dp, vertical = 3.dp),
     )
+}
+
+@Composable
+private fun ColumnScope.Direction(upper: Boolean) {
+    Canvas(Modifier.align(Alignment.CenterHorizontally).width(98.dp).height(24.dp)) {
+        val accent = Color(0xffffe3af)
+        rotate(if (upper) 180f else 0f) {
+            val d = Offset(size.width * .45f, 0f)
+            val end = center + d
+            drawLine(accent, center - d, end, 1.5.dp.toPx(), StrokeCap.Round)
+            for (i in listOf(-1, 1)) drawLine(
+                accent,
+                end,
+                end - Offset(6.dp.toPx(), 4.dp.toPx() * i),
+                1.5.dp.toPx(),
+                StrokeCap.Round,
+            )
+        }
+    }
 }

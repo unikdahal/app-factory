@@ -158,9 +158,7 @@ fun Table(store: JsonStore<Club>) {
                 back = if (page in tabs) null else ({ back() }),
                 brand = if (page == Screen.Home) ({ Seedhush() }) else null,
             ) {
-                if (page == Screen.Play)
-                    GlyphButton(Symbol.Book, str(R.string.rules)) { go(Screen.Rules) }
-                else if (page !in tabs)
+                if (page !in tabs && page != Screen.Play)
                     GlyphButton(Symbol.Home, str(R.string.exit)) { go(Screen.Home) }
             }
         },

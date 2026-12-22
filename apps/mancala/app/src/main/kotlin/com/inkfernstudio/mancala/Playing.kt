@@ -102,7 +102,7 @@ fun Playing(
         ) {
             playing = null
         }
-    else PitBoard(b, !m.phone && !paused && !asking, hint, wood, piece) { drop(it) }
+    else PitBoard(b, !m.phone && !paused && !asking, hint, wood, piece, inMatch = true) { drop(it) }
 
     ScoreRow(shown, 0, m.solo)
     Row(
