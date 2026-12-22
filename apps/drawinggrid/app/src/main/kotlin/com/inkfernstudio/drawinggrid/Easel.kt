@@ -155,93 +155,103 @@ fun EaselHome(
     projects: @Composable () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xff103e37))) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1.92f).clickable(onClick = sample)) {
-            Art(R.drawable.ridgeline, str(R.string.scene_title), Modifier.fillMaxSize())
-            Canvas(Modifier.fillMaxSize()) {
-                val ink = Color.White.copy(.66f)
-                for (i in 1..5) drawLine(
-                    ink,
-                    Offset(size.width * i / 6, 0f),
-                    Offset(size.width * i / 6, size.height),
-                    1.dp.toPx(),
-                )
-                for (i in 1..2) drawLine(
-                    ink,
-                    Offset(0f, size.height * i / 3),
-                    Offset(size.width, size.height * i / 3),
-                    1.dp.toPx(),
-                )
-            }
-            Row(
-                Modifier.align(Alignment.BottomEnd)
-                    .padding(12.dp)
-                    .background(Color(0xd4133231), CircleShape)
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+    AdaptivePair(
+        primary = {
+            Column(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Color(0xff103e37))
             ) {
-                Text(
-                    str(R.string.try_scene),
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelLarge,
-                )
-                Glyph(Symbol.UpRight, 14.dp, Color.White)
+                Box(Modifier.fillMaxWidth().aspectRatio(1.92f).clickable(onClick = sample)) {
+                    Art(R.drawable.ridgeline, str(R.string.scene_title), Modifier.fillMaxSize())
+                    Canvas(Modifier.fillMaxSize()) {
+                        val ink = Color.White.copy(.66f)
+                        for (i in 1..5) drawLine(
+                            ink,
+                            Offset(size.width * i / 6, 0f),
+                            Offset(size.width * i / 6, size.height),
+                            1.dp.toPx(),
+                        )
+                        for (i in 1..2) drawLine(
+                            ink,
+                            Offset(0f, size.height * i / 3),
+                            Offset(size.width, size.height * i / 3),
+                            1.dp.toPx(),
+                        )
+                    }
+                    Row(
+                        Modifier.align(Alignment.BottomEnd)
+                            .padding(12.dp)
+                            .background(Color(0xd4133231), CircleShape)
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            str(R.string.try_scene),
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        Glyph(Symbol.UpRight, 14.dp, Color.White)
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clickable(onClick = pick, role = Role.Button)
+                        .heightIn(min = 72.dp)
+                        .padding(15.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        Modifier.size(42.dp).background(Color(0xfff6cb97), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Glyph(Symbol.Plus, 22.dp, Color(0xff103e37))
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            str(R.string.choose),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 19.sp,
+                            color = Color.White,
+                        )
+                        Text(
+                            str(R.string.photo_title),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color(0xffb3dace),
+                        )
+                    }
+                    Glyph(Symbol.Next, 18.dp, Color.White)
+                }
             }
-        }
-        Row(
-            Modifier.fillMaxWidth()
-                .clickable(onClick = pick, role = Role.Button)
-                .heightIn(min = 72.dp)
-                .padding(15.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Box(
-                Modifier.size(42.dp).background(Color(0xfff6cb97), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Glyph(Symbol.Plus, 22.dp, Color(0xff103e37))
-            }
-            Column(Modifier.weight(1f)) {
+        },
+        secondary = {
+            if (recent) {
                 Text(
-                    str(R.string.choose),
+                    str(R.string.recent),
+                    fontFamily = FontFamily.Serif,
+                    fontSize = 23.sp,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 19.sp,
-                    color = Color.White,
+                    modifier = Modifier.padding(top = 8.dp),
                 )
-                Text(
-                    str(R.string.photo_title),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xffb3dace),
-                )
+                projects()
             }
-            Glyph(Symbol.Next, 18.dp, Color.White)
-        }
-    }
-    if (recent) {
-        Text(
-            str(R.string.recent),
-            fontFamily = FontFamily.Serif,
-            fontSize = 23.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-        projects()
-    }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            str(R.string.lesson_heading),
-            Modifier.weight(1f),
-            fontFamily = FontFamily.Serif,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = (-.5).sp,
-        )
-        TextButton(onClick = course) {
-            Text(str(R.string.all_lessons))
-            Glyph(Symbol.Next, 16.dp, scheme.primary)
-        }
-    }
-    Gallery(true, lesson)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    str(R.string.lesson_heading),
+                    Modifier.weight(1f),
+                    fontFamily = FontFamily.Serif,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-.5).sp,
+                )
+                TextButton(onClick = course) {
+                    Text(str(R.string.all_lessons))
+                    Glyph(Symbol.Next, 16.dp, scheme.primary)
+                }
+            }
+            Gallery(true, lesson)
+        },
+    )
 }

@@ -43,7 +43,7 @@
     <string name="left">Horizontal crop</string>
     <string name="up">Vertical crop</string>
     <string name="guide">The white frame shows what stays on paper.</string>
-    <string name="clear">Changing the grid count resets check marks.</string>
+    <string name="clear">Changing rows or columns clears your marks.</string>
     <string name="home">Start</string>
     <string name="next">Next cell</string>
     <string name="prev">Previous cell</string>
@@ -79,7 +79,7 @@
     <string name="note">What would you try next?</string>
     <string name="add">Keep note</string>
     <string name="exportname">Gridplume.png</string>
-    <string name="courseintro">Each subject opens with its own paper grid. Look below the picture for the three steps. Return from your portfolio to continue.</string>
+    <string name="courseintro">Pick a subject, then tap the book below your drawing for three short steps.</string>
     <string name="comparetip">Photograph the whole page square on and trim it to the paper edges. Slide back and forth to check the contours.</string>
     <string name="blankafter">Add a finished drawing in Compare for a before and after page.</string>
     <string-array name="papers">
@@ -221,4 +221,7 @@
     <string name="undo_cell">Unmark</string>
     <string name="now_draw">Start drawing</string>
     <string name="label_grid">Photo study · %1$d × %2$d</string>
+    <string name="decrease">Decrease %1$s</string>
+    <string name="increase">Increase %1$s</string>
+    <string name="minus">−</string>
 </resources>

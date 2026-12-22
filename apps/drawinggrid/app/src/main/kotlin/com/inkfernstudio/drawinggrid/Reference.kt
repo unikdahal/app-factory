@@ -263,19 +263,63 @@ fun PaperTools(d: Study, aspect: Float, edit: (Study) -> Unit) {
 }
 
 @Composable
+private fun GridCounter(label: Int, value: Int, update: (Int) -> Unit) {
+    val name = str(label)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(name, style = MaterialTheme.typography.labelLarge)
+        Row(
+            Modifier.background(
+                MaterialTheme.colorScheme.primaryContainer,
+                RoundedCornerShape(16.dp),
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val less = str(R.string.decrease, name)
+            val more = str(R.string.increase, name)
+            IconButton(
+                enabled = value > 1,
+                onClick = { update(value - 1) },
+                modifier = Modifier.size(48.dp).semantics { contentDescription = less },
+            ) {
+                Text(str(R.string.minus), style = MaterialTheme.typography.titleLarge)
+            }
+            Box(Modifier.widthIn(min = 54.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    value.toString(),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            IconButton(
+                enabled = value < 26,
+                onClick = { update(value + 1) },
+                modifier = Modifier.size(48.dp).semantics { contentDescription = more },
+            ) {
+                Glyph(Symbol.Plus, 18.dp)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
 fun GridTools(d: Study, edit: (Study) -> Unit) {
     Text(
         str(R.string.measure, d.size.w / d.columns, d.size.h / d.rows),
         style = MaterialTheme.typography.titleMedium,
     )
-    if (d.done.isNotEmpty()) Text(str(R.string.clear), color = MaterialTheme.colorScheme.error)
-    Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-        Column(Modifier.weight(1f)) {
-            Level(R.string.cols, d.columns, 1, 26) { edit(d.resize(it, d.rows)) }
-        }
-        Column(Modifier.weight(1f)) {
-            Level(R.string.rows, d.rows, 1, 26) { edit(d.resize(d.columns, it)) }
-        }
+    if (d.done.isNotEmpty())
+        Text(
+            str(R.string.clear),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        GridCounter(R.string.cols, d.columns) { edit(d.resize(it, d.rows)) }
+        GridCounter(R.string.rows, d.rows) { edit(d.resize(d.columns, it)) }
     }
     Level(R.string.weight, d.stroke, 1, 6) { edit(d.weight(it)) }
     val colors = stringArrayResource(R.array.inks)
@@ -439,7 +483,9 @@ fun Drawing(
         else
             Column {
                 stage(Modifier.weight(1f).fillMaxWidth())
-                rail(Modifier.fillMaxWidth().heightIn(max = this@BoxWithConstraints.maxHeight * .46f))
+                rail(
+                    Modifier.fillMaxWidth().heightIn(max = this@BoxWithConstraints.maxHeight * .46f)
+                )
             }
     }
     if (cells)
