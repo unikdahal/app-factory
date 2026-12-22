@@ -23,7 +23,7 @@ import kotlin.math.*
 val boards = listOf(0xffae6133, 0xff607579, 0xffbb5334, 0xffbd872e)
 private val gems = listOf(0xffffd691, 0xff7ce4d4, 0xffc9d5ff)
 
-private fun DrawScope.gem(p: Offset, r: Float, type: Int, angle: Float) {
+internal fun DrawScope.gem(p: Offset, r: Float, type: Int, angle: Float) {
     val c = Color(gems[type])
     rotate(angle, p) {
         scale(.81f, 1f, p) {

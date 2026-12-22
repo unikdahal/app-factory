@@ -205,4 +205,9 @@
     <string name="drawn">Evenly matched</string>
     <string name="lost">The phone won</string>
     <string name="turn_hint">See where the lead changed in Turning points.</string>
+    <string name="extra_again">Another turn. Your last seed landed in your store, so you get to sow again.</string>
+    <string name="tip_feed">Feed an empty opponent row if you can. You cannot capture every seed on that row.</string>
+    <string name="tip_relay">Look ahead to the next pickup. A relay can take you all the way around the board.</string>
+    <string name="tip_store">Count the steps to your store. Land your last seed there to earn another turn.</string>
+    <string name="tip_capture">Land in an empty pit on your side to take the seeds directly opposite.</string>
 </resources>

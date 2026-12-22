@@ -99,70 +99,79 @@ fun Lobby(c: Club, save: (Club) -> Unit, start: (Boolean) -> Unit, go: (Screen) 
     val levels = names(R.array.levels)
     val games = names(R.array.names)
     val colors = MaterialTheme.colorScheme
-    DisplayBoard(b, c.wood, c.seedType)
-    if (ongoing != null) {
-        Text(
-            str(R.string.active_game),
-            style = MaterialTheme.typography.labelLarge,
-            color = colors.primary,
-        )
-        Text(
-            games[b.rule.ordinal] + "  " + str(R.string.score, b.score(0), b.score(1)),
-            fontSize = 28.sp,
-            fontFamily = FontFamily.Serif,
-        )
-        Lead(R.string.resume) { go(Screen.Play) }
-        Text(str(R.string.prompt))
-    } else {
-        Row(
-            Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            SetupCard(
-                Symbol.Table,
-                str(R.string.variation),
-                games[c.rule.ordinal],
-                Modifier.weight(1f).fillMaxHeight(),
-            ) {
-                picker = 1
+    AdaptivePair(
+        primary = { DisplayBoard(b, c.wood, c.seedType) },
+        secondary = {
+            if (ongoing != null) {
+                Text(
+                    str(R.string.active_game),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.primary,
+                )
+                Text(
+                    games[b.rule.ordinal] + "  " + str(R.string.score, b.score(0), b.score(1)),
+                    fontSize = 28.sp,
+                    fontFamily = FontFamily.Serif,
+                )
+                Lead(R.string.resume) { go(Screen.Play) }
+                Text(str(R.string.prompt))
+            } else {
+                Row(
+                    Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    SetupCard(
+                        Symbol.Table,
+                        str(R.string.variation),
+                        games[c.rule.ordinal],
+                        Modifier.weight(1f).fillMaxHeight(),
+                    ) {
+                        picker = 1
+                    }
+                    SetupCard(
+                        Symbol.User,
+                        str(R.string.difficulty),
+                        levels[c.strength],
+                        Modifier.weight(1f).fillMaxHeight(),
+                    ) {
+                        picker = 2
+                    }
+                }
+                Button(
+                    { start(true) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 62.dp),
+                    shape = RoundedCornerShape(20.dp),
+                ) {
+                    Glyph(Symbol.Play, 21.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        str(R.string.versus_phone),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                OutlinedButton(
+                    { start(false) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    border = BorderStroke(1.dp, colors.outline),
+                ) {
+                    Glyph(Symbol.Pair, 20.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text(str(R.string.play_local), style = MaterialTheme.typography.titleMedium)
+                }
+                if (c.match != null)
+                    ChoiceRow(Symbol.Clock, str(R.string.historic)) { go(Screen.Result) }
             }
-            SetupCard(
-                Symbol.User,
-                str(R.string.difficulty),
-                levels[c.strength],
-                Modifier.weight(1f).fillMaxHeight(),
+            ChoiceRow(
+                Symbol.Book,
+                str(R.string.rules),
+                str(R.string.play_set, b.rule.n, b.rule.seeds),
             ) {
-                picker = 2
+                go(Screen.Rules)
             }
-        }
-        Button(
-            { start(true) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 62.dp),
-            shape = RoundedCornerShape(20.dp),
-        ) {
-            Glyph(Symbol.Play, 21.dp)
-            Spacer(Modifier.width(10.dp))
-            Text(
-                str(R.string.versus_phone),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-        OutlinedButton(
-            { start(false) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
-            shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(1.dp, colors.outline),
-        ) {
-            Glyph(Symbol.Pair, 20.dp)
-            Spacer(Modifier.width(10.dp))
-            Text(str(R.string.play_local), style = MaterialTheme.typography.titleMedium)
-        }
-        if (c.match != null) ChoiceRow(Symbol.Clock, str(R.string.historic)) { go(Screen.Result) }
-    }
-    ChoiceRow(Symbol.Book, str(R.string.rules), str(R.string.play_set, b.rule.n, b.rule.seeds)) {
-        go(Screen.Rules)
-    }
+        },
+    )
     if (picker != 0)
         ModalBottomSheet(
             onDismissRequest = { picker = 0 },
@@ -232,7 +241,7 @@ fun Explore(c: Club, go: (Screen) -> Unit) {
 }
 
 @Composable
-fun ScoreRow(b: Board, side: Int, solo: Boolean) {
+fun ScoreRow(b: Board, side: Int, solo: Boolean, piece: Int) {
     val colors = MaterialTheme.colorScheme
     val active = b.turn == side
     val player =
@@ -256,6 +265,27 @@ fun ScoreRow(b: Board, side: Int, solo: Boolean) {
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
         )
+        if (androidx.compose.ui.platform.LocalDensity.current.fontScale < 1.5f) {
+            Canvas(Modifier.width(112.dp).height(32.dp)) {
+                val radius = 12.dp.toPx()
+                drawRoundRect(Color(0xff403125), cornerRadius = CornerRadius(radius))
+                drawRoundRect(
+                    Brush.verticalGradient(listOf(Color(0xff241b17), Color(0xff75452c))),
+                    topLeft = Offset(2.dp.toPx(), 2.dp.toPx()),
+                    size = Size(size.width - 4.dp.toPx(), size.height - 4.dp.toPx()),
+                    cornerRadius = CornerRadius(radius),
+                )
+                val count = b.score(side).coerceAtMost(20)
+                repeat(count) { j ->
+                    val at =
+                        Offset(
+                            (10f + (j % 10) * 10.1f).dp.toPx(),
+                            (if (j < 10) 10.dp else 22.dp).toPx(),
+                        )
+                    gem(at, 5.5.dp.toPx(), if (side == 0) piece else (piece + 1) % 3, j * 143f)
+                }
+            }
+        }
         Text(
             b.score(side).toString(),
             fontSize = 26.sp,

@@ -94,12 +94,15 @@ class Phone:
                         "settings put system accelerometer_rotation 0", "settings put system user_rotation 0",
                         "settings put secure show_ime_with_hard_keyboard 0", "settings put global sysui_demo_allowed 1"):
             self.shell(command)
+        self.shell("logcat -b all -c", check=False)
+
+    def tidy_bar(self):
+        """10:00, a full battery and nothing else. A change of text size or theme resets it, so do it before each picture."""
         demo = "am broadcast -a com.android.systemui.demo -e command "
         for command in ("enter", "clock -e hhmm 1000", "battery -e level 100 -e plugged false",
-                        "network -e wifi show -e level 4 -e fully true", "network -e mobile hide",
-                        "network -e airplane hide", "notifications -e visible false"):
+                        "network -e wifi hide -e mobile hide -e airplane hide", "notifications -e visible false"):
             self.shell(demo + command)
-        self.shell("logcat -b all -c", check=False)
+        time.sleep(0.5)
 
     def open(self):
         name = self.shell(f"cmd package resolve-activity --brief {self.package}").strip().splitlines()[-1]
@@ -151,6 +154,7 @@ class Phone:
     def picture(self, path):
         from PIL import Image
         import io
+        self.tidy_bar()
         image = Image.open(io.BytesIO(self.adb("exec-out", "screencap", "-p", binary=True)))
         image.convert("RGB").save(path)  # Play wants no transparency
 
@@ -206,7 +210,7 @@ def run(slug, package, out):
             return f"shots.txt line {number} ({verb} {rest}): {problem}"
     looks = {
         "start": ("true", "true"),
-        "landscape": ("settings put system user_rotation 1", "settings put system user_rotation 0"),
+        "landscape": ("cmd window user-rotation lock 1", "cmd window user-rotation lock 0"),
         "dark": ("cmd uimode night yes", "cmd uimode night no"),
         "large-text": ("settings put system font_scale 2.0", "settings put system font_scale 1.0"),
     }
@@ -214,6 +218,9 @@ def run(slug, package, out):
         phone.close()
         phone.shell(on)
         phone.open()
+        if name == "landscape":
+            phone.shell(on)  # again, because the home screen can turn it back
+            time.sleep(2)
         phone.picture(out / f"check-{name}.png")
         problem = phone.crash()
         phone.shell(off)
