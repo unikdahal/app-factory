@@ -101,7 +101,7 @@ fun BookPage(app: App, clock: () -> Long) {
         val density = LocalDensity.current
         with(density) {
             if (wide) {
-                slot = min(maxHeight / 5, 84.dp)
+                slot = min((maxHeight - 28.dp) / 5, 84.dp)
                 val trayWide = slot * 2
                 tray = Rect((maxWidth - trayWide - 6.dp).toPx(), ((maxHeight - slot * 5) / 2).toPx(), (maxWidth - 6.dp).toPx(), ((maxHeight + slot * 5) / 2).toPx())
                 leaf = Rect(84.dp.toPx(), 78.dp.toPx(), tray.left - 14.dp.toPx(), (maxHeight - 10.dp).toPx())

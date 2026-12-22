@@ -12,6 +12,7 @@ import com.inkfernstudio.balloonbubblepop.logic.Place
 import com.inkfernstudio.balloonbubblepop.logic.Settings
 import com.inkfernstudio.balloonbubblepop.logic.Sheet
 import com.inkfernstudio.balloonbubblepop.logic.Sky
+import com.inkfernstudio.balloonbubblepop.logic.Sticker
 import dev.factory.core.JsonStore
 import java.io.IOException
 import kotlin.math.abs
@@ -28,6 +29,9 @@ class App(private val store: JsonStore<Journey>, val feel: Feel, val paints: Pai
     var place by mutableStateOf(Place.BALLOONS)
         private set
     var page by mutableStateOf(Page.GARDEN)
+
+    /** The stickers that are drawn on the book on the home screen. Before the first one is found, two shadows. */
+    val shownOnBook: List<Sticker> get() = journey.earned.takeLast(2).ifEmpty { listOf(Sticker.DUCK, Sticker.STAR) }
 
     /** The sky that is open. It changes with every picture, so it's kept beside the journey until it's saved. */
     var sky by mutableStateOf<Sky?>(null)

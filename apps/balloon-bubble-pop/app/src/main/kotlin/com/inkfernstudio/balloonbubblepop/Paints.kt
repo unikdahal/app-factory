@@ -16,6 +16,7 @@ import com.inkfernstudio.balloonbubblepop.logic.paint.Picture
 import com.inkfernstudio.balloonbubblepop.logic.paint.Scenery
 import com.inkfernstudio.balloonbubblepop.logic.paint.Stickers
 import com.inkfernstudio.balloonbubblepop.logic.paint.paperGrain
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -32,13 +33,14 @@ class Paints(private val scope: CoroutineScope) {
     private val begun = HashSet<String>()
     private val since = HashMap<String, Long>()
 
-    /** Two at a time: each one already uses all the cores it can get. */
+    /** Two at a time: each one already uses all the cores it can get. The land has a place of its own and never waits. */
     private val easel = Dispatchers.Default.limitedParallelism(2)
+    private val field = Dispatchers.Default.limitedParallelism(1)
 
-    private fun get(key: String, paint: () -> Picture): ImageBitmap? {
+    private fun get(key: String, on: CoroutineDispatcher = easel, paint: () -> Picture): ImageBitmap? {
         ready[key]?.let { return it }
         if (begun.add(key)) scope.launch {
-            val image = withContext(easel) { paint().toBitmap().asImageBitmap() }
+            val image = withContext(on) { paint().toBitmap().asImageBitmap() }
             since[key] = SystemClock.uptimeMillis()
             ready[key] = image
         }
@@ -57,23 +59,25 @@ class Paints(private val scope: CoroutineScope) {
     fun sticker(sticker: Sticker): ImageBitmap? = get("sticker$sticker") { Stickers.paint(SPRITE, sticker) }
     fun page(page: Page, width: Int, height: Int): ImageBitmap? {
         val (w, h) = half(width, height)
-        return get("page$page $w $h") { Scenery.page(w, h, page) }
+        val quick = get("quick page$page $w $h", field) { Scenery.page(w / QUICK + 1, h / QUICK + 1, page) }
+        return get("page$page $w $h", field) { Scenery.page(w, h, page) } ?: quick
     }
 
-    /** The land at one hour. Only a few hours are kept, because they are the largest pictures. */
+    /** The land at one hour: first a quick wash, then the whole picture. Only a few hours are kept, because they are the largest pictures. */
     fun hour(hour: Int, width: Int, height: Int): ImageBitmap? {
         val (w, h) = half(width, height)
         val key = "hour$hour $w $h"
         ready[key]?.let { return it }
-        val old = begun.filter { it.startsWith("hour") && it != key && !(it.endsWith(" $w $h") && near(it[4] - '0', hour)) }
+        val old = begun.filter { it.startsWith("hour") && !(it.endsWith(" $w $h") && near(it[4] - '0', hour)) }
         for (k in old) if (ready.remove(k) != null) begun.remove(k)
-        return get(key) { Scenery.paint(w, h, hour) }
+        val quick = get("hour$hour quick $w $h", field) { Scenery.paint(w / QUICK + 1, h / QUICK + 1, hour) }
+        return get(key, field) { Scenery.paint(w, h, hour) } ?: quick
     }
 
     /** How much of the land has come up, 0 to 1. It fades in, so that nothing jumps. */
     fun risen(hour: Int, width: Int, height: Int): Float {
         val (w, h) = half(width, height)
-        return ((SystemClock.uptimeMillis() - (since["hour$hour $w $h"] ?: return 0f)) / 450f).coerceIn(0f, 1f)
+        return ((SystemClock.uptimeMillis() - (since["hour$hour quick $w $h"] ?: return 0f)) / 450f).coerceIn(0f, 1f)
     }
 
     private fun near(a: Int, b: Int) = (a - b).mod(7).let { it <= 1 || it >= 5 }
@@ -85,11 +89,12 @@ class Paints(private val scope: CoroutineScope) {
     }
 
     /** The things a child meets first are painted before they are asked for. */
-    fun prepare() {
+    fun prepare(newest: List<Sticker>) {
         grain
         for (i in 0 until Sky.HUES) bubble(i)
         for (i in listOf(3, 1, 0)) balloon(BalloonForm.ROUND, i)
         shape(Figure.STAR, 1); shape(Figure.HEART, 0); shape(Figure.SQUARE, 4)
+        newest.forEach { sticker(it) }
         moon(false); lantern(1); sun
         for (i in 0..2) { cloud(i + 1); bloom(i) }
         for (i in 0 until Sky.HUES) balloon(BalloonForm.ROUND, i)
@@ -97,5 +102,8 @@ class Paints(private val scope: CoroutineScope) {
 
     private companion object {
         const val SPRITE = 320
+
+        /** The first wash has this much less detail each way, and is ready that much sooner. */
+        const val QUICK = 5
     }
 }

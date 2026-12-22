@@ -113,8 +113,19 @@ class SkyTest {
                 sky = sky.advance(i * 100L)
                 for (d in sky.drifters) if (d.id >= first && d.yAt(sky.now) in 60f..150f) {
                     assertTrue("$place ${d.xAt(sky.now)}", d.xAt(sky.now) - d.r > 60f)
-                    assertTrue(d.xAt(sky.now) + d.r < 411f + 14f)
+                    assertTrue(d.xAt(sky.now) + d.r < 412f)
                 }
+            }
+        }
+    }
+
+    @Test fun `nothing that comes from below swings off the side`() {
+        for (place in Place.entries) {
+            var sky = open(place)
+            val first = sky.nextId
+            for (i in 1..900) {
+                sky = sky.advance(i * 100L)
+                for (d in sky.drifters) if (d.id >= first) assertTrue("$place ${d.xAt(sky.now)}", d.xAt(sky.now) - d.r > -1f && d.xAt(sky.now) + d.r < 412f)
             }
         }
     }

@@ -61,7 +61,7 @@ private fun Game(store: JsonStore<Journey>, ads: AdConfig, fullScreen: (Boolean)
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val dark = isSystemInDarkTheme()
-    val app = remember { App(store, Feel(context, view), Paints(scope)).also { it.paints.prepare() } }
+    val app = remember { App(store, Feel(context, view), Paints(scope)).also { it.paints.prepare(it.shownOnBook) } }
     // Someone who has switched animations off on the phone gets the calm version as well.
     LaunchedEffect(Unit) {
         val still = Phone.Global.getFloat(context.contentResolver, Phone.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
@@ -74,7 +74,7 @@ private fun Game(store: JsonStore<Journey>, ads: AdConfig, fullScreen: (Boolean)
         var last = withFrameMillis { it }
         while (true) withFrameMillis {
             val playing = app.route == Route.PLAY || app.route == Route.BOOK
-            if (app.passTime((it - last).coerceIn(0, 60), playing, dark)) app.go(Route.GOOD_NIGHT)
+            if (app.passTime((it - last).coerceIn(0, 250), playing, dark)) app.go(Route.GOOD_NIGHT)
             last = it
         }
     }
@@ -116,6 +116,7 @@ private fun Game(store: JsonStore<Journey>, ads: AdConfig, fullScreen: (Boolean)
                     Route.GROWN_UPS -> PaperTheme(dark) { GrownUpsPage(app, ads) }
                 }
             }
+            // The grown-ups' text stays free of the paper's tooth.
             if (app.route != Route.GROWN_UPS) Grain(app, Modifier.fillMaxSize())
         }
     }

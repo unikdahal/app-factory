@@ -91,14 +91,14 @@ fun GrownUpsPage(app: App, adConfig: AdConfig) {
         app.feel.play(Tone.STICK)
         app.feel.buzz()
     }
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.42f)), Alignment.TopCenter) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.safeDrawing).widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 16.dp),
             Arrangement.spacedBy(16.dp),
         ) {
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                 PebbleButton(Mark.BACK, stringResource(R.string.back_to_game)) { app.go(Route.HOME) }
-                Lettering(stringResource(R.string.grown_ups), 21.dp, title = true, ink = MaterialTheme.colorScheme.onBackground, edge = null)
+                Lettering(stringResource(R.string.grown_ups), 21.dp, title = true, ink = MaterialTheme.colorScheme.onBackground, edge = MaterialTheme.colorScheme.surface)
             }
             Card(R.string.set_time) {
                 Note(R.string.set_time_why)

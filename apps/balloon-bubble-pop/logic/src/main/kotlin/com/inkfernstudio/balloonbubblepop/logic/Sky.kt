@@ -191,7 +191,10 @@ data class Sky(
         val step = width / count
         val slack = max(0f, step / 2 - r)
         val sway = min(if (kind == Kind.BUBBLE || kind == Kind.DROP) 20f else 13f, slack + 6f)
-        val x = (step * (lane + 0.5f) + d.between(-0.5f, 0.5f) * slack).coerceIn(min(r, width / 2), max(width / 2, width - r))
+        val lean = d.between(0f, 6.2f)
+        val edge = min(r + sway, width / 2)
+        // It swings round the middle of its lane, and the whole swing stays on the screen.
+        val x = (step * (lane + 0.5f) + d.between(-0.5f, 0.5f) * slack).coerceIn(edge, width - edge) + sway * sin(lean)
         val speed = when {
             learning -> 52f
             kind == Kind.BUBBLE -> d.between(34f, 48f)
@@ -206,7 +209,7 @@ data class Sky(
             else -> 0
         }
         val made = Drifter(
-            nextId, kind, at, x, y, r, speed * rules.pace.factor, sway, d.between(0.6f, 1.1f), d.between(0f, 6.2f),
+            nextId, kind, at, x, y, r, speed * rules.pace.factor, sway, d.between(0.6f, 1.1f), lean,
             // Neighbours never share a colour.
             turn * 3 % HUES, figure,
             // What comes up at the very left is carried past the button in the top corner, so nothing hides behind it.

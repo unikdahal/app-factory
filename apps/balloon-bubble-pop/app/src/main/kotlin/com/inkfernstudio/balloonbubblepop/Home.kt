@@ -47,7 +47,6 @@ import com.inkfernstudio.balloonbubblepop.logic.BalloonForm
 import com.inkfernstudio.balloonbubblepop.logic.Brush
 import com.inkfernstudio.balloonbubblepop.logic.Figure
 import com.inkfernstudio.balloonbubblepop.logic.Place
-import com.inkfernstudio.balloonbubblepop.logic.Sticker
 import com.inkfernstudio.balloonbubblepop.logic.Tone
 import com.inkfernstudio.balloonbubblepop.logic.Tunes
 import dev.factory.ui.ParentalGate
@@ -249,8 +248,7 @@ private fun BookButton(app: App, name: String, clock: () -> Long, modifier: Modi
                 leaf(s, 0.02f, Color(0xFFFFFBF1))
             }
             drawLine(Color(0xFFD9CDB8), Offset(w / 2, y + h * 0.13f), Offset(w / 2, y + h * 0.90f), w * 0.012f)
-            val show = newest.ifEmpty { listOf(Sticker.DUCK, Sticker.STAR) }
-            show.forEachIndexed { i, s ->
+            app.shownOnBook.forEachIndexed { i, s ->
                 val at = Offset(w * (if (i == 0) 0.27f else 0.73f), y + h * 0.42f)
                 if (newest.isEmpty()) sprite(app.paints.sticker(s), at, h * 0.62f, tint = Color(0xFFE6DAC5))
                 else sprite(app.paints.sticker(s), at, h * 0.74f, 4f * sin(clock() / 800f + i))
