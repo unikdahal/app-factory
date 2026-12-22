@@ -94,6 +94,16 @@ fun Select(array: Int, value: Int, set: (Int) -> Unit) {
                 i == value,
                 { set(i) },
                 { Text(name) },
+                leadingIcon =
+                    if (i == value)
+                        ({
+                            Glyph(
+                                Symbol.Tick,
+                                18.dp,
+                                MaterialTheme.colorScheme.onSecondaryContainer,
+                            )
+                        })
+                    else null,
                 modifier = Modifier.heightIn(min = 48.dp),
             )
         }
