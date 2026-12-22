@@ -198,6 +198,7 @@ fun GoodNight(onWake: () -> Unit) {
         NightScene(Modifier.fillMaxSize(), hills = .12f) {
             BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp)) {
                 val wide = maxWidth > maxHeight
+                val half = maxWidth * .5f
                 val side = if (wide) minOf(maxHeight, maxWidth * .45f) else minOf(maxWidth, maxHeight * .5f, 380.dp)
                 val image = rememberProp(page, lights, with(LocalDensity.current) { side.roundToPx() })
                 val moon = @Composable {
@@ -213,7 +214,7 @@ fun GoodNight(onWake: () -> Unit) {
                 if (wide) {
                     Row(Modifier.fillMaxSize(), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
                         moon()
-                        Column(Modifier.widthIn(max = maxWidth * .5f), Arrangement.spacedBy(28.dp), Alignment.CenterHorizontally) { words() }
+                        Column(Modifier.widthIn(max = half), Arrangement.spacedBy(28.dp), Alignment.CenterHorizontally) { words() }
                     }
                 } else {
                     Column(Modifier.fillMaxSize(), Arrangement.spacedBy(28.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {

@@ -54,7 +54,6 @@
             <path android:pathData="M546 520C546 538.8 525.4 554 500 554C474.6 554 454 538.8 454 520C454 501.2 474.6 486 500 486C525.4 486 546 501.2 546 520Z" android:strokeColor="#8EA6F0" android:strokeWidth="17" android:strokeAlpha="0.3" android:strokeLineJoin="round" android:strokeLineCap="round" />
             <path android:pathData="M546 520C546 538.8 525.4 554 500 554C474.6 554 454 538.8 454 520C454 501.2 474.6 486 500 486C525.4 486 546 501.2 546 520Z" android:fillType="evenOdd" android:fillColor="#0C1130" />
             <path android:pathData="M546 520C546 538.8 525.4 554 500 554C474.6 554 454 538.8 454 520C454 501.2 474.6 486 500 486C525.4 486 546 501.2 546 520Z" android:strokeColor="#A9BCF7" android:strokeWidth="11" android:strokeAlpha="1" android:strokeLineJoin="round" android:strokeLineCap="round" />
-            <path android:pathData="M500 554C500 558.3 500 575.7 500 580" android:strokeColor="#A9BCF7" android:strokeWidth="10" android:strokeAlpha="1" android:strokeLineJoin="round" android:strokeLineCap="round" />
         </group>
         <group>
             <clip-path android:pathData="M500,-300H1300V1300H500Z" />
@@ -104,7 +103,6 @@
             <path android:pathData="M546 520C546 538.8 525.4 554 500 554C474.6 554 454 538.8 454 520C454 501.2 474.6 486 500 486C525.4 486 546 501.2 546 520Z" android:strokeColor="#FF4D4D" android:strokeWidth="17" android:strokeAlpha="0.3" android:strokeLineJoin="round" android:strokeLineCap="round" />
             <path android:pathData="M546 520C546 538.8 525.4 554 500 554C474.6 554 454 538.8 454 520C454 501.2 474.6 486 500 486C525.4 486 546 501.2 546 520Z" android:fillType="evenOdd" android:fillColor="#FF4D4D" />
             <path android:pathData="M546 520C546 538.8 525.4 554 500 554C474.6 554 454 538.8 454 520C454 501.2 474.6 486 500 486C525.4 486 546 501.2 546 520Z" android:strokeColor="#FFD0D0" android:strokeWidth="11" android:strokeAlpha="1" android:strokeLineJoin="round" android:strokeLineCap="round" />
-            <path android:pathData="M500 554C500 558.3 500 575.7 500 580" android:strokeColor="#5A3410" android:strokeWidth="10" android:strokeAlpha="1" android:strokeLineJoin="round" android:strokeLineCap="round" />
         </group>
     </group>
 </vector>
