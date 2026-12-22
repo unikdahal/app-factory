@@ -1,0 +1,124 @@
+# The walk that CI plays on an emulator. Steps are explained in scripts/phone_run.py
+# The first truck, closed half way: the pieces that are in place have to stay there
+see Digger
+wait 1
+shot start
+tap Digger
+wait 2
+tap Piece 1
+tap Piece 2
+wait 1
+shot workshop
+restart
+wait 1
+tap Digger
+wait 2
+tap Piece 1
+tap Piece 2
+tap Piece 3
+wait 4
+see Drivers
+tap Paper 3
+wait 1
+shot paint
+# A drive with work on the way, by day and by night
+tap Drive
+wait 3
+tap Drive
+wait 9
+tap Work
+wait 2
+tap Work
+wait 1
+shot drive
+tap Work
+wait 2
+tap Make it night
+tap Drive
+wait 8
+tap Work
+wait 2
+shot night-drive
+tap Make it day
+tap Home
+wait 2
+# The mud from the puddles comes off
+tap Trucks
+wait 2
+tap Digger
+wait 2
+tap Wash
+wait 2
+swipe 12% 38% 55% 46%
+swipe 30% 50% 70% 40%
+shot wash
+tap Rinse
+wait 4
+tap Home
+wait 2
+# A house from soil to lights
+tap Houses
+wait 2
+tap Cottage
+wait 2
+tap Dig
+tap Dig
+shot dig
+tap Dig
+tap Dig
+wait 1
+hold 50% 82%
+hold 50% 82%
+wait 1
+tap Piece 1
+tap Piece 1
+tap Piece 2
+tap Piece 1
+tap Piece 2
+wait 1
+shot house
+tap Piece 3
+tap Piece 4
+wait 1
+tap Piece 1
+wait 2
+tap Paper 7
+wait 1
+tap Next
+wait 1
+tap Tree
+tap Lamp
+tap Tulips
+tap Dog house
+tap Sunflower
+wait 1
+shot garden
+tap Next
+wait 1
+tap Make it night
+wait 1
+tap Window 1
+tap Window 2
+tap Window 3
+tap Cat
+wait 3
+shot lights
+tap Take a photo
+wait 4
+shot town
+# The album, and the page for grown-ups
+tap Photos
+wait 2
+shot album
+tap Home
+wait 2
+tap For grown-ups
+wait 1
+see Sound
+shot grown-ups
+tap Privacy policy
+wait 1
+shot gate
+back
+back
+see Trucks
