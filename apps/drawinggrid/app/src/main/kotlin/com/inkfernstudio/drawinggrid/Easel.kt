@@ -106,11 +106,50 @@ fun Art(id: Int, description: String, modifier: Modifier) {
 @Composable
 fun Gallery(home: Boolean, open: (Int) -> Unit) {
     val labels = names(R.array.subjects)
-    val count = if (home) 2 else labels.size
-    for (row in 0 until count step 2) {
+    if (home) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val single =
+                maxWidth < 330.dp ||
+                    androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.25f
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                maxItemsInEachRow = if (single) 1 else 2,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                for (i in listOf(0, 12)) {
+                    Row(
+                        Modifier.weight(1f)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable(role = Role.Button) { open(i) }
+                            .padding(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    ) {
+                        Art(
+                            subjects[i],
+                            labels[i],
+                            Modifier.size(62.dp).clip(RoundedCornerShape(12.dp)),
+                        )
+                        Column(Modifier.weight(1f)) {
+                            Text(labels[i], style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                str(R.string.cellsize, lessons[i], lessons[i]),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+    for (row in labels.indices step 2) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             repeat(2) { off ->
-                val i = if (home && off == 1) 12 else row + off
+                val i = row + off
                 val name = labels[i]
                 Column(
                     Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).clickable { open(i) },
