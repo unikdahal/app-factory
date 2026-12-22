@@ -106,6 +106,6 @@ class PositionsTest {
 
     @Test fun `the number of lines of four is right`() {
         assertEquals(69, Four.masks(7).size)
-        assertEquals(105, Four.masks(8).size)
+        assertEquals(107, Four.masks(8).size)
     }
 }
