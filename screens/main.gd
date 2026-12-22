@@ -186,6 +186,14 @@ func access() -> void:
 		codes+=entry.id+"|"+entry.title
 	if sequence==codes:return
 	sequence=codes
+	# ADB still sends real input. Expose current touch centres in debug builds
+	# so the emulator waits for controls even on slow software renderers.
+	if OS.is_debug_build() and OS.get_name()=="Android":
+		var layout:=PackedStringArray()
+		for entry in hitboxes:
+			var p:Vector2=get_viewport().get_final_transform()*(entry.rect.get_center()+center)
+			layout.append("%s,%d,%d"%[entry.id,roundi(p.x),roundi(p.y)])
+		print("ROOM_INPUT ",s.step,"_",s.cups," "," ".join(layout))
 	for b in focus_map.values(): b.queue_free()
 	focus_map.clear()
 	for entry in hitboxes:

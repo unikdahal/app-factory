@@ -31,5 +31,6 @@ rm "$dest/phone-aligned.apk" "$dest/phone-unsigned.apk"
 if [[ "${WEB:-no}" == "yes" ]]; then
  godot --headless --export-release Web "$dest/web/index.html"
  mv "$dest/web/index.html" "$dest/web/game.html"
+ python3 "$root/tools/web-load.py" "$dest/web/game.html"
  cp "$root/tools/web-frame.html" "$dest/web/index.html"
 fi

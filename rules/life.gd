@@ -51,6 +51,8 @@ func save_game() -> void:
 			if dir.rename(a,"room_"+str(i)) != OK:
 				failed = true
 				break
+	# Flush the completed rotation to IndexedDB before a reload.
+	if OS.has_feature("web"): JavaScriptBridge.force_fs_sync()
 
 func tick(dt:float) -> void:
 	s.active += dt

@@ -9,3 +9,6 @@ export XDG_DATA_HOME="$(mktemp -d)"
 ROOM_SAVE_TEST=isolated godot --headless --script tests/save.gd >out/save.txt 2>&1
 cat out/save.txt
 grep -q PASS out/save.txt
+godot --headless --script tests/calendar.gd >out/calendar.txt 2>&1
+cat out/calendar.txt
+grep -q PASS out/calendar.txt
