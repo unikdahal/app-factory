@@ -41,6 +41,7 @@ import com.inkfernstudio.babyphoneanimals.logic.Keypad
 import com.inkfernstudio.babyphoneanimals.logic.clay.Piece
 import com.inkfernstudio.babyphoneanimals.logic.clay.Toys
 import com.inkfernstudio.babyphoneanimals.logic.clay.ball
+import com.inkfernstudio.babyphoneanimals.logic.clay.cushion
 import com.inkfernstudio.babyphoneanimals.logic.clay.cut
 import com.inkfernstudio.babyphoneanimals.logic.clay.moved
 import com.inkfernstudio.babyphoneanimals.logic.clay.slab
@@ -118,8 +119,8 @@ fun PhoneRoom(askGrownUp: () -> Unit) {
         val w = maxWidth.value
         val h = maxHeight.value
         val wide = w > h
-        Lump("phone-${w.toInt()}x${h.toInt()}", w, Modifier.fillMaxSize(), bakeAt = 0.55f) {
-            listOf(Piece(slab(0f, 0f, w - 14f, h - 10f, 54f), Toys.CORAL.toInt(), 34f, wear = 1.5f))
+        Lump("phone-${w.toInt()}x${h.toInt()}", w, Modifier.fillMaxSize(), bakeAt = 0.6f, grain = 0.7f) {
+            listOf(Piece(cushion(0f, 0f, w - 12f, h - 8f, 9f), Toys.CORAL.toInt(), 44f, wear = 1.1f))
         }
         val window: @Composable (Modifier) -> Unit = { modifier ->
             Window(den.friend, star, beads, counting, modifier) {
@@ -198,7 +199,7 @@ private fun Window(animal: Animal, state: PuppetState, beads: Int, counting: Ani
                 },
             )
         }
-        Lump("frame-${w.toInt()}x${h.toInt()}", w, Modifier.fillMaxSize(), bakeAt = 0.85f) {
+        Lump("frame-${w.toInt()}x${h.toInt()}", w, Modifier.fillMaxSize(), bakeAt = 0.9f, grain = POINTS) {
             listOf(Toys.clay(cut(slab(0f, 0f, w - 4f, h - 4f, 40f), slab(0f, 0f, w - 28f, h - 28f, 28f)), Toys.CREAM, 7f, 0.5f, 0.35f))
         }
     }
@@ -217,10 +218,10 @@ private fun Key(key: Int, faces: Boolean, numerals: Boolean, finger: Finger, mod
         val h = maxHeight.value
         val style = if (faces) "face" else if (numerals) "number" else "dots"
         Squishy(
-            "key-$key-$style-${w.toInt()}x${h.toInt()}", label, w, Modifier.fillMaxSize(), finger,
+            "key-$key-$style-${w.toInt()}x${h.toInt()}", label, w, Modifier.fillMaxSize(), finger, grain = POINTS,
             pieces = {
                 val small = min(w, h)
-                listOf(Piece(slab(0f, 0f, w - 9f, h - 9f, small * 0.36f), (if (faces) shade(friend.ground.day, 0.25f) else Toys.CREAM).toInt(), 17f, press = 0.55f, wear = 0.7f)) + when {
+                listOf(Piece(cushion(0f, 0f, w - 8f, h - 8f, 3.4f), (if (faces) shade(friend.ground.day, 0.25f) else Toys.CREAM).toInt(), small * 0.36f, press = 0.5f, wear = 1.1f)) + when {
                     faces -> emptyList()
                     key <= 9 && numerals -> listOf(Toys.clay(moved(Toys.numeral(key), 0f, -1f, small / 215f), Toys.TEAL, 5.5f, 0.3f, 0.3f))
                     key <= 9 -> {
@@ -251,9 +252,9 @@ private fun CallRow(faces: Boolean, friend: Animal, swap: () -> Unit, call: () -
             val w = maxWidth.value
             val h = maxHeight.value
             Squishy(
-                "call-${w.toInt()}", stringResource(R.string.call), w, Modifier.fillMaxSize(),
+                "call-${w.toInt()}", stringResource(R.string.call), w, Modifier.fillMaxSize(), grain = POINTS,
                 pieces = {
-                    listOf(Piece(slab(0f, 0f, w - 6f, h - 6f, h * 0.46f), Toys.GRASS.toInt(), 24f, press = 0.6f, wear = 0.8f), Toys.clay(moved(Toys.handsetUp(100f), 0f, 0f, h / 190f), Toys.CREAM, 6f, 0.4f, 0.3f))
+                    listOf(Piece(slab(0f, 0f, w - 5f, h - 5f, (h - 5f) * 0.49f), Toys.GRASS.toInt(), (h - 5f) * 0.48f, press = 0.55f, wear = 1.1f), Toys.clay(moved(Toys.handsetUp(100f), 0f, 0f, h / 190f), Toys.CREAM, 6f, 0.4f, 0.3f))
                 },
                 onPress = call,
             )

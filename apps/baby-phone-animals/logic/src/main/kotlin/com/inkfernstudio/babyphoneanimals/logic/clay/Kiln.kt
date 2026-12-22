@@ -140,7 +140,8 @@ object Kiln {
         return a + (b - a) * tx + (c + (d - c) * tx - a - (b - a) * tx) * ty
     }
 
-    fun bake(scale: Float, pieces: List<Piece>): Sprite {
+    /** [grain] is the size of threads and thumb marks: 1 for things about 200 units wide, less for a design in screen points. */
+    fun bake(scale: Float, pieces: List<Piece>, grain: Float = 1f): Sprite {
         require(pieces.isNotEmpty()) { "nothing to bake" }
         require(scale > 0f) { "scale has to be more than zero" }
         val left = pieces.minOf { it.shape.left } - MARGIN
@@ -149,7 +150,7 @@ object Kiln {
         val h = max(1, ((pieces.maxOf { it.shape.bottom } + MARGIN - top) * scale).toInt())
         // Straight colour and alpha as floats, so that many soft layers don't band.
         val canvas = FloatArray(w * h * 4)
-        pieces.forEachIndexed { i, piece -> lay(canvas, w, h, left, top, scale, piece, i) }
+        pieces.forEachIndexed { i, piece -> lay(canvas, w, h, left, top, scale, piece, i, grain) }
         val out = IntArray(w * h) {
             val a = canvas[it * 4 + 3]
             if (a <= 0.002f) {
@@ -165,7 +166,7 @@ object Kiln {
     private fun channel(v: Float) = (v * 255f + 0.5f).toInt().coerceIn(0, 255)
 
     @Suppress("LongParameterList")
-    private fun lay(canvas: FloatArray, w: Int, h: Int, left: Float, top: Float, scale: Float, p: Piece, order: Int) {
+    private fun lay(canvas: FloatArray, w: Int, h: Int, left: Float, top: Float, scale: Float, p: Piece, order: Int, grain: Float) {
         val s = p.shape
         val reach = min(MARGIN, 10f + 40f * p.press)
         val x0 = max(0, ((s.left - reach - left) * scale).toInt())
@@ -178,6 +179,7 @@ object Kiln {
         val unit = 1f / scale
         val shiftX = order * 97f + (p.color shr 6 and 255) * 1.9f
         val shiftY = order * 61f + (p.color and 255) * 2.3f
+        val fine = 1f / grain
         val felt = p.stuff == Stuff.FELT
         val glass = p.stuff == Stuff.GLASS
         val dist = FloatArray(bw * bh)
@@ -187,15 +189,15 @@ object Kiln {
             for (x in 0 until bw) {
                 val ux = left + (x + x0 + 0.5f) * unit
                 var d = s.at(ux, uy)
-                if (felt && abs(d) < 14f) d += sample(fibres, ux * 0.55f + shiftX, uy * 0.55f + shiftY) * 3.4f
+                if (felt && abs(d) < 14f * grain) d += sample(fibres, ux * 0.55f * fine + shiftX, uy * 0.55f * fine + shiftY) * 3.4f * grain
                 val i = y * bw + x
                 dist[i] = d
                 if (d < unit * 2) {
                     val t = (-d / p.puff).coerceIn(0f, 1f)
                     var up = p.puff * 0.92f * sqrt(1f - (1f - t) * (1f - t))
                     up += when (p.stuff) {
-                        Stuff.CLAY -> sample(dents, ux * 0.8f + shiftX, uy * 0.8f + shiftY) * p.wear * min(1f, 0.15f + t)
-                        Stuff.FELT -> sample(fibres, ux * 0.62f + shiftX, uy * 0.62f + shiftY) * 1.35f
+                        Stuff.CLAY -> sample(dents, ux * 0.8f * fine + shiftX, uy * 0.8f * fine + shiftY) * p.wear * grain * min(1f, 0.15f + t)
+                        Stuff.FELT -> sample(fibres, ux * 0.62f * fine + shiftX, uy * 0.62f * fine + shiftY) * 0.8f * grain
                         Stuff.GLASS -> 0f
                     }
                     high[i] = up
@@ -252,7 +254,7 @@ object Kiln {
                 val q = if (light > 0.70f) (light - 0.70f) / 0.30f else 0f
                 val even = k * k * (3 - 2 * k) * 0.55f + k * 0.45f
                 val mottle = if (felt) {
-                    1f + sample(fibres, (left + (x + x0) * unit) * 0.62f + shiftX, (top + (y + y0) * unit) * 0.62f + shiftY) * 0.10f
+                    1f + sample(fibres, (left + (x + x0) * unit) * 0.62f * fine + shiftX, (top + (y + y0) * unit) * 0.62f * fine + shiftY) * 0.17f
                 } else {
                     1f
                 }

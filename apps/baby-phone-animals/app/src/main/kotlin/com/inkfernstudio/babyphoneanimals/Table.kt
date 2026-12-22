@@ -170,7 +170,7 @@ private fun Dock(room: Room, wide: Boolean) {
     val den = LocalDen.current
     BoxWithConstraints(if (wide) Modifier.width(92.dp).fillMaxHeight() else Modifier.fillMaxWidth().height(92.dp)) {
         val long = if (wide) maxHeight.value else maxWidth.value
-        Lump("dock-$wide-${long.toInt()}", maxWidth.value, Modifier.fillMaxSize(), bakeAt = 0.8f) {
+        Lump("dock-$wide-${long.toInt()}", maxWidth.value, Modifier.fillMaxSize(), bakeAt = 0.9f, grain = POINTS) {
             if (wide) Toys.sewn(slab(2f, 0f, 78f, long - 12f, 30f), 0xFFF6EAD5, Toys.CORAL, 9f, 0.5f, 1.3f, 8f) else Toys.sewn(slab(0f, 0f, long - 12f, 78f, 30f), 0xFFF6EAD5, Toys.CORAL, 9f, 0.5f, 1.3f, 8f)
         }
         val tiles: @Composable (Modifier) -> Unit = { modifier ->

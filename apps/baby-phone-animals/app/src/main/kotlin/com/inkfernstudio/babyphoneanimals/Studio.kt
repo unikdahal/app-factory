@@ -44,9 +44,9 @@ object Studio {
     private const val LARGE_KEPT = 3
 
     /** Call on the main thread. The same [name] has to mean the same pieces. */
-    fun image(name: String, scale: Float, pieces: () -> List<Piece>): MutableState<ClayImage?> = shelf.getOrPut("$name@${(scale * 100).toInt()}") {
+    fun image(name: String, scale: Float, grain: Float = 1f, pieces: () -> List<Piece>): MutableState<ClayImage?> = shelf.getOrPut("$name@${(scale * 100).toInt()}") {
         mutableStateOf<ClayImage?>(null).also { state ->
-            scope.launch { state.value = withContext(bench) { develop(Kiln.bake(scale, pieces())) } }
+            scope.launch { state.value = withContext(bench) { develop(Kiln.bake(scale, pieces(), grain)) } }
         }
     }
 

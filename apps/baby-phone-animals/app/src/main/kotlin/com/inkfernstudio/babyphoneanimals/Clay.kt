@@ -75,6 +75,9 @@ class Finger {
     }
 }
 
+/** The grain for designs that are measured in screen points, like keys and bars. */
+const val POINTS = 0.42f
+
 private val lamp = LightingColorFilter(0xFFB3ACC6.toInt(), 0)
 
 /** Draws baked clay, straight or bent. Reuses its arrays, because this runs for every limb in every frame. */
@@ -138,14 +141,14 @@ class ClayPress {
 
 /** A lump that only shows. The design's 0,0 is in the middle of the box, [units] is how many units fit across it. */
 @Composable
-fun Lump(name: String, units: Float, modifier: Modifier = Modifier, bakeAt: Float = 1f, pieces: () -> List<Piece>) {
+fun Lump(name: String, units: Float, modifier: Modifier = Modifier, bakeAt: Float = 1f, grain: Float = 1f, pieces: () -> List<Piece>) {
     val press = remember { ClayPress() }
     val evening = LocalEvening.current
     val density = LocalDensity.current
     androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
         val px = with(density) { maxWidth.toPx() }
         val unit = px / units
-        val image by remember(name, unit) { Studio.image(name, (unit * bakeAt).coerceAtLeast(0.05f), pieces) }
+        val image by remember(name, unit) { Studio.image(name, (unit * bakeAt).coerceAtLeast(0.05f), grain, pieces) }
         Box(
             Modifier.matchParentSize().drawBehind {
                 image?.let { with(press) { clay(it, center, unit, evening = evening) } }
@@ -166,6 +169,7 @@ fun Squishy(
     modifier: Modifier = Modifier,
     finger: Finger = remember { Finger() },
     chosen: Boolean? = null,
+    grain: Float = 1f,
     pieces: () -> List<Piece>,
     onPress: () -> Unit,
     inside: @Composable BoxScope.() -> Unit = {},
@@ -175,7 +179,7 @@ fun Squishy(
     val density = LocalDensity.current
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.poke(label, finger, units, chosen, null, onPress)) {
         val unit = with(density) { maxWidth.toPx() } / units
-        val image by remember(name, unit) { Studio.image(name, unit.coerceAtLeast(0.05f), pieces) }
+        val image by remember(name, unit) { Studio.image(name, unit.coerceAtLeast(0.05f), grain, pieces) }
         val pop = remember { Animatable(0.6f) }
         val here = image != null
         androidx.compose.runtime.LaunchedEffect(here) { if (here) pop.animateTo(1f, spring(0.45f, Spring.StiffnessMediumLow)) }

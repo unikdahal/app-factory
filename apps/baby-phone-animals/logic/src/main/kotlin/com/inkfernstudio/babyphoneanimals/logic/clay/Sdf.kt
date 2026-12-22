@@ -5,6 +5,7 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -113,6 +114,30 @@ fun slab(cx: Float, cy: Float, w: Float, h: Float, corner: Float, turn: Float = 
         val qx = abs(dx * c + dy * s) - hw + corner
         val qy = abs(-dx * s + dy * c) - hh + corner
         min(max(qx, qy), 0f) + hypot(max(qx, 0f), max(qy, 0f)) - corner
+    }
+}
+
+/**
+ * A cushion: between an egg ([full] = 2) and a slab (8 and more), without a flat top or a ridge anywhere.
+ * This is what a finger wants to press.
+ */
+fun cushion(cx: Float, cy: Float, w: Float, h: Float, full: Float = 3f): Sdf {
+    val hw = w / 2
+    val hh = h / 2
+    val small = min(hw, hh)
+    return Fn(cx - hw, cy - hh, cx + hw, cy + hh) { x, y ->
+        val u = abs(x - cx) / hw
+        val v = abs(y - cy) / hh
+        val sum = u.pow(full) + v.pow(full)
+        if (sum <= 0f) {
+            -small
+        } else {
+            val k = sum.pow(1 / full)
+            // How far it is to the edge along the slope, so rims and shadows are even all round.
+            val gu = (u / k).pow(full - 1) / hw
+            val gv = (v / k).pow(full - 1) / hh
+            (k - 1f) / max(sqrt(gu * gu + gv * gv), 1e-6f)
+        }
     }
 }
 

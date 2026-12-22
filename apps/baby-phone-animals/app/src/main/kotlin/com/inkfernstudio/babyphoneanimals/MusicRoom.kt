@@ -164,7 +164,7 @@ fun MusicRoom() {
                 val thick = (if (wide) w else h) / Xylophone.BARS
                 val long = if (wide) h else w
                 // Two wooden rails under the bars.
-                Lump("rails-$wide-${w.toInt()}x${h.toInt()}", w, Modifier.fillMaxSize(), bakeAt = 0.7f) {
+                Lump("rails-$wide-${w.toInt()}x${h.toInt()}", w, Modifier.fillMaxSize(), bakeAt = 0.7f, grain = POINTS) {
                     if (wide) {
                         listOf(-1f, 1f).map { s -> Toys.clay(roll(-w / 2 + 26f, s * h * 0.36f, w / 2 - 26f, s * h * 0.24f, 13f), 0xFFB9855A, 12f, 0.7f, 1f) }
                     } else {
@@ -212,9 +212,9 @@ fun MusicRoom() {
                         ) {
                             val l = length(bar)
                             val t = thick - 8f
-                            val shape = if (wide) slab(0f, 0f, t, l, 22f) else slab(0f, 0f, l, t, 22f)
+                            val shape = if (wide) slab(0f, 0f, t, l, t * 0.44f) else slab(0f, 0f, l, t, t * 0.44f)
                             val pins = l * (0.36f - bar * 0.006f)
-                            listOf(Piece(shape, barColors[bar].toInt(), 17f, press = 0.5f, wear = 0.7f)) + listOf(-1f, 1f).map { s ->
+                            listOf(Piece(shape, barColors[bar].toInt(), t * 0.44f, press = 0.5f, wear = 1.2f)) + listOf(-1f, 1f).map { s ->
                                 Toys.clay(if (wide) ball(0f, s * pins, 8f) else ball(s * pins, 0f, 8f), Toys.CREAM, 7f, 0.25f, 0.1f)
                             }
                         }
@@ -239,7 +239,7 @@ private fun BarView(bar: Bar, name: String, modifier: Modifier, pieces: () -> Li
     val press = remember { ClayPress() }
     val evening = LocalEvening.current
     val density = LocalDensity.current.density
-    val image by remember(name) { Studio.image(name, density, pieces) }
+    val image by remember(name) { Studio.image(name, density, POINTS, pieces) }
     Box(
         modifier.drawBehind {
             val ready = image ?: return@drawBehind
