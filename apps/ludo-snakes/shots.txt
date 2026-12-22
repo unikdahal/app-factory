@@ -1,0 +1,168 @@
+# The walk that CI plays on an emulator. Steps are explained in scripts/phone_run.py
+# The birth date question comes first, once
+see When were you born?
+shot birthday
+tap Day
+type 14
+tap Month (1 to 12)
+type 6
+tap Year
+type 1994
+tap Continue
+see How to play
+shot home
+# A family sits down: two people and two phone players, with names of their own
+tap Ludo
+tap 4 players
+tap Player 1
+tap Name
+type Maya
+shot player
+tap Done
+tap Tiger
+tap Person
+tap Name
+type Dad
+tap Done
+wait 1
+shot setup
+tap Change the rules
+wait 1
+shot rules
+tap Hide the rules
+tap Our own dice
+tap Start
+# They roll a real die on the table and type it in, so this walk is the same every time
+tap We rolled a 6
+tap We rolled a 4
+tap We rolled a 6
+tap We rolled a 5
+tap We rolled a 6
+tap We rolled a 2
+tap We rolled a 6
+tap We rolled a 3
+wait 1
+shot own-dice
+tap We rolled a 6
+see You rolled 6. Tap a piece
+shot family
+# Closing the app loses nothing: one tap and everybody is back
+restart
+see Carry on
+shot resume
+tap Carry on
+see You rolled 6. Tap a piece
+tap Back
+# Level 3 starts with everybody on the road. Its first try has the same dice for everyone
+tap Levels
+wait 1
+shot levels
+tap Level 3, Busy road
+tap Play
+tap Roll for Maya
+see You rolled 2. Tap a piece
+shot ludo
+tap Hint
+wait 1
+shot hint
+tap Piece 2: move 2
+tap Roll for Maya
+wait 1
+shot ludo-later
+tap Check the dice
+wait 1
+shot game-dice
+tap Check every roll
+swipe 50% 80% 50% 35%
+wait 1
+shot checked
+tap Back
+tap Back
+# Level 2 from the first roll to the win
+tap Level 2, Pick a die
+tap Play
+tap Roll for Maya
+tap Take the 2 and go to square 2
+tap Roll for Maya
+tap Take the 6 and go to square 8
+tap Roll for Maya
+see Pick one of the two dice
+shot pick
+tap Take the 5 and go to square 25
+tap Roll for Maya
+tap Take the 6 and go to square 31
+tap Roll for Maya
+tap Take the 4 and go to square 35
+tap Roll for Maya
+see Maya wins!
+wait 3
+shot result
+tap Home
+# Snakes and ladders on the classic board
+tap Snakes and Ladders
+wait 1
+shot snakes-setup
+tap Start
+tap Roll for
+tap Roll for
+tap Roll for
+tap Roll for
+tap Roll for
+tap Roll for
+tap Roll for
+tap Roll for
+wait 1
+shot snakes
+tap Back
+tap Dice count
+tap Roll 6,000 times
+wait 2
+shot dice
+tap Back
+tap Scores
+wait 1
+shot scores
+tap Back
+tap How to play
+wait 1
+shot help
+tap Back
+tap Settings
+wait 1
+shot settings
+tap Night
+wait 1
+swipe 50% 80% 50% 20%
+wait 1
+shot colours
+tap Back
+tap Carry on
+wait 1
+shot night-table
+tap Back
+tap Settings
+tap Same as phone
+tap Back
+# Lying on its side
+tap Carry on
+turn sideways
+shot side-table
+tap Back
+wait 1
+shot side-home
+tap Levels
+wait 1
+shot side-levels
+turn upright
+tap Back
+# Four players with two dice each: the fullest table there is
+shot many-games
+tap 75% 55%
+tap Pick a die
+tap Start
+tap Roll for Maya
+wait 1
+shot two-dice
+turn sideways
+shot side-two-dice
+turn upright
