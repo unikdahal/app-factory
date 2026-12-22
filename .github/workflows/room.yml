@@ -1,0 +1,72 @@
+name: Room to Rich
+on:
+  push:
+    branches: [game/one-room-to-rich, 'game/one-room-to-rich-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth libgl1-mesa-dri imagemagick
+      - run: tools/ci-setup.sh quick
+      - run: tools/test.sh
+      - run: |
+          set -o pipefail
+          tools/see.sh tour 2>&1 | tee out/tour.log
+          ! grep -E 'ERROR:|SCRIPT ERROR' out/tour.log
+          tools/film.sh
+          tools/play.sh tools/states/opening.txt 2>&1 | tee out/touch.log
+          grep -q "TOUCH DONE end" out/touch.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Room-to-Rich-pictures
+          path: out/
+          retention-days: 7
+  android:
+    if: github.ref == 'refs/heads/game/one-room-to-rich'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: tools/ci-setup.sh android
+      - run: tools/offline.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Room-to-Rich-phone
+          path: |
+            out/Room-to-Rich.apk
+            out/phone-details.txt
+      - run: |
+          godot --headless --install-android-build-template --export-debug Android "$PWD/out/test.apk"
+          stat -c '%n %s' out/*.apk | tee out/size.txt
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: tools/android-test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Room-to-Rich-Android-check
+          path: |
+            out/test.apk
+            out/*.log
+            out/*.png
+            out/*.txt

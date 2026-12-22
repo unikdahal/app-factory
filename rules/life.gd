@@ -1,0 +1,232 @@
+extends RefCounted
+# One transaction per action. Rendering and the wall clock never make choices.
+const Day = preload("res://rules/day.gd")
+const ACTIVE_YEAR := 900
+const AWAY_YEAR := 365 * 86400 / 20
+const PROFIT := 500
+const AGES := [6,8,10,12,14,16]
+const PLACES := ["school","mother","friend"]
+const NEXT := ["choice","goat","kite","load","tiles","cart"]
+const STEPS := ["rain","cloth","tea","coin","choice","give","result","photo","day","task","goat","rent","kite","load","tiles","cart","offer","build","rise","end"]
+const FILE := "user://room_"
+var s: Dictionary
+var transient := false
+var failed := false
+
+func _init() -> void:
+	s = {"version":1,"step":"rain","age":6,"colour":0,"cash":0,"cups":0,"best":0,
+		"fill":0.0,"choice":-1,"goat":-1,"tries":0,"offer":0,"price":0,
+		"task":{},"progress":0,"day":[],"photos":[],"memories":[],"skills":[0,0,0],
+		"room":false,"stall":false,"finished":false,"away":0,"last":0,
+		"active":0.0,"rest":0.0,"breakdown":0,"side":"","target":0.74,
+		"sound":true,"calm":false,"buzz":true,"large":1.0,"taps":false,"gentle":false,
+		"visits":0,"visitor_day":0,"short":false,"gifts":0,"record":0}
+
+func load_game() -> void:
+	for suffix in ["new","0","1","2"]:
+		var f := FileAccess.open(FILE+suffix,FileAccess.READ)
+		if f == null or f.get_length() < 8: continue
+		var data: Variant = f.get_var(false)
+		if data is Dictionary and data.get("step") in STEPS and data.get("age") in AGES and typeof(data.get("cash")) == TYPE_INT and data.cash >= 0:
+			s.merge(data,true)
+			return
+
+func save_game() -> void:
+	if transient: return
+	var f := FileAccess.open(FILE+"new",FileAccess.WRITE)
+	if not f:
+		failed = true
+		return
+	f.store_var(s)
+	f.flush()
+	failed = f.get_error() != OK
+	f.close()
+	if failed: return
+	var dir := DirAccess.open("user://")
+	for i in [2,1,0]:
+		var a := "room_"+(str(i-1) if i else "new")
+		if dir.file_exists(a):
+			if dir.rename(a,"room_"+str(i)) != OK:
+				failed = true
+				break
+
+func tick(dt:float) -> void:
+	s.active += dt
+	if s.stall:
+		s.rest += dt
+		if s.rest >= ACTIVE_YEAR:
+			s.rest -= ACTIVE_YEAR
+			s.cash += PROFIT
+			save_game()
+
+func away(now:int) -> void:
+	if s.last and now > s.last and s.stall:
+		var seconds := mini(now-s.last,AWAY_YEAR/2)
+		var units:int = seconds*PROFIT + s.breakdown
+		s.away = mini(PROFIT/2,s.away+units/AWAY_YEAR)
+		s.breakdown = units%AWAY_YEAR if s.away<PROFIT/2 else 0
+		var day:int = now/86400
+		if s.visitor_day and day > s.visitor_day:
+			s.visits = mini(3,s.visits+day-s.visitor_day)
+		s.visitor_day = maxi(day,s.visitor_day)
+	s.last = maxi(s.last,now)
+	save_game()
+
+func remember(key:String) -> void:
+	s.memories.append([s.age,key])
+
+func step(name:String) -> void:
+	assert(name in STEPS)
+	s.step = name
+	s.progress = 0
+	s.fill = 0.0
+
+func make_photo() -> void:
+	var i := AGES.find(s.age)
+	if s.photos.size() == i:
+		s.photos.append({"age":s.age,"goat":s.goat,"choice":s.choice,"room":s.room,"colour":s.colour,"cash":s.cash,"day":s.day.duplicate()})
+	step("photo")
+
+func result(key:String,reward:int=0) -> void:
+	s.cash += reward
+	s.side = key
+	s.gifts = reward
+	step("result")
+
+func start_tea(key:String) -> void:
+	s.side = key
+	s.cups = 0
+	s.target = 0.74
+	step("tea")
+
+func cups_needed() -> int:
+	return 3 if s.side == "first" else (5 if s.side == "play" else 2)
+
+func minimum_offer() -> int:
+	return 360 if s.goat==0 else 400
+
+func finish_task(v:int) -> void:
+	s.day.append(v)
+	s.skills[v]+=1
+	if s.day.size()==3:
+		if s.age>6:s.cash+=5*s.day.count(1)
+		step(NEXT[AGES.find(s.age)])
+	else:step("day")
+
+func act(a:String,v:int=0) -> bool:
+	var before := str(s)
+	match a:
+		"collect":
+			s.cash += s.away
+			s.away = 0
+		"visitor":
+			if s.visits>0:
+				s.visits -= 1
+				s.cash += 15
+				remember("visit"+str(s.visits))
+		"pot":
+			if s.step == "rain": step("cloth")
+		"dye":
+			if s.step == "cloth" and v in range(8):
+				s.colour = v
+				start_tea("first")
+		"cup":
+			if s.step != "tea" or s.fill < 0.08: return false
+			var score := maxi(0,100-roundi(absf(s.fill-s.target)*180))
+			s.record = score
+			s.short = s.fill<s.target
+			s.best = maxi(s.best,score)
+			s.cups += 1
+			s.gifts = 20 if s.side == "first" else 10+roundi(score*.2)
+			step("coin")
+		"tin":
+			if s.step != "coin": return false
+			s.cash += s.gifts
+			if s.cups < cups_needed():
+				s.target = [0.74,0.53,0.82,0.61,0.68][s.cups]
+				step("tea")
+			elif s.side == "first": step("day")
+			elif s.side == "play": step("end")
+			else: step("build")
+		"pick":
+			if s.step=="choice" and v in [0,1]:
+				s.choice = v
+				step("give")
+		"give":
+			if s.step=="give" and s.cash>=50:
+				s.cash -= 50
+				remember("bought" if s.choice==0 else "bare")
+				result("foot" if s.choice==0 else "well")
+		"back":
+			if s.step=="give": step("choice")
+		"next":
+			if s.step == "result": make_photo()
+			elif s.step == "photo":
+				if s.age == 16:
+					s.finished = true
+					step("end")
+				else:
+					s.age += 2
+					s.day = []
+					s.side = ""
+					step("day")
+		"time":
+			if s.step=="day" and v in range(3) and s.day.size()<3:
+				s.task=Day.make(s,v)
+				step("task")
+		"answer":
+			if s.step=="task" and Day.play(s,v):
+				finish_task(s.task.place)
+		"quick":
+			if s.step=="task":
+				finish_task(s.task.place)
+			elif s.step=="day":
+				while s.step=="day":finish_task(s.day.size())
+		"leaf":
+			if s.step=="goat":
+				s.cash += 60
+				step("rent")
+		"rent":
+			if s.step=="rent" and v in [0,1]:
+				s.goat = v
+				s.cash -= 30 if v == 0 else 0
+				remember("paid" if v==0 else "saved")
+				result("trust" if v==0 else "kept")
+		"part":
+			var n:int = {"kite":9,"load":6,"tiles":8}.get(s.step,0)
+			if n and v==s.progress:
+				s.progress+=1
+				if s.progress==n:
+					match s.step:
+						"kite": result("fly",100+5*s.skills[2])
+						"load": result("market",180+5*s.skills[0])
+						"tiles": result("dry",230)
+		"pull":
+			if s.step=="cart": step("offer")
+		"bid":
+			if s.step!="offer" or v<=0 or v>mini(s.cash,500): return false
+			s.tries+=1
+			s.offer = v
+			if v >= minimum_offer() or s.tries == 3:
+				s.price = v if v>=minimum_offer() else minimum_offer()
+				s.cash -= s.price
+				s.stall = true
+				s.visitor_day = s.last/86400
+				remember("fair" if v>=minimum_offer() else "help")
+				start_tea("stall")
+		"room":
+			if s.step=="build" and s.cash>=150:
+				s.cash-=150
+				s.room=true
+				step("rise")
+		"earn":
+			if s.step=="build": start_tea("stall")
+			elif s.step=="end": start_tea("play")
+		"photo":
+			if s.step=="rise": make_photo()
+		"finish":
+			if s.finished and s.side=="play": step("end")
+	assert(s.cash>=0)
+	if before==str(s): return false
+	save_game()
+	return true
