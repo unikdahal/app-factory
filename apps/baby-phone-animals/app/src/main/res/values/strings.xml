@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Baby Phone</string>
+    <string name="new_item">New item</string>
+    <string name="add">Add</string>
+    <string name="delete">Delete</string>
+    <string name="undo">Undo</string>
+    <string name="deleted">Deleted</string>
+    <string name="empty">Nothing here yet. Add your first item above.</string>
+    <string name="privacy_url" translatable="false">https://YOUR-SITE/privacy/baby-phone-animals.html</string>
+</resources>
