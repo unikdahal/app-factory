@@ -62,8 +62,10 @@ def bat_perfect():
     crack = band(noise(.30), 1400, 7500) * hit(.30, .0004, .010) * 2.6
     wood = ring(.30, [(415, 1.0, .040), (905, 1.1, .026), (1530, .9, .017), (2380, .6, .010), (3650, .35, .006)])
     x = t(.30)
-    thump = 1.7 * np.sin(2 * np.pi * (62 * x + 46 * .028 * (1 - np.exp(-x / .028)))) * np.exp(-x / .070)
-    save("bat_perfect", room(crack + wood * hit(.30, .0005, .2) + thump, .20), 1.0, 1.9)
+    # Low, but not lower than a small phone can play.
+    thump = 1.25 * np.sin(2 * np.pi * (128 * x + 120 * .020 * (1 - np.exp(-x / .020)))) * np.exp(-x / .055)
+    thump += .35 * np.sin(2 * np.pi * 256 * x) * np.exp(-x / .040)
+    save("bat_perfect", room(crack * 1.35 + wood * 1.15 * hit(.30, .0005, .2) + thump, .20), 1.0, 2.2)
 
 
 def bat_good(i):

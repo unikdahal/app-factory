@@ -31,6 +31,6 @@ void fragment() {
 		vec4 f = texture(faces, vec2((clamp(UV.x, 0.0, 1.0) + face) / 6.0, clamp(UV.y, 0.0, 1.0)));
 		o = mix(o, f.rgb * mix(vec3(0.72, 0.62, 0.78), vec3(1.0), lit), f.a);
 	}
-	o = mix(o, min(c * 1.15 + vec3(0.30, 0.20, 0.06), vec3(1.0, 0.95, 0.82)), rim * 0.85);
+	o = mix(o, min(c * 1.15 + vec3(0.30, 0.20, 0.06), vec3(1.0, 0.95, 0.82)), rim * (place == 2 ? 0.22 : 0.85));
 	ALBEDO = to_screen(air(o, length(VERTEX)));
 }

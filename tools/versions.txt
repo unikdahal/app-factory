@@ -4,4 +4,4 @@ godot-arm64 | https://github.com/godotengine/godot/releases/download/4.8-stable/
 templates | https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz | b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78
 admob | https://github.com/poingstudios/godot-admob-plugin | 615974e9f66921a54e3c71c33db0856bdbf19d13
 admob-android | https://github.com/poingstudios/godot-admob-plugin/releases/download/v5.1.0/android-template-v4.8.0.zip | f7fdf644d50c0e231d8f02ae044057e489d0bcafcf50e908a4858477e7ee05ee
-billing | https://github.com/godot-sdk-integrations/godot-google-play-billing/releases/download/3.3.0/godot-google-play-billing.zip | ?
+billing | https://github.com/godot-sdk-integrations/godot-google-play-billing/releases/download/3.3.0/godot-google-play-billing.zip | 20d75623d6f337f08d8283c83098b73678d5f575e39247af5a8eb80588b18568

@@ -39,6 +39,7 @@ var frames := PackedFloat32Array()
 var driver: Callable                      # a computer player, for pictures and walks
 
 var _ball := {}
+var _ground := {}                         # the street as it is for this ball
 var _result := {}
 var _release := 0.0                      # ms on the engine clock
 var _run_up := RUN_UP
@@ -121,8 +122,13 @@ func next_ball(first := false) -> void:
 	var n := results.size()
 	var kinds := [BallRule.Kind.STRAIGHT, BallRule.Kind.IN, BallRule.Kind.AWAY, BallRule.Kind.SLOWER]
 	var g := ground.duplicate()
+	# The bowler gets to know you: a little faster and better from over to over, up to a club bowler.
+	var known := clampf((over_no - 2) / 12.0, 0.0, 1.0)
+	g.level = 0.35 * known
+	g.flight_ms = lerpf(1050.0, 890.0, known)
 	if tune.flight_ms > 0.0:
 		g.flight_ms = tune.flight_ms
+	_ground = g
 	if opening:
 		g.flight_ms = 1300.0
 		_ball = BallRule.make(g, BallRule.Kind.STRAIGHT, BallRule.Length.FULL, 0.35, false, Dice.mix(_seed, n))
@@ -266,7 +272,7 @@ func _decide(s: Dictionary) -> void:
 	var touch_ := {"stroke": s.stroke, "angle": DMath.wrap_deg(rel), "start_ms": roundf(_swing_ms * 10.0) / 10.0}
 	player.fit_ms = roundf(fit.used() * 10.0) / 10.0
 	player.help = fit.help
-	_result = BallRule.play(_ball, touch_, player, ground, field, tune)
+	_result = BallRule.play(_ball, touch_, player, _ground, field, tune)
 	_result.touch = touch_
 	_result.size = s.size
 	_build_shot(s.stroke, touch_.angle, _result.contact == BallRule.Contact.MISSED)
@@ -388,7 +394,7 @@ func _play(t: float, now: float, dt: float) -> void:
 		_before_bat(t, dt)
 		var gone := t > flight + 0.16
 		if gone and not _swing:
-			_result = BallRule.play(_ball, {"stroke": BallRule.Stroke.NONE, "angle": 0.0, "start_ms": 0.0}, player, ground, field, tune)
+			_result = BallRule.play(_ball, {"stroke": BallRule.Stroke.NONE, "angle": 0.0, "start_ms": 0.0}, player, _ground, field, tune)
 			_result.touch = {"stroke": 0, "angle": 0.0, "start_ms": 0.0}
 			_result.size = 0.0
 			_swing = true
@@ -647,7 +653,7 @@ func _finish_ball() -> void:
 	results.append({"runs": r.runs, "out": r.out, "contact": r.contact, "four": r.four, "six": r.six})
 	balls_ever += 1
 	fit.add_ball(r.runs, r.out != BallRule.Out.NO)
-	log_.append([_ball["kind"], _ball["length"], snappedf(_ball["line"], 0.01), r.touch.stroke, r.touch.angle, snappedf(r.t, 0.1), r.contact, r.runs, r.out, thumb.mode])
+	log_.append([_ball["kind"], _ball["length"], snappedf(_ball["line"], 0.01), r.touch.stroke, r.touch.angle, snappedf(r.t, 0.1), r.contact, r.runs, r.out, thumb.mode, roundi(_ball["flight"] * 1000.0)])
 	if log_.size() > 60:
 		log_.pop_front()
 	hud.board(self)

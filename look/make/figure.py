@@ -85,12 +85,12 @@ def torso(style):
         body = ell(p, (0, 1.17, .0), (.176, .165, .108))
         body = su(body, ell(p, (0, 1.02, .004), (.150, .17, .104)), .06)
         body = su(body, cone(q, (.05, 1.315, -.004), SH + np.array([-.012, .0, 0]), .058, .062), .05)
-        hem = cone(p, (0, 1.0, .002), (0, .855, .004), .150, .182, (1, 1, .74))
+        hem = cone(p, (0, 1.0, .002), (0, .82, .004), .150, .188, (1, 1, .76))
         body = su(body, hem, .05)
         sleeve = cone(q, SH + np.array([-.02, .002, 0]), SH + A * .165, .066, .076)
         sleeve = cut(sleeve, plane(q, SH + A * .150, A))
         body = su(body, sleeve, .035)
-        body = cut(body, -plane(p, (0, .835, 0), (0, 1, .05)) * 1.0)      # open at the hem
+        body = cut(body, -plane(p, (0, .795, 0), (0, 1, .04)) * 1.0)      # open at the hem
         body = cut(body, -(np.linalg.norm((p - np.array([0, 1.375, .012])) * np.array([1, 1.1, 1]), axis=-1) - .066))
         # One clear fold, from the left hip to the ribs.
         fold = np.abs(plane(p, (.05, .95, 0), (.62, .78, 0)))
@@ -131,7 +131,7 @@ def pants(short):
             leg = su(cone(q, (.078, .85, 0), k, .079, .064), cone(q, k, t, .064, .060), .03)
         d = su(hip, leg, .03)
         d = cut(d, -plane(p, (0, end + .012, 0), (0, 1, 0)))
-        d += .022 * smooth(.84, .90, p[..., 1])
+        d += .010 * smooth(.86, .91, p[..., 1])
         return cut(d, plane(p, (0, .915, 0), (0, 1, 0)))
     return f
 
@@ -251,7 +251,7 @@ def w_torso(p):
         w = w * (1 - m[:, None])
         w[:, IDX[name]] += m
     # The hem of the shirt goes a little with the legs.
-    h = smooth(.93, .84, p[:, 1]) * .15
+    h = smooth(.93, .82, p[:, 1]) * .45
     for sign, name in [(1, "leg_l"), (-1, "leg_r")]:
         m = h * smooth(.01, .07, sign * p[:, 0])
         w = w * (1 - m[:, None])
@@ -362,7 +362,7 @@ def bigger(f, by):
 def person(name, rich=1.0, short=False, hair_kind="short"):
     k = lambda n: int(n * rich)
     parts = [
-        (bigger(torso(0), 0 if rich > .5 else .006), w_torso, SHIRT, k(760), (-.42, .80, -.20), (.42, 1.40, .20), .011),
+        (bigger(torso(0), 0 if rich > .5 else .006), w_torso, SHIRT, k(760), (-.42, .76, -.21), (.42, 1.40, .21), .011),
         (arms, w_arm, SKIN, k(420), (-.62, .84, -.09), (.62, 1.34, .09), .009),
         (hands, w_arm, SKIN, k(420), (-.70, .72, -.11), (.70, 1.0, .13), .007),
         (pants(short), w_leg, PANTS, k(560), (-.24, .06, -.16), (.24, 1.0, .16), .010),

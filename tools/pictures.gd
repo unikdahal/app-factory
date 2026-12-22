@@ -59,6 +59,7 @@ func run() -> void:
 func strip(o: OverPlay) -> void:
 	o._ball = BallRule.make(o.ground, int(a.kind), int(a.length), float(a.line), false, 5)
 	o._bowl = Moves.bowl(int(a.kind))
+	o._ground = o.ground
 	var times: Array = []
 	if a.times == "":
 		times = [-1.5, -0.75, -0.36, -0.215, -0.1, 0.0, 0.1, 0.35, 0.55, 0.75, 0.90, 0.97, 1.01, 1.05, 1.08, 1.12, 1.2, 1.35, 1.6, 1.9, 2.3, 2.8, 3.3, 3.8]
