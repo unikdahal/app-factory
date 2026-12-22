@@ -214,7 +214,7 @@
         <item>A zero on an edge rules out its pole along the line.</item>
         <item>For a large sight clue, mark the cells needed even with all other arms extended.</item>
     </string-array>
-    <string-array name="final">
+    <string-array name="advanced_tricks">
         <item>Test which tree each tent can serve. No two trees can claim the same tent.</item>
         <item>Try to illuminate the last unlit cell without shining on another lamp.</item>
         <item>Check the same line backwards. A tall building can block several shorter ones.</item>

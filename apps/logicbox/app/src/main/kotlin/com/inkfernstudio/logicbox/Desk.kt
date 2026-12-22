@@ -358,7 +358,7 @@ fun Lesson(
     Text(str(R.string.tip))
     repeat(3) { i ->
         val r = lessonRequest(k, i)
-        val tips = listOf(R.array.tricks, R.array.second, R.array.final)
+        val tips = listOf(R.array.tricks, R.array.second, R.array.advanced_tricks)
         Text(str(R.string.mark, i + 1, names(tips[i])[k.ordinal]))
         Tile(k, str(R.string.practice, i + 1), db.solved(r.id)) { open(r) }
     }
