@@ -11,7 +11,7 @@ tap Brush
 wait 1
 shot brush-tray
 tap Bubbles
-tap Pink
+tap Purple
 swipe 12% 25% 90% 25%
 tap Brush
 tap String of lights
