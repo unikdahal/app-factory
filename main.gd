@@ -3,7 +3,7 @@ extends Node
 
 var over: OverPlay
 var hud: Hud
-var sounds: Noise
+var sounds: Sounds
 var sheet: Sheet
 var _layer: CanvasLayer
 var start_ms := 0
@@ -12,7 +12,7 @@ var start_ms := 0
 func _ready() -> void:
 	Input.use_accumulated_input = false
 	Store.open()
-	sounds = Noise.new()
+	sounds = Sounds.new()
 	sounds.on = Store.fetch("sound", true)
 	add_child(sounds)
 	_layer = CanvasLayer.new()

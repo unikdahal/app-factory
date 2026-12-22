@@ -1,4 +1,4 @@
-class_name Noise
+class_name Sounds
 extends Node
 ## Plays the sounds. All of them are loaded at the start, none during a ball.
 

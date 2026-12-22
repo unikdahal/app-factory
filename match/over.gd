@@ -16,7 +16,7 @@ const BOWLER_Z := -PITCH + 0.48
 var view: StreetView
 var cam: Camera3D
 var hud: Hud
-var sounds: Noise
+var sounds: Sounds
 var thumb := Thumb.new()
 var fit := Fit.new()
 var tune := BallRule.TUNING.duplicate()
