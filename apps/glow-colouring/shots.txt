@@ -1,45 +1,33 @@
-tap My pictures
-see No pictures yet
 wait 1
-shot empty-wall
-tap Home
-wait 1
+shot home
 tap Color: Fox
 wait 3
-shot first-hint
 tap Fill
 wait 1
 shot weave-tray
 tap Rainbow
 tap 50% 32.5%
-tap Fill
-tap Waves
-tap 86% 53%
 tap Brush
 wait 1
 shot brush-tray
-tap Glitter
+tap Bubbles
+tap Pink
+swipe 12% 25% 90% 25%
+tap Brush
+tap String of lights
+swipe 5% 62% 95% 62%
+tap Brush
+tap Heart brush
 swipe 40% 57% 58% 64%
-tap Done
-see Delete
-tap Share
-wait 2
-shot gate
-back
 wait 1
-tap Delete
-see Put back
-wait 1
-shot put-back
-tap Put back
+shot brushes-on-page
+tap Back
 wait 1
 tap Home
-tap Animals
+tap Vehicles
 wait 2
-shot animals
+shot vehicles
 tap Home
-tap Parents
-wait 1
-tap 60 min
-wait 7
-shot good-night
+tap Garden
+wait 2
+shot garden
