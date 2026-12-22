@@ -71,8 +71,9 @@ see Sticker book
 
 tap Letters
 wait 1
-swipe 10% 52% 90% 52%
-tap 50% 30%
+tap 38% 38%
+tap 50% 60%
+tap 78% 52%
 shot letters
 swipe 10% 80% 90% 80%
 swipe 10% 60% 90% 60%
@@ -87,16 +88,14 @@ see Sticker book
 
 tap Numbers
 wait 1
-swipe 10% 45% 90% 45%
-wait 0.3
-check numbers-count
+tap 50% 55%
+tap 78% 62%
+shot numbers
 swipe 10% 75% 90% 75%
 swipe 10% 55% 90% 55%
 swipe 10% 80% 90% 80%
 swipe 10% 60% 90% 60%
 swipe 10% 40% 90% 40%
-wait 1
-shot numbers
 hold 10% 11%
 see Sticker book
 

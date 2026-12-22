@@ -76,6 +76,9 @@ class Paints(private val scope: CoroutineScope) {
     fun prepare() {
         grain
         for (i in 0 until Sky.HUES) bubble(i)
+        for (i in listOf(3, 1, 0)) balloon(BalloonForm.ROUND, i)
+        shape(Figure.STAR, 1); shape(Figure.HEART, 0); shape(Figure.SQUARE, 4)
+        moon(false); lantern(1); sun
         for (i in 0..2) { cloud(i + 1); bloom(i) }
         for (i in 0 until Sky.HUES) balloon(BalloonForm.ROUND, i)
     }

@@ -284,8 +284,8 @@ object Aloft {
         val d = r - 0.62f - lobes - feather
         val inside = step(0.02f, -0.02f, d)
         val pool = Noise.cloud(x * 2.4f + seed, y * 2.4f, 223, 4)
-        val second = r - 0.36f - Noise.cloud(ux * 2f, uy * 2f + seed * 3, 227, 3) * 0.3f
-        val v = 0.34f + 0.20f * pool + 0.44f * exp(d / 0.045f) + 0.20f * exp(-(second * second) / 0.0012f)
+        val second = r - 0.36f - Noise.cloud(ux * 1.1f, uy * 1.1f + seed * 3, 227, 2) * 0.22f
+        val v = 0.34f + 0.20f * pool + 0.44f * exp(d / 0.045f) + 0.10f * exp(-(second * second) / 0.0030f)
         // A few loose drops outside.
         var drop = 0f
         for (i in 0 until 7) {
