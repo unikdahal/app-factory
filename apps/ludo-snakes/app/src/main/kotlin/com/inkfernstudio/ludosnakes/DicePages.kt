@@ -50,6 +50,11 @@ fun DrawScope.flatDie(value: Int, topLeft: Offset, size: Float) {
 @Composable
 fun Towers(tally: Tally, height: Dp = 150.dp) {
     val l = look
+    if (tally.total == 0) {
+        // Nothing to count yet: the dice wait in a row.
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) { for (value in 1..6) DiePic(value, 46.dp) }
+        return
+    }
     val words = stringResource(R.string.tally_words, tally.total, tally.faces[0], tally.faces[1], tally.faces[2], tally.faces[3], tally.faces[4], tally.faces[5])
     val top = maxOf(tally.faces.max(), ceil(tally.total / 6.0).toInt(), 1)
     Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = words }) {
@@ -157,7 +162,7 @@ fun CheckPage(app: App, id: Long) {
         Sheet {
             Title(stringResource(R.string.rolls_in_game, log.size), size = 20.sp)
             Towers(all, 110.dp)
-            Say(verdict(all))
+            Say(if (all.total == 0) stringResource(R.string.no_rolls_here) else verdict(all))
             if (back > 0) Say(stringResource(R.string.taken_back, back), size = 14.sp, colour = l.soft)
         }
         Sheet {

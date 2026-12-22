@@ -178,6 +178,7 @@
     <string name="all_rolls">Rolls in all finished games: %1$d</string>
     <string name="own_rolls">Your own dice: %1$d rolls</string>
     <string name="no_rolls">Finish a game and its rolls are counted here.</string>
+    <string name="no_rolls_here">Nobody has rolled yet.</string>
     <string name="even_line">The dashed line is where every tower would end if luck were perfectly even.</string>
     <string name="tally_words">%1$d rolls. One %2$d times, two %3$d times, three %4$d times, four %5$d times, five %6$d times, six %7$d times.</string>
     <string name="verdict_few">Too few rolls to say anything yet. Real dice look uneven at first too.</string>
