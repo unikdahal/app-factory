@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -116,8 +117,9 @@ fun CallRoom() {
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
-        // A big round patch behind the friend, and rings of sound while it rings.
-        Lump("patch-${animal.ground}", 1000f, Modifier.align(Alignment.Center).size(if (wide) maxHeight * 0.96f else maxWidth * 0.96f), bakeAt = 0.8f) {
+        // A hill, a big round patch behind the friend, and rings of sound while it rings.
+        Hillside(animal.ground, if (wide) 0.34f else 0.36f)
+        Lump("patch-${animal.ground}", 1000f, Modifier.align(if (wide) Alignment.Center else Alignment.BottomCenter).offset(y = if (wide) 0.dp else (-150).dp).size(if (wide) maxHeight * 0.96f else maxWidth * 0.98f), bakeAt = 0.8f) {
             Toys.sewn(ball(0f, 0f, 480f), shade(animal.ground.day, 0.30f), shade(animal.ground.day, -0.25f), 34f, 0.5f, 5f, 34f)
         }
         Box(
@@ -131,14 +133,14 @@ fun CallRoom() {
         )
         val label = animal.label()
         Box(
-            Modifier.fillMaxSize().padding(bottom = if (wide) 0.dp else 90.dp, top = if (wide) 6.dp else 40.dp)
+            Modifier.fillMaxSize().padding(bottom = if (wide) 0.dp else 136.dp, top = if (wide) 6.dp else 40.dp)
                 .graphicsLayer { translationY = rise.value * size.height * 0.72f }
                 .pokePuppet(label, animal, star, Frame.WHOLE) {
                     if (answered) tickled = true else answered = true
                 },
         ) { PuppetView(animal, star, Modifier.fillMaxSize(), Frame.WHOLE, large = true) }
         Row(
-            Modifier.align(if (wide) Alignment.CenterEnd else Alignment.BottomCenter).then(if (wide) Modifier.padding(end = 28.dp) else Modifier.fillMaxWidth().padding(bottom = 26.dp)),
+            Modifier.align(if (wide) Alignment.CenterEnd else Alignment.BottomCenter).then(if (wide) Modifier.padding(end = 28.dp) else Modifier.fillMaxWidth().padding(bottom = 28.dp)),
             Arrangement.spacedBy(44.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
         ) {
             Squishy(

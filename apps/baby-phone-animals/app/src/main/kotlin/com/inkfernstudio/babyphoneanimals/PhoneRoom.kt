@@ -120,7 +120,7 @@ fun PhoneRoom(askGrownUp: () -> Unit) {
         val h = maxHeight.value
         val wide = w > h
         Lump("phone-${w.toInt()}x${h.toInt()}", w, Modifier.fillMaxSize(), bakeAt = 0.6f, grain = 0.7f) {
-            listOf(Piece(cushion(0f, 0f, w - 12f, h - 8f, 9f), Toys.CORAL.toInt(), 44f, wear = 1.1f))
+            listOf(Piece(cushion(0f, 0f, w - 12f, h - 8f, 9f), Toys.CORAL.toInt(), 44f, wear = 1.1f, flat = true))
         }
         val window: @Composable (Modifier) -> Unit = { modifier ->
             Window(den.friend, star, beads, counting, modifier) {
@@ -221,7 +221,7 @@ private fun Key(key: Int, faces: Boolean, numerals: Boolean, finger: Finger, mod
             "key-$key-$style-${w.toInt()}x${h.toInt()}", label, w, Modifier.fillMaxSize(), finger, grain = POINTS,
             pieces = {
                 val small = min(w, h)
-                listOf(Piece(cushion(0f, 0f, w - 8f, h - 8f, 3.4f), (if (faces) shade(friend.ground.day, 0.25f) else Toys.CREAM).toInt(), small * 0.36f, press = 0.5f, wear = 1.1f)) + when {
+                listOf(Piece(cushion(0f, 0f, w - 8f, h - 8f, 3.4f), (if (faces) shade(friend.ground.day, 0.25f) else Toys.CREAM).toInt(), small * 0.40f, press = 0.5f, wear = 1.1f, flat = true)) + when {
                     faces -> emptyList()
                     key <= 9 && numerals -> listOf(Toys.clay(moved(Toys.numeral(key), 0f, -1f, small / 215f), Toys.TEAL, 5.5f, 0.3f, 0.3f))
                     key <= 9 -> {
@@ -234,7 +234,7 @@ private fun Key(key: Int, faces: Boolean, numerals: Boolean, finger: Finger, mod
                 }
             },
             onPress = onPress,
-            inside = { if (faces) PuppetView(friend, remember { PuppetState() }, Modifier.align(Alignment.Center).size(Dp(min(w, h) * 0.80f)), Frame.FACE) },
+            inside = { if (faces) PuppetView(friend, remember { PuppetState() }, Modifier.align(Alignment.Center).size(Dp(min(w, h) * 0.98f)), Frame.FACE) },
         )
     }
 }
@@ -254,7 +254,7 @@ private fun CallRow(faces: Boolean, friend: Animal, swap: () -> Unit, call: () -
             Squishy(
                 "call-${w.toInt()}", stringResource(R.string.call), w, Modifier.fillMaxSize(), grain = POINTS,
                 pieces = {
-                    listOf(Piece(slab(0f, 0f, w - 5f, h - 5f, (h - 5f) * 0.49f), Toys.GRASS.toInt(), (h - 5f) * 0.48f, press = 0.55f, wear = 1.1f), Toys.clay(moved(Toys.handsetUp(100f), 0f, 0f, h / 190f), Toys.CREAM, 6f, 0.4f, 0.3f))
+                    listOf(Piece(slab(0f, 0f, w - 5f, h - 5f, (h - 5f) * 0.49f), Toys.GRASS.toInt(), (h - 5f) * 0.48f, press = 0.55f, wear = 1.1f, flat = true), Toys.clay(moved(Toys.handsetUp(100f), 0f, 0f, h / 190f), Toys.CREAM, 6f, 0.4f, 0.3f))
                 },
                 onPress = call,
             )

@@ -12,6 +12,7 @@ import com.inkfernstudio.babyphoneanimals.logic.clay.Toys
 import com.inkfernstudio.babyphoneanimals.logic.clay.Zoo
 import com.inkfernstudio.babyphoneanimals.logic.clay.ball
 import com.inkfernstudio.babyphoneanimals.logic.clay.both
+import com.inkfernstudio.babyphoneanimals.logic.clay.crescent
 import com.inkfernstudio.babyphoneanimals.logic.clay.cushion
 import com.inkfernstudio.babyphoneanimals.logic.clay.cut
 import com.inkfernstudio.babyphoneanimals.logic.clay.ell
@@ -65,6 +66,14 @@ class ClayTest {
         assertEquals(5f, c.at(0f, 35f), 0.4f)
         assertEquals(-30f, c.at(0f, 0f), 0.01f)
         for (x in 1 until 60) assertTrue("it only falls towards the edge", c.at(x.toFloat(), 0f) < c.at(x + 1f, 0f))
+    }
+
+    @Test fun `a moon is fat in the middle, thin at the tips and open on one side`() {
+        val moon = crescent(0f, 0f, 70f, 30f, 180f)
+        assertEquals(-30f, moon.at(-70f, 0f), 0.01f)
+        assertTrue(moon.at(0f, 0f) > 0)
+        assertTrue(moon.at(70f, 0f) > 0)
+        assertEquals("both halves are the same", moon.at(-20f, 60f), moon.at(-20f, -60f), 0.01f)
     }
 
     @Test fun `too few points are refused`() {

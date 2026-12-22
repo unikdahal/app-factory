@@ -188,10 +188,11 @@ fun FriendRoom() {
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
+        Hillside(animal.ground, if (wide) 0.36f else 0.34f)
         val stage: @Composable (Modifier) -> Unit = { modifier ->
             BoxWithConstraints(modifier) {
                 val patch = min(maxWidth * 0.98f, maxHeight * 0.92f)
-                Lump("patch-${animal.ground}", 1000f, Modifier.align(Alignment.Center).size(patch), bakeAt = 0.8f) {
+                Lump("patch-${animal.ground}", 1000f, Modifier.align(Alignment.BottomCenter).offset(y = (-6).dp).size(patch), bakeAt = 0.8f) {
                     Toys.sewn(ball(0f, 0f, 480f), shade(animal.ground.day, 0.30f), shade(animal.ground.day, -0.25f), 34f, 0.5f, 5f, 34f)
                 }
                 val label = animal.label()
@@ -202,7 +203,7 @@ fun FriendRoom() {
                     val size = min(maxWidth * 0.40f, maxHeight * 0.42f)
                     val babyLabel = stringResource(R.string.baby_of, label)
                     Box(
-                        Modifier.align(Alignment.BottomEnd).offset(y = 10.dp).size(size).pokePuppet(babyLabel, animal, child, Frame.WHOLE) {
+                        Modifier.align(Alignment.BottomEnd).offset(x = (-4).dp, y = 10.dp).size(size).pokePuppet(babyLabel, animal, child, Frame.WHOLE) {
                             child.talk = den.speaker.voice(animal, baby = true)
                             scope.launch { child.hop(150f) }
                         },

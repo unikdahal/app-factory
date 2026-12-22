@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -108,8 +109,8 @@ fun Table() {
         Room.FRIEND -> den.friend.ground
         else -> den.caller.ground
     }
-    FeltTable(ground, Modifier.fillMaxSize()) {
-        BoxWithConstraints(Modifier.fillMaxSize().displayCutoutPadding()) {
+    CompositionLocalProvider(LocalEvening provides (LocalEvening.current || room == Room.NIGHT)) { FeltTable(ground, Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
             val wide = maxWidth > maxHeight
             val dock = room != Room.CALL && !den.clock.asleep
             val rooms: @Composable (Modifier) -> Unit = { modifier ->
@@ -117,7 +118,9 @@ fun Table() {
                     room, modifier,
                     transitionSpec = { (fadeIn() + scaleIn(spring(0.7f, 380f), 0.94f)) togetherWith fadeOut() }, label = "room",
                 ) { here ->
-                    Box(Modifier.fillMaxSize()) {
+                    // A camera hole at the top only matters where something to touch would be under it.
+                    val clear = !wide && here in setOf(Room.MEADOW, Room.MUSIC, Room.PEEK)
+                    Box(Modifier.fillMaxSize().then(if (clear) Modifier.displayCutoutPadding() else Modifier)) {
                         when (here) {
                             Room.PHONE -> PhoneRoom(askGrownUp = { asking = true })
                             Room.MEADOW -> MeadowRoom()
@@ -132,7 +135,7 @@ fun Table() {
                 }
             }
             if (wide) {
-                Row(Modifier.fillMaxSize()) {
+                Row(Modifier.fillMaxSize().displayCutoutPadding()) {
                     if (dock) Dock(room, wide = true)
                     rooms(Modifier.weight(1f).fillMaxHeight())
                 }
@@ -151,7 +154,7 @@ fun Table() {
             val dusk = den.clock.dusk
             if (dusk > 0f) Box(Modifier.fillMaxSize().drawWithContent { drawRect(Color(0xFF141B38).copy(alpha = dusk * 0.34f)) })
         }
-    }
+    } }
     if (asking) {
         GrownUpTheme {
             ParentalGate(
@@ -220,7 +223,7 @@ private fun DockTile(target: Room, here: Boolean, go: () -> Unit) {
 @Composable
 fun GrownUpKey(modifier: Modifier = Modifier, open: () -> Unit) {
     Squishy(
-        "grown-up", stringResource(R.string.for_grown_ups), 200f, modifier.size(56.dp),
+        "grown-up", stringResource(R.string.for_grown_ups), 200f, modifier.size(56.dp), grain = 0.6f,
         pieces = { listOf(Toys.felt(ball(0f, 0f, 84f), 0xFFF0E1C8, 0.4f)) + Toys.key().map { p -> com.inkfernstudio.babyphoneanimals.logic.clay.Piece(moved(p.shape, -12f, 0f, 0.86f), p.color, p.puff, p.stuff, p.press, p.wear) } },
         onPress = open,
     )

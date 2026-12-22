@@ -92,7 +92,8 @@ object Toys {
         join(12f, snake(17f, 17f, -30f, -58f, -36f, -26f, -20f, 14f, 14f, 42f, 46f, 48f), slab(-14f, -62f, 46f, 40f, 15f, -30f), slab(56f, 32f, 46f, 40f, 15f, -60f)), 0f, 4f * r / 100f, r / 100f,
     )
 
-    fun moon(r: Float): Sdf = cut(ball(0f, 0f, r), ball(r * 0.52f, -r * 0.30f, r * 0.86f))
+    /** A plump crescent, rolled thin at both ends, open towards the upper right. */
+    fun moon(r: Float): Sdf = crescent(r * 0.10f, -r * 0.05f, r * 0.74f, r * 0.31f, 152f)
 
     fun arrow(r: Float, right: Boolean): Sdf {
         val s = if (right) 1f else -1f
@@ -156,6 +157,8 @@ object Toys {
         listOf(-30f to -30f, 22f to -8f, -14f to 34f, 36f to 42f, -48f to 16f).mapIndexed { i, (x, y) -> clay(ball(x, y, 9f + i % 3 * 3f), spots, 8f, 0.1f, 0.2f) }
 
     fun key(): List<Piece> = listOf(clay(cut(join(8f, ball(-38f, 0f, 38f), roll(0f, 0f, 74f, 0f, 11f), slab(50f, 18f, 15f, 30f, 5f), slab(74f, 16f, 15f, 26f, 5f)), ball(-40f, 0f, 16f)), 0xFFB99A6B, 11f, 0.4f, 0.2f))
+
+    fun cloud(w: Float): Sdf = join(w * 0.06f, ball(-w * 0.26f, w * 0.05f, w * 0.15f), ball(-w * 0.04f, -w * 0.06f, w * 0.21f), ball(w * 0.20f, w * 0.02f, w * 0.17f), ball(w * 0.36f, w * 0.09f, w * 0.11f), slab(w * 0.03f, w * 0.12f, w * 0.80f, w * 0.16f, w * 0.08f))
 
     fun speaker(): List<Piece> = listOf(
         clay(join(8f, slab(-30f, 0f, 34f, 44f, 8f), poly(8f, -26f, -16f, 8f, -44f, 8f, 44f, -26f, 16f)), CREAM, 14f, 0.4f, 0.3f),

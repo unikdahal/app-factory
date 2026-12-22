@@ -66,8 +66,8 @@
     <string name="nap">Play time</string>
     <string name="nap_none">No limit</string>
     <plurals name="minutes">
-        <item quantity="one">%1$d minute</item>
-        <item quantity="other">%1$d minutes</item>
+        <item quantity="one">%1$d min</item>
+        <item quantity="other">%1$d min</item>
     </plurals>
     <string name="nap_hint">When the time is up, the light goes down slowly and the animals fall asleep. Only the bedtime scene stays, until you come back here.</string>
     <string name="nap_over">Everyone is asleep</string>

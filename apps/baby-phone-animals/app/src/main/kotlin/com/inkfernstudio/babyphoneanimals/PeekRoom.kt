@@ -99,16 +99,16 @@ private fun Pocket(index: Int, animal: Animal, open: Boolean, state: PuppetState
         },
         Alignment.Center,
     ) {
-        val side = min(maxWidth * 0.98f, maxHeight * 0.80f)
+        val side = min(maxWidth * 0.98f, maxHeight * 0.82f)
         val pocketHeight = side * 0.56f
-        val face = side * 0.70f
+        val face = side * 0.88f
         Box(Modifier.width(side).height(side * 1.2f)) {
             // Everything below the pocket's bottom edge stays out of sight.
             Box(Modifier.fillMaxWidth().height(side * 1.2f - 14.dp).clipToBounds()) {
                 Box(
                     Modifier.align(Alignment.TopCenter).size(face).graphicsLayer {
-                        val hidden = (side * 1.2f - pocketHeight - face * 0.22f).toPx()
-                        val shown = (side * 1.2f - pocketHeight - face * 0.86f).toPx()
+                        val hidden = (side * 1.2f - pocketHeight - face * 0.17f).toPx()
+                        val shown = (side * 1.2f - pocketHeight - face * 0.74f).toPx()
                         translationY = hidden + (shown - hidden) * out.value - state.lift.value * density * 0.25f
                     },
                 ) { PuppetView(animal, state, Modifier.fillMaxSize(), Frame.FACE) }

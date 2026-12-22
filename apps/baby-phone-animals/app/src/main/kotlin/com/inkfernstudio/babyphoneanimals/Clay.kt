@@ -15,6 +15,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -23,16 +25,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -44,12 +48,14 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import com.inkfernstudio.babyphoneanimals.logic.Ground
 import com.inkfernstudio.babyphoneanimals.logic.clay.Affine
 import com.inkfernstudio.babyphoneanimals.logic.clay.Dent
 import com.inkfernstudio.babyphoneanimals.logic.clay.Kiln
 import com.inkfernstudio.babyphoneanimals.logic.clay.Piece
 import com.inkfernstudio.babyphoneanimals.logic.clay.Toys
+import com.inkfernstudio.babyphoneanimals.logic.clay.ell
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -78,7 +84,7 @@ class Finger {
 /** The grain for designs that are measured in screen points, like keys and bars. */
 const val POINTS = 0.42f
 
-private val lamp = LightingColorFilter(0xFFB3ACC6.toInt(), 0)
+private val lamp = LightingColorFilter(0xFFCFC6D8.toInt(), 0)
 
 /** Draws baked clay, straight or bent. Reuses its arrays, because this runs for every limb in every frame. */
 class ClayPress {
@@ -247,7 +253,7 @@ fun FeltTable(ground: Ground, modifier: Modifier = Modifier, content: @Composabl
     Box(
         modifier.drawBehind {
             drawRect(color)
-            drawRect(Felt.brush)
+            drawRect(Felt.brush, alpha = if (evening) 0.42f else 1f)
             // One lamp, upper left.
             drawRect(
                 Brush.radialGradient(
@@ -262,11 +268,9 @@ fun FeltTable(ground: Ground, modifier: Modifier = Modifier, content: @Composabl
 
 /** A soft shadow on the table, wide and flat. */
 fun DrawScope.tableShadow(center: Offset, width: Float, strength: Float) {
-    val h = width * 0.16f
-    drawOval(
-        Brush.radialGradient(listOf(Color(0xFF24100C).copy(alpha = 0.42f * strength), Color(0xFF24100C).copy(alpha = 0.16f * strength), Color.Transparent), center, width / 2),
-        Offset(center.x - width / 2, center.y - h / 2), Size(width, h),
-    )
+    scale(1f, 0.17f, center) {
+        drawCircle(Brush.radialGradient(listOf(Color(0xFF24100C).copy(alpha = 0.46f * strength), Color(0xFF24100C).copy(alpha = 0.20f * strength), Color.Transparent), center, width / 2), width / 2, center)
+    }
 }
 
 /** A lighter or deeper version of a felt colour, for patches sewn on top of it. */
@@ -280,3 +284,28 @@ fun shade(color: Int, by: Float): Long {
 
 /** Round clay button of [Toys]: a coloured pebble with something pressed onto it. */
 fun pebble(color: Long, vararg top: Piece): List<Piece> = Toys.tile(color) + top
+
+/** What is behind a big friend: a hill to stand on and clouds that drift, all cut from the same felt as the table. */
+@Composable
+fun Hillside(ground: Ground, hill: Float) {
+    val den = LocalDen.current
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        val w = maxWidth.value
+        val h = maxHeight.value
+        listOf(Triple(0.16f, 0.10f, 0.40f), Triple(0.84f, 0.17f, 0.34f), Triple(0.60f, 0.045f, 0.22f)).forEachIndexed { i, (x, y, size) ->
+            val cloud = (minOf(w, h) * size).dp
+            Lump(
+                "cloud-$ground-$i", 220f,
+                Modifier.graphicsLayer {
+                    translationX = (w * x).dp.toPx() - cloud.toPx() / 2 + kotlin.math.sin(den.time.floatValue * 0.16f + i * 2f) * 12.dp.toPx() * den.alive
+                    translationY = (h * y).dp.toPx()
+                }.size(cloud, cloud * 0.5f),
+                grain = 0.7f,
+            ) { Toys.sewn(Toys.cloud(200f), shade(ground.day, 0.42f), shade(ground.day, -0.16f), 9f, 0.5f, 1.5f, 9f) }
+        }
+        Lump("hill-$ground-${w.toInt()}x${(h * hill).toInt()}", 1000f, Modifier.align(Alignment.BottomCenter).size(w.dp, (h * hill).dp), bakeAt = 0.7f) {
+            val tall = 1000f * h * hill / w
+            Toys.sewn(ell(0f, tall * 0.60f, 700f, tall), shade(ground.day, -0.13f), shade(ground.day, 0.35f), 26f, 0.5f, 4f, 28f)
+        }
+    }
+}

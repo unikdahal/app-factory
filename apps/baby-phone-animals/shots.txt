@@ -70,10 +70,12 @@ shot animal-keys
 # The grown-ups' page is behind a sum.
 tap For grown-ups
 gate
-see What is in this app
+see Play time
 shot grown-ups
 tap Numbers on the keys
-tap Back to play
+tap What is in this app
+shot games
+back
 tap Show dots on the keys
 wait 2
 shot number-keys

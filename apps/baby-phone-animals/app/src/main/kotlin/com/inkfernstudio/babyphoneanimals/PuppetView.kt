@@ -66,8 +66,8 @@ class PuppetState {
 class Stand(val origin: Offset, val unit: Float)
 
 fun stand(frame: Frame, w: Float, h: Float, faceY: Float, faceSize: Float): Stand = when (frame) {
-    Frame.WHOLE -> min(w / 1060f, h / 1050f).let { Stand(Offset(w / 2, h - 34f * it), it) }.let { Stand(it.origin - Offset(0f, 1000f * it.unit), it.unit) }
-    Frame.BUST -> min(w / 900f, h / (faceSize * 1.04f)).let { Stand(Offset(w / 2, h * 0.60f - faceY * 1.04f * it), it) }
+    Frame.WHOLE -> min(w / 980f, h / 1050f).let { Stand(Offset(w / 2, h - 34f * it), it) }.let { Stand(it.origin - Offset(0f, 1000f * it.unit), it.unit) }
+    Frame.BUST -> min(w / 900f, h / (faceSize * 1.30f)).let { Stand(Offset(w / 2, h * 0.44f - faceY * it), it) }
     Frame.FACE -> (min(w, h) / (faceSize * 1.06f)).let { Stand(Offset(w / 2, h / 2 - (faceY - 8f) * it), it) }
 }
 

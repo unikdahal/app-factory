@@ -22,6 +22,8 @@ class Piece(
     val stuff: Stuff = Stuff.CLAY,
     val press: Float = 1f,
     val wear: Float = 1f,
+    /** For slabs with a flat top: the rim runs into it without a line. */
+    val flat: Boolean = false,
 )
 
 /** Pixels in ARGB, not premultiplied. [left] and [top] are in design units, [scale] is pixels for one unit. */
@@ -194,7 +196,8 @@ object Kiln {
                 dist[i] = d
                 if (d < unit * 2) {
                     val t = (-d / p.puff).coerceIn(0f, 1f)
-                    var up = p.puff * 0.92f * sqrt(1f - (1f - t) * (1f - t))
+                    val u = 1f - t
+                    var up = p.puff * 0.92f * sqrt(1f - u * u * if (p.flat) u else 1f)
                     up += when (p.stuff) {
                         Stuff.CLAY -> sample(dents, ux * 0.8f * fine + shiftX, uy * 0.8f * fine + shiftY) * p.wear * grain * min(1f, 0.15f + t)
                         Stuff.FELT -> sample(fibres, ux * 0.62f * fine + shiftX, uy * 0.62f * fine + shiftY) * 0.8f * grain

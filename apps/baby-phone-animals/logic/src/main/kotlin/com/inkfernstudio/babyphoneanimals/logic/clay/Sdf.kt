@@ -1,6 +1,7 @@
 package com.inkfernstudio.babyphoneanimals.logic.clay
 
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
@@ -137,6 +138,25 @@ fun cushion(cx: Float, cy: Float, w: Float, h: Float, full: Float = 3f): Sdf {
             val gu = (u / k).pow(full - 1) / hw
             val gv = (v / k).pow(full - 1) / hh
             (k - 1f) / max(sqrt(gu * gu + gv * gv), 1e-6f)
+        }
+    }
+}
+
+/** A croissant: a bent roll around (cx, cy), thickest at [facing] degrees and thin at both tips. */
+fun crescent(cx: Float, cy: Float, around: Float, thick: Float, facing: Float): Sdf {
+    val far = around + thick
+    val reach = 2.06f // radians from the thickest place to each tip
+    val c = cos(rad(facing))
+    val s = sin(rad(facing))
+    val tip = thick * 0.14f
+    return Fn(cx - far, cy - far, cx + far, cy + far) { x, y ->
+        val u = (x - cx) * c + (y - cy) * s
+        val v = abs(-(x - cx) * s + (y - cy) * c)
+        val angle = atan2(v, u)
+        if (angle < reach) {
+            abs(hypot(u, v) - around) - (tip + (thick - tip) * cos(angle / reach * 1.5708f))
+        } else {
+            hypot(u - around * cos(reach), v - around * sin(reach)) - tip
         }
     }
 }

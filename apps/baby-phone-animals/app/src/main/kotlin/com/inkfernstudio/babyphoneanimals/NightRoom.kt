@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,31 +61,30 @@ fun NightRoom(askGrownUp: () -> Unit) {
             delay(4_000)
         }
     }
-    CompositionLocalProvider(LocalEvening provides true) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val wide = maxWidth > maxHeight
             val moon = if (wide) maxHeight * 0.40f else maxWidth * 0.50f
             Box(
                 Modifier.fillMaxSize().drawBehind {
                     val at = Offset(size.width * if (wide) 0.5f else 0.5f, size.height * if (wide) 0.26f else 0.27f)
-                    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFE3A0).copy(alpha = 0.34f), Color.Transparent), at, size.minDimension * 0.62f), size.minDimension * 0.62f, at)
+                    drawCircle(Brush.radialGradient(listOf(Color(0xFFC9D2FF).copy(alpha = 0.26f), Color.Transparent), at, size.minDimension * 0.62f), size.minDimension * 0.62f, at)
                 },
             )
             Lump("hill", 1000f, Modifier.align(Alignment.BottomCenter).size(maxWidth, maxHeight * if (wide) 0.40f else 0.30f), bakeAt = 0.7f) {
                 val tall = 1000f * (if (wide) maxHeight * 0.40f else maxHeight * 0.30f).value / maxWidth.value
-                Toys.sewn(ell(0f, tall * 0.62f, 640f, tall * 0.95f), 0xFF56648F, 0xFF98A5CC, 26f, 0.5f, 4f, 26f)
+                Toys.sewn(ell(0f, tall * 0.62f, 640f, tall * 0.95f), 0xFF5A6A98, 0xFFA3B0D8, 26f, 0.5f, 4f, 26f)
             }
             // Five stars on strings. Each has its own note.
             stars.forEachIndexed { i, finger ->
                 val side = 72.dp
-                val x = if (wide) maxWidth * listOf(0.10f, 0.24f, 0.70f, 0.82f, 0.36f)[i] else maxWidth * listOf(0.02f, 0.19f, 0.64f, 0.80f, 0.41f)[i]
-                val y = if (wide) maxHeight * listOf(0.22f, 0.40f, 0.36f, 0.16f, 0.02f)[i] else maxHeight * listOf(0.23f, 0.06f, 0.05f, 0.21f, 0.43f)[i]
+                val x = if (wide) maxWidth * listOf(0.08f, 0.22f, 0.70f, 0.83f, 0.49f)[i] else maxWidth * listOf(0.02f, 0.18f, 0.68f, 0.81f, 0.47f)[i]
+                val y = if (wide) maxHeight * listOf(0.12f, 0.28f, 0.24f, 0.10f, 0.13f)[i] else maxHeight * listOf(0.25f, 0.06f, 0.09f, 0.31f, 0.225f)[i]
                 Box(
                     Modifier.offset(x, y).graphicsLayer {
                         transformOrigin = TransformOrigin(0.5f, -1.5f)
                         rotationZ = (sin(den.time.floatValue * 0.9f + i * 1.3f) * 2.4f) * den.alive + finger.depth.value * 7f
                     }.drawBehind {
-                        if (i != 4) drawLine(Color(0xFFCFC6DE).copy(alpha = 0.55f), Offset(size.width / 2, -y.toPx() - 40f), Offset(size.width / 2, size.height * 0.24f), 1.6.dp.toPx())
+                        drawLine(Color(0xFFCFC6DE).copy(alpha = 0.55f), Offset(size.width / 2, -y.toPx() - 40f), Offset(size.width / 2, size.height * 0.24f), 1.6.dp.toPx())
                     },
                 ) {
                     Squishy(
@@ -100,7 +98,7 @@ fun NightRoom(askGrownUp: () -> Unit) {
                 "moon-$playing", stringResource(if (playing) R.string.music_stop else R.string.music_start), 220f,
                 Modifier.align(Alignment.TopCenter).offset(y = maxHeight * if (wide) 0.05f else 0.13f).size(moon),
                 pieces = {
-                    listOf(Toys.clay(moved(Toys.moon(98f), -14f, 0f), 0xFFF8D882, 46f, 0.8f, 1.1f)) + if (playing) {
+                    listOf(Toys.clay(moved(Toys.moon(104f), 0f, 0f), 0xFFF9DB8A, 31f, 0.8f, 0.9f)) + if (playing) {
                         listOf(
                             Toys.clay(snake(3.4f, 3.4f, -66f, -14f, -54f, -6f, -40f, -13f), 0xFF9A7434, 3f, 0.15f, 0f),
                             Toys.clay(snake(3f, 3f, -52f, 30f, -38f, 38f, -24f, 34f), 0xFF9A7434, 3f, 0.15f, 0f),
@@ -137,6 +135,4 @@ fun NightRoom(askGrownUp: () -> Unit) {
             }
             if (den.clock.asleep) GrownUpKey(Modifier.align(Alignment.TopEnd).padding(8.dp), askGrownUp)
         }
-    }
 }
-

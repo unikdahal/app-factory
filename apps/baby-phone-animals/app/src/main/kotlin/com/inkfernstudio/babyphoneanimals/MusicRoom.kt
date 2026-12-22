@@ -214,7 +214,7 @@ fun MusicRoom() {
                             val t = thick - 8f
                             val shape = if (wide) slab(0f, 0f, t, l, t * 0.44f) else slab(0f, 0f, l, t, t * 0.44f)
                             val pins = l * (0.36f - bar * 0.006f)
-                            listOf(Piece(shape, barColors[bar].toInt(), t * 0.44f, press = 0.5f, wear = 1.2f)) + listOf(-1f, 1f).map { s ->
+                            listOf(Piece(shape, barColors[bar].toInt(), t * 0.44f, press = 0.5f, wear = 1.2f, flat = true)) + listOf(-1f, 1f).map { s ->
                                 Toys.clay(if (wide) ball(0f, s * pins, 8f) else ball(s * pins, 0f, 8f), Toys.CREAM, 7f, 0.25f, 0.1f)
                             }
                         }

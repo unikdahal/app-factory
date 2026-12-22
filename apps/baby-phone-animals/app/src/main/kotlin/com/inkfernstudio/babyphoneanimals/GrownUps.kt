@@ -171,7 +171,7 @@ private fun Card(title: Int, content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun Body(text: String, modifier: Modifier = Modifier) =
-    Text(text, modifier, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.5.sp, lineHeight = 22.sp)
+    Text(text, modifier, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.5.sp, lineHeight = 22.sp, letterSpacing = 0.sp)
 
 @Composable
 private fun Choices(names: List<String>, chosen: Int, pick: (Int) -> Unit) {
