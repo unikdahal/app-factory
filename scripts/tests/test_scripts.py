@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 from app_facts import facts  # noqa: E402
 from check_app import AD_ID, ROOT, check, manifest_permissions  # noqa: E402
-from phone_run import find, percents, read_steps  # noqa: E402
+from phone_run import find, percents, product, read_steps  # noqa: E402
 
 
 def steps(text):
@@ -19,12 +19,16 @@ def steps(text):
 
 
 class Walk(unittest.TestCase):
+    def test_the_sum_for_grown_ups_is_solved(self):
+        self.assertEqual(product(["Ask a grown-up", "What is 7 × 13?"]), 91)
+        self.assertIsNone(product(["Answer", "2 x 3"]))
+
     def test_reads_steps(self):
         self.assertEqual(steps("# hi\n\ntap Play the phone\nback\nshot board\n"),
                          [(3, "tap", "Play the phone"), (4, "back", ""), (5, "shot", "board")])
 
     def test_rejects_bad_steps(self):
-        for bad in ("jump", "tap", "back now", "shot Big Name", "shot a\nshot a", "swipe 1% 2%", "wait soon"):
+        for bad in ("jump", "tap", "back now", "shot Big Name", "shot a\nshot a", "swipe 1% 2%", "wait soon", "turn left"):
             with self.assertRaises(ValueError, msg=bad):
                 steps(bad)
 
@@ -33,9 +37,9 @@ class Walk(unittest.TestCase):
             read_steps(path)
 
     def test_look_knows_its_words(self):
-        self.assertEqual(steps("look landscape\n"), [(1, "look", "landscape")])
+        self.assertEqual(steps("look dark\n"), [(1, "look", "dark")])
         with self.assertRaises(ValueError):
-            steps("look sideways\n")
+            steps("look bright\n")
 
     def test_percents(self):
         self.assertEqual(percents("50% 7.5%"), [50.0, 7.5])

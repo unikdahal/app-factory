@@ -9,7 +9,6 @@ tap Month (1 to 12)
 type 6
 tap Year
 type 1994
-back
 tap Continue
 see Play tambola
 wait 1
@@ -161,9 +160,9 @@ tap Next number
 tap Number 52
 wait 4
 shot bingo
-look landscape
+turn sideways
 shot side-bingo
-look normal
+turn upright
 look large-text
 shot large-bingo
 look normal
@@ -232,21 +231,19 @@ tap 50% 91.5%
 tap 50% 91.5%
 wait 1
 shot caller
-look landscape
+turn sideways
 shot side-caller
-look normal
+turn upright
 look large-text
 shot large-caller
 look normal
 tap Check a ticket
 tap Code, such as K7MQ2-3
 type K7MQ2-3
-back
 see Yes, it's good!
 shot check
 tap Name
 type Maya
-back
 tap Save winner
 wait 1
 swipe 50% 75% 50% 20%
@@ -257,7 +254,6 @@ wait 1
 shot pass-start
 tap First person
 type Asha
-back
 tap Start
 see Everyone has a ticket.
 shot pass-table

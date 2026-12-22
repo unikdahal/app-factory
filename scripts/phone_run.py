@@ -8,13 +8,14 @@ CI starts the emulator and installs the app first. The walk is apps/<slug>/shots
   tap 50% 80%             tap a place on the screen
   hold 90% 10%            press for two seconds
   swipe 50% 80% 50% 30%   drag from one place to another
-  type 12                 type into the focused field
+  type 12                 type into the focused field, then close the keyboard if it is open
   back                    the system Back button
   wait 2                  seconds
   see Final count         fail unless this is on the screen within 10 seconds
+  gate                    solve the sum that keeps children out, and go on to what is behind it
   restart                 kill the app and open it again, to prove that nothing is lost
-  look landscape          turn the phone, or use dark, large-text or normal, while the app stays open.
-                          Pictures taken like this are for checking. Go back to normal before the next store screenshot
+  turn sideways           lay the phone on its side. "turn upright" puts it back
+  look large-text         show the open screen with text at 200%, or "look dark". "look normal" puts it back
   shot board              save the screen as a store screenshot. The order in the file is the order in the store
   # comment
 
@@ -30,10 +31,9 @@ import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WIDTH, HEIGHT = 1080, 1920
-STEPS = {"tap", "hold", "swipe", "type", "back", "wait", "see", "restart", "shot", "look"}
+STEPS = {"tap", "hold", "swipe", "type", "back", "wait", "see", "gate", "restart", "shot", "turn", "look"}
 LOOKS = {
-    "normal": ("cmd window user-rotation lock 0", "cmd uimode night no", "settings put system font_scale 1.0"),
-    "landscape": ("cmd window user-rotation lock 1",),
+    "normal": ("cmd uimode night no", "settings put system font_scale 1.0"),
     "dark": ("cmd uimode night yes",),
     "large-text": ("settings put system font_scale 2.0",),
 }
@@ -50,7 +50,7 @@ def read_steps(path):
         rest = rest.strip()
         if verb not in STEPS:
             raise ValueError(f"line {number}: no step called {verb!r}")
-        if (verb in {"back", "restart"}) == bool(rest):
+        if (verb in {"back", "gate", "restart"}) == bool(rest):
             raise ValueError(f"line {number}: wrong use of {verb}")
         if verb == "shot":
             if not re.fullmatch(r"[a-z0-9-]+", rest) or rest in names:
@@ -58,6 +58,8 @@ def read_steps(path):
             names.add(rest)
         if verb == "wait":
             float(rest)
+        if verb == "turn" and rest not in {"sideways", "upright"}:
+            raise ValueError(f"line {number}: turn sideways or turn upright")
         if verb == "look" and rest not in LOOKS:
             raise ValueError(f"line {number}: look can be {', '.join(LOOKS)}")
         if verb in {"hold", "swipe"} and len(percents(rest)) != (2 if verb == "hold" else 4):
@@ -69,6 +71,15 @@ def read_steps(path):
 def percents(text):
     parts = text.split()
     return [float(p[:-1]) for p in parts] if parts and all(re.fullmatch(r"\d+(\.\d+)?%", p) for p in parts) else []
+
+
+def product(labels):
+    """The answer to core/ui's question for grown-ups, or None when it isn't asked."""
+    for label in labels:
+        sum_ = re.search(r"(\d+) × (\d+)", label)
+        if sum_:
+            return int(sum_.group(1)) * int(sum_.group(2))
+    return None
 
 
 def find(tree, wanted):
@@ -102,16 +113,14 @@ class Phone:
     def prepare(self):
         for command in ("cmd connectivity airplane-mode enable", f"wm size {WIDTH}x{HEIGHT}", "wm density 420",
                         "settings put system accelerometer_rotation 0", "settings put system user_rotation 0",
-                        "settings put secure show_ime_with_hard_keyboard 0", "settings put global sysui_demo_allowed 1"):
+                        "settings put secure show_ime_with_hard_keyboard 0", "settings put global sysui_demo_allowed 1",
+                        "settings put global hide_error_dialogs 1"):
             self.shell(command)
         self.shell("logcat -b all -c", check=False)
 
     def tidy_bar(self):
-        """10:00, a full battery and nothing else. A change of text size or theme resets it, so do it before each picture."""
-        demo = "am broadcast -a com.android.systemui.demo -e command "
-        for command in ("enter", "clock -e hhmm 1000", "battery -e level 100 -e plugged false",
-                        "network -e wifi hide -e mobile hide -e airplane hide", "notifications -e visible false"):
-            self.shell(demo + command)
+        """An empty status bar: no clock, no icons. A change of text size or theme resets it, so do it before each picture."""
+        self.shell("cmd statusbar send-disable-flag clock system-icons notification-icons", check=False)
         time.sleep(0.5)
 
     def open(self):
@@ -141,15 +150,26 @@ class Phone:
         end = time.time() + seconds
         tries = 0
         while True:
-            box = find(self.tree(), wanted)
+            tree = self.tree()
+            box = find(tree, wanted)
             if box:
                 return box
+            self.wave_away(tree)
             if time.time() > end and (not scroll or tries >= 8):
                 raise RuntimeError(f"{wanted!r} isn't on the screen. What is there: {self.labels()[:40]}")
             if scroll and time.time() > end - seconds / 2:
                 tries += 1
                 self.shell(f"input swipe {WIDTH // 2} {HEIGHT * 3 // 4} {WIDTH // 2} {HEIGHT * 2 // 5} 400")
             time.sleep(0.7)
+
+    def wave_away(self, tree):
+        """The emulator's own launcher sometimes hangs and puts a dialog over the app. That says nothing about the app."""
+        hung = next((n.get("text") for n in tree.iter("node") if "isn't responding" in (n.get("text") or "")), None)
+        button = find(tree, "Wait") if hung else None
+        if button and not self.crash():
+            print(f"Dismissed: {hung}")
+            self.shell(f"input tap {(button[0] + button[2]) // 2} {(button[1] + button[3]) // 2}")
+            time.sleep(1)
 
     def crash(self):
         text = self.adb("logcat", "-d", "-b", "crash", check=False)
@@ -184,17 +204,30 @@ class Phone:
             time.sleep(0.8)
         elif verb == "type":
             self.shell("input text '" + rest.replace("'", "").replace(" ", "%s") + "'")
+            time.sleep(0.5)
+            if "mInputShown=true" in self.shell("dumpsys input_method", check=False):
+                self.shell("input keyevent KEYCODE_BACK")
+                time.sleep(0.5)
         elif verb == "back":
             self.shell("input keyevent KEYCODE_BACK")
             time.sleep(0.8)
         elif verb == "wait":
             time.sleep(float(rest))
-        elif verb == "see":
-            self.wait_for(rest, 10)
+        elif verb == "turn":
+            self.shell(f"cmd window user-rotation lock {1 if rest == 'sideways' else 0}")
+            time.sleep(2)
         elif verb == "look":
             for command in LOOKS[rest]:
                 self.shell(command)
             time.sleep(2.5)
+        elif verb == "see":
+            self.wait_for(rest, 10)
+        elif verb == "gate":
+            self.wait_for("×", 8)
+            answer = product(self.labels())
+            self.do("tap", "Answer")
+            self.do("type", str(answer))
+            self.do("tap", "Continue")
         elif verb == "restart":
             self.close()
             self.open()
