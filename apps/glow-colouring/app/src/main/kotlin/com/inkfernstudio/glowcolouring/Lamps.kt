@@ -377,9 +377,9 @@ fun Thumb(studio: Studio, page: Page?, entry: Entry?, side: Dp, modifier: Modifi
 
 /** The moth. She floats a little, and she's never in the way of a touch. */
 @Composable
-fun Moth(side: Dp, modifier: Modifier = Modifier) {
+fun Moth(side: Dp, modifier: Modifier = Modifier, asleep: Boolean = false) {
     val px = with(LocalDensity.current) { side.roundToPx() }
-    val image = rememberProp(Props.moth, Props.mothLights, px.coerceAtLeast(32))
+    val image = rememberProp(if (asleep) Props.mothAsleep else Props.moth, Props.mothLights, px.coerceAtLeast(32))
     val time = LocalTime.current
     if (image != null) {
         Image(
@@ -387,7 +387,7 @@ fun Moth(side: Dp, modifier: Modifier = Modifier) {
             modifier.size(side).graphicsLayer {
                 translationY = 5.dp.toPx() * sin(time.value * 2f)
                 rotationZ = 4f * sin(time.value * 1.3f)
-                scaleX = 1 - .06f * (1 + sin(time.value * 9f))
+                scaleX = if (asleep) 1f else 1 - .06f * (1 + sin(time.value * 9f))
             },
         )
     }
