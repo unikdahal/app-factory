@@ -13,7 +13,7 @@ class Archive(ctx:Context):SQLiteOpenHelper(ctx.applicationContext,"boards.db",n
  }
  override fun onUpgrade(db:SQLiteDatabase,old:Int,next:Int){require(old==next)}
  fun save(id:String,s:Session){
-    writableDatabase.execSQL("INSERT OR REPLACE INTO sessions VALUES(?,?,?,?,?,?,?)",arrayOf(id,codec.encodeToString(Session.serializer(),s),s.puzzle.kind.name,if(s.complete)1 else 0,s.seconds,s.misses,System.currentTimeMillis()))
+    writableDatabase.execSQL("INSERT OR REPLACE INTO sessions VALUES(?,?,?,?,?,?,?)",arrayOf<Any>(id,codec.encodeToString(Session.serializer(),s),s.puzzle.kind.name,if(s.complete)1 else 0,s.seconds,s.misses,System.currentTimeMillis()))
  }
  fun load(id:String)=readableDatabase.rawQuery("SELECT data FROM sessions WHERE id=?",arrayOf(id)).use{
     if(it.moveToFirst())codec.decodeFromString(Session.serializer(),it.getString(0)) else null
