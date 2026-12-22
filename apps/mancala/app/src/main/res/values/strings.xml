@@ -1,0 +1,72 @@
+<resources>
+    <string name="app_name">Seedhush Mancala</string>
+    <string name="privacy_url" translatable="false">https://YOUR-SITE/privacy/mancala.html</string>
+    <string name="play">Play the phone</string>
+    <string name="pair">Two players</string>
+    <string name="rules">Rule book</string>
+    <string name="strength">Phone strength</string>
+    <string name="game">Match</string>
+    <string name="result">Final count</string>
+    <string name="replay">Replay</string>
+    <string name="next">Next game</string>
+    <string name="resume">Continue game</string>
+    <string name="hint">Find a move</string>
+    <string name="hinted">Try pit %1$d</string>
+    <string name="think">Phone is thinking…</string>
+    <string name="you">Lower row</string>
+    <string name="them">Upper row</string>
+    <string name="phone">Phone</string>
+    <string name="turn">%1$s to sow</string>
+    <string name="store">%1$s store · %2$d</string>
+    <string name="pit">%1$s, pit %2$d, %3$d seeds</string>
+    <string name="winner">%1$s wins</string>
+    <string name="tie">Draw</string>
+    <string name="score">%1$d   –   %2$d</string>
+    <string name="wins">%1$d wins</string>
+    <string name="speed">Seed speed</string>
+    <string name="intro">Choose your side of the table. The lower row starts and sows toward the right.</string>
+    <string name="back">Back</string>
+    <string name="home">Menu</string>
+    <string name="cancel">Pause</string>
+    <string name="again">Continue</string>
+    <string name="error">Could not finish this action. Check storage and try again.</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="moves">Move %1$d of %2$d</string>
+    <string name="prev">Previous</string>
+    <string name="advance">Forward</string>
+    <string name="how">Choose a pit with seeds on your row. Drop one into each following pit going counterclockwise. The upper row travels left. Collect more seeds than your opponent to win.</string>
+    <string name="animate">Watch a move</string>
+    <string name="sow">Sow four seeds from pit 1.</string>
+    <string name="extra">Pit 3 ends in your store. Take another turn.</string>
+    <string name="take">Land in an empty pit across from four. Collect all five.</string>
+    <string name="won">Wins at this strength · %1$d</string>
+    <string name="example">Try these rules</string>
+    <string name="historic">Last result</string>
+    <string name="prompt">Your active game will stay here while you explore.</string>
+    <string name="last">Last pit · %1$d</string>
+    <string name="tap">Tap a numbered pit on the highlighted row.</string>
+    <string name="leave">Finish this game to start another.</string>
+    <string name="speedx">Drop delay · %1$d ms</string>
+    <string name="bonus">Another turn</string>
+    <string name="picked">Lift %1$d seeds</string>
+    <string-array name="names">
+        <item>Kalah</item>
+        <item>Oware</item>
+    </string-array>
+    <string-array name="guide">
+        <item>Start with four per pit. Sow through your own store and skip the other one. Finish in your store to go again. Finish in an empty pit on your side to take that seed and the seeds opposite if there are any. An empty row ends play. Sweep what remains on your side into your store.</item>
+        <item>Start with four per pit. Skip both stores and your starting pit on every lap. Finish across the board with two or three to take them. Keep taking twos or threes backwards along that row. Take nothing if that would clear the row. Feed an empty row if possible. Stop at a majority, an even split or when feeding is impossible. After 80 scoreless turns each side keeps its row.</item>
+    </string-array>
+    <string-array name="levels">
+        <item>Learner</item>
+        <item>Scout</item>
+        <item>Collector</item>
+        <item>Planner</item>
+        <item>Master</item>
+    </string-array>
+    <string-array name="speeds">
+        <item>Quick</item>
+        <item>Measured</item>
+        <item>Slow</item>
+    </string-array>
+</resources>
