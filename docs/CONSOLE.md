@@ -1,6 +1,6 @@
 # Answer sheet for Google's forms
 
-Used in step 6 of [PUBLISH.md](PUBLISH.md). The agent copies the tables into the pull request and fills in the facts for this app. The owner decides every answer and submits it. These are the owner's statements to Google, so nothing here counts as an answer until the owner has checked it.
+Used in step 6 of [PUBLISH.md](PUBLISH.md). CI writes most of the facts from the finished build into `facts.md`, on the branch `shots/<slug>`. The agent copies the tables into the pull request and fills in the rest. The owner decides every answer and submits it. These are the owner's statements to Google, so nothing here counts as an answer until the owner has checked it.
 
 ## App content
 
