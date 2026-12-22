@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource as str
@@ -174,135 +175,195 @@ fun Studio(store: JsonStore<Book>) {
                 }
         }
     BackHandler(page != Screen.Start) { back() }
+    fun practice(index: Int) {
+        work {
+            val id = UUID.randomUUID().toString()
+            val lake = index < 0
+            withContext(Dispatchers.IO) {
+                resources
+                    .openRawResource(if (lake) R.drawable.ridgeline else subjects[index])
+                    .use { input -> ctx.imageFile(id).outputStream().use { input.copyTo(it) } }
+            }
+            val study =
+                if (lake) Study(id, size = Paper(288f, 212f), columns = 6, rows = 4)
+                else
+                    Study(
+                        id,
+                        size = papers.last(),
+                        lesson = index,
+                        columns = lessons[index],
+                        rows = lessons[index],
+                        ink = 1,
+                    )
+            go(Screen.Draw, study)
+        }
+    }
+    val tabs = listOf(Screen.Start, Screen.Course, Screen.Portfolio)
+    val nav =
+        listOf(
+            Destination(Symbol.Home, str(R.string.desk)) { go(Screen.Start) },
+            Destination(Symbol.Book, str(R.string.learn)) {
+                commit(book.copy(stack = listOf("Start", "Course")))
+            },
+            Destination(Symbol.Layers, str(R.string.portfolio)) {
+                commit(book.copy(stack = listOf("Start", "Portfolio")))
+            },
+        )
+    val locked = page == Screen.Draw && active?.locked == true
+    val privacy = str(R.string.privacy_url)
+    var showTools by rememberSaveable(page.key) { mutableStateOf(false) }
+    val bitmap = photo
+    fun pick() = picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+    fun printSheet() {
+        if (active == null || bitmap == null) return
+        runCatching {
+                (ctx.getSystemService(Context.PRINT_SERVICE) as PrintManager).print(
+                    appTitle,
+                    SheetPrinter(ctx, bitmap, active),
+                    null,
+                )
+            }
+            .onFailure { issue = true }
+    }
     AppFrame(
         str(page.title),
-        str(R.string.privacy_url),
+        privacy,
         if (page == Screen.Start) BuildConfig.BANNER_UNIT else "",
-    ) { padding ->
-        key(page, active?.id, active?.locked) {
-            Column(
-                Modifier.padding(padding)
-                    .fillMaxSize()
-                    .verticalScroll(
-                        rememberScrollState(),
-                        enabled = page != Screen.Draw || active?.locked != true,
-                    )
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                if (page != Screen.Start && !(page == Screen.Draw && active?.locked == true))
-                    Row {
-                        TextButton(onClick = { back() }) { Text(str(R.string.back)) }
-                        TextButton(onClick = { go(Screen.Start) }) { Text(str(R.string.home)) }
-                    }
-                if (developing) LinearProgressIndicator()
-                val bitmap = photo
-                if (page == Screen.Start) {
-                    Button(
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp),
-                        onClick = {
-                            picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
-                        },
-                    ) {
-                        Text(str(R.string.choose), style = MaterialTheme.typography.titleLarge)
-                    }
-                    Text(str(R.string.start))
-                    Strip {
-                        Action(R.string.course) { go(Screen.Course) }
-                        Action(R.string.portfolio) { go(Screen.Portfolio) }
-                    }
-                    Heading(R.string.recent)
-                    book.recent.forEach { d -> Thumbnail(d) { go(Screen.Draw, d) } }
-                } else if (page == Screen.Course) {
-                    Course { i ->
-                        work {
-                            val id = UUID.randomUUID().toString()
-                            withContext(Dispatchers.IO) {
-                                resources.openRawResource(subjects[i]).use { input ->
-                                    ctx.imageFile(id).outputStream().use { input.copyTo(it) }
-                                }
+        header = {
+            if (locked) Spacer(Modifier.statusBarsPadding())
+            else
+                PageHeader(
+                    str(page.title),
+                    privacy,
+                    back = if (page in tabs) null else ({ back() }),
+                    brand = if (page == Screen.Start) ({ Plume() }) else null,
+                ) {
+                    if (page !in tabs && active != null) {
+                        if (page == Screen.Draw) {
+                            GlyphButton(Symbol.Lock, str(R.string.lock)) {
+                                commit(book.put(active.copy(locked = true)))
                             }
-                            go(
-                                Screen.Draw,
-                                Study(
-                                    id,
-                                    size = papers.last(),
-                                    lesson = i,
-                                    columns = lessons[i],
-                                    rows = lessons[i],
-                                    ink = 1,
-                                ),
-                            )
-                        }
-                    }
-                } else if (page == Screen.Portfolio) {
-                    if (book.all.isEmpty()) Text(str(R.string.empty))
-                    book.all.forEach { entry ->
-                        key(entry.id) { Thumbnail(entry) { go(Screen.Sheet, entry) } }
-                    }
-                } else if (active == null || bitmap == null) {
-                    CircularProgressIndicator()
-                    Action(R.string.home) { go(Screen.Start) }
-                } else {
-                    val edit: (Study) -> Unit = { commit(book.put(it)) }
-                    when (page) {
-                        Screen.Paper -> {
-                            ToolLinks { go(it) }
-                            PaperTools(bitmap, active, edit) { go(Screen.Grid) }
-                        }
-                        Screen.Grid -> {
-                            ToolLinks { go(it) }
-                            GridTools(bitmap, active, edit) { go(Screen.Draw) }
-                        }
-                        Screen.Draw ->
-                            Drawing(
-                                bitmap,
-                                active,
-                                edit,
-                                { go(it) },
-                                { if (!developing) export.launch(fileName) },
-                                {
-                                    runCatching {
-                                            (ctx.getSystemService(Context.PRINT_SERVICE)
-                                                    as PrintManager)
-                                                .print(
-                                                    appTitle,
-                                                    SheetPrinter(ctx, bitmap, active),
-                                                    null,
-                                                )
-                                        }
-                                        .onFailure { issue = true }
+                            GlyphButton(Symbol.Save, str(R.string.export_options)) {
+                                showTools = true
+                            }
+                        } else if (page != Screen.Sheet && page != Screen.Compare) {
+                            Button(
+                                onClick = {
+                                    go(if (page == Screen.Paper) Screen.Grid else Screen.Draw)
                                 },
-                            )
-                        Screen.Sheet,
-                        Screen.Compare ->
-                            StudyPage(
-                                page == Screen.Compare,
-                                bitmap,
-                                active,
-                                edit,
-                                {
-                                    picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
-                                },
-                                { go(it) },
-                            ) { after ->
-                                work {
-                                    val intent =
-                                        withContext(Dispatchers.IO) {
-                                            ctx.shareStudy(bitmap, after, active)
-                                        }
-                                    ctx.startActivity(
-                                        android.content.Intent.createChooser(intent, null)
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            ) {
+                                Text(
+                                    str(
+                                        if (page == Screen.Paper) R.string.confirm_grid
+                                        else R.string.draw
                                     )
+                                )
+                            }
+                        }
+                    }
+                }
+        },
+        navigation = { if (page in tabs) SectionBar(nav, tabs.indexOf(page)) },
+    ) { padding ->
+        key(page, active?.id) {
+            val base = Modifier.padding(padding).fillMaxSize()
+            val edit: (Study) -> Unit = { commit(book.put(it)) }
+            if (
+                page in tabs ||
+                    page == Screen.Sheet ||
+                    page == Screen.Compare ||
+                    active == null ||
+                    bitmap == null
+            ) {
+                Box(base, contentAlignment = Alignment.TopCenter) {
+                    Column(
+                        Modifier.widthIn(max = 720.dp)
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 18.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        when (page) {
+                            Screen.Start ->
+                                EaselHome(
+                                    book.recent.isNotEmpty(),
+                                    { pick() },
+                                    { practice(-1) },
+                                    { go(Screen.Course) },
+                                    { practice(it) },
+                                ) {
+                                    book.recent.forEach { d ->
+                                        key(d.id) { Thumbnail(d) { go(Screen.Draw, d) } }
+                                    }
+                                }
+                            Screen.Course -> {
+                                Text(str(R.string.courseintro))
+                                Gallery(false) { practice(it) }
+                            }
+                            Screen.Portfolio -> {
+                                if (book.all.isEmpty()) {
+                                    Art(
+                                        R.drawable.ridgeline,
+                                        str(R.string.scene_title),
+                                        Modifier.fillMaxWidth().aspectRatio(2f),
+                                    )
+                                    Text(str(R.string.empty))
+                                    Action(R.string.choose) { pick() }
+                                }
+                                book.all.forEach { entry ->
+                                    key(entry.id) { Thumbnail(entry) { go(Screen.Sheet, entry) } }
                                 }
                             }
+                            else ->
+                                if (active != null && bitmap != null) {
+                                    StudyPage(
+                                        page == Screen.Compare,
+                                        bitmap,
+                                        active,
+                                        edit,
+                                        { pick() },
+                                        { go(it) },
+                                    ) { after ->
+                                        work {
+                                            val intent =
+                                                withContext(Dispatchers.IO) {
+                                                    ctx.shareStudy(bitmap, after, active)
+                                                }
+                                            ctx.startActivity(
+                                                android.content.Intent.createChooser(intent, null)
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    CircularProgressIndicator()
+                                    Action(R.string.home) { go(Screen.Start) }
+                                }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
+                }
+            } else if (page == Screen.Draw) {
+                Drawing(base, bitmap, active, edit, { go(it) }, { showTools = true })
+            } else {
+                Adjustments(base, bitmap, active, page, developing, edit, { showTools = true }) {
+                    when (page) {
+                        Screen.Paper ->
+                            PaperTools(active, bitmap.width.toFloat() / bitmap.height, edit)
+                        Screen.Grid -> GridTools(active, edit)
                         else -> Tools(page, raw ?: bitmap, bitmap, active, edit) { go(it) }
                     }
                 }
-                Spacer(Modifier.height(16.dp))
             }
         }
     }
+    if (showTools && !locked)
+        ToolSheet(
+            { showTools = false },
+            { go(it) },
+            { if (!developing) export.launch(fileName) },
+            { printSheet() },
+        )
     if (busy != null)
         AlertDialog(
             onDismissRequest = { busy?.cancel() },

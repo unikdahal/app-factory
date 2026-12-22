@@ -70,6 +70,10 @@ fun Canvas.render(
     clipRect(box)
     if (frame) {
         drawBitmap(photo, null, box, p)
+        save()
+        clipOutRect(c.x * w, c.y * h, (c.x + c.w) * w, (c.y + c.h) * h)
+        drawColor(0x88051012.toInt())
+        restore()
         p.color = Color.WHITE
         p.style = Paint.Style.STROKE
         p.strokeWidth = 4f

@@ -57,15 +57,6 @@ suspend fun develop(src: Bitmap, e: Effects): Bitmap {
 }
 
 @Composable
-fun ToolLinks(go: (Screen) -> Unit) {
-    Strip {
-        listOf(Screen.Studio, Screen.Shades, Screen.Colours, Screen.Outline).forEach { s ->
-            Action(s.title) { go(s) }
-        }
-    }
-}
-
-@Composable
 fun Tools(
     page: Screen,
     raw: Bitmap,
@@ -76,7 +67,6 @@ fun Tools(
 ) {
     val e = d.effects
     fun change(next: Effects) = edit(d.copy(effects = next, mono = false))
-    Reference(photo, d.copy(cell = null, mono = false), grid = false)
     when (page) {
         Screen.Studio -> {
             Level(R.string.turn, e.angle, -45, 45) { change(e.copy(angle = it)) }
@@ -170,6 +160,4 @@ fun Tools(
         }
         else -> Unit
     }
-    ToolLinks(go)
-    Action(R.string.draw) { go(Screen.Draw) }
 }
