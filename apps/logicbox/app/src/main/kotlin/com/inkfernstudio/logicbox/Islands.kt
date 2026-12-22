@@ -246,149 +246,160 @@ fun DailyDeck(
     val done = flags.count { it }
     val date = LocalDate.ofEpochDay(day).format(DateTimeFormatter.ofPattern(str(R.string.edition)))
     val scheme = MaterialTheme.colorScheme
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                date,
-                style = MaterialTheme.typography.labelLarge,
-                color = scheme.primary,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                str(if (done == 5) R.string.donefive else R.string.dailyname),
-                fontSize = 32.sp,
-                lineHeight = 37.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = (-1.2).sp,
-            )
-        }
-        Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-            val label = str(R.string.todayprogress, done)
-            Canvas(Modifier.fillMaxSize().semantics { contentDescription = label }) {
-                for (i in 0..4) drawArc(
-                    if (flags[i]) scheme.primary else scheme.outlineVariant,
-                    -88f + i * 72f,
-                    62f,
-                    false,
-                    Offset(7f, 7f),
-                    Size(size.width - 14f, size.height - 14f),
-                    style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
-                )
-            }
-            Text(
-                str(R.string.dailycount, done),
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.labelLarge,
-            )
-        }
-    }
-    if (resume)
-        Surface(shape = RoundedCornerShape(16.dp), color = scheme.primaryContainer) {
-            ChoiceRow(Symbol.Clock, str(R.string.ongoing), action = again)
-        }
     val kinds = names(R.array.types)
     val first = requests.first()
     val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.38f
-    Row(
-        Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(26.dp))
-            .background(Brush.linearGradient(listOf(Color(0xff5145d8), Color(0xff333094))))
-            .clickable(role = Role.Button, onClickLabel = str(R.string.todaytile, 1)) {
-                open(first)
-            }
-            .padding(start = 19.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text(
-                str(R.string.dimensions, first.n),
-                color = Color(0xffe1dffc),
-                style = MaterialTheme.typography.labelLarge,
-            )
-            Text(
-                kinds[first.kind.ordinal],
-                color = Color.White,
-                fontSize = 23.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (-.7).sp,
-                lineHeight = 27.sp,
-            )
+    AdaptivePair(
+        primary = {
             Row(
-                Modifier.background(Color.White, CircleShape)
-                    .padding(vertical = 8.dp, horizontal = 14.dp),
+                Modifier.fillMaxWidth().padding(vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Glyph(if (flags[0]) Symbol.Tick else Symbol.Play, 16.dp, navy)
-                Text(
-                    str(if (flags[0]) R.string.solved else R.string.playtoday),
-                    color = navy,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-        }
-        Island(first.kind, Modifier.size(if (large) 78.dp else 130.dp), 4, true)
-    }
-    for (row in 0..1) {
-        Row(
-            Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            for (col in 0..1) {
-                val i = 1 + row * 2 + col
-                val item = requests[i]
-                Column(
-                    Modifier.weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(Color(pastels[i - 1]))
-                        .clickable(
-                            role = Role.Button,
-                            onClickLabel = str(R.string.todaytile, i + 1),
-                        ) {
-                            open(item)
-                        }
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
-                ) {
-                    Box(Modifier.fillMaxWidth()) {
-                        Island(item.kind, Modifier.size(78.dp).align(Alignment.CenterStart), i - 1)
-                        Box(
-                            Modifier.size(28.dp)
-                                .align(Alignment.TopEnd)
-                                .background(
-                                    if (flags[i]) navy else Color.White.copy(.67f),
-                                    CircleShape,
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Glyph(
-                                if (flags[i]) Symbol.Tick else Symbol.UpRight,
-                                16.dp,
-                                if (flags[i]) Color.White else navy,
-                            )
-                        }
-                    }
+                Column(Modifier.weight(1f)) {
                     Text(
-                        kinds[item.kind.ordinal],
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp,
-                        lineHeight = 21.sp,
-                        color = navy,
-                        letterSpacing = (-.45).sp,
+                        date,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = scheme.primary,
+                        fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        if (flags[i]) str(R.string.solved) else str(R.string.dimensions, item.n),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = navy.copy(.8f),
+                        str(if (done == 5) R.string.donefive else R.string.dailyname),
+                        fontSize = 32.sp,
+                        lineHeight = 37.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = (-1.2).sp,
+                    )
+                }
+                Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+                    val label = str(R.string.todayprogress, done)
+                    Canvas(Modifier.fillMaxSize().semantics { contentDescription = label }) {
+                        for (i in 0..4) drawArc(
+                            if (flags[i]) scheme.primary else scheme.outlineVariant,
+                            -88f + i * 72f,
+                            62f,
+                            false,
+                            Offset(3.dp.toPx(), 3.dp.toPx()),
+                            Size(size.width - 6.dp.toPx(), size.height - 6.dp.toPx()),
+                            style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
+                        )
+                    }
+                    Text(
+                        str(R.string.dailycount, done),
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelLarge,
                     )
                 }
             }
-        }
-    }
+            if (resume)
+                Surface(shape = RoundedCornerShape(16.dp), color = scheme.primaryContainer) {
+                    ChoiceRow(Symbol.Clock, str(R.string.ongoing), action = again)
+                }
+            Row(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xff5145d8), Color(0xff333094))))
+                    .clickable(role = Role.Button, onClickLabel = str(R.string.todaytile, 1)) {
+                        open(first)
+                    }
+                    .padding(start = 19.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text(
+                        str(R.string.dimensions, first.n),
+                        color = Color(0xffe1dffc),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    Text(
+                        kinds[first.kind.ordinal],
+                        color = Color.White,
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-.7).sp,
+                        lineHeight = 27.sp,
+                    )
+                    Row(
+                        Modifier.background(Color.White, CircleShape)
+                            .padding(vertical = 8.dp, horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Glyph(if (flags[0]) Symbol.Tick else Symbol.Play, 16.dp, navy)
+                        Text(
+                            str(if (flags[0]) R.string.solved else R.string.playtoday),
+                            color = navy,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+                Island(first.kind, Modifier.size(if (large) 78.dp else 130.dp), 4, true)
+            }
+        },
+        secondary = {
+            for (row in 0..1) {
+                Row(
+                    Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    for (col in 0..1) {
+                        val i = 1 + row * 2 + col
+                        val item = requests[i]
+                        Column(
+                            Modifier.weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(Color(pastels[i - 1]))
+                                .clickable(
+                                    role = Role.Button,
+                                    onClickLabel = str(R.string.todaytile, i + 1),
+                                ) {
+                                    open(item)
+                                }
+                                .padding(horizontal = 14.dp, vertical = 12.dp)
+                        ) {
+                            Box(Modifier.fillMaxWidth()) {
+                                Island(
+                                    item.kind,
+                                    Modifier.size(78.dp).align(Alignment.CenterStart),
+                                    i - 1,
+                                )
+                                Box(
+                                    Modifier.size(28.dp)
+                                        .align(Alignment.TopEnd)
+                                        .background(
+                                            if (flags[i]) navy else Color.White.copy(.67f),
+                                            CircleShape,
+                                        ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Glyph(
+                                        if (flags[i]) Symbol.Tick else Symbol.UpRight,
+                                        16.dp,
+                                        if (flags[i]) Color.White else navy,
+                                    )
+                                }
+                            }
+                            Text(
+                                kinds[item.kind.ordinal],
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 17.sp,
+                                lineHeight = 21.sp,
+                                color = navy,
+                                letterSpacing = (-.45).sp,
+                            )
+                            Text(
+                                if (flags[i]) str(R.string.solved)
+                                else str(R.string.dimensions, item.n),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = navy.copy(.8f),
+                            )
+                        }
+                    }
+                }
+            }
+        },
+    )
 }
 
 @Composable

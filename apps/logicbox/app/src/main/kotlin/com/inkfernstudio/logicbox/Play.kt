@@ -81,57 +81,71 @@ fun PuzzlePage(s: Session, test: Boolean, save: (Session) -> Unit, done: () -> U
         }
         Big(R.string.next, done)
     }
-    BoardView(p, s.cells, marked, arrow = explain) { i ->
-        if (!s.complete) {
-            save(s.set(i, if (k.numbers) input else (s.cells[i] + 1) % 3))
-            marked = i
-            checked = false
-            explain = false
-        }
-    }
-    if (!s.complete) {
-        if (explain) {
-            Explain(s, { explain = false }) {
-                save(s.hint())
-                explain = false
-            }
-        } else {
-            if (k.numbers) Inputs(p, input) { input = it }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                Command(Symbol.Undo, R.string.undo, s.history.isNotEmpty()) {
-                    save(s.undo())
+    AdaptivePair(
+        primary = {
+            BoardView(p, s.cells, marked, arrow = explain) { i ->
+                if (!s.complete) {
+                    save(s.set(i, if (k.numbers) input else (s.cells[i] + 1) % 3))
+                    marked = i
                     checked = false
-                    marked = -1
+                    explain = false
                 }
-                Command(Symbol.Tick, R.string.check, true) {
-                    checked = true
-                    save(s.checked())
-                }
-                if (!test)
-                    Command(Symbol.Hint, R.string.hint, true) {
-                        marked = s.target()
-                        explain = true
-                        checked = false
+            }
+        },
+        secondary = {
+            if (!s.complete) {
+                if (explain) {
+                    Explain(s, { explain = false }) {
+                        save(s.hint())
+                        explain = false
                     }
-            }
-            if (checked)
-                Text(
-                    if (s.errors == 0) str(R.string.allclear) else str(R.string.wrong, s.errors),
-                    color = if (s.errors == 0) scheme.primary else scheme.error,
-                )
-            else
-                Text(
-                    str(if (k.numbers) R.string.numbermove else R.string.guidemove),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.onSurfaceVariant,
-                )
-            Surface(shape = MaterialTheme.shapes.medium) {
-                ChoiceRow(Symbol.Book, str(R.string.howtoplay), names(R.array.tricks)[k.ordinal]) {
-                    details = true
+                } else {
+                    if (k.numbers) Inputs(p, input) { input = it }
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    ) {
+                        Command(Symbol.Undo, R.string.undo, s.history.isNotEmpty()) {
+                            save(s.undo())
+                            checked = false
+                            marked = -1
+                        }
+                        Command(Symbol.Tick, R.string.check, true) {
+                            checked = true
+                            save(s.checked())
+                        }
+                        if (!test)
+                            Command(Symbol.Hint, R.string.hint, true) {
+                                marked = s.target()
+                                explain = true
+                                checked = false
+                            }
+                    }
+                    if (checked)
+                        Text(
+                            if (s.errors == 0) str(R.string.allclear)
+                            else str(R.string.wrong, s.errors),
+                            color = if (s.errors == 0) scheme.primary else scheme.error,
+                        )
+                    else
+                        Text(
+                            str(if (k.numbers) R.string.numbermove else R.string.guidemove),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = scheme.onSurfaceVariant,
+                        )
+                    Surface(shape = MaterialTheme.shapes.medium) {
+                        ChoiceRow(
+                            Symbol.Book,
+                            str(R.string.howtoplay),
+                            names(R.array.tricks)[k.ordinal],
+                        ) {
+                            details = true
+                        }
+                    }
                 }
             }
-        }
-    }
+        },
+    )
     if (details)
         AlertDialog(
             onDismissRequest = { details = false },
