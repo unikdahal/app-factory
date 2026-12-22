@@ -147,6 +147,7 @@ jobs:
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: sudo apt-get update -q > /dev/null; sudo apt-get install -y -q imagemagick > /dev/null
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -164,7 +165,6 @@ jobs:
       - name: Add its pictures to shots/cricket-career
         if: always() && github.ref == 'refs/heads/game/cricket-career'
         run: |
-          command -v convert > /dev/null || { sudo apt-get update -q; sudo apt-get install -y -q imagemagick; } > /dev/null
           git clone -q --depth 1 -b shots/cricket-career "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" /tmp/shots
           for p in out/walk/*.png; do convert "$p" -resize 540x -quality 88 "/tmp/shots/emulator-$(basename "$p" .png).jpg"; done
           grep -E "godot|Godot|PhoneBridge" out/walk/log.txt | cut -c1-240 | tail -120 > /tmp/shots/emulator-log.txt

@@ -6,6 +6,7 @@ app=com.inkfernstudio.cricketcareer
 mkdir -p out/walk
 adb install -r out/emulator.apk
 adb logcat -c
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell am start -W -n $app/com.godot.game.GodotAppLauncher > /dev/null; sleep 3; adb shell am force-stop $app   # makes the folder
 printf 'flick 30 80 0\nflick -20 140 10\nflick 60 90 -25\nflick -80 90 40\ntap -60\nflick 0 140 95\nleave\nflick 20 40 5\nflick 120 80 0\nflick -120 80 0\nflick 30 140 -120\n' > /tmp/walk.txt
 adb push /tmp/walk.txt /data/local/tmp/walk.txt > /dev/null
@@ -23,7 +24,10 @@ adb logcat -d > out/walk/log.txt
 grep -E "godot|Godot|AndroidRuntime|PhoneBridge" out/walk/log.txt | tail -40
 grep -c "stroke [1-4]" out/walk/log.txt | grep -qv '^0$' || { echo "::error title=Walk::no ball was hit"; exit 1; }
 if ! adb shell pidof $app > /dev/null; then echo "::error title=Walk::the app is not running any more"; exit 1; fi
-if grep -E "FATAL EXCEPTION|SCRIPT ERROR|Fatal signal" out/walk/log.txt; then
-  echo "::error title=Walk::$(grep -m4 -E 'FATAL EXCEPTION|SCRIPT ERROR|Fatal signal' -A4 out/walk/log.txt | head -c 800 | tr '\n' ' ')"; exit 1
+if grep -E "FATAL EXCEPTION|SCRIPT ERROR|Fatal signal|linking failed|compilation failed" out/walk/log.txt; then
+  echo "::error title=Walk::$(grep -m4 -E 'FATAL EXCEPTION|SCRIPT ERROR|Fatal signal|linking failed|compilation failed' -A4 out/walk/log.txt | head -c 800 | tr '\n' ' ')"; exit 1
 fi
+# A green run with a black picture is not green.
+light=$(convert out/walk/2-played.png -colorspace gray -format "%[fx:int(100*mean)]" info:)
+[[ ${light:-0} -ge 35 ]] || { echo "::error title=Walk::the picture is too dark: $light of 100"; exit 1; }
 echo "::notice title=Walk::$(grep -E 'CC:' out/walk/log.txt | sed 's/.*CC:/CC:/' | (head -5; echo ...; tail -14) | tr '\n' ';')"
