@@ -201,7 +201,42 @@ fun EaselHome(
                     .clip(RoundedCornerShape(24.dp))
                     .background(Color(0xff103e37))
             ) {
-                Box(Modifier.fillMaxWidth().aspectRatio(1.92f).clickable(onClick = sample)) {
+                val compact =
+                    androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 500
+                val choosePhoto: @Composable () -> Unit = {
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clickable(onClick = pick, role = Role.Button)
+                            .heightIn(min = 72.dp)
+                            .padding(15.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            Modifier.size(42.dp).background(Color(0xfff6cb97), CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Glyph(Symbol.Plus, 22.dp, Color(0xff103e37))
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                str(R.string.choose),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 19.sp,
+                                color = Color.White,
+                            )
+                            Text(
+                                str(R.string.photo_title),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color(0xffb3dace),
+                            )
+                        }
+                        Glyph(Symbol.Next, 18.dp, Color.White)
+                    }
+                }
+                if (compact) choosePhoto()
+                val scene = if (compact) Modifier.height(78.dp) else Modifier.aspectRatio(1.92f)
+                Box(Modifier.fillMaxWidth().then(scene).clickable(onClick = sample)) {
                     Art(R.drawable.ridgeline, str(R.string.scene_title), Modifier.fillMaxSize())
                     Canvas(Modifier.fillMaxSize()) {
                         val ink = Color.White.copy(.66f)
@@ -234,35 +269,7 @@ fun EaselHome(
                         Glyph(Symbol.UpRight, 14.dp, Color.White)
                     }
                 }
-                Row(
-                    Modifier.fillMaxWidth()
-                        .clickable(onClick = pick, role = Role.Button)
-                        .heightIn(min = 72.dp)
-                        .padding(15.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Box(
-                        Modifier.size(42.dp).background(Color(0xfff6cb97), CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Glyph(Symbol.Plus, 22.dp, Color(0xff103e37))
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            str(R.string.choose),
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 19.sp,
-                            color = Color.White,
-                        )
-                        Text(
-                            str(R.string.photo_title),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xffb3dace),
-                        )
-                    }
-                    Glyph(Symbol.Next, 18.dp, Color.White)
-                }
+                if (!compact) choosePhoto()
             }
         },
         secondary = {
