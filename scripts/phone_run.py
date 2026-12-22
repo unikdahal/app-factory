@@ -1,0 +1,234 @@
+#!/usr/bin/env python3
+"""Walk through an app on an emulator: take the store screenshots and catch crashes.
+
+Usage: phone_run.py <slug> <package> <out-folder>
+CI starts the emulator and installs the app first. The walk is apps/<slug>/shots.txt, one step per line:
+
+  tap Play the phone      tap the element with this text or description (exact first, then "contains")
+  tap 50% 80%             tap a place on the screen
+  hold 90% 10%            press for two seconds
+  swipe 50% 80% 50% 30%   drag from one place to another
+  type 12                 type into the focused field
+  back                    the system Back button
+  wait 2                  seconds
+  see Final count         fail unless this is on the screen within 10 seconds
+  restart                 kill the app and open it again, to prove that nothing is lost
+  shot board              save the screen as a store screenshot. The order in the file is the order in the store
+  # comment
+
+The phone is offline, so no ad or consent form is in the pictures. The size is 1080x1920.
+After the walk it opens the app as it is, in landscape, in dark mode and with text at 200%, for a look (check-*.png).
+"""
+import pathlib
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+WIDTH, HEIGHT = 1080, 1920
+STEPS = {"tap", "hold", "swipe", "type", "back", "wait", "see", "restart", "shot"}
+
+
+def read_steps(path):
+    """[(line number, verb, rest)]. Raises ValueError on a line it doesn't understand."""
+    steps, names = [], set()
+    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        verb, _, rest = line.partition(" ")
+        rest = rest.strip()
+        if verb not in STEPS:
+            raise ValueError(f"line {number}: no step called {verb!r}")
+        if (verb in {"back", "restart"}) == bool(rest):
+            raise ValueError(f"line {number}: wrong use of {verb}")
+        if verb == "shot":
+            if not re.fullmatch(r"[a-z0-9-]+", rest) or rest in names:
+                raise ValueError(f"line {number}: a shot needs its own name in lowercase, digits and hyphens")
+            names.add(rest)
+        if verb == "wait":
+            float(rest)
+        if verb in {"hold", "swipe"} and len(percents(rest)) != (2 if verb == "hold" else 4):
+            raise ValueError(f"line {number}: {verb} needs places such as 50% 80%")
+        steps.append((number, verb, rest))
+    return steps
+
+
+def percents(text):
+    parts = text.split()
+    return [float(p[:-1]) for p in parts] if parts and all(re.fullmatch(r"\d+(\.\d+)?%", p) for p in parts) else []
+
+
+def find(tree, wanted):
+    """The bounds of the best match for a text or description, or None."""
+    exact, part = None, None
+    for node in tree.iter("node"):
+        for label in (node.get("text") or "", node.get("content-desc") or ""):
+            box = tuple(map(int, re.findall(r"-?\d+", node.get("bounds") or "")))
+            if len(box) != 4 or box[2] <= box[0] or box[3] <= box[1]:
+                continue
+            if label.strip().lower() == wanted.lower():
+                exact = exact or box
+            elif wanted.lower() in label.lower():
+                part = part or box
+    return exact or part
+
+
+class Phone:
+    def __init__(self, package):
+        self.package = package
+
+    def adb(self, *args, binary=False, check=True):
+        done = subprocess.run(["adb", *args], capture_output=True, timeout=90)
+        if check and done.returncode:
+            raise RuntimeError(f"adb {' '.join(args)}: {done.stderr.decode(errors='replace').strip()}")
+        return done.stdout if binary else done.stdout.decode("utf-8", errors="replace")
+
+    def shell(self, command, check=True):
+        return self.adb("shell", command, check=check)
+
+    def prepare(self):
+        for command in ("cmd connectivity airplane-mode enable", f"wm size {WIDTH}x{HEIGHT}", "wm density 420",
+                        "settings put system accelerometer_rotation 0", "settings put system user_rotation 0",
+                        "settings put secure show_ime_with_hard_keyboard 0", "settings put global sysui_demo_allowed 1"):
+            self.shell(command)
+        demo = "am broadcast -a com.android.systemui.demo -e command "
+        for command in ("enter", "clock -e hhmm 1000", "battery -e level 100 -e plugged false",
+                        "network -e wifi show -e level 4 -e fully true", "network -e mobile hide",
+                        "network -e airplane hide", "notifications -e visible false"):
+            self.shell(demo + command)
+        self.shell("logcat -b all -c", check=False)
+
+    def open(self):
+        name = self.shell(f"cmd package resolve-activity --brief {self.package}").strip().splitlines()[-1]
+        self.shell(f"am start -W -n {name}")
+        time.sleep(3)
+
+    def close(self):
+        # Home first, so the app saves as it would for a person.
+        self.shell("input keyevent KEYCODE_HOME")
+        time.sleep(1)
+        self.shell(f"am force-stop {self.package}")
+
+    def tree(self):
+        for _ in range(5):
+            text = self.shell("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml; rm -f /sdcard/ui.xml", check=False)
+            if "<hierarchy" in text:
+                return ET.fromstring(text[text.index("<hierarchy"):])
+            time.sleep(1)
+        raise RuntimeError("the screen never came to rest, so it couldn't be read. Use places such as tap 50% 80%")
+
+    def labels(self):
+        found = [(n.get("text") or n.get("content-desc") or "").strip() for n in self.tree().iter("node")]
+        return [label for label in dict.fromkeys(found) if label]
+
+    def wait_for(self, wanted, seconds, scroll=False):
+        end = time.time() + seconds
+        tries = 0
+        while True:
+            box = find(self.tree(), wanted)
+            if box:
+                return box
+            if time.time() > end and (not scroll or tries >= 8):
+                raise RuntimeError(f"{wanted!r} isn't on the screen. What is there: {self.labels()[:40]}")
+            if scroll and time.time() > end - seconds / 2:
+                tries += 1
+                self.shell(f"input swipe {WIDTH // 2} {HEIGHT * 3 // 4} {WIDTH // 2} {HEIGHT * 2 // 5} 400")
+            time.sleep(0.7)
+
+    def crash(self):
+        text = self.adb("logcat", "-d", "-b", "crash", check=False)
+        if self.package in text:
+            lines = [re.sub(r"^.*AndroidRuntime: ", "", line) for line in text.splitlines()]
+            causes = [line for line in lines if line.startswith("Caused by")]
+            return "\n".join(lines[1:6] + causes)
+        frozen = [line for line in self.adb("logcat", "-d", "-b", "system", check=False).splitlines()
+                  if "ANR in " + self.package in line]
+        return frozen[0] if frozen else None
+
+    def picture(self, path):
+        from PIL import Image
+        import io
+        image = Image.open(io.BytesIO(self.adb("exec-out", "screencap", "-p", binary=True)))
+        image.convert("RGB").save(path)  # Play wants no transparency
+
+    def do(self, verb, rest):
+        spots = percents(rest) if verb in {"tap", "hold", "swipe"} else []
+        xy = [round(p / 100 * (WIDTH, HEIGHT)[i % 2]) for i, p in enumerate(spots)]
+        if verb == "tap":
+            if not xy:
+                box = self.wait_for(rest, 8, scroll=True)
+                xy = [(box[0] + box[2]) // 2, (box[1] + box[3]) // 2]
+            self.shell(f"input tap {xy[0]} {xy[1]}")
+            time.sleep(0.8)
+        elif verb == "hold":
+            self.shell(f"input swipe {xy[0]} {xy[1]} {xy[0]} {xy[1]} 2000")
+        elif verb == "swipe":
+            self.shell("input swipe {} {} {} {} 500".format(*xy))
+            time.sleep(0.8)
+        elif verb == "type":
+            self.shell("input text '" + rest.replace("'", "").replace(" ", "%s") + "'")
+        elif verb == "back":
+            self.shell("input keyevent KEYCODE_BACK")
+            time.sleep(0.8)
+        elif verb == "wait":
+            time.sleep(float(rest))
+        elif verb == "see":
+            self.wait_for(rest, 10)
+        elif verb == "restart":
+            self.close()
+            self.open()
+
+
+def run(slug, package, out):
+    out.mkdir(parents=True, exist_ok=True)
+    phone = Phone(package)
+    phone.prepare()
+    phone.open()
+    count = 0
+    walk = ROOT / "apps" / slug / "shots.txt"
+    # An app without a walk still gets opened, which is enough to catch a release build that crashes at once.
+    for number, verb, rest in read_steps(walk) if walk.exists() else []:
+        try:
+            if verb == "shot":
+                time.sleep(0.8)
+                count += 1
+                phone.picture(out / f"{count}-{rest}.png")
+            else:
+                phone.do(verb, rest)
+            problem = phone.crash()
+        except Exception as error:  # noqa: BLE001 - every failure needs the picture
+            problem = phone.crash() or str(error)
+        if problem:
+            phone.picture(out / "failed.png")
+            return f"shots.txt line {number} ({verb} {rest}): {problem}"
+    looks = {
+        "start": ("true", "true"),
+        "landscape": ("settings put system user_rotation 1", "settings put system user_rotation 0"),
+        "dark": ("cmd uimode night yes", "cmd uimode night no"),
+        "large-text": ("settings put system font_scale 2.0", "settings put system font_scale 1.0"),
+    }
+    for name, (on, off) in looks.items():
+        phone.close()
+        phone.shell(on)
+        phone.open()
+        phone.picture(out / f"check-{name}.png")
+        problem = phone.crash()
+        phone.shell(off)
+        if problem:
+            return f"opening the app with {name}: {problem}"
+    return None
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 4:
+        sys.exit(__doc__)
+    failure = run(sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3]))
+    if failure:
+        print(f"e: {failure}")
+        safe = failure.replace("%", "%25").replace("\n", "%0A")
+        print(f"::error title=Phone run::{safe}")
+        sys.exit(1)
+    print("Walk finished without a crash")
