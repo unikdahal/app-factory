@@ -1,0 +1,193 @@
+<resources>
+    <string name="app_name">Gridplume</string>
+    <string name="privacy_url" translatable="false">https://YOUR-SITE/privacy/drawinggrid.html</string>
+    <string name="choose">Choose photo</string>
+    <string name="recent">On the easel</string>
+    <string name="start">Start with a photo. Fit your paper, then copy one cell at a time.</string>
+    <string name="paper">Paper</string>
+    <string name="grid">Grid</string>
+    <string name="draw">Draw</string>
+    <string name="custom">Custom size in millimetres</string>
+    <string name="width">Width</string>
+    <string name="height">Height</string>
+    <string name="invalid">Use positive sizes up to 10,000 mm with a ratio between 1:5 and 5:1.</string>
+    <string name="apply">Apply size</string>
+    <string name="flip">Turn paper</string>
+    <string name="adjust">Change paper</string>
+    <string name="cols">Columns</string>
+    <string name="rows">Rows</string>
+    <string name="weight">Line weight</string>
+    <string name="labels">Show labels</string>
+    <string name="mono">Black and white</string>
+    <string name="ink">Line colour</string>
+    <string name="progress">%1$d of %2$d complete</string>
+    <string name="lock">Lock reference</string>
+    <string name="unlock">Unlock</string>
+    <string name="tick">Mark complete</string>
+    <string name="untick">Mark unfinished</string>
+    <string name="zoom">Tap a cell to enlarge it or choose it below.</string>
+    <string name="whole">Whole sheet</string>
+    <string name="back">Back</string>
+    <string name="save">Save PNG</string>
+    <string name="print">Print</string>
+    <string name="saved">Grid saved</string>
+    <string name="error">Could not open or save this work. Check storage and try again.</string>
+    <string name="cancel">Cancel</string>
+    <string name="retry">Retry</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="title">Study %1$s</string>
+    <string name="desc">Reference photo with a %1$d by %2$d grid</string>
+    <string name="value">%1$s · %2$d</string>
+    <string name="measure">%1$.1f × %2$.1f mm per cell</string>
+    <string name="done">%1$s ✓</string>
+    <string name="left">Horizontal crop</string>
+    <string name="up">Vertical crop</string>
+    <string name="guide">The white frame shows what stays on paper.</string>
+    <string name="clear">Changing the grid count resets check marks.</string>
+    <string name="home">Start</string>
+    <string name="next">Next cell</string>
+    <string name="prev">Previous cell</string>
+    <string name="studio">Photo studio</string>
+    <string name="shades">Shades</string>
+    <string name="colours">Paint table</string>
+    <string name="outline">Outline</string>
+    <string name="compare">Compare</string>
+    <string name="portfolio">Portfolio</string>
+    <string name="course">Drawing course</string>
+    <string name="sheet">Study page</string>
+    <string name="turn">Straighten</string>
+    <string name="contrast">Contrast</string>
+    <string name="remove">Tap a background colour in the original below to replace similar pixels with white. Matching areas inside the subject may also change.</string>
+    <string name="tolerance">Background tolerance</string>
+    <string name="reset">Reset edits</string>
+    <string name="restore">Restore background</string>
+    <string name="levels">%1$d tones</string>
+    <string name="original">Continuous tone</string>
+    <string name="detail">Line sensitivity</string>
+    <string name="off">Hide lines</string>
+    <string name="swatch">%1$s · %2$s</string>
+    <string name="trymix">Try a dab on scrap paper first. These suggestions are approximate. White lightens a mix and a speck of black deepens it.</string>
+    <string name="addafter">Pick drawing photo</string>
+    <string name="overlay">Drawing opacity</string>
+    <string name="share">Share study page</string>
+    <string name="time">%1$d h %2$d min at the easel</string>
+    <string name="empty">Choose a photo or start a lesson to fill this portfolio.</string>
+    <string name="after">Your drawing</string>
+    <string name="before">Reference</string>
+    <string name="lesson">%1$d · %2$s</string>
+    <string name="instructions">%1$d. %2$s</string>
+    <string name="note">What would you try next?</string>
+    <string name="add">Keep note</string>
+    <string name="exportname">Gridplume.png</string>
+    <string name="courseintro">Each subject opens with its own paper grid. Look below the picture for the three steps. Return from your portfolio to continue.</string>
+    <string name="comparetip">Photograph the whole page square on and trim it to the paper edges. Slide back and forth to check the contours.</string>
+    <string name="blankafter">Add a finished drawing in Compare for a before and after page.</string>
+    <string-array name="papers">
+        <item>A5</item>
+        <item>A4</item>
+        <item>A3</item>
+        <item>Letter</item>
+        <item>Square</item>
+    </string-array>
+    <string-array name="inks">
+        <item>Snow</item>
+        <item>Carbon</item>
+        <item>Ochre</item>
+        <item>Mint</item>
+        <item>Rose</item>
+    </string-array>
+    <string-array name="mixes">
+        <item>Start with black and add a trace of the nearest hue</item>
+        <item>Tint white with a pinhead of colour</item>
+        <item>Start with red and warm it with yellow</item>
+        <item>Blend yellow into red, increasing yellow for gold</item>
+        <item>Begin with blue and test a little white</item>
+        <item>Stir small amounts of blue into yellow</item>
+        <item>Add red to blue for violet</item>
+        <item>Mix white and black for neutral grey</item>
+    </string-array>
+    <string-array name="subjects">
+        <item>Apple</item>
+        <item>Pear</item>
+        <item>Cup</item>
+        <item>Kite</item>
+        <item>Leaf</item>
+        <item>Bottle</item>
+        <item>House</item>
+        <item>Boat</item>
+        <item>Mushroom</item>
+        <item>Tulip</item>
+        <item>Fish</item>
+        <item>Hill path</item>
+        <item>Candle</item>
+        <item>Bird</item>
+        <item>Shell</item>
+        <item>Teapot</item>
+        <item>Butterfly</item>
+        <item>Cat</item>
+        <item>Eye</item>
+        <item>Face</item>
+    </string-array>
+    <string-array name="steps">
+        <item>Block in a squat oval.</item>
+        <item>Dip the top contour around the stem.</item>
+        <item>Leave the upper left highlight bare.</item>
+        <item>Locate the narrow neck above centre.</item>
+        <item>Join the neck to a wide round base.</item>
+        <item>Hatch under the right curve.</item>
+        <item>Use two ellipses for the rim and base.</item>
+        <item>Join the sides and round the bottom.</item>
+        <item>Cut a small window in the handle.</item>
+        <item>Mark the four points of the sail.</item>
+        <item>Draw the two spars through the centre.</item>
+        <item>Follow the tail with a loose wrist.</item>
+        <item>Draw a diagonal from base to tip.</item>
+        <item>Bow two sides away from that line.</item>
+        <item>Angle the veins toward the tip.</item>
+        <item>Mark the shoulder line.</item>
+        <item>Keep both edges of the neck parallel.</item>
+        <item>Curve the label around the cylinder.</item>
+        <item>Set a rectangle below the roof.</item>
+        <item>Extend the eaves on each side.</item>
+        <item>Keep the door upright.</item>
+        <item>Sketch the long shallow hull.</item>
+        <item>Lift a mast from its centre.</item>
+        <item>Leave space between the sails.</item>
+        <item>Find the widest part of the cap.</item>
+        <item>Taper the stalk near the top.</item>
+        <item>Place the dots on a curved path.</item>
+        <item>Start with a deep bowl.</item>
+        <item>Turn the rim into three petals.</item>
+        <item>Follow the bend of the stem.</item>
+        <item>Trace an oval with pointed ends.</item>
+        <item>Attach a tail beyond its narrow end.</item>
+        <item>Separate the fin and the gill.</item>
+        <item>Place the skyline above halfway.</item>
+        <item>Overlap two slopes.</item>
+        <item>Widen the path at your feet.</item>
+        <item>Start the flame at its highest point.</item>
+        <item>Draw the wax rim as a broken ellipse.</item>
+        <item>Build the drips at unequal lengths.</item>
+        <item>Locate the head above the body.</item>
+        <item>Use a long curve to join back and tail.</item>
+        <item>Darken the folded wing.</item>
+        <item>Place the fan around a low centre.</item>
+        <item>Join the scallops with short arcs.</item>
+        <item>Pull the ribs toward the hinge.</item>
+        <item>Mark a broad low body.</item>
+        <item>Fit the spout and handle around it.</item>
+        <item>Place the lid directly above the base.</item>
+        <item>Draw a slim central body.</item>
+        <item>Mirror the wide upper wings.</item>
+        <item>Use smaller loops for the lower wings.</item>
+        <item>Draw two peaks above the cheeks.</item>
+        <item>Centre the nose between the eyes.</item>
+        <item>Bend the mouth around the muzzle.</item>
+        <item>Connect the corners with unequal arcs.</item>
+        <item>Tuck the iris beneath the lid.</item>
+        <item>Keep a pinpoint of light inside the pupil.</item>
+        <item>Taper an oval toward the chin.</item>
+        <item>Line up both eyes before adding the nose.</item>
+        <item>Compare the mouth corners to the pupils.</item>
+    </string-array>
+</resources>
