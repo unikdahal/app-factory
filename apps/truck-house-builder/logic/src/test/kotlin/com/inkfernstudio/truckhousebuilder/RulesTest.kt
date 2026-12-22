@@ -84,6 +84,8 @@ class RulesTest {
     @Test fun `mud only sticks to a piece of the truck`() {
         for (t in Truck.entries) {
             assertTrue("$t", zones(t).size >= 2)
+            // The bed tips, and mud on it would be left hanging in the air.
+            assertTrue("$t", pieces(t).filter { it.id in setOf("bed", "boom", "ladder", "arm", "bucket", "hook") }.none { p -> zones(t).any { z -> z.x + z.w / 2 == p.x && z.y == p.y - p.h * 0.3f } })
             for (seed in 0..60) for (m in TruckBuild(t).splash(seed, zones(t)).mud) {
                 assertTrue("$t $m", pieces(t).any { kotlin.math.abs(m.x - it.x) <= it.w / 2 && kotlin.math.abs(m.y - it.y) <= it.h / 2 })
             }
