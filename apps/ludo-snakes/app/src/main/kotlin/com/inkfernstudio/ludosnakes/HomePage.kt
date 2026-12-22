@@ -71,8 +71,9 @@ fun HomePage(app: App) {
                 }
             } else {
                 val wide = minOf(maxWidth, 620.dp)
+                val space = maxHeight
                 Column(
-                    Modifier.align(Alignment.TopCenter).width(wide).heightIn(min = maxHeight).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 30.dp, bottom = 10.dp),
+                    Modifier.align(Alignment.TopCenter).width(wide).heightIn(min = maxHeight).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 24.dp, bottom = 8.dp),
                     Arrangement.SpaceBetween, Alignment.CenterHorizontally,
                 ) {
                     Name(1f)
@@ -86,7 +87,10 @@ fun HomePage(app: App) {
                             LongLid(app, Kind.SNAKES)
                         }
                     } else {
-                        Row(Modifier.fillMaxWidth().height((wide - 44.dp) / 2 * 1.34f), Arrangement.spacedBy(12.dp)) {
+                        // The lids give way a little, so that everything fits when games are waiting.
+                        val taken = when (app.house.tables.size) { 0 -> 318.dp; 1 -> 402.dp; else -> 466.dp }
+                        val half = (wide - 44.dp) / 2
+                        Row(Modifier.fillMaxWidth().height((space - taken).coerceIn(half * 1.02f, half * 1.34f)), Arrangement.spacedBy(12.dp)) {
                             Lid(app, Kind.LUDO, Modifier.weight(1f).fillMaxHeight())
                             Lid(app, Kind.SNAKES, Modifier.weight(1f).fillMaxHeight())
                         }

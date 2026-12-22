@@ -86,28 +86,31 @@ private fun Trays(stage: Stage, table: Table, left: Int?, right: Int?, height: D
 
 @Composable
 private fun Wide(app: App, stage: Stage, table: Table, width: Dp, height: Dp) {
-    val board = minOf(height * .95f, width * .5f)
+    // Beside the board each tray needs room for a whole name and the dish.
+    val side = 180.dp
+    val board = minOf(height * .95f, width - side * 2 - 36.dp)
+    val tray = if (table.diceNeeded == 2) 118.dp else 86.dp
     Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 6.dp), Arrangement.SpaceBetween) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Key(Sign.BACK, stringResource(R.string.back)) { app.back() }
                 Title(gameName(table), Modifier.weight(1f), 20.sp, look.onGround, lines = 2)
             }
-            table.seatAt(1)?.let { Tray(stage, table, it, Modifier.fillMaxWidth().height(86.dp), false) }
-            table.seatAt(0)?.let { Tray(stage, table, it, Modifier.fillMaxWidth().height(86.dp), false) }
+            table.seatAt(1)?.let { Tray(stage, table, it, Modifier.fillMaxWidth().height(tray), turned = false, narrow = true) }
+            table.seatAt(0)?.let { Tray(stage, table, it, Modifier.fillMaxWidth().height(tray), turned = false, narrow = true) }
         }
         BoardView(stage, board)
         Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 6.dp), Arrangement.SpaceBetween) {
-            table.seatAt(2)?.let { Tray(stage, table, it, Modifier.fillMaxWidth().height(86.dp), false) }
+            table.seatAt(2)?.let { Tray(stage, table, it, Modifier.fillMaxWidth().height(tray), turned = false, narrow = true) }
             Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
                 Words(stage, table, Modifier.fillMaxWidth())
-                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     BackKey(stage, table)
                     Key(Sign.DICE, stringResource(R.string.check_dice)) { app.go("check:${table.id}") }
                     HintKey(stage, table)
                 }
             }
-            table.seatAt(3)?.let { Tray(stage, table, it, Modifier.fillMaxWidth().height(86.dp), false) }
+            table.seatAt(3)?.let { Tray(stage, table, it, Modifier.fillMaxWidth().height(tray), turned = false, narrow = true) }
         }
     }
 }
@@ -144,56 +147,67 @@ private fun tableNote(table: Table): String {
 
 /** A player's tray: the face, the name, how far they are, and the dish with their dice. */
 @Composable
-private fun Tray(stage: Stage, table: Table, seat: Int, modifier: Modifier, turned: Boolean) {
+private fun Tray(stage: Stage, table: Table, seat: Int, modifier: Modifier, turned: Boolean, narrow: Boolean = table.players.size > 2) {
     val l = look
     val player = table.players[seat]
     val active = table.turn == seat && !table.over
     val colour = table.colour(seat)
     val glow by animateFloatAsState(if (active) 1f else 0f, tween(260), label = "active")
-    Row(
-        modifier.then(if (turned) Modifier.rotate(180f) else Modifier)
-            .drawBehind {
-                val r = CornerRadius(20.dp.toPx(), 20.dp.toPx())
-                val drop = 4.dp.toPx()
-                val main = Ink.sides[colour]
-                drawRoundRect(Color(0x55021418), Offset(0f, drop), size, r)
-                drawRoundRect(androidx.compose.ui.graphics.lerp(l.panel, if (l.night) Ink.sidesDeep[colour] else main, if (l.night) .14f + glow * .5f else .06f + glow * .14f), Offset.Zero, size, r)
-                val line = 2.dp.toPx() + glow * 2.dp.toPx()
-                drawRoundRect(androidx.compose.ui.graphics.lerp(l.edge, main, glow), Offset(line / 2, line / 2), Size(size.width - line, size.height - line), r, style = Stroke(line))
-            }
-            .alpha(.84f + glow * .16f)
-            .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-        Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
-    ) {
-        if (table.players.size == 2) {
-            FacePic(player.face, 52.dp, rim = Ink.sides[colour])
-            Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
-                Title(player.name, size = 20.sp, lines = 1)
-                Standing(table, seat, colour)
-            }
-        } else {
-            // Half a row each: the name gets the whole width, the face goes underneath.
-            Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
-                Title(player.name, size = 16.sp, lines = 1)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+    val plate = modifier.then(if (turned) Modifier.rotate(180f) else Modifier)
+        .drawBehind {
+            val r = CornerRadius(20.dp.toPx(), 20.dp.toPx())
+            val drop = 4.dp.toPx()
+            val main = Ink.sides[colour]
+            drawRoundRect(Color(0x55021418), Offset(0f, drop), size, r)
+            drawRoundRect(androidx.compose.ui.graphics.lerp(l.panel, if (l.night) Ink.sidesDeep[colour] else main, if (l.night) .14f + glow * .5f else .06f + glow * .14f), Offset.Zero, size, r)
+            val line = 2.dp.toPx() + glow * 2.dp.toPx()
+            drawRoundRect(androidx.compose.ui.graphics.lerp(l.edge, main, glow), Offset(line / 2, line / 2), Size(size.width - line, size.height - line), r, style = Stroke(line))
+        }
+        .alpha(.84f + glow * .16f)
+        .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
+    BoxWithConstraints(plate) {
+        when {
+            // Two dice beside the board: they get a line of their own.
+            narrow && table.diceNeeded == 2 && maxWidth < 200.dp && maxHeight > 90.dp -> Column(Modifier.fillMaxSize(), Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                     FacePic(player.face, 38.dp, rim = Ink.sides[colour])
-                    Standing(table, seat, colour)
+                    Title(player.name, Modifier.weight(1f), 16.sp, lines = 1)
+                    Standing(table, seat, colour, true)
                 }
+                DishView(stage, table, seat, active, Modifier.fillMaxWidth().weight(1f))
+            }
+            // Half a row: the name gets the whole width, the face goes underneath.
+            narrow -> Row(Modifier.fillMaxSize(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+                    Title(player.name, size = 16.sp, lines = 1)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FacePic(player.face, 38.dp, rim = Ink.sides[colour])
+                        Standing(table, seat, colour, true)
+                    }
+                }
+                DishView(stage, table, seat, active, Modifier.fillMaxHeight().width(if (table.diceNeeded == 2) 96.dp else if (maxWidth < 165.dp) 62.dp else 72.dp))
+            }
+            else -> Row(Modifier.fillMaxSize(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                FacePic(player.face, 52.dp, rim = Ink.sides[colour])
+                Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
+                    Title(player.name, size = 20.sp, lines = 1)
+                    Standing(table, seat, colour, false)
+                }
+                DishView(stage, table, seat, active, Modifier.fillMaxHeight().width(if (table.diceNeeded == 2) 116.dp else 76.dp))
             }
         }
-        DishView(stage, table, seat, active)
     }
 }
 
 /** Ludo shows a small sign for each piece that is home. Snakes and ladders shows the square. */
 @Composable
-private fun Standing(table: Table, seat: Int, colour: Int) {
+private fun Standing(table: Table, seat: Int, colour: Int, narrow: Boolean) {
     val l = look
     val climb = table.climb
     if (climb != null) {
         val square = climb.squares[seat]
         val words = if (square == 0) stringResource(R.string.not_started) else stringResource(R.string.on_square, square)
-        if (table.players.size == 2) {
+        if (!narrow) {
             Say(words, size = 14.sp, colour = l.soft, lines = 1)
         } else {
             // No room for the word: the number stands on a square of the board.
@@ -210,8 +224,8 @@ private fun Standing(table: Table, seat: Int, colour: Int) {
     }
     val side = table.ludo!!.sides[seat]
     val label = stringResource(R.string.pieces_home, side.home, side.steps.size)
-    // One row for two players. Two by two where the tray is narrow.
-    val across = if (table.players.size == 2) side.steps.size else minOf(2, side.steps.size)
+    // One row where there is room. Two by two where the tray is narrow.
+    val across = if (narrow) minOf(2, side.steps.size) else side.steps.size
     val down = (side.steps.size + across - 1) / across
     Canvas(Modifier.size((across * 17).dp, (down * 17).dp).semantics { contentDescription = label }) {
         repeat(side.steps.size) { i ->
@@ -223,7 +237,7 @@ private fun Standing(table: Table, seat: Int, colour: Int) {
 }
 
 @Composable
-private fun DishView(stage: Stage, table: Table, seat: Int, active: Boolean) {
+private fun DishView(stage: Stage, table: Table, seat: Int, active: Boolean, modifier: Modifier) {
     val dish = stage.dishes[seat]
     val player = table.players[seat]
     val two = table.diceNeeded == 2
@@ -237,7 +251,7 @@ private fun DishView(stage: Stage, table: Table, seat: Int, active: Boolean) {
         else -> stringResource(R.string.rolled, player.name, dish.values.joinToString(" + "))
     }
     Box(
-        Modifier.fillMaxHeight().width(if (two) 108.dp else 72.dp)
+        modifier
             .drawBehind {
                 val r = CornerRadius(size.height * .42f, size.height * .42f)
                 // A shallow lacquered dish.
