@@ -1,5 +1,7 @@
 # Closed test kit
 
+Used in step 8 of [PUBLISH.md](PUBLISH.md).
+
 The rule: at least 12 people opted in without a break for the 14 days before you apply. If someone leaves and comes back, their 14 days start again. Aim for 16 to 18 so that you can lose a few.
 
 ## Who to ask
