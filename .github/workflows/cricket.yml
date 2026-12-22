@@ -132,10 +132,15 @@ jobs:
           gh release edit cricket-test --prerelease --notes "The newest test build of the cricket game, from commit ${GITHUB_SHA::7}. Not a finished game. Open this page on an Android phone (8 or newer), tap cricket-test.apk, and allow the browser to install it."
 
   walk:
-    name: Start on an emulator
+    name: Start on an emulator ${{ matrix.gpu }}
     needs: [android, pictures]
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        gpu: [swangle_indirect, host]
     permissions:
       contents: write
     steps:
@@ -147,7 +152,7 @@ jobs:
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - run: sudo apt-get update -q > /dev/null; sudo apt-get install -y -q imagemagick > /dev/null
+      - run: sudo apt-get update -q > /dev/null; sudo apt-get install -y -q imagemagick xvfb libgl1-mesa-dri libegl1 > /dev/null; Xvfb :9 -screen 0 1280x1024x24 > /dev/null 2>&1 & echo DISPLAY=:9 >> $GITHUB_ENV; sleep 2
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -155,22 +160,22 @@ jobs:
           arch: x86_64
           profile: pixel_5
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3072
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -memory 3072
           script: bash tools/walk.sh
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: walk
+          name: walk-${{ matrix.gpu }}
           path: out/walk
       - name: Add its pictures to shots/cricket-career
         if: always() && github.ref == 'refs/heads/game/cricket-career'
         run: |
           git clone -q --depth 1 -b shots/cricket-career "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" /tmp/shots
-          for p in out/walk/*.png; do convert "$p" -resize 540x -quality 88 "/tmp/shots/emulator-$(basename "$p" .png).jpg"; done
-          grep -E "godot|Godot|PhoneBridge" out/walk/log.txt | grep -v "WindowManager\|ActivityT" | cut -c32-260 | (head -150; echo ...; tail -80) > /tmp/shots/emulator-log.txt
-          cp out/walk/3-later.png /tmp/shots/raw.png
+          for p in out/walk/*.png; do convert "$p" -resize 540x -quality 88 "/tmp/shots/${{ matrix.gpu }}-$(basename "$p" .png).jpg"; done
+          grep -E "godot|Godot|PhoneBridge" out/walk/log.txt | grep -v "WindowManager\|ActivityT" | cut -c32-260 | (head -150; echo ...; tail -80) > /tmp/shots/${{ matrix.gpu }}-log.txt
+          cp out/walk/3-later.png /tmp/shots/${{ matrix.gpu }}-raw.png
           cd /tmp/shots && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add . && git commit -q -m "Emulator pictures from ${GITHUB_SHA::7}" && git push -q
+          git add . && git commit -q -m "Emulator pictures from ${GITHUB_SHA::7}" && (git push -q || (git pull -q --rebase && git push -q))
 
   plugins:
     name: Ads and shop plugins
