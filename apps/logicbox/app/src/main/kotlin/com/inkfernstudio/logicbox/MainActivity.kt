@@ -19,6 +19,7 @@ class MainActivity : ComponentActivity() {
                 BuildConfig.ADMOB_APP_ID,
                 BuildConfig.BANNER_UNIT,
                 BuildConfig.INTERSTITIAL_UNIT,
+                audience = dev.factory.core.AudienceProfile.GENERAL,
             ),
         )
         val store = JsonStore(File(filesDir, "state.json"), Journal.serializer(), Journal())
