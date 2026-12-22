@@ -234,7 +234,7 @@ fun HoldButton(mark: Mark, label: String, hint: String, feel: Feel, modifier: Mo
     LaunchedEffect(nudge) { if (nudge > 0) telling = true }
     LaunchedEffect(telling, pressing) {
         if (telling && !pressing) {
-            delay(2600)
+            delay(4000)
             telling = false
         }
     }

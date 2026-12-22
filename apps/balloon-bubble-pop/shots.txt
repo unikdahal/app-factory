@@ -13,107 +13,107 @@ wait 1
 check balloons-full
 tap 30% 45%
 tap 70% 45%
-swipe 4% 35% 96% 35%
-swipe 4% 60% 96% 60%
+swipe 10% 35% 90% 35%
+swipe 10% 60% 90% 60%
 check balloons-popped
-swipe 4% 78% 96% 78%
-swipe 4% 50% 96% 50%
-swipe 4% 30% 96% 30%
-swipe 4% 64% 96% 64%
-swipe 4% 40% 96% 40%
-swipe 4% 70% 96% 70%
+swipe 10% 78% 90% 78%
+swipe 10% 50% 90% 50%
+swipe 10% 30% 90% 30%
+swipe 10% 64% 90% 64%
+swipe 10% 40% 90% 40%
+swipe 10% 70% 90% 70%
 # The sticker bubble rises: sweep where it has to pass
-swipe 4% 88% 96% 88%
-swipe 4% 80% 96% 80%
-swipe 4% 72% 96% 72%
-swipe 4% 88% 96% 88%
-swipe 4% 80% 96% 80%
-swipe 4% 72% 96% 72%
-swipe 4% 64% 96% 64%
+swipe 10% 88% 90% 88%
+swipe 10% 80% 90% 80%
+swipe 10% 72% 90% 72%
+swipe 10% 88% 90% 88%
+swipe 10% 80% 90% 80%
+swipe 10% 72% 90% 72%
+swipe 10% 64% 90% 64%
 wait 2
-swipe 4% 80% 96% 80%
-swipe 4% 60% 96% 60%
-swipe 4% 40% 96% 40%
-swipe 4% 70% 96% 70%
-swipe 4% 50% 96% 50%
-swipe 4% 30% 96% 30%
+swipe 10% 80% 90% 80%
+swipe 10% 60% 90% 60%
+swipe 10% 40% 90% 40%
+swipe 10% 70% 90% 70%
+swipe 10% 50% 90% 50%
+swipe 10% 30% 90% 30%
 shot balloons
 # A short tap doesn't leave. It says what to do
-tap 9% 5%
+tap Home, hold to leave
 see Hold to go home
 check hold-hint
-hold 9% 5%
+hold 10% 11%
 see Sticker book
 
 # Soap bubbles that split
 tap Bubbles
 wait 1
 shot bubbles
-swipe 4% 30% 96% 30%
-swipe 4% 45% 96% 45%
-swipe 4% 60% 96% 60%
-swipe 4% 75% 96% 75%
+swipe 10% 30% 90% 30%
+swipe 10% 45% 90% 45%
+swipe 10% 60% 90% 60%
+swipe 10% 75% 90% 75%
 check bubbles-split
-swipe 4% 35% 96% 35%
-swipe 4% 55% 96% 55%
-swipe 4% 85% 96% 85%
-swipe 4% 70% 96% 70%
-swipe 4% 50% 96% 50%
-swipe 4% 40% 96% 40%
-swipe 4% 85% 96% 85%
-swipe 4% 75% 96% 75%
-swipe 4% 65% 96% 65%
-swipe 4% 85% 96% 85%
-swipe 4% 60% 96% 60%
-hold 9% 5%
+swipe 10% 35% 90% 35%
+swipe 10% 55% 90% 55%
+swipe 10% 85% 90% 85%
+swipe 10% 70% 90% 70%
+swipe 10% 50% 90% 50%
+swipe 10% 40% 90% 40%
+swipe 10% 85% 90% 85%
+swipe 10% 75% 90% 75%
+swipe 10% 65% 90% 65%
+swipe 10% 85% 90% 85%
+swipe 10% 60% 90% 60%
+hold 10% 11%
 see Sticker book
 
 tap Letters
 wait 1
-swipe 4% 52% 96% 52%
+swipe 10% 52% 90% 52%
 tap 50% 30%
 shot letters
-swipe 4% 80% 96% 80%
-swipe 4% 60% 96% 60%
-swipe 4% 40% 96% 40%
-swipe 4% 80% 96% 80%
-swipe 4% 60% 96% 60%
-swipe 4% 40% 96% 40%
-swipe 4% 85% 96% 85%
-swipe 4% 70% 96% 70%
-hold 9% 5%
+swipe 10% 80% 90% 80%
+swipe 10% 60% 90% 60%
+swipe 10% 40% 90% 40%
+swipe 10% 80% 90% 80%
+swipe 10% 60% 90% 60%
+swipe 10% 40% 90% 40%
+swipe 10% 85% 90% 85%
+swipe 10% 70% 90% 70%
+hold 10% 11%
 see Sticker book
 
 tap Numbers
 wait 1
-swipe 4% 45% 96% 45%
+swipe 10% 45% 90% 45%
 wait 0.3
 check numbers-count
-swipe 4% 75% 96% 75%
-swipe 4% 55% 96% 55%
-swipe 4% 80% 96% 80%
-swipe 4% 60% 96% 60%
-swipe 4% 40% 96% 40%
+swipe 10% 75% 90% 75%
+swipe 10% 55% 90% 55%
+swipe 10% 80% 90% 80%
+swipe 10% 60% 90% 60%
+swipe 10% 40% 90% 40%
 wait 1
 shot numbers
-hold 9% 5%
+hold 10% 11%
 see Sticker book
 
 tap Shapes
 wait 1
 shot shapes
-swipe 4% 80% 96% 80%
-swipe 4% 60% 96% 60%
-swipe 4% 40% 96% 40%
-swipe 4% 85% 96% 85%
-swipe 4% 65% 96% 65%
-swipe 4% 45% 96% 45%
-swipe 4% 80% 96% 80%
-swipe 4% 60% 96% 60%
+swipe 10% 80% 90% 80%
+swipe 10% 60% 90% 60%
+swipe 10% 40% 90% 40%
+swipe 10% 85% 90% 85%
+swipe 10% 65% 90% 65%
+swipe 10% 45% 90% 45%
+swipe 10% 80% 90% 80%
+swipe 10% 60% 90% 60%
 look landscape
 check shapes-landscape
 look portrait
-hold 9% 5%
+hold 10% 11%
 see Sticker book
 
 # The wand: blow, drag, let go
@@ -122,19 +122,19 @@ hold 50% 60%
 swipe 15% 75% 85% 35%
 hold 25% 45%
 check blow
-hold 9% 5%
+hold 10% 11%
 see Sticker book
 
 tap Night sky
 wait 1
 tap 25% 30%
-swipe 4% 40% 96% 40%
-swipe 4% 60% 96% 60%
+swipe 10% 40% 90% 40%
+swipe 10% 60% 90% 60%
 wait 3
-swipe 4% 70% 96% 70%
+swipe 10% 70% 90% 70%
 wait 1
 shot night
-hold 9% 5%
+hold 10% 11%
 see Sticker book
 
 # The book: put three on a page, close the app, and find them again
@@ -166,7 +166,7 @@ look landscape
 check book-landscape
 look portrait
 tap Undo
-hold 9% 5%
+hold 10% 11%
 see Sticker book
 
 # The grown-ups' page, through the gate

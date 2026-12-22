@@ -43,7 +43,7 @@ fun Backdrop(app: App, clock: () -> Long, modifier: Modifier = Modifier, moon: B
 private fun DrawScope.land(paints: Paints, light: Float) {
     val now = light.toInt() % 7
     val next = (now + 1) % 7
-    val part = (light - light.toInt()).let { x -> ((x - 0.15f) / 0.85f).coerceIn(0f, 1f) }
+    val part = (light - light.toInt()).let { x -> ((x - 0.42f) / 0.5f).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) } }
     val w = size.width.toInt()
     val h = size.height.toInt()
     val top = lerp(Color(wash[now].first), Color(wash[next].first), part)

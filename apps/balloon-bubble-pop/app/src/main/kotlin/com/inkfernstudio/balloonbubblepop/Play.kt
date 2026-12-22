@@ -266,7 +266,8 @@ fun PlayPage(app: App, clock: () -> Long) {
             for (t in table.traces) if (t.kind == Seen.BLOOM) bloom(app, t, now, density)
             for (star in sky.stars) ownStar(Offset(star.x * size.width, star.y * size.height), star.size * density, now)
             val nod = table.nod()
-            for (d in sky.drifters) {
+            // The one with the sticker is always in front.
+            for (d in sky.drifters.sortedBy { it.kind == Kind.GIFT }) {
                 val nodding = if (d.id == nod) 1f + 0.07f * sin(now / 240f) else 1f
                 drifter(app, sky, d, density, nodding, calm, string)
             }
@@ -459,10 +460,10 @@ private fun DrawScope.reveal(app: App, t: Trace, now: Long, density: Float, calm
     val at = from + (middle - from) * come + (home - middle) * go
     val wide = (t.r * 1.2f * density + (big - t.r * 1.2f * density) * spring((age / 0.8f).coerceIn(0f, 1f))) * (1f - 0.7f * go)
     val shine = come * (1f - go)
-    if (!calm) for (i in 0 until 12) {
-        val a = i * PI.toFloat() / 6 + age * 0.35f
+    for (i in 0 until 12) {
+        val a = i * PI.toFloat() / 6 + (if (calm) 0f else age * 0.35f)
         val dir = Offset(cos(a), sin(a))
-        drawLine(Color(0xFFFFF1B8), at + dir * (wide * 0.50f), at + dir * (wide * (0.66f + 0.05f * sin(age * 5 + i))), wide * 0.035f, StrokeCap.Round, alpha = 0.8f * shine)
+        drawLine(Color(0xFFFFF1B8), at + dir * (wide * 0.50f), at + dir * (wide * (0.66f + (if (calm) 0f else 0.05f * sin(age * 5 + i)))), wide * 0.035f, StrokeCap.Round, alpha = 0.8f * shine)
     }
     drawCircle(Color.White, wide * 0.52f, at, alpha = 0.40f * shine)
     sprite(app.paints.sticker(sticker), at, wide, (if (calm) 0f else 5f * sin(age * 4.2f)) + go * 40f)

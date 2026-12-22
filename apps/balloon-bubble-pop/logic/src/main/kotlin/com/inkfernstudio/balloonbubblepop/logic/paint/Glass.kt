@@ -24,7 +24,7 @@ object Glass {
     /** A bubble in the form of a shape, with more colour, so that the shape is easy to see. */
     fun shape(size: Int, figure: Figure, hue: Int): Picture {
         val form = form(figure)
-        return soap(size, form, if (figure == Figure.CIRCLE || figure == Figure.OVAL) 0.8f else 0.42f, Ink(HUES[hue]), 0.46f, hue)
+        return soap(size, form, if (figure == Figure.CIRCLE || figure == Figure.OVAL) 0.8f else 0.42f, Ink(HUES[hue]), 0.62f, hue)
     }
 
     /** Thin rubber with the light coming through it. The round part is centred, the knot hangs below. */

@@ -72,13 +72,13 @@ fun HomePage(app: App, clock: () -> Long, dark: Boolean, onClose: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         val wide = maxWidth > maxHeight
         // Text at 200% makes the labels larger, so the bubbles give a little room.
-        val label = 17.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
+        val label = 14.5.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
         val rows = if (wide) listOf(4, 3) else listOf(2, 3, 2)
         val top = if (wide) 8.dp else 84.dp
-        val floor = maxHeight * (if (wide) 0.98f else 0.84f)
+        val floor = maxHeight * (if (wide) 0.98f else 0.825f)
         val rowHeight = (floor - top) / rows.size
         val across = if (wide) maxWidth - 176.dp else maxWidth
-        val cell = min(min(across / rows.max() * 1.04f, rowHeight - label * 1.25f), 196.dp)
+        val cell = min(min(across / rows.max() * 0.98f, rowHeight - label * 2.1f), 196.dp)
         var index = 0
         rows.forEachIndexed { r, count ->
             val step = if (count == 2 && !wide) across * 0.44f else across / rows.max()
@@ -87,12 +87,12 @@ fun HomePage(app: App, clock: () -> Long, dark: Boolean, onClose: () -> Unit) {
                 val x = maxWidth / 2 + step * (c - (count - 1) / 2f) - cell / 2
                 // Neighbours don't stand in a straight line.
                 val lift = rowHeight * (if (c % 2 == 0) 0.045f else -0.045f)
-                val y = top + rowHeight * r + (rowHeight - cell - label) / 2 + lift
+                val y = top + rowHeight * r + (rowHeight - cell - label * 1.5f) / 2 + lift
                 GameBubble(app, place, names[place.ordinal], cell, label, clock, popping == place, Modifier.offset(x, y)) { if (popping == null) popping = place }
                 index++
             }
         }
-        BookButton(app, stringResource(R.string.sticker_book), clock, Modifier.align(if (wide) Alignment.BottomEnd else Alignment.BottomCenter).padding(bottom = 6.dp, end = if (wide) 4.dp else 0.dp), if (wide) min(150.dp, maxHeight * 0.42f) else min(178.dp, maxHeight * 0.2f)) {
+        BookButton(app, stringResource(R.string.sticker_book), clock, Modifier.align(if (wide) Alignment.BottomEnd else Alignment.BottomCenter).padding(bottom = 6.dp, end = if (wide) 4.dp else 0.dp), if (wide) min(150.dp, maxHeight * 0.42f) else min(164.dp, maxHeight * 0.18f)) {
             app.feel.play(Tone.STICK)
             app.go(Route.BOOK)
         }
@@ -149,7 +149,7 @@ private fun GameBubble(app: App, place: Place, name: String, cell: Dp, label: Dp
             drawCircle(Color.White, wide * 0.022f * (1 + i % 3 * 0.4f), at + Offset(cos(a), sin(a)) * (wide * (0.45f + 0.16f * p)), alpha = 1 - p)
         }
         // A plain word, for the grown-up who is reading along.
-        val fit = kotlin.math.min(label.toPx(), size.width * 1.04f / (Brush.widthOf(name) + 3f) * 10f)
+        val fit = kotlin.math.min(label.toPx(), size.width * 0.94f / (Brush.widthOf(name) + 3f) * 10f)
         write(name, Offset(size.width / 2, size.width + room.toPx() * 0.34f), fit, Ink, Color.White.copy(alpha = 0.92f))
     }
 }
@@ -192,9 +192,12 @@ private fun DrawScope.toy(app: App, place: Place, at: Offset, r: Float, t: Long)
             write("3", at + Offset(r * 0.06f, r * 0.46f), r * 0.62f, deepHue(5))
         }
         Place.SHAPES -> {
-            sprite(app.paints.shape(Figure.STAR, 1), at + Offset(-r * 0.32f, -r * 0.24f), r * 0.82f, sway * 5f)
-            sprite(app.paints.shape(Figure.HEART, 0), at + Offset(r * 0.40f, -r * 0.08f), r * 0.68f, -sway * 5f)
-            sprite(app.paints.shape(Figure.SQUARE, 4), at + Offset(-r * 0.08f, r * 0.48f), r * 0.62f, sway * 4f)
+            // Laid twice, so that they stay clear inside another bubble.
+            repeat(2) {
+                sprite(app.paints.shape(Figure.STAR, 1), at + Offset(-r * 0.32f, -r * 0.24f), r * 0.86f, sway * 5f)
+                sprite(app.paints.shape(Figure.HEART, 0), at + Offset(r * 0.42f, -r * 0.08f), r * 0.72f, -sway * 5f)
+                sprite(app.paints.shape(Figure.SQUARE, 4), at + Offset(-r * 0.06f, r * 0.48f), r * 0.68f, sway * 4f)
+            }
         }
         Place.NIGHT -> {
             drawCircle(Color(0xFF26356B), r * 0.92f, at, alpha = 0.92f)
