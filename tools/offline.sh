@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Distributable playtest. Build in a clean project with no advertising libraries.
 set -eu
+root="$PWD"
 dest="$PWD/out"
 mkdir -p "$dest/web"
 work=${OFFLINE_DIR:-"$dest/offline"}
@@ -29,4 +30,6 @@ if grep -E 'INTERNET|AD_ID|BILLING' "$dest/phone-details.txt";then exit 1;fi
 rm "$dest/phone-aligned.apk" "$dest/phone-unsigned.apk"
 if [[ "${WEB:-no}" == "yes" ]]; then
  godot --headless --export-release Web "$dest/web/index.html"
+ mv "$dest/web/index.html" "$dest/web/game.html"
+ cp "$root/tools/web-frame.html" "$dest/web/index.html"
 fi

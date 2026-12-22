@@ -38,6 +38,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - run: tools/ci-setup.sh android
       - run: tools/offline.sh
       - uses: actions/upload-artifact@v4
