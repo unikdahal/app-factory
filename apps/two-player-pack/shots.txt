@@ -84,12 +84,12 @@ tap Ping pong
 see Ready?
 tap Start
 shot pong
-turn sideways
-shot sideways-pong
-turn upright
 wait 2
 tap Back
 see Paused
+turn sideways
+shot sideways-pong
+turn upright
 tap Back
 tap Play all 4
 wait 1

@@ -105,11 +105,15 @@ private fun Seated(
         if (maxWidth > maxHeight) {
             Row(Modifier.fillMaxSize(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.SpaceBetween) {
-                    Tools(app, table, tool)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        RoundTool(Glyph.BACK, stringResource(R.string.back)) { app.back() }
+                        tool()
+                    }
                     Seat(Side.EMBER, name(Side.EMBER), table, turn, score(Side.EMBER), Modifier.fillMaxWidth(), tall = true)
                 }
                 Box(Modifier.fillMaxHeight().aspectRatio(1f), Alignment.Center) { board(Modifier.fillMaxSize()) }
-                Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.Bottom) {
+                Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.SpaceBetween, Alignment.End) {
+                    RoundTool(Glyph.RULES, stringResource(R.string.rules)) { app.go("rules:${table.setup.game.name}") }
                     Seat(Side.INDIGO, name(Side.INDIGO), table, turn, score(Side.INDIGO), Modifier.fillMaxWidth(), tall = true)
                 }
             }
