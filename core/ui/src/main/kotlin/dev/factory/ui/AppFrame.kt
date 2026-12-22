@@ -1,8 +1,10 @@
 package dev.factory.ui
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
@@ -23,6 +25,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,17 +50,28 @@ fun AppTheme(primary: Color, useDynamicColor: Boolean = false, content: @Composa
     MaterialTheme(colorScheme = colors, content = content)
 }
 
-/** Title bar, privacy menu and banner. The app supplies everything in between. */
+/**
+ * Title bar, privacy menu and banner. The app supplies everything in between.
+ * In an app for mixed ages, the birth date question comes first. In an app for children, a grown-up has to
+ * answer a sum before a link opens.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppFrame(
     title: String,
     privacyUrl: String,
     bannerUnit: String,
+    requireParentalGate: Boolean = Ads.childDirected,
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    val ageNeeded by Ads.ageNeeded.collectAsState()
+    val activity = LocalActivity.current
+    if (ageNeeded && activity != null) {
+        AgeScreen(onAnswer = { Ads.answerAge(activity, it) })
+        return
+    }
     Scaffold(
-        topBar = { TopAppBar(title = { Text(title) }, actions = { MoreMenu(privacyUrl) }) },
+        topBar = { TopAppBar(title = { Text(title) }, actions = { MoreMenu(privacyUrl, requireParentalGate) }) },
         bottomBar = {
             Column(Modifier.navigationBarsPadding()) {
                 HorizontalDivider(Modifier.padding(bottom = 8.dp))
@@ -69,27 +83,43 @@ fun AppFrame(
 }
 
 @Composable
-private fun MoreMenu(privacyUrl: String) {
+private fun MoreMenu(privacyUrl: String, gated: Boolean) {
     var open by remember { mutableStateOf(false) }
+    var waiting by remember { mutableStateOf<(() -> Unit)?>(null) }
     val context = LocalContext.current
     val activity = LocalActivity.current
+    fun leave(action: () -> Unit) {
+        open = false
+        if (gated) waiting = action else action()
+    }
     TextButton(onClick = { open = true }) { Text(stringResource(R.string.factory_more)) }
     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
         DropdownMenuItem(
             text = { Text(stringResource(R.string.factory_privacy_policy)) },
             onClick = {
-                open = false
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(privacyUrl)))
+                leave {
+                    try {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(privacyUrl)))
+                    } catch (_: ActivityNotFoundException) {
+                        Toast.makeText(context, privacyUrl, Toast.LENGTH_LONG).show()
+                    }
+                }
             },
         )
         if (activity != null && Ads.needsPrivacyChoices(context)) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.factory_ad_choices)) },
-                onClick = {
-                    open = false
-                    Ads.showPrivacyChoices(activity)
-                },
+                onClick = { leave { Ads.showPrivacyChoices(activity) } },
             )
         }
+    }
+    waiting?.let { action ->
+        ParentalGate(
+            onPassed = {
+                waiting = null
+                action()
+            },
+            onDismiss = { waiting = null },
+        )
     }
 }

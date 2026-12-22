@@ -11,7 +11,7 @@ Used in step 6 of [PUBLISH.md](PUBLISH.md). The agent copies the tables into the
 | Sign-in details | Whether any part needs a login, code or place | `SPEC.md` | |
 | Content rating | Violence, fear, gambling (simulated too), language, sexual content, drugs, contact between users, sharing of location | The app and its texts | |
 | Target audience | Suggested age groups and the reason | `SPEC.md`, step 1 of `PUBLISH.md` | |
-| Advertising ID | Whether the build has the `AD_ID` permission. The ads software adds it | Permission list of the uploaded bundle | |
+| Advertising ID | Whether the build has the `AD_ID` permission. The ads software adds it, and apps for children remove it | Permission list of the uploaded bundle | |
 | Financial features | Whether there are any | `SPEC.md` | |
 | Health | Whether there are any | `SPEC.md` | |
 | Other permissions | Each one, and the feature that needs it | Permission list of the uploaded bundle | |
@@ -23,7 +23,7 @@ Two sources: what our code sends, and what the ads software sends.
 
 **Our code.** List anything that leaves the phone. For an app built from the template, there is nothing: no account, no server, no analytics. Check that this is still true.
 
-**The ads software.** This is what [Google's disclosure page](https://developers.google.com/admob/android/next-gen/privacy/play-data-disclosure) says, read on 22 Dec 2026. Read it again for the version in `gradle/libs.versions.toml`.
+**The ads software.** This is what [Google's disclosure page](https://developers.google.com/admob/android/privacy/play-data-disclosure) says, read on 22 Dec 2026. Read it again for the version in `gradle/libs.versions.toml`.
 
 | Data | What Google's page says | Owner's answer |
 | --- | --- | --- |
