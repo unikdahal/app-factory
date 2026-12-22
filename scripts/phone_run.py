@@ -8,7 +8,7 @@ CI starts the emulator and installs the app first. The walk is apps/<slug>/shots
   tap 50% 80%             tap a place on the screen
   hold 90% 10%            press for two seconds
   swipe 50% 80% 50% 30%   drag from one place to another
-  type 12                 type into the focused field
+  type 12                 type into the focused field, then close the keyboard if it is open
   back                    the system Back button
   wait 2                  seconds
   see Final count         fail unless this is on the screen within 10 seconds
@@ -186,6 +186,10 @@ class Phone:
             time.sleep(0.8)
         elif verb == "type":
             self.shell("input text '" + rest.replace("'", "").replace(" ", "%s") + "'")
+            time.sleep(0.5)
+            if "mInputShown=true" in self.shell("dumpsys input_method", check=False):
+                self.shell("input keyevent KEYCODE_BACK")
+                time.sleep(0.5)
         elif verb == "back":
             self.shell("input keyevent KEYCODE_BACK")
             time.sleep(0.8)
