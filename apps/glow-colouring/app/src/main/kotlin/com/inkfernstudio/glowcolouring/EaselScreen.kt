@@ -219,9 +219,9 @@ private fun Paper(studio: Studio, picture: Picture, page: Page?, hand: Hand, siz
                 val fingers = HashMap<PointerId, Live>()
                 val sung = HashMap<PointerId, Float>()
 
-                fun lift(id: PointerId) {
-                    val line = fingers.remove(id) ?: return
-                    sung.remove(id)
+                fun lift(finger: PointerId) {
+                    val line = fingers.remove(finger) ?: return
+                    sung.remove(finger)
                     if (now().id != id) return
                     hand.lifted += line
                     val spots = Strokes.thin(line.spots)

@@ -25,7 +25,7 @@ class Chimes(context: Context, scope: CoroutineScope) {
         .setMaxStreams(10)
         .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
         .build()
-    private val ready = ConcurrentHashMap<Int, Voice.Kind>()
+    private val ready = ConcurrentHashMap<Int, Boolean>()
     private val sounds = ConcurrentHashMap<Pair<Int, Voice.Kind>, Int>()
     private var last = 0L
     private var others = false
@@ -33,7 +33,7 @@ class Chimes(context: Context, scope: CoroutineScope) {
     var on = true
 
     init {
-        pool.setOnLoadCompleteListener { _, id, status -> if (status == 0) ready[id] = Voice.Kind.PLUCK }
+        pool.setOnLoadCompleteListener { _, id, status -> if (status == 0) ready[id] = true }
         val folder = File(context.cacheDir, "sounds-1")
         scope.launch(Dispatchers.IO) {
             try {
@@ -61,7 +61,7 @@ class Chimes(context: Context, scope: CoroutineScope) {
         if (now - last > 2500) others = manager.isMusicActive
         if (others) return
         val id = sounds[note to kind] ?: return
-        if (id !in ready) return
+        if (!ready.containsKey(id)) return
         last = now
         pool.play(id, volume, volume, 1, 0, 1f)
     }
