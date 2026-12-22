@@ -3,15 +3,19 @@ package com.inkfernstudio.logicbox
 import androidx.activity.compose.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringArrayResource as names
 import androidx.compose.ui.res.stringResource as str
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.inkfernstudio.logicbox.logic.*
 import com.inkfernstudio.logicbox.logic.puzzles.*
@@ -65,7 +69,13 @@ fun Journey(j: Journal, db: Archive, save: (Journal) -> Unit, open: (Request) ->
     Text(str(R.string.spark))
     LineNav(first, { save(j.copy(lastStop = it)) })
     val label = str(R.string.journey)
-    Canvas(Modifier.fillMaxWidth().height(155.dp).semantics { contentDescription = label }) {
+    Canvas(
+        Modifier.fillMaxWidth()
+            .height(180.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color(0xff222750))
+            .semantics { contentDescription = label }
+    ) {
         val unit = size.width / 6
         val vert = size.height / 5
         var previous = Offset.Zero
@@ -187,15 +197,36 @@ fun Editor(j: Journal, save: (Journal) -> Unit, play: (Puzzle) -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Inputs(p: Puzzle, input: Int, select: (Int) -> Unit) {
-    Rail {
-        for (i in 1..p.max) FilterChip(
-            i == input,
-            { select(i) },
-            { Text(i.toString()) },
-            Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-        )
-        Small(R.string.clear) { select(0) }
+    val scheme = MaterialTheme.colorScheme
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        for (i in (1..p.max).toList() + 0) {
+            val chosen = input == i
+            val label =
+                if (i == 0) str(R.string.clear)
+                else if (p.kind == Kind.DOMINO) names(R.array.arrows)[i - 1] else i.toString()
+            Box(
+                Modifier.sizeIn(minWidth = 48.dp, minHeight = 50.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (chosen) scheme.primary else scheme.primaryContainer)
+                    .clickable(role = Role.RadioButton) { select(i) }
+                    .semantics { selected = chosen }
+                    .padding(horizontal = 7.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (chosen) scheme.onPrimary else scheme.onPrimaryContainer,
+                )
+            }
+        }
     }
 }

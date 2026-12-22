@@ -4,8 +4,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.ui.graphics.Color
 import com.inkfernstudio.logicbox.logic.*
 import dev.factory.core.JsonStore
 import dev.factory.ui.*
@@ -24,10 +22,6 @@ class MainActivity : ComponentActivity() {
             ),
         )
         val store = JsonStore(File(filesDir, "state.json"), Journal.serializer(), Journal())
-        setContent {
-            AppTheme(if (isSystemInDarkTheme()) Color(0xFFBEC9FF) else Color(0xFF344480)) {
-                Desk(store)
-            }
-        }
+        setContent { CoveTheme { Desk(store) } }
     }
 }

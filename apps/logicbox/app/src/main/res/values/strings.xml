@@ -237,4 +237,41 @@
         <item>Try a blocker where two clue lines cross. Recount both lines.</item>
     </string-array>
     <string name="courseprogress">%1$d of 3 practice boards complete</string>
+    <string name="dailyname">Daily five</string>
+    <string name="cove">Deducove</string>
+    <string name="library">Library</string>
+    <string name="extras">More</string>
+    <string name="edition">EEE, MMM d</string>
+    <string name="dailycount">%1$d / 5</string>
+    <string name="playtoday">Play</string>
+    <string name="morepuzzles">All 20 puzzles</string>
+    <string name="ongoing">Keep solving</string>
+    <string name="todaytile">Daily puzzle %1$d</string>
+    <string name="dailyguide">Play one puzzle at a time. A check marks each finish.</string>
+    <string name="howtoplay">Rules</string>
+    <string name="easyhint">Check the fixed cells for clues.</string>
+    <string name="allclear">Looking good so far</string>
+    <string name="donefive">All five solved</string>
+    <string name="pickmore">Create and practise</string>
+    <string name="resumeany">Continue where you left off</string>
+    <string name="todayprogress">%1$d of 5 done</string>
+    <string name="firststeps">Three lessons in each puzzle</string>
+    <string name="trypuzzle">Set your own size and difficulty</string>
+    <string name="newbook">Twenty puzzles with answers</string>
+    <string name="routeintro">A path of 400 puzzles</string>
+    <string name="savedwork">Saved puzzles</string>
+    <string name="guidemove">Tap to fill, cross or clear a blank.</string>
+    <string name="numbermove">Pick a number, then tap a blank.</string>
+    <string name="remaining">%1$d left</string>
+    <string name="rightnow">On the board</string>
+    <string name="inputerase">Erase</string>
+    <string name="usehint">Explain a move</string>
+    <string name="playrule">How to play</string>
+    <string name="freshstart">Start a fresh board</string>
+    <string name="daytip">Corners with dots are fixed.</string>
+    <string name="stepno">Lesson %1$d</string>
+    <string name="levelbook">Play &amp; learn</string>
+    <string name="clocklabel">%1$d:%2$02d</string>
+    <string name="playprogress">%1$d / %2$d</string>
+    <string-array name="arrows"><item>↑</item><item>→</item><item>↓</item><item>←</item></string-array>
 </resources>
