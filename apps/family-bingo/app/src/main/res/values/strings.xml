@@ -1,0 +1,418 @@
+<resources>
+    <string name="app_name">Family Bingo</string>
+    <string name="privacy_url" translatable="false">https://YOUR-SITE/privacy/family-bingo.html</string>
+
+    <string name="tambola">Tambola</string>
+    <string name="bingo">Bingo</string>
+    <string name="you">You</string>
+    <string name="back">Back</string>
+    <string name="home">Home</string>
+    <string name="on">On</string>
+    <string name="off">Off</string>
+    <string name="undo">Undo</string>
+    <string name="done">Done</string>
+    <string name="clear">Clear</string>
+    <string name="less">Less: %1$s</string>
+    <string name="more">More: %1$s</string>
+    <string name="unsaved">The last move couldn\'t be saved. Free some space on this phone, then carry on.</string>
+
+    <!-- First screen -->
+    <string name="play_tambola">Play tambola</string>
+    <string name="play_tambola_note">90 numbers, 3 rows. Also called housie.</string>
+    <string name="play_bingo">Play bingo</string>
+    <string name="play_bingo_note">75 numbers</string>
+    <string name="call_title">Call numbers</string>
+    <string name="call_note">For paper tickets. The phone says each number.</string>
+    <string name="carry_on">Carry on: %1$d of %2$d called</string>
+    <string name="options_for">Options: %1$s</string>
+    <string name="pass_title">Pass the phone</string>
+    <string name="pass_note">2 to 4 people, one phone</string>
+    <string name="today_title">Today\'s game</string>
+    <string name="today_note">The same tickets for everyone today</string>
+    <string name="today_done">Played today. New one tomorrow.</string>
+    <string name="hand_title">My tickets</string>
+    <string name="hand_note">Someone else calls, you stamp</string>
+    <string name="print_title">Print tickets</string>
+    <string name="print_note">Paper tickets for the family</string>
+    <string name="past_title">Past games</string>
+    <string name="patterns_title">Patterns</string>
+    <string name="rules_title">How to play</string>
+    <string name="settings_title">Settings</string>
+
+    <!-- A game -->
+    <string name="count">%1$d of %2$d called</string>
+    <string name="count_short">%1$d/%2$d</string>
+    <string name="paused_count">Paused at %1$d of %2$d</string>
+    <string name="ticket_code">Ticket %1$s</string>
+    <string name="number_on_ticket">Number %1$d</string>
+    <string name="stamped">Stamped</string>
+    <string name="not_stamped">Not stamped</string>
+    <string name="called_number">Called: %1$s</string>
+    <string name="no_number">No number yet</string>
+    <string name="next_number">Next number</string>
+    <string name="pause">Pause</string>
+    <string name="carry_on_button">Carry on</string>
+    <string name="voice_on">Turn the voice on</string>
+    <string name="voice_off">Turn the voice off</string>
+    <string name="show_numbers">Show all numbers</string>
+    <string name="numbers_title">All numbers</string>
+    <string name="in_order">Newest first</string>
+    <string name="board_words">Board: %1$d of %2$d numbers are out</string>
+    <string name="tip_stamp">%1$d is on your ticket. Tap it.</string>
+    <string name="tip_claim">You have it. Call it now!</string>
+    <string name="call_it">Call it!</string>
+    <string name="to_go">%1$d to go</string>
+    <string name="call_prize">Call %1$s!</string>
+    <string name="somebody_called">%1$s: %2$s!</string>
+    <string name="somebody_shared">%1$s shares %2$s with you</string>
+    <string name="not_yet">%1$s: %2$d still to stamp</string>
+    <string name="already_gone">%1$s was already called</string>
+
+    <!-- The end of a game -->
+    <string name="result_won">You won!</string>
+    <string name="result_lost">Good game</string>
+    <string name="result_you">You have the most marigolds.</string>
+    <string name="result_name">%1$s has the most marigolds.</string>
+    <string name="result_shared">%1$s share first place.</string>
+    <string name="result_nobody">The bag is empty and nobody called.</string>
+    <string name="result_prizes">Who won what</string>
+    <string name="nobody">Nobody</string>
+    <string name="won_on">%1$s, on call %2$d</string>
+    <string name="on_call">On call %1$d</string>
+    <string name="sewn_title">Sewn onto your cloth</string>
+    <string name="sewn_note">Every game leaves its own pattern in Past games.</string>
+    <string name="play_again">Play again</string>
+
+    <!-- Options -->
+    <string name="setup_players">Players</string>
+    <string name="setup_rivals">Phone players</string>
+    <string name="setup_tickets">Tickets each</string>
+    <string name="setup_tickets_note">More tickets, more to watch. Everyone gets the same number.</string>
+    <string name="setup_speed">Time between numbers</string>
+    <string name="setup_prizes">Prizes to play for</string>
+    <string name="setup_prizes_note">%1$s always ends the game.</string>
+    <string name="setup_help">Help</string>
+    <string name="help_ring">Show missed numbers</string>
+    <string name="help_ring_note">A dotted ring around a number you didn\'t stamp</string>
+    <string name="help_stamp">Stamp for me</string>
+    <string name="help_stamp_note">You only have to call the prizes</string>
+    <string name="by_hand">When I tap</string>
+    <string name="seconds">%1$d s</string>
+    <string name="start">Start</string>
+    <string name="replaces">This replaces the game you left open.</string>
+    <string name="which_game">Which game?</string>
+
+    <!-- Passing the phone -->
+    <string name="pass_how">Everyone has a ticket on this phone. %1$d numbers come out, the phone goes round, and each person stamps their own.</string>
+    <string name="who_plays">Who is playing?</string>
+    <string name="people">People</string>
+    <string name="pass_ready">Everyone has a ticket.</string>
+    <string name="pass_nothing">Nobody has won this time.</string>
+    <string name="pass_news">Won this time</string>
+    <string name="pass_win">%1$s: %2$s, on call %3$d</string>
+    <string name="pass_draw">Draw %1$d numbers</string>
+    <string name="new_game">New game</string>
+    <string name="pass_to">Pass the phone to %1$s</string>
+    <string name="pass_mine">I am %1$s</string>
+    <string name="pass_stamp">Stamp the ones you have</string>
+    <string name="pass_on">Pass it on</string>
+    <string name="pass_done">Everyone is done</string>
+
+    <!-- The caller -->
+    <string name="call_short">Caller</string>
+    <string name="call_how">The phone draws the numbers and reads them out. Everyone plays on paper.</string>
+    <string name="which_tickets">Which tickets do you have?</string>
+    <string name="numbers_90">Tambola, 1 to 90</string>
+    <string name="numbers_75">Bingo, 1 to 75</string>
+    <string name="need_tickets">Print tickets</string>
+    <string name="start_calling">Start calling</string>
+    <string name="replaces_calls">This starts again from the first number.</string>
+    <string name="new_calls">New game</string>
+    <string name="step_back">Take back the last number</string>
+    <string name="say_again">Say it again</string>
+    <string name="call_by_itself">Call by itself</string>
+    <string name="bag_empty">All numbers are out</string>
+    <string name="winners">Winners</string>
+    <string name="voice_title">Voice</string>
+    <string name="voice_say">Say each number</string>
+    <string name="voice_note">Uses this phone\'s own voice, also without internet</string>
+    <string name="voice_none">This phone has no voice installed. Numbers are shown, not spoken.</string>
+    <string name="voice_waking">Looking for this phone\'s voices…</string>
+    <string name="voice_language">Language</string>
+    <string name="voice_phone">Same as phone</string>
+    <string name="voice_try">Try it</string>
+    <string name="verses_title">Say a short rhyme too</string>
+    <string name="verses_note">Such as “22, a pair of swans”. In English.</string>
+    <string name="say_single">On its own, number %1$d</string>
+    <string name="say_double">%2$d and %3$d. %1$d</string>
+    <string name="say_letter">%1$s, %2$d</string>
+    <string name="check_title">Check a ticket</string>
+    <string name="check_what">What did they call?</string>
+    <string name="check_ticket">Which ticket?</string>
+    <string name="check_code">Ticket code</string>
+    <string name="check_numbers">Tap its numbers</string>
+    <string name="check_code_hint">Code, such as K7MQ2-3</string>
+    <string name="check_no_such">No ticket has this code. Look at it again.</string>
+    <string name="check_numbers_hint">For tickets from a shop. Tap every number they need for the prize.</string>
+    <string name="check_wait">The code is printed above every ticket from this app.</string>
+    <string name="check_yes">Yes, it\'s good!</string>
+    <string name="check_no">Not yet</string>
+    <string name="check_now">Finished with the last number.</string>
+    <string name="check_since">Finished on call %1$d, which was %2$d ago.</string>
+    <string name="check_missing">Not called: %1$s</string>
+    <string name="write_winner">Write down the winner</string>
+    <string name="write_name">Name</string>
+    <string name="write_down">Save winner</string>
+
+    <!-- Tickets on this phone and on paper -->
+    <string name="hand_how">Tickets on this phone, for when a person calls the numbers. Tap to stamp, tap again to wipe it off.</string>
+    <string name="hand_deal">Get my tickets</string>
+    <string name="hand_tip">If you win, read the ticket code to the caller. They can check it in this app.</string>
+    <string name="hand_wipe">Wipe all stamps</string>
+    <string name="hand_new">New tickets</string>
+    <string name="pages">Pages</string>
+    <string name="print_count">%1$d tickets, all different, 6 on a page</string>
+    <string name="print_now">Print or save as PDF</string>
+    <string name="print_other">Make other tickets</string>
+    <string name="print_how">Every ticket has a code. When someone wins, type the code under Check a ticket, and the app tells you if it\'s right.</string>
+    <string name="print_problem">This phone can\'t print. Try My tickets instead.</string>
+    <string name="paper_tambola">Family tambola</string>
+    <string name="paper_bingo">Family bingo</string>
+    <string name="paper_job">Bingo tickets</string>
+    <string name="paper_foot">To check a ticket, type its code in the Family Bingo app.</string>
+
+    <!-- Past games and patterns -->
+    <plurals name="games">
+        <item quantity="one">game</item>
+        <item quantity="other">games</item>
+    </plurals>
+    <string name="flowers">marigolds</string>
+    <string name="quickest">fewest calls</string>
+    <string name="past_note">Every game you finish is sewn on here. Tap one to see it.</string>
+    <string name="past_empty">Your cloth is still plain</string>
+    <string name="past_empty_note">Finish a game and it will be sewn on here.</string>
+    <string name="past_open">Game of %1$s</string>
+    <string name="past_line">%1$s, %2$d numbers called</string>
+    <string name="past_winner">Most marigolds: %1$s</string>
+    <string name="patterns_note">Shapes to make on the bingo card. Tap one to play for it.</string>
+    <string name="patterns_done">%1$d of %2$d made</string>
+    <string name="pattern_done">Made</string>
+    <string name="pattern_open">Tap to play</string>
+
+    <!-- How to play -->
+    <string name="rules_90">Each ticket has 15 numbers from 1 to 90. When a number is called and you have it, stamp it. When you finish a prize, call it. If two people call on the same number, they share it.</string>
+    <string name="rules_75">Each card has 24 numbers from 1 to 75, and a free square in the middle. Stamp what is called and make the shapes.</string>
+    <string name="rules_fair">Is it fair?</string>
+    <string name="rules_fair_note">All numbers are shuffled before the game starts. The phone players get tickets the same way you do, and they never know what comes next. Only your very first game is fixed: it is the same for everyone, to show how it works.</string>
+
+    <!-- Settings -->
+    <string name="set_stamp">Stamp</string>
+    <string name="set_ink">Ink</string>
+    <string name="set_cloth">Tablecloth</string>
+    <string name="set_earned">More stamps, inks and cloths open as you play. Nothing is for sale.</string>
+    <string name="set_sound">Sound and touch</string>
+    <string name="sounds">Sounds</string>
+    <string name="over_music">Play over my music</string>
+    <string name="over_music_note">Off: only the caller\'s voice is heard while your music plays</string>
+    <string name="touch">Vibration</string>
+    <string name="privacy">Privacy</string>
+    <string name="privacy_note">Names and games stay on this phone. The app shows ads.</string>
+    <string name="privacy_open">Privacy policy</string>
+    <string name="ad_choices">Ad privacy choices</string>
+    <plurals name="after_games">
+        <item quantity="one">After %1$d game</item>
+        <item quantity="other">After %1$d games</item>
+    </plurals>
+
+    <string-array name="players">
+        <item>Nima</item>
+        <item>Olive</item>
+        <item>Pip</item>
+    </string-array>
+    <string-array name="person">
+        <item>First person</item>
+        <item>Second person</item>
+        <item>Third person</item>
+        <item>Fourth person</item>
+    </string-array>
+    <string-array name="paces">
+        <item>Slow</item>
+        <item>Normal</item>
+        <item>Quick</item>
+    </string-array>
+    <string-array name="pace_notes">
+        <item>They call up to 3 numbers late.</item>
+        <item>They call at once, or 1 number late.</item>
+        <item>They never miss a call.</item>
+    </string-array>
+    <string-array name="inks">
+        <item>Red</item>
+        <item>Blue</item>
+        <item>Orange</item>
+        <item>Green</item>
+        <item>Purple</item>
+    </string-array>
+    <string-array name="marks">
+        <item>Dot</item>
+        <item>Flower</item>
+        <item>Star</item>
+        <item>Leaf</item>
+        <item>Heart</item>
+    </string-array>
+    <string-array name="linens">
+        <item>Blue</item>
+        <item>Red</item>
+        <item>Green</item>
+        <item>Purple</item>
+    </string-array>
+
+    <!-- In the order of Prize -->
+    <string-array name="prizes">
+        <item>Any line</item>
+        <item>Four corners</item>
+        <item>Letter X</item>
+        <item>Plus</item>
+        <item>Diamond</item>
+        <item>Frame</item>
+        <item>Window</item>
+        <item>Kite</item>
+        <item>Heart</item>
+        <item>House</item>
+        <item>Tree</item>
+        <item>Cup</item>
+        <item>Hourglass</item>
+        <item>Butterfly</item>
+        <item>Flower</item>
+        <item>Full card</item>
+        <item>Early five</item>
+        <item>Top line</item>
+        <item>Middle line</item>
+        <item>Bottom line</item>
+        <item>Four corners</item>
+        <item>Breakfast</item>
+        <item>Lunch</item>
+        <item>Dinner</item>
+        <item>Full house</item>
+    </string-array>
+    <string-array name="prize_rules">
+        <item>Any row, column or diagonal</item>
+        <item>The four corner squares</item>
+        <item>Both diagonals</item>
+        <item>The middle row and column</item>
+        <item>A diamond</item>
+        <item>All squares around the edge</item>
+        <item>The ring around the free square</item>
+        <item>A kite with its tail</item>
+        <item>A heart</item>
+        <item>A house</item>
+        <item>A tree</item>
+        <item>A cup</item>
+        <item>An hourglass</item>
+        <item>A butterfly</item>
+        <item>A flower</item>
+        <item>All 24 numbers</item>
+        <item>Any five numbers</item>
+        <item>All five in the top row</item>
+        <item>All five in the middle row</item>
+        <item>All five in the bottom row</item>
+        <item>First and last number of the top and bottom rows</item>
+        <item>All numbers in the first three columns</item>
+        <item>All numbers in the middle three columns</item>
+        <item>All numbers in the last three columns</item>
+        <item>All 15 numbers</item>
+    </string-array>
+
+    <!-- One for each number from 1 to 90 -->
+    <string-array name="verses">
+        <item>One lamp on the table</item>
+        <item>Two hands to clap</item>
+        <item>Three legs on a stool</item>
+        <item>Four corners of the cloth</item>
+        <item>Five fingers, wave hello</item>
+        <item>Six sides on a snowflake</item>
+        <item>Seven days in a week</item>
+        <item>Eight legs on a spider</item>
+        <item>Nine lives for the cat</item>
+        <item>All ten toes</item>
+        <item>Two candles side by side</item>
+        <item>A dozen eggs</item>
+        <item>A baker\'s dozen</item>
+        <item>Two weeks away</item>
+        <item>A quarter past the hour</item>
+        <item>Four times four</item>
+        <item>Nearly grown up</item>
+        <item>Grown up at last</item>
+        <item>Last of the teens</item>
+        <item>All fingers, all toes</item>
+        <item>Three weeks of weather</item>
+        <item>A pair of swans</item>
+        <item>One hour to midnight</item>
+        <item>All the hours in a day</item>
+        <item>Halfway to fifty</item>
+        <item>Letters from A to Z</item>
+        <item>Three times three times three</item>
+        <item>February\'s days</item>
+        <item>The leap year day</item>
+        <item>Half an hour</item>
+        <item>The last day of the year</item>
+        <item>All your teeth, big smile</item>
+        <item>Three, three, pour the tea</item>
+        <item>Someone at the door</item>
+        <item>Five weeks till the party</item>
+        <item>Three dozen buttons</item>
+        <item>Bread in the oven</item>
+        <item>Don\'t be late</item>
+        <item>Everything is fine</item>
+        <item>Forty winks</item>
+        <item>Something for everyone</item>
+        <item>Six weeks of summer</item>
+        <item>Birds in the tree</item>
+        <item>Four, four, sweep the floor</item>
+        <item>Halfway to ninety</item>
+        <item>Pick up the sticks</item>
+        <item>Three more to fifty</item>
+        <item>Four dozen on a plate</item>
+        <item>Seven times seven</item>
+        <item>Half a hundred</item>
+        <item>The clock has begun</item>
+        <item>All the weeks in a year</item>
+        <item>A cup on your knee</item>
+        <item>Shut the garden door</item>
+        <item>High five, twice</item>
+        <item>Seven times eight</item>
+        <item>Three short of sixty</item>
+        <item>Soup on the plate</item>
+        <item>A minute to the hour</item>
+        <item>A minute, second by second</item>
+        <item>Warm currant bun</item>
+        <item>Tie your shoe</item>
+        <item>Honey from the bee</item>
+        <item>Squares on a chessboard</item>
+        <item>Bees in the hive</item>
+        <item>Two sixes, clickety clicks</item>
+        <item>Seven more than sixty</item>
+        <item>Mind the garden gate</item>
+        <item>Turn it over, still the same</item>
+        <item>Seven times ten</item>
+        <item>Drum, drum, drum</item>
+        <item>Six dozen, in a queue</item>
+        <item>Climb up the tree</item>
+        <item>Sweets in the drawer</item>
+        <item>Three quarters of the way</item>
+        <item>Candles and wicks</item>
+        <item>Two walking sticks</item>
+        <item>Supper won\'t wait</item>
+        <item>Washing on the line</item>
+        <item>Eight times ten</item>
+        <item>Nine times nine</item>
+        <item>Something old, something new</item>
+        <item>One more cup of tea</item>
+        <item>Seven dozen, shut the drawer</item>
+        <item>Splash, jump and dive</item>
+        <item>All out of tricks</item>
+        <item>Four score and seven</item>
+        <item>Two snowmen, side by side</item>
+        <item>One from the end of the line</item>
+        <item>The last one in the bag</item>
+    </string-array>
+</resources>

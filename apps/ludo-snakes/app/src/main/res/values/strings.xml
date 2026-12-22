@@ -1,0 +1,361 @@
+<resources>
+    <string name="app_name">Ludo &amp; Snakes</string>
+    <string name="store_name">Ludo, Snakes and Ladders</string>
+    <string name="name_top">Ludo</string>
+    <string name="name_low">Snakes and Ladders</string>
+    <string name="ludo">Ludo</string>
+    <string name="snakes">Snakes and Ladders</string>
+    <string name="two_to_four">2 to 4 players</string>
+    <string name="back">Back</string>
+    <string name="undo">Undo</string>
+    <string name="done">Done</string>
+    <string name="cancel">Cancel</string>
+    <string name="play">Play</string>
+    <string name="home">Home</string>
+    <string name="carry_on">Carry on</string>
+    <string name="play_again">Play again</string>
+    <string name="try_again">Try again</string>
+    <string name="next_level">Next level</string>
+    <string name="turn_of">%1$s is next</string>
+    <string name="more_games">Other unfinished games: %1$d</string>
+    <string name="fewer_games">Show less</string>
+    <string name="remove_game">Remove this game</string>
+    <string name="game_removed">Game removed.</string>
+    <string name="levels">Levels</string>
+    <string name="levels_done">%1$d of %2$d won</string>
+    <string name="today_title">Today’s game</string>
+    <string name="today_note">New every day</string>
+    <string name="today_place">You came in place %1$d</string>
+    <string name="scores">Scores</string>
+    <string name="dice_count">Dice count</string>
+    <string name="how_to_play">How to play</string>
+    <string name="settings">Settings</string>
+    <string name="player_number">Player %1$d</string>
+    <string name="start_game">Start</string>
+    <string name="who_plays">Who is playing?</string>
+    <string name="players_count">%1$d players</string>
+    <string name="change_player">Change %1$s</string>
+    <string name="person">Person</string>
+    <string name="phone_easy">Phone, easy</string>
+    <string name="phone_medium">Phone, medium</string>
+    <string name="phone_hard">Phone, hard</string>
+    <string name="person_why">A person at this phone. Pass it round or put it on the table.</string>
+    <string name="easy_why">Plays along and catches a piece only when it has no other move.</string>
+    <string name="medium_why">Catches pieces and hurries home. It doesn’t look out for danger.</string>
+    <string name="hard_why">Also keeps its own pieces safe. It sees the same dice as you and never a roll before it is thrown.</string>
+    <string name="name_label">Name</string>
+    <string name="which_board">Which board?</string>
+    <string name="house_rules">House rules</string>
+    <string name="change_rules">Change the rules</string>
+    <string name="hide_rules">Hide the rules</string>
+    <string name="own_rules">Your own mix of rules.</string>
+    <string name="dice">Dice</string>
+    <string name="phone_dice">Phone’s dice</string>
+    <string name="own_dice">Our own dice</string>
+    <string name="phone_dice_why">The phone fixes all its rolls before the game starts and shows this seal. Afterwards you can check that no roll was changed.</string>
+    <string name="own_dice_why">Roll a real die on the table and tap what you rolled. You roll for the phone’s players too.</string>
+    <string name="seal_label">Seal for this game</string>
+    <string name="word_label">Your word (you can skip it)</string>
+    <string name="word_why">Type any word and it is mixed into every roll. The phone made the seal before it knew your word, so it can’t choose the dice.</string>
+    <string name="rule_pieces">Pieces for each player</string>
+    <string name="rule_pieces_why">Fewer pieces make a shorter game.</string>
+    <string name="rule_out">Pieces already out at the start</string>
+    <string name="rule_out_why">With some pieces out, nobody has to wait for a six to begin.</string>
+    <string name="rule_leave">What lets a piece out?</string>
+    <string name="rule_leave_why">The roll that moves a piece from its corner to its start square.</string>
+    <string name="leave_six">Only a 6</string>
+    <string name="leave_six_one">A 6 or a 1</string>
+    <string name="leave_any">Any roll</string>
+    <string name="rule_capture">When you land on another player</string>
+    <string name="capture_yard">Back to the corner</string>
+    <string name="capture_start">Back to start square</string>
+    <string name="capture_off">Nothing happens</string>
+    <string name="capture_yard_why">The piece you land on goes back to its corner and needs a new roll to come out.</string>
+    <string name="capture_start_why">The piece you land on goes back to its start square and can walk on at once.</string>
+    <string name="capture_off_why">Everybody can share a square. Good for small children.</string>
+    <string name="rule_six">A 6 rolls again</string>
+    <string name="rule_six_why">After a 6 you get one more roll.</string>
+    <string name="rule_third">Three 6s lose the turn</string>
+    <string name="rule_third_why">The third 6 in a row isn’t played and the next player goes.</string>
+    <string name="rule_catch_again">Catching a piece rolls again</string>
+    <string name="rule_catch_again_why">Send somebody back and you get one more roll.</string>
+    <string name="rule_home_again">Coming home rolls again</string>
+    <string name="rule_home_again_why">Bring a piece home and you get one more roll.</string>
+    <string name="rule_stars">Star squares are safe</string>
+    <string name="rule_stars_why">Nobody can be caught on a star. The four start squares are always safe.</string>
+    <string name="rule_blocks">Two together block the way</string>
+    <string name="rule_blocks_why">Nobody can pass or land on two pieces of one colour that share a square.</string>
+    <string name="rule_first">Catch somebody before going home</string>
+    <string name="rule_first_why">Until you have caught a piece, yours go round the board again.</string>
+    <string name="rule_exact">Exact roll to get home</string>
+    <string name="rule_exact_why">You need the exact number for the last step. Off: a bigger roll is fine.</string>
+    <string name="rule_play_on">Play on for second place</string>
+    <string name="rule_play_on_why">The game goes on after somebody has won, until every place is decided.</string>
+    <string name="rule_finish">The last square</string>
+    <string name="finish_wait">Exact roll</string>
+    <string name="finish_bounce">Bounce back</string>
+    <string name="finish_any">Any big roll</string>
+    <string name="finish_wait_why">A roll that is too big doesn’t move you.</string>
+    <string name="finish_bounce_why">A roll that is too big takes you to the end and back again.</string>
+    <string name="finish_any_why">A roll that is too big still gets you there.</string>
+    <string name="rule_pick">Roll two dice, pick one</string>
+    <string name="rule_pick_why">You see both numbers and choose the better one, so it isn’t all luck.</string>
+    <string name="rule_kind">Kind snakes</string>
+    <string name="rule_kind_why">A snake takes you only half the way down.</string>
+    <string name="rule_bump">Bump other players</string>
+    <string name="rule_bump_why">Land on somebody and they go back %1$d squares.</string>
+    <string name="rule_six_start">A 6 to start</string>
+    <string name="rule_six_start_why">You stand beside the board until you roll a 6.</string>
+    <string name="level_number">Level %1$d</string>
+    <string name="first_to">First to square %1$d wins</string>
+    <string name="all_home">Pieces to bring home: %1$d</string>
+    <string name="not_started">At the start</string>
+    <string name="on_square">Square %1$d</string>
+    <string name="pieces_home">%1$d of %2$d pieces home</string>
+    <string name="roll_for">Roll for %1$s</string>
+    <string name="no_roll_yet">%1$s hasn’t rolled yet</string>
+    <string name="rolled">%1$s rolled %2$s</string>
+    <string name="take_die">Take the %1$d and go to square %2$d</string>
+    <string name="move_piece">Piece %1$d: move %2$d</string>
+    <string name="take_back">Take the move back</string>
+    <string name="hint">Hint</string>
+    <string name="check_dice">Check the dice</string>
+    <string name="own_what">%1$s, what did you roll?</string>
+    <string name="own_first">%1$s, what is the first die?</string>
+    <string name="own_second">%1$s, and the second die?</string>
+    <string name="we_rolled">We rolled a %1$d</string>
+    <string name="news_turn">%1$s, tap your die</string>
+    <string name="news_turn_two">%1$s, tap your dice</string>
+    <string name="news_own">%1$s, roll your die</string>
+    <string name="news_choose">You rolled %1$d. Tap a piece</string>
+    <string name="news_choose_die">Pick one of the two dice</string>
+    <string name="news_thinks">%1$s is playing</string>
+    <string name="news_stuck">No piece can move %1$d</string>
+    <string name="news_sixes">Three 6s! The turn is over</string>
+    <string name="news_again_six">A 6! %1$s rolls again</string>
+    <string name="news_again_caught">%1$s rolls again</string>
+    <string name="news_again_home">Home! %1$s rolls again</string>
+    <string name="news_caught">%1$s sends %2$s back</string>
+    <string name="news_caught_start">%1$s sends %2$s back to the start square</string>
+    <string name="news_home">%1$s brings a piece home</string>
+    <string name="news_up">Up the ladder to %1$d!</string>
+    <string name="news_down">Down the snake to %1$d</string>
+    <string name="news_need">Too much. You need %1$d</string>
+    <string name="news_bump">%1$s bumps %2$s</string>
+    <string name="news_wins">%1$s wins!</string>
+    <string name="news_done">%1$s is done, place %2$d</string>
+    <string name="tip_catch">This one catches a piece</string>
+    <string name="tip_home">This one gets home</string>
+    <string name="tip_leave">Bring a new piece out</string>
+    <string name="tip_safe">This one ends on a safe square</string>
+    <string name="tip_escape">This one is in danger. Move it</string>
+    <string name="tip_ahead">This one gets furthest</string>
+    <string name="tip_climb">This one takes a ladder</string>
+    <string name="tip_avoid">This one misses the snake</string>
+    <string name="wins">%1$s wins!</string>
+    <string name="level_won">You won this level. Its lamp is lit!</string>
+    <string name="level_lost">Not this time. The next try has new dice.</string>
+    <string name="ludo_marks">Caught %1$d, sent back %2$d, rolled %3$d sixes</string>
+    <string name="snake_marks">Ladders %1$d, snakes %2$d, sixes %3$d</string>
+    <string name="dice_this_game">Dice in this game</string>
+    <string name="dice_of_game">Dice of this game</string>
+    <string name="rolls_in_game">Rolls so far: %1$d</string>
+    <string name="taken_back">Moves taken back: %1$d. The roll stays the same when a move is taken back.</string>
+    <string name="each_player">Each player</string>
+    <string name="player_rolls">Rolls %1$d, sixes %2$d, average %3$.1f. Longest wait for a six: %4$d</string>
+    <string name="seal_title">The seal</string>
+    <string name="seal_running">The phone fixed its rolls behind this seal before you started. When the game is over the secret is shown here and you can check every roll.</string>
+    <string name="seal_over">The game is over, so here is the secret behind the seal.</string>
+    <string name="seal_open">Levels and today’s game have the same dice for everybody, so nothing is hidden here.</string>
+    <string name="seal_word">Word: %1$s</string>
+    <string name="seal_secret">Secret: %1$s</string>
+    <string name="check_now">Check every roll</string>
+    <string name="check_good">All %1$d rolls are right</string>
+    <string name="check_bad">These rolls don’t match: %1$s</string>
+    <string name="check_self">Check it yourself: the SHA-256 of the secret is the seal. For roll 1, take the SHA-256 of “%1$s”. Go through it two characters at a time, read each pair as a number, and take the first one below 252. Divide it by 6. What is left over, plus 1, is the roll.</string>
+    <string name="copy_check">Copy seal, secret and rolls</string>
+    <string name="every_roll">Every roll in order</string>
+    <string name="rolls_words">Last rolls: %1$s</string>
+    <string name="all_rolls">Rolls in all finished games: %1$d</string>
+    <string name="own_rolls">Your own dice: %1$d rolls</string>
+    <string name="no_rolls">Finish a game and its rolls are counted here.</string>
+    <string name="no_rolls_here">Nobody has rolled yet.</string>
+    <string name="even_line">The dashed line is where every tower would end if luck were perfectly even.</string>
+    <string name="tally_words">%1$d rolls. One %2$d times, two %3$d times, three %4$d times, four %5$d times, five %6$d times, six %7$d times.</string>
+    <string name="verdict_few">Too few rolls to say anything yet. Real dice look uneven at first too.</string>
+    <string name="verdict_even">This is what fair dice look like. Nine out of ten fair counts are this even.</string>
+    <string name="verdict_lumpy">A bit uneven. That happens to one fair count in ten.</string>
+    <string name="verdict_rare">Very uneven. Fair dice do this about once in a hundred counts.</string>
+    <string name="test_title">Test the dice</string>
+    <string name="test_why">Roll 6,000 times with the same dice the games use, and count.</string>
+    <string name="test_start">Roll 6,000 times</string>
+    <string name="test_again">Roll 6,000 more</string>
+    <string name="test_busy">Rolling…</string>
+    <string name="dice_how">How the dice work</string>
+    <string name="dice_how_1">Before a game the phone makes a secret and shows its fingerprint, the seal.</string>
+    <string name="dice_how_2">You can add a word of your own. The phone didn’t know it when it made the seal.</string>
+    <string name="dice_how_3">Each roll comes from the secret, your word and the number of the roll. Nothing else counts: not whose turn it is, and not who is winning.</string>
+    <string name="dice_how_4">After the game you see the secret. You can check every roll, in the app or on any computer.</string>
+    <string name="level_line">Level %1$d · %2$s</string>
+    <string name="level_shut">Closed</string>
+    <string name="level_shut_why">Win the level before it, or try it twice.</string>
+    <string name="level_label_done">Level %1$d, %2$s, won</string>
+    <string name="level_label_open">Level %1$d, %2$s</string>
+    <string name="level_label_closed">Level %1$d, %2$s, closed</string>
+    <string name="no_games">No finished games yet</string>
+    <string name="no_games_why">Play one and you’ll see here who won.</string>
+    <string name="players">Players</string>
+    <string name="person_marks">Games %1$d, caught %2$d, sixes %3$d</string>
+    <string name="wins_label">won</string>
+    <string name="finished_games">Finished games</string>
+    <string name="game_line">%1$s, %2$s</string>
+    <string name="show_more">Show more</string>
+    <string name="set_sound">Sound</string>
+    <string name="set_sound_why">Wood, dice and bells. Quiet while your music plays.</string>
+    <string name="set_touch">Vibration</string>
+    <string name="set_touch_why">A light tap when a piece lands.</string>
+    <string name="set_quick">Play the only move</string>
+    <string name="set_quick_why">When just one piece can move, it moves by itself.</string>
+    <string name="set_facing">Sitting opposite</string>
+    <string name="set_facing_why">Turns the upper players’ trays round to face them.</string>
+    <string name="set_speed">Speed</string>
+    <string name="set_speed_why">You can also tap the board to hurry a move along.</string>
+    <string name="speed_calm">Slow</string>
+    <string name="speed_normal">Normal</string>
+    <string name="speed_quick">Fast</string>
+    <string name="set_light">Day or night</string>
+    <string name="light_phone">Same as phone</string>
+    <string name="light_day">Day</string>
+    <string name="light_night">Night</string>
+    <string name="set_paint">Board colours</string>
+    <string name="paint_shut">Win %1$d levels</string>
+    <string name="set_privacy">Privacy</string>
+    <string name="privacy_why">Names, games and settings stay on this phone. The app shows ads.</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="ad_choices">Ad privacy choices</string>
+    <string name="privacy_url" translatable="false">https://YOUR-SITE/privacy/ludo-snakes.html</string>
+    <string-array name="face_names">
+        <item>Tiger</item>
+        <item>Elephant</item>
+        <item>Red Panda</item>
+        <item>Yak</item>
+        <item>Owl</item>
+        <item>Rabbit</item>
+        <item>Monkey</item>
+        <item>Peacock</item>
+    </string-array>
+    <string-array name="person_names">
+        <item>Player 1</item>
+        <item>Player 2</item>
+        <item>Player 3</item>
+        <item>Player 4</item>
+    </string-array>
+    <string-array name="board_names">
+        <item>Classic</item>
+        <item>Garden</item>
+        <item>Many snakes</item>
+        <item>Quick</item>
+    </string-array>
+    <string-array name="board_notes">
+        <item>100 squares</item>
+        <item>64 squares, few snakes</item>
+        <item>100 squares, 12 snakes</item>
+        <item>36 squares, a short game</item>
+    </string-array>
+    <string-array name="paint_names">
+        <item>Red</item>
+        <item>Teal</item>
+        <item>Gold</item>
+        <item>Blue</item>
+    </string-array>
+    <string-array name="ludo_presets">
+        <item>Classic</item>
+        <item>Quick</item>
+        <item>Gentle</item>
+        <item>Strict</item>
+    </string-array>
+    <string-array name="ludo_preset_notes">
+        <item>Four pieces. A 6 brings one out. Caught pieces go back to their corner.</item>
+        <item>A shorter game: two pieces, one already out, and a 6 or a 1 brings out the other..</item>
+        <item>Nobody is sent back, and the game goes on until every place is decided. For small children.</item>
+        <item>Two pieces together block the way, and you have to catch somebody before you may go home.</item>
+    </string-array>
+    <string-array name="snake_presets">
+        <item>Classic</item>
+        <item>Quick</item>
+        <item>Gentle</item>
+        <item>Pick a die</item>
+    </string-array>
+    <string-array name="snake_preset_notes">
+        <item>One die. You need the exact number for the last square.</item>
+        <item>Any roll that is big enough reaches the last square.</item>
+        <item>Snakes take you only half the way down. Everybody gets to the top.</item>
+        <item>Roll two dice and pick one. Land on somebody and they go back a little.</item>
+    </string-array>
+    <string-array name="level_names">
+        <item>First steps</item>
+        <item>Pick a die</item>
+        <item>Busy road</item>
+        <item>In the garden</item>
+        <item>No stars</item>
+        <item>Blocked</item>
+        <item>Bump</item>
+        <item>One piece each</item>
+        <item>Four at the table</item>
+        <item>Many snakes</item>
+        <item>Catch first</item>
+        <item>From behind</item>
+        <item>Hard rival</item>
+        <item>Late start</item>
+        <item>Two hard rivals</item>
+        <item>Last piece</item>
+        <item>Fast and hard</item>
+        <item>The top</item>
+    </string-array>
+    <string-array name="level_notes">
+        <item>Two pieces each, one is out already. Any roll brings out the other.</item>
+        <item>A small board. Roll two dice and pick the better one.</item>
+        <item>Everybody is already on the way. Look for pieces to catch.</item>
+        <item>Few snakes. Roll two dice, pick one, and end on the exact number.</item>
+        <item>Two pieces each and no safe stars.</item>
+        <item>Two pieces together block the way for others.</item>
+        <item>Land on somebody and they go back five squares.</item>
+        <item>One piece each against three others.</item>
+        <item>Two pieces each and four players. It gets crowded.</item>
+        <item>Twelve snakes and a rival who picks well.</item>
+        <item>You have to catch a piece before you may go home.</item>
+        <item>The phone has one piece home and you have none.</item>
+        <item>A whole game of ludo against one hard player.</item>
+        <item>The others start on square 12. You start at the bottom.</item>
+        <item>Blocks, no stars, and two hard players.</item>
+        <item>Three pieces are home. Bring in the last one first.</item>
+        <item>Two pieces each against three hard players.</item>
+        <item>Four pieces, blocks, catch before going home, three hard players.</item>
+    </string-array>
+    <string-array name="help_ludo_titles">
+        <item>Bring a piece out</item>
+        <item>Go round the board</item>
+        <item>Catch others</item>
+        <item>Stay safe</item>
+        <item>Get everybody home</item>
+    </string-array>
+    <string-array name="help_ludo_texts">
+        <item>Tap your die to roll. A 6 brings a piece from your corner to your start square.</item>
+        <item>Your pieces go round the board the way the clock turns. Tap the piece you want to move. A 6 gives you one more roll.</item>
+        <item>Land on another player’s piece and it goes back to its corner. You roll again.</item>
+        <item>Nobody can be caught on a star or on a start square.</item>
+        <item>After one round your pieces turn into your own colour and walk to the middle. The last step needs the exact number. The first player with all pieces home wins.</item>
+    </string-array>
+    <string-array name="help_snakes_titles">
+        <item>Roll and walk</item>
+        <item>Climb ladders</item>
+        <item>Slide down snakes</item>
+        <item>Reach the last square</item>
+    </string-array>
+    <string-array name="help_snakes_texts">
+        <item>Tap your die to roll. Your piece walks from square to square, to the right, then to the left, and up.</item>
+        <item>Stop at the foot of a ladder and you climb to its top.</item>
+        <item>Stop on a snake’s head and you slide down to its tail.</item>
+        <item>The last square needs the exact number. Whoever gets there first wins.</item>
+    </string-array>
+</resources>
