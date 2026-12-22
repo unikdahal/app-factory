@@ -18,3 +18,6 @@ The full studio adds straighten, crop placement, contrast and background removal
 ## Data and scope
 Version 1 JSON and bounded private reference copies. No account, permissions or app network service. Only shared ads and consent use the network. Banner on Start, shared pacing after visible export success. Original artwork, instructions and graphics created for this project, available to the owner for commercial use. No third-party assets.
 Live overlay deferred for camera permission approval. Use the system picker for existing drawing photos. Photo edits are reversible. 20 original vector drawings rendered to PNG have 4×4 to 10×10 grids. Notes are trimmed and newest first (e.g. “ sky ” becomes “sky”). Drawing time is sampled in five-second intervals. Comparison uses a centred cover crop. A share sheet sends a locally rendered PNG with hours and minutes.
+
+## Store facts
+- Permissions: none

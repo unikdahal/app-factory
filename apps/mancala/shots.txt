@@ -1,0 +1,25 @@
+# The walk that CI plays on an emulator. Steps are explained in scripts/phone_run.py
+see Play the phone
+tap Play the phone
+wait 2
+tap Lower row, pit 3
+wait 3
+tap Lower row, pit 6
+wait 6
+shot match
+# Nothing may be lost when the app is closed in the middle of a match
+restart
+tap Back
+see Continue game
+shot start
+tap World route
+wait 1
+shot route
+tap Menu
+tap Tactics
+wait 1
+shot tactics
+tap Menu
+tap Workshop
+wait 1
+shot workshop

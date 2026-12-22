@@ -12,7 +12,7 @@ Goal: one app worth 10 hours, or an honest "none of these".
    - Demand: an app that does this job has 10K+ installs.
    - Gap: the top result is old, badly reviewed, or misses something I can name.
    - Money: users come from richer countries, or open the app every day.
-   - Size: three screens, no server, no special permission.
+   - Fit: works offline, no server, no special permission, and can meet `docs/EXPERIENCE.md`.
    - Different: does a job none of my apps does.
 4. Under 7 of 10, or 0 on Demand or Different: say no.
 5. For the winner, propose slug, package and name, wait for my yes, run `scripts/new-app.sh`, then fill in every TODO in SPEC.md. Mark guesses as guesses.
