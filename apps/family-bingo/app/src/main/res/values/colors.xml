@@ -1,0 +1,5 @@
+<resources>
+    <color name="icon_background">#2A3674</color>
+    <!-- The cloth, before the first frame is drawn. -->
+    <color name="window">#232D63</color>
+</resources>
