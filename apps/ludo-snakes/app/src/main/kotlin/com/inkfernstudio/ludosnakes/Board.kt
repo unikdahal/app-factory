@@ -85,7 +85,7 @@ fun BoardView(stage: Stage, side: Dp, modifier: Modifier = Modifier) {
         val bodies = List(colours.size) { rememberBody(colours[it], width) }
         for (seat in stage.poses.indices) for (piece in stage.poses[seat].indices) {
             val open = seat == table.turn && piece in options
-            PieceView(stage.poses[seat][piece], colours[seat], bodies[seat], width, frame, u, open, open && stage.tip == piece, table.climb != null, pulse)
+            PieceView(stage.poses[seat][piece], colours[seat], bodies[seat], width, frame, u, open, open && stage.tip == piece, table.climb != null, across, pulse)
         }
         // For TalkBack and for switches: one node for each piece that may move.
         for (piece in options) {
@@ -130,7 +130,7 @@ private fun rememberBody(colour: Int, width: Float): ImageBitmap {
 }
 
 @Composable
-private fun PieceView(pose: Pose, colour: Int, body: ImageBitmap, width: Float, frame: Float, u: Float, open: Boolean, tip: Boolean, halo: Boolean, pulse: State<Float>) {
+private fun PieceView(pose: Pose, colour: Int, body: ImageBitmap, width: Float, frame: Float, u: Float, open: Boolean, tip: Boolean, halo: Boolean, across: Int, pulse: State<Float>) {
     val density = LocalDensity.current
     val w = with(density) { (width * 1.6f).toDp() }
     val h = with(density) { (width * 2.1f).toDp() }
@@ -143,7 +143,8 @@ private fun PieceView(pose: Pose, colour: Int, body: ImageBitmap, width: Float, 
                 val bounce = if (open) pulse.value else 0f
                 val lift = pose.lift + bounce * .14f
                 val wide = width * pose.grow
-                if (halo) {
+                // Pieces that wait on the frame, before the first square, need none.
+                if (halo && frame + pose.y * u < frame + u * across - u * .2f) {
                     // A pale glow, so that a red piece still shows on a red snake.
                     val c = foot - Offset(0f, wide * .62f + lift * width)
                     drawCircle(Brush.radialGradient(.45f to Color(0xF2FFF9EA), 1f to Color(0x00FFF9EA), center = c, radius = wide * .82f), wide * .82f, c)

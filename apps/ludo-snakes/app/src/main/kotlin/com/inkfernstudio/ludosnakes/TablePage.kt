@@ -324,7 +324,7 @@ private fun newsText(news: News?, table: Table): String {
     fun name(seat: Int) = table.players[seat].name
     return when (news) {
         null -> ""
-        is News.Turn -> if (table.ownDice) stringResource(R.string.news_own, name(news.seat)) else if (table.players[news.seat].person) stringResource(R.string.news_turn, name(news.seat)) else stringResource(R.string.news_thinks, name(news.seat))
+        is News.Turn -> if (table.ownDice) stringResource(R.string.news_own, name(news.seat)) else if (table.players[news.seat].person) stringResource(if (table.diceNeeded == 2) R.string.news_turn_two else R.string.news_turn, name(news.seat)) else stringResource(R.string.news_thinks, name(news.seat))
         is News.Choose -> stringResource(R.string.news_choose, news.value)
         is News.ChooseDie -> stringResource(R.string.news_choose_die)
         is News.Thinks -> stringResource(R.string.news_thinks, name(news.seat))

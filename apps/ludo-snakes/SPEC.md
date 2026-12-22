@@ -1,6 +1,6 @@
 # Ludo, Snakes and Ladders
 
-Status: built, in review
+Status: ready for the owner. Built, every screen looked at, CI green
 
 ## The one job
 A family can sit down to ludo or snakes and ladders on one phone in under ten seconds, with dice that anybody can check.
@@ -66,4 +66,5 @@ Lacquered wood and folk painting from a hill town.
 - One app for both games, because families look for both and the people, dice and scores are shared.
 - Levels and today's game have the same dice for everybody, and the app says so. Everywhere else the seal hides them.
 - Left out: playing online (needs a server), teams of two, coins and skins for sale, a streak for daily play.
+- Pieces wait on the frame of a snakes and ladders board, and the words on a table grow to 130% at most, because the board, four trays and the message share one screen. Every other page grows to 200%.
 - Left out: a share sheet. There is nothing a family needs to send.

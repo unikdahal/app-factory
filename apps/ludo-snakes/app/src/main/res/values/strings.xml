@@ -125,6 +125,7 @@
     <string name="own_second">%1$s, and the second die?</string>
     <string name="we_rolled">We rolled a %1$d</string>
     <string name="news_turn">%1$s, tap your die</string>
+    <string name="news_turn_two">%1$s, tap your dice</string>
     <string name="news_own">%1$s, roll your die</string>
     <string name="news_choose">You rolled %1$d. Tap a piece</string>
     <string name="news_choose_die">Pick one of the two dice</string>
