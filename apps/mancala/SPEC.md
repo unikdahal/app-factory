@@ -1,5 +1,5 @@
 # Seedhush Mancala
-Status: first version awaiting Android checks
+Status: full build for review
 
 One tap starts an offline seed game against the phone or a second person. Design 002 supplies “mancala offline” and “mancala 2 player”, and the rival snapshots Mancala (5M+, Aug 2026) and Mancala Online (1M+, Dec 2026). Keep results readable before any ad. The focus here is sowing and replay.
 
