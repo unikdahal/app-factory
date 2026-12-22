@@ -88,7 +88,7 @@ private fun Tall(studio: Studio, width: Dp, height: Dp) {
     val column = width.coerceAtMost(620.dp)
     // Everything is measured from the room there is, so that small phones and tablets get the same picture.
     val unit = (height / 100).coerceAtMost(column / 52)
-    Column(Modifier.widthIn(max = 620.dp).fillMaxSize().padding(horizontal = 14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
+    Column(Modifier.widthIn(max = 620.dp).fillMaxSize().padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
         Box(Modifier.fillMaxWidth()) {
             NameSign(unit * 2.55f, Modifier.align(Alignment.Center))
             Moth(unit * 10f, Modifier.align(Alignment.CenterEnd).offset(x = 6.dp, y = unit * 2.4f))
