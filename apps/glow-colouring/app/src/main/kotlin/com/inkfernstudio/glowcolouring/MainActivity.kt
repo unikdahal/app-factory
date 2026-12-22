@@ -47,10 +47,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(SystemBarStyle.dark(Argb.TRANSPARENT), SystemBarStyle.dark(Argb.TRANSPARENT))
-        // Without the status bar a small hand can't pull down the notifications by accident. A swipe still shows it.
+        // Without the bars a small hand can't leave the app or pull down the notifications by accident. A swipe from the
+        // edge still shows them.
         WindowCompat.getInsetsController(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            hide(WindowInsetsCompat.Type.statusBars())
+            hide(WindowInsetsCompat.Type.systemBars())
         }
         // No full-screen ads in this app, so there is no unit for them.
         Ads.start(this, AdConfig(BuildConfig.ADMOB_APP_ID, BuildConfig.BANNER_UNIT, "", AudienceProfile.CHILD_DIRECTED))

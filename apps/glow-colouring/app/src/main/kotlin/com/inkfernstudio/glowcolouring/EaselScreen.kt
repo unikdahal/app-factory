@@ -36,6 +36,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -69,6 +70,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.inkfernstudio.glowcolouring.logic.Act
 import com.inkfernstudio.glowcolouring.logic.Brush
@@ -130,7 +132,7 @@ fun EaselScreen(studio: Studio) {
         val size = IntSize(constraints.maxWidth, constraints.maxHeight)
         val wide = maxWidth > maxHeight
         val top = insets.getTop(density)
-        val bottom = insets.getBottom(density)
+        val bottom = maxOf(insets.getBottom(density), with(density) { FOOT.roundToPx() })
         val left = insets.getLeft(density, way)
         val right = insets.getRight(density, way)
         val frame = remember(size, top, bottom, left, right) {
@@ -151,6 +153,9 @@ fun EaselScreen(studio: Studio) {
 }
 
 private val PANEL = 168.dp
+
+/** Room below the tools, where a swipe goes home. */
+private val FOOT = 20.dp
 
 @Composable
 private fun Paper(studio: Studio, picture: Picture, page: Page?, hand: Hand, size: IntSize, frame: Frame) {
@@ -203,6 +208,8 @@ private fun Paper(studio: Studio, picture: Picture, page: Page?, hand: Hand, siz
     GlassView(
         page, picture, size, frame, time,
         Modifier.fillMaxSize()
+            // A line that starts at the edge is a line, not a way back.
+            .systemGestureExclusion()
             .semantics {
                 contentDescription = describe
                 if (page != null) {
@@ -354,7 +361,7 @@ private fun BoxScope.TallTools(studio: Studio, picture: Picture, page: Page?, ha
     val density = LocalDensity.current
     val insets = WindowInsets.safeDrawing
     val top = with(density) { insets.getTop(this).toDp() }
-    val bottom = with(density) { insets.getBottom(this).toDp() }
+    val bottom = with(density) { insets.getBottom(this).toDp() }.coerceAtLeast(FOOT)
     Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = top + 3.dp), Arrangement.SpaceBetween) {
         HomeLamp(studio)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { UndoLamps(studio, picture, hand) }
