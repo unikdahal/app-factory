@@ -99,9 +99,15 @@ private fun Wide(app: App, stage: Stage, table: Table, width: Dp, height: Dp) {
         BoardView(stage, board)
         Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 6.dp), Arrangement.SpaceBetween) {
             table.seatAt(2)?.let { Tray(stage, table, it, Modifier.fillMaxWidth().height(86.dp), false) }
-            Line(stage, table, Modifier.fillMaxWidth())
+            Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+                Words(stage, table, Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                    BackKey(stage, table)
+                    Key(Sign.DICE, stringResource(R.string.check_dice)) { app.go("check:${table.id}") }
+                    HintKey(stage, table)
+                }
+            }
             table.seatAt(3)?.let { Tray(stage, table, it, Modifier.fillMaxWidth().height(86.dp), false) }
-            Row(Modifier.fillMaxWidth(), Arrangement.End) { Key(Sign.DICE, stringResource(R.string.check_dice)) { app.go("check:${table.id}") } }
         }
     }
 }
@@ -269,21 +275,31 @@ private fun DishView(stage: Stage, table: Table, seat: Int, active: Boolean) {
 /** One line that says what is going on, with going back on its left and a hint on its right. */
 @Composable
 private fun Line(stage: Stage, table: Table, modifier: Modifier) {
-    val l = look
-    val words = newsText(stage.news, table)
     Row(modifier.widthIn(max = 640.dp).heightIn(min = 58.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        Key(Sign.UNDO, stringResource(R.string.take_back), enabled = table.mayTakeBack && stage.waiting, onClick = { stage.ask(Act.Back) })
-        AnimatedContent(
-            words, Modifier.weight(1f),
-            transitionSpec = { (fadeIn(tween(160)) + slideInVertically(tween(200)) { it / 3 }) togetherWith fadeOut(tween(90)) },
-            contentAlignment = Alignment.Center, label = "news",
-        ) { text ->
-            Title(text, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, 18.sp, l.onGround, TextAlign.Center, 2)
-        }
-        Key(
-            Sign.HINT, stringResource(R.string.hint),
-            enabled = stage.waiting && table.next == Next.CHOOSE && table.current.person && table.options.size > 1, onClick = { stage.showTip() },
-        )
+        BackKey(stage, table)
+        Words(stage, table, Modifier.weight(1f))
+        HintKey(stage, table)
+    }
+}
+
+@Composable
+private fun BackKey(stage: Stage, table: Table) =
+    Key(Sign.UNDO, stringResource(R.string.take_back), enabled = table.mayTakeBack && stage.waiting, onClick = { stage.ask(Act.Back) })
+
+@Composable
+private fun HintKey(stage: Stage, table: Table) = Key(
+    Sign.HINT, stringResource(R.string.hint),
+    enabled = stage.waiting && table.next == Next.CHOOSE && table.current.person && table.options.size > 1, onClick = { stage.showTip() },
+)
+
+@Composable
+private fun Words(stage: Stage, table: Table, modifier: Modifier) {
+    AnimatedContent(
+        newsText(stage.news, table), modifier,
+        transitionSpec = { (fadeIn(tween(160)) + slideInVertically(tween(200)) { it / 3 }) togetherWith fadeOut(tween(90)) },
+        contentAlignment = Alignment.Center, label = "news",
+    ) { text ->
+        Title(text, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, 18.sp, look.onGround, TextAlign.Center, 2)
     }
 }
 
