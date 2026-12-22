@@ -46,7 +46,7 @@ import java.time.LocalDate
  * https://support.google.com/googleplay/android-developer/answer/9285070
  */
 @Composable
-fun AgeScreen(onAnswer: (AgeBand) -> Unit) {
+fun AgeScreen(header: @Composable () -> Unit = {}, onAnswer: (AgeBand) -> Unit) {
     var day by rememberSaveable { mutableStateOf("") }
     var month by rememberSaveable { mutableStateOf("") }
     var year by rememberSaveable { mutableStateOf("") }
@@ -57,6 +57,7 @@ fun AgeScreen(onAnswer: (AgeBand) -> Unit) {
                 Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                header()
                 Text(
                     stringResource(R.string.factory_age_title),
                     Modifier.semantics { heading() },
