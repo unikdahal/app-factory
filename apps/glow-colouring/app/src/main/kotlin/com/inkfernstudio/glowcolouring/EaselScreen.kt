@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -314,8 +315,7 @@ private fun BoxScope.Start(page: Page?, frame: Frame, first: Boolean) {
     val density = LocalDensity.current
     val spot = remember(page) {
         if (page == null) return@remember Spot(500f, 480f)
-        val main = page.regions.filter { it.ink == Ink.REGION }.maxBy { page.seen[it.region] }
-        main.outline.box.middle
+        page.start
     }
     val at = frame.toScreen(spot)
     if (page != null) {
@@ -401,6 +401,7 @@ private fun BoxScope.WideTools(studio: Studio, picture: Picture, page: Page?, ha
     LazyVerticalGrid(
         GridCells.Fixed(2),
         Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(136.dp + with(density) { insets.getRight(this, way).toDp() }).padding(end = with(density) { insets.getRight(this, way).toDp() }),
+        state = rememberLazyGridState((studio.shelf.light - 4).coerceAtLeast(0)),
         contentPadding = PaddingValues(vertical = 8.dp),
     ) {
         items(Light.entries) { light -> OneLantern(studio, hand, light, Modifier.height(84.dp)) }

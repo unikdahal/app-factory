@@ -49,6 +49,15 @@ class PagesTest {
     }
 
     @Test
+    fun `the first hint points at the shape it means`() {
+        for (page in PageBook.all) {
+            val region = page.touched(page.start.x, page.start.y)
+            assertEquals(page.id, Ink.REGION, page.regions[region].ink)
+            assertEquals(page.id, page.regions.filter { it.ink == Ink.REGION }.maxOf { page.seen[it.region] }, page.seen[region])
+        }
+    }
+
+    @Test
     fun `any touch on a page means something`() {
         for (page in PageBook.all) {
             for (x in -600..1600 step 100) for (y in -600..1600 step 100) {
