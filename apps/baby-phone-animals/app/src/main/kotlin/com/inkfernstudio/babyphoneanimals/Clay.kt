@@ -292,7 +292,7 @@ fun Hillside(ground: Ground, hill: Float) {
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = maxWidth.value
         val h = maxHeight.value
-        listOf(Triple(0.16f, 0.10f, 0.40f), Triple(0.84f, 0.17f, 0.34f), Triple(0.60f, 0.045f, 0.22f)).forEachIndexed { i, (x, y, size) ->
+        listOf(Triple(0.16f, 0.10f, 0.40f), Triple(0.84f, 0.17f, 0.34f), Triple(0.60f, 0.078f, 0.20f)).forEachIndexed { i, (x, y, size) ->
             val cloud = (minOf(w, h) * size).dp
             Lump(
                 "cloud-$ground-$i", 220f,

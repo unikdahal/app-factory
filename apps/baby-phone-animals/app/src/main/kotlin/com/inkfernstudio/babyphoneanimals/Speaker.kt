@@ -60,6 +60,9 @@ class Speaker(context: Context, private val scope: CoroutineScope) {
         AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
     ).build().apply { setOnLoadCompleteListener { _, id, status -> if (status == 0) ready += id } }
 
+    /** False while the app is behind others. A lullaby or a snore must not go on from there. */
+    @Volatile private var inFront = true
+
     /** Set by the grown-up's choice. */
     @Volatile var gain = 0.55f
 
@@ -106,7 +109,7 @@ class Speaker(context: Context, private val scope: CoroutineScope) {
 
     private fun play(name: String, rate: Float = 1f, volume: Float = 1f): Int {
         val id = ids[name] ?: return 0
-        if (gain <= 0f || id !in ready) return 0
+        if (!inFront || gain <= 0f || id !in ready) return 0
         return pool.play(id, gain * volume, gain * volume, 1, 0, rate.coerceIn(0.5f, 2f))
     }
 
@@ -163,8 +166,15 @@ class Speaker(context: Context, private val scope: CoroutineScope) {
         }
     }
 
-    fun pause() = pool.autoPause()
-    fun resume() = pool.autoResume()
+    fun pause() {
+        inFront = false
+        pool.autoPause()
+    }
+
+    fun resume() {
+        inFront = true
+        pool.autoResume()
+    }
 
     private companion object {
         /** Raise this when a sound changes, so that old files are thrown away. */

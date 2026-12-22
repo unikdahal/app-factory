@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.inkfernstudio.babyphoneanimals.logic.Animal
 import com.inkfernstudio.babyphoneanimals.logic.Ground
 import com.inkfernstudio.babyphoneanimals.logic.clay.Toys
@@ -142,13 +143,14 @@ fun Table() {
             }
             if (wide) {
                 Row(Modifier.fillMaxSize().displayCutoutPadding()) {
-                    if (dock) Dock(room, wide = true)
+                    // Above the room, whose hill may reach under it.
+                    if (dock) Box(Modifier.zIndex(1f)) { Dock(room, wide = true) }
                     rooms(Modifier.weight(1f).fillMaxHeight())
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
                     rooms(Modifier.weight(1f).fillMaxWidth())
-                    if (dock) Dock(room, wide = false)
+                    if (dock) Box(Modifier.zIndex(1f)) { Dock(room, wide = false) }
                 }
             }
             if (den.hushed && den.home.settings.sound > 0) {

@@ -118,9 +118,9 @@ fun NightRoom(askGrownUp: () -> Unit) {
                 val big = i == 1
                 val size = if (wide) maxHeight * (if (big) 0.58f else 0.46f) else maxWidth * (if (big) 0.56f else 0.44f)
                 val x = when (i) {
-                    0 -> maxWidth * if (wide) 0.20f else -0.04f
+                    0 -> maxWidth * if (wide) 0.05f else -0.04f
                     1 -> (maxWidth - size) / 2
-                    else -> maxWidth * (if (wide) 0.80f else 1.0f) - size
+                    else -> maxWidth * (if (wide) 0.95f else 1.0f) - size
                 }
                 val label = stringResource(R.string.sleeping, animal.label())
                 Box(

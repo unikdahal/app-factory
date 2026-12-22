@@ -37,6 +37,8 @@ class LivePuppet(val puppet: Puppet, val limbs: List<Pair<Limb, ClayImage>>, val
 object Studio {
     private val workers = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(2, 6)
     private val bench = Dispatchers.Default.limitedParallelism(workers)
+    /** Rough versions have their own way past everything that is still being refined. */
+    private val sketch = Dispatchers.IO.limitedParallelism(2)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val shelf = HashMap<String, MutableState<ClayImage?>>()
     private val small = HashMap<Animal, MutableState<LivePuppet?>>()
@@ -48,9 +50,9 @@ object Studio {
     fun image(name: String, scale: Float, grain: Float = 1f, pieces: () -> List<Piece>): MutableState<ClayImage?> = shelf.getOrPut("$name@${(scale * 100).toInt()}") {
         mutableStateOf<ClayImage?>(null).also { state ->
             scope.launch {
-                val parts = withContext(bench) { pieces() }
+                val parts = withContext(sketch) { pieces() }
                 // First a rough one, there almost at once, then the fine one in the same place. Nobody looks at a gap.
-                state.value = withContext(bench) { develop(Kiln.bake(scale * ROUGH, parts, grain)) }
+                state.value = withContext(sketch) { develop(Kiln.bake(scale * ROUGH, parts, grain)) }
                 state.value = withContext(bench) { develop(Kiln.bake(scale, parts, grain)) }
             }
         }

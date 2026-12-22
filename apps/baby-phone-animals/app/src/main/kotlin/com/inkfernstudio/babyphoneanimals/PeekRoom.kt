@@ -109,6 +109,9 @@ private fun Pocket(index: Int, animal: Animal, open: Boolean, state: PuppetState
                     Modifier.align(Alignment.TopCenter).size(face).graphicsLayer {
                         val hidden = (side * 1.2f - pocketHeight - face * 0.17f).toPx()
                         val shown = (side * 1.2f - pocketHeight - face * 0.74f).toPx()
+                        // A little smaller while hiding, so nothing sticks out at the sides.
+                        val s = 0.82f + 0.18f * out.value
+                        scaleX = s
                         translationY = hidden + (shown - hidden) * out.value - state.lift.value * density * 0.25f
                     },
                 ) { PuppetView(animal, state, Modifier.fillMaxSize(), Frame.FACE) }

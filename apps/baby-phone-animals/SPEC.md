@@ -1,6 +1,6 @@
 # Baby Phone
 
-Status: built, in CI
+Status: done, waiting for the owner's store facts
 
 ## The one job
 A child of one to four picks up a grown-up's phone and plays at once: every touch gives a sound, a dent and a face, with nothing to read, nothing to fail and nowhere to get lost.
