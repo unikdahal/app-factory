@@ -347,7 +347,7 @@ private fun Player(app: App, title: String, board: @Composable (Modifier) -> Uni
 /** Short games that show one rule each. They play by themselves, over and over. */
 private val LESSONS: Map<Game, List<List<Int>>> = mapOf(
     Game.TICTACTOE to listOf(listOf(4, 0, 2, 6, 3, 5, 7, 1, 8), listOf(0, 4, 1, 8, 2)),
-    Game.DOTS to listOf(listOf(5, 25, 9, 26), listOf(4, 24, 8, 6, 27, 10, 25, 26, 5, 9)),
+    Game.DOTS to listOf(listOf(5, 26, 9, 27), listOf(5, 0, 9, 1, 6, 2, 10, 3, 26, 27, 28)),
     Game.FOUR to listOf(listOf(3, 3, 2, 4, 1, 0, 4, 5), listOf(1, 0, 1, 0, 1, 0, 1)),
 )
 
