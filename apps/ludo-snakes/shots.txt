@@ -1,6 +1,7 @@
 # The walk that CI plays on an emulator. Steps are explained in scripts/phone_run.py
 # The birth date question comes first, once
 see When were you born?
+shot birthday
 tap Day
 type 14
 tap Month (1 to 12)
@@ -11,7 +12,128 @@ back
 tap Continue
 see How to play
 shot home
-# A full table of ludo: level 3 starts with everybody on the road, and has the same dice for everyone
+# A family sits down: two people and two phone players, with names of their own
+tap Ludo
+tap 4 players
+tap Player 1
+tap Name
+type Maya
+back
+shot player
+tap Done
+tap Tiger
+tap Person
+tap Name
+type Dad
+back
+tap Done
+wait 1
+shot setup
+tap Change the rules
+wait 1
+shot rules
+tap Start
+# Any roll will do here. The family table has dice that nobody can know beforehand
+tap Roll for
+tap Roll for
+tap Roll for
+wait 1
+shot family
+# Closing the app loses nothing: one tap and everybody is back
+restart
+see Carry on
+shot resume
+tap Carry on
+see Check the dice
+tap Roll for
+tap Back
+# Level 3 starts with everybody on the road. Its first try has the same dice for everyone
 tap Levels
 wait 1
 shot levels
+tap Level 3, Busy road
+tap Play
+tap Roll for Maya
+see You rolled 2. Tap a piece
+shot ludo
+tap Hint
+wait 1
+shot hint
+tap Piece 2: move 2
+tap Roll for Maya
+wait 1
+shot ludo-later
+tap Check the dice
+wait 1
+shot game-dice
+tap Check every roll
+swipe 50% 80% 50% 35%
+wait 1
+shot checked
+tap Back
+tap Back
+# Level 2 from the first roll to the win
+tap Level 2, Pick a die
+tap Play
+tap Roll for Maya
+tap Take the 2 and go to square 2
+tap Roll for Maya
+tap Take the 6 and go to square 8
+tap Roll for Maya
+see Pick one of the two dice
+shot pick
+tap Take the 5 and go to square 25
+tap Roll for Maya
+tap Take the 6 and go to square 31
+tap Roll for Maya
+tap Take the 4 and go to square 35
+tap Roll for Maya
+see Maya wins!
+wait 3
+shot result
+tap Home
+# Snakes and ladders on the classic board
+tap Snakes and Ladders
+wait 1
+shot snakes-setup
+tap Start
+tap Roll for
+tap Roll for
+tap Roll for
+tap Roll for
+tap Roll for
+tap Roll for
+tap Roll for
+tap Roll for
+wait 1
+shot snakes
+tap Back
+tap Dice count
+tap Roll 6,000 times
+wait 2
+shot dice
+tap Back
+tap Scores
+wait 1
+shot scores
+tap Back
+tap How to play
+wait 1
+shot help
+tap Back
+tap Settings
+wait 1
+shot settings
+tap Night
+wait 1
+swipe 50% 80% 50% 20%
+wait 1
+shot colours
+tap Back
+tap Carry on
+wait 1
+shot night-table
+tap Back
+tap Settings
+tap Same as phone
+tap Back

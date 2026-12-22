@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -45,7 +46,7 @@ fun HomePage(app: App) {
     Box(Modifier.fillMaxSize()) {
         Picture(Modifier.fillMaxSize(), dark) {
             val tall = size.height > size.width
-            town(Light(dark), if (tall) .36f else .62f)
+            town(Light(dark), if (tall) .36f else .62f, houses = !tall)
             val bead = 7.5.dp.toPx()
             val half = size.width / 2
             garland(Offset(-bead, bead), Offset(half, bead), 34.dp.toPx(), bead)
@@ -60,7 +61,8 @@ fun HomePage(app: App) {
                         Doors(app)
                         Ways(app)
                     }
-                    Row(Modifier.weight(1.05f).fillMaxHeight(.86f), Arrangement.spacedBy(12.dp)) {
+                    val tall = minOf(maxHeight * .84f, (maxWidth * .5f - 30.dp) / 2 * 1.4f)
+                    Row(Modifier.weight(1.05f).height(tall), Arrangement.spacedBy(12.dp)) {
                         Lid(app, Kind.LUDO, Modifier.weight(1f).fillMaxHeight())
                         Lid(app, Kind.SNAKES, Modifier.weight(1f).fillMaxHeight())
                     }
@@ -75,9 +77,17 @@ fun HomePage(app: App) {
                     Spacer(Modifier.height(10.dp))
                     CarryOn(app)
                     Spacer(Modifier.height(12.dp))
-                    Row(Modifier.fillMaxWidth().height((wide - 44.dp) / 2 * 1.32f), Arrangement.spacedBy(12.dp)) {
-                        Lid(app, Kind.LUDO, Modifier.weight(1f).fillMaxHeight())
-                        Lid(app, Kind.SNAKES, Modifier.weight(1f).fillMaxHeight())
+                    if (LocalDensity.current.fontScale > 1.3f) {
+                        // Large text gets a whole row for each game, with the name beside the board.
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            LongLid(app, Kind.LUDO)
+                            LongLid(app, Kind.SNAKES)
+                        }
+                    } else {
+                        Row(Modifier.fillMaxWidth().height((wide - 44.dp) / 2 * 1.34f), Arrangement.spacedBy(12.dp)) {
+                            Lid(app, Kind.LUDO, Modifier.weight(1f).fillMaxHeight())
+                            Lid(app, Kind.SNAKES, Modifier.weight(1f).fillMaxHeight())
+                        }
                     }
                     Spacer(Modifier.height(12.dp))
                     Doors(app)
@@ -184,7 +194,6 @@ private fun Lid(app: App, kind: Kind, modifier: Modifier) {
                 translate((w - board) / 2, h * .055f)
                 rotate(if (kind == Kind.LUDO) -3.5f else 3.5f, Offset(board / 2, board / 2))
             }) {
-                drawCircle(Color(0x33000000), board * .56f, Offset(board / 2, board * .56f))
                 inner.draw(this, layoutDirection, drawContext.canvas, androidx.compose.ui.geometry.Size(board, board)) {
                     if (kind == Kind.LUDO) ludoBoard(painted(paint), listOf(0, 1, 2, 3)) else hillBoard(painted(paint), Hill.of("QUICK_HILL"))
                 }
@@ -200,9 +209,29 @@ private fun Lid(app: App, kind: Kind, modifier: Modifier) {
                 die(5, Offset(72f * s, h * .055f + board * .9f), 66f * s)
             }
         }
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 17.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Title(name, size = if (kind == Kind.LUDO) 25.sp else 18.sp, colour = Ink.Ivory, align = TextAlign.Center, lines = 2)
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 21.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Title(name, size = if (kind == Kind.LUDO) 24.sp else 17.sp, colour = Ink.Ivory, align = TextAlign.Center, lines = 2)
             Say(players, size = 13.sp, colour = Ink.Ivory, align = TextAlign.Center, lines = 1)
+        }
+    }
+}
+
+@Composable
+private fun LongLid(app: App, kind: Kind) {
+    val feel = LocalFeel.current
+    val paint = app.house.manner.paint
+    val colour = if (kind == Kind.LUDO) Ink.Vermilion else Color(0xFF1C7C6B)
+    Row(
+        Modifier.fillMaxWidth().drawBehind { lacquer(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), colour, 24.dp.toPx(), 7.dp.toPx(), Ink.Ivory, gleam = .12f) }
+            .clickable(role = Role.Button) { feel.tap(); app.go("setup:${kind.name}") }.padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 25.dp),
+        Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
+    ) {
+        Picture(Modifier.size(112.dp, 114.dp), kind, paint) {
+            if (kind == Kind.LUDO) ludoBoard(painted(paint), listOf(0, 1, 2, 3)) else hillBoard(painted(paint), Hill.of("QUICK_HILL"))
+        }
+        Column(Modifier.weight(1f)) {
+            Title(stringResource(if (kind == Kind.LUDO) R.string.ludo else R.string.snakes), size = 20.sp, colour = Ink.Ivory)
+            Say(stringResource(R.string.two_to_four), size = 13.sp, colour = Ink.Ivory)
         }
     }
 }
@@ -254,7 +283,7 @@ private fun Door(sign: Sign, title: String, note: String, modifier: Modifier, on
 /** The smaller ways: scores, dice, help, settings. */
 @Composable
 private fun Ways(app: App) {
-    Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
+    FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Arrangement.spacedBy(10.dp), maxItemsInEachRow = if (LocalDensity.current.fontScale > 1.3f) 2 else 4) {
         Way(Sign.CUP, stringResource(R.string.scores)) { app.go("book") }
         Way(Sign.DICE, stringResource(R.string.dice_count)) { app.go("dice") }
         Way(Sign.BOOK, stringResource(R.string.how_to_play)) { app.go("help") }

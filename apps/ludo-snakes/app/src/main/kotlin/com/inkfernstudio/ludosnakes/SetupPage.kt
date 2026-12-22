@@ -37,7 +37,9 @@ fun SetupPage(app: App, kind: Kind) {
     val faces = stringArrayResource(R.array.face_names)
     val person = stringArrayResource(R.array.person_names)
     var how by remember {
-        mutableStateOf((if (kind == Kind.LUDO) app.house.ludo else app.house.snakes) ?: Laid(listOf(Player(person[0], 5), Player(faces[0], 0, Skill.STEADY))))
+        // The same people sit down again, also when they change to the other game.
+        val people = (app.house.ludo ?: app.house.snakes)?.players ?: listOf(Player(person[0], 5), Player(faces[0], 0, Skill.STEADY))
+        mutableStateOf((if (kind == Kind.LUDO) app.house.ludo else app.house.snakes) ?: Laid(people))
     }
     // The secret exists before anybody types a word, and its seal is on the screen.
     val secret = rememberSaveable { App.secret() }
@@ -164,7 +166,7 @@ fun skillName(skill: Skill?): String = stringResource(
 
 /** A line to type in, on the same paper as the rest. */
 @Composable
-fun Field(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier) {
+fun Field(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, hint: String = label) {
     val l = look
     val focus = LocalFocusManager.current
     BasicTextField(
@@ -181,7 +183,7 @@ fun Field(value: String, onChange: (String) -> Unit, label: String, modifier: Mo
                 }.padding(horizontal = 14.dp, vertical = 12.dp),
                 Alignment.CenterStart,
             ) {
-                if (value.isEmpty()) Say(label, size = 16.sp, colour = l.soft)
+                if (value.isEmpty()) Say(hint, size = 16.sp, colour = l.soft)
                 inner()
             }
         },
@@ -191,7 +193,8 @@ fun Field(value: String, onChange: (String) -> Unit, label: String, modifier: Mo
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SeatDialog(start: Player, taken: List<Int>, blank: String, faces: Array<String>, onDone: (Player) -> Unit, onClose: () -> Unit) {
-    var name by rememberSaveable { mutableStateOf(start.name) }
+    // A name that the app gave is only a suggestion, so typing starts on an empty line.
+    var name by rememberSaveable { mutableStateOf(if (start.name == blank || start.name in faces) "" else start.name) }
     var face by rememberSaveable { mutableIntStateOf(start.face) }
     var skill by rememberSaveable { mutableStateOf(start.skill) }
     val feel = LocalFeel.current
@@ -203,13 +206,10 @@ private fun SeatDialog(start: Player, taken: List<Int>, blank: String, faces: Ar
         ) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
                 FacePic(face, 78.dp)
-                Field(name, { name = it.take(14) }, stringResource(R.string.name_label), Modifier.weight(1f))
+                Field(name, { name = it.take(14) }, stringResource(R.string.name_label), Modifier.weight(1f), hint = if (skill == null) blank else faces[face])
             }
             Pick(listOf(null, Skill.GENTLE, Skill.STEADY, Skill.SHARP), skill, { skillName(it) }) {
-                // A name that was given by the app changes with the kind of player. A typed one stays.
-                val given = name.isBlank() || name == blank || name in faces
                 skill = it
-                if (given) name = if (it == null) blank else faces[face]
             }
             Say(
                 stringResource(
@@ -230,7 +230,6 @@ private fun SeatDialog(start: Player, taken: List<Int>, blank: String, faces: Ar
                     Box(
                         Modifier.size(64.dp).selectable(on, enabled = !used, role = Role.RadioButton) {
                             feel.tap()
-                            if (skill != null && name in faces) name = faces[f]
                             face = f
                         }.semantics { contentDescription = label }
                             .drawBehind { if (on) drawCircle(l.accent, size.width / 2) },

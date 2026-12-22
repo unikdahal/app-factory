@@ -158,7 +158,7 @@ fun DrawScope.town(light: Light, horizon: Float = .5f, houses: Boolean = true) {
     }
 
     // Snow mountains.
-    val peaks = listOf(-.08f to .2f, .16f to .3f, .5f to .06f, .36f to .17f, .66f to .2f, .86f to .33f, 1.08f to .22f)
+    val peaks = listOf(-.08f to .2f, .16f to .3f, .5f to .12f, .36f to .17f, .66f to .2f, .86f to .33f, 1.08f to .22f)
     for ((i, p) in peaks.withIndex()) {
         val top = Offset(w * p.first, base - u * p.second)
         val wide = u * (.30f + (i % 2) * .07f)

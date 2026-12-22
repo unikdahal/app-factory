@@ -28,14 +28,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
@@ -153,7 +154,7 @@ enum class Sign(val data: String) {
     DICE("M6 4H18Q20 4 20 6V18Q20 20 18 20H6Q4 20 4 18V6Q4 4 6 4ZM8.5 8.5h.01M15.5 15.5h.01M12 12h.01"),
     CUP("M7 4H17V9C17 16 7 16 7 9ZM7 6H4C3.5 10 5 11 7.5 11M17 6H20C20.5 10 19 11 16.5 11M12 14.5V19M8 20H16"),
     BOOK("M12 7C9 4.5 5 4.5 3 5.5V18.5C5 17.5 9 17.5 12 20C15 17.5 19 17.5 21 18.5V5.5C19 4.5 15 4.5 12 7V20"),
-    GEAR("M12 8.5A3.5 3.5 0 1 1 12 15.5A3.5 3.5 0 1 1 12 8.5M12 3V5.4M12 18.6V21M3 12H5.4M18.6 12H21M5.6 5.6L7.3 7.3M16.7 16.7L18.4 18.4M5.6 18.4L7.3 16.7M16.7 7.3L18.4 5.6"),
+    GEAR("M4 7H9.5M14.5 7H20M12 4.8A2.2 2.2 0 1 1 12 9.2A2.2 2.2 0 1 1 12 4.8M4 16.5H6.5M11.5 16.5H20M9 14.3A2.2 2.2 0 1 1 9 18.7A2.2 2.2 0 1 1 9 14.3"),
     LAMP("M9 7H15L18 14C18 18 6 18 6 14ZM12 7V3M9.5 21H14.5"),
     SUN("M12 8A4 4 0 1 1 12 16A4 4 0 1 1 12 8M12 3V4.5M12 19.5V21M3 12H4.5M19.5 12H21M5.8 5.8L6.8 6.8M17.2 17.2L18.2 18.2M5.8 18.2L6.8 17.2M17.2 6.8L18.2 5.8"),
     TICK("M5 12.5L10 17.5L19.5 7"),
@@ -171,12 +172,10 @@ enum class Sign(val data: String) {
 
 @Composable
 fun Mark(sign: Sign, size: Dp = 24.dp, tint: Color = look.ink, modifier: Modifier = Modifier) {
-    val path = remember(sign) { PathParser().parsePathString(sign.data).toPath() }
-    Canvas(modifier.size(size)) {
-        scale(this.size.width / 24f, Offset.Zero) {
-            drawPath(path, tint, style = Stroke(2.7f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
-    }
+    // The path itself is enlarged. A small path under a scale is drawn in small steps and looks ragged.
+    val px = with(LocalDensity.current) { size.toPx() }
+    val path = remember(sign, px) { PathParser().parsePathString(sign.data).toPath().apply { transform(Matrix().apply { scale(px / 24f, px / 24f) }) } }
+    Canvas(modifier.size(size)) { drawPath(path, tint, style = Stroke(px / 24f * 2.6f, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
 }
 
 /** A press that sinks: 0 up, 1 down. */

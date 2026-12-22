@@ -97,12 +97,12 @@ class HouseTest {
     }
 
     @Test fun `winning lights the lamp and two tries open the next house`() {
-        assertTrue(House().opened(1))
-        assertFalse(House().opened(2))
+        assertEquals(listOf(1, 2, 3), (1..18).filter { House().opened(it) })
         assertEquals(1, House().nextStop)
-        assertTrue(House(lamps = setOf(1)).opened(2))
+        assertTrue(House(lamps = setOf(3)).opened(4))
         assertEquals(2, House(lamps = setOf(1)).nextStop)
-        assertTrue(House(tries = mapOf(1 to 2)).opened(2))
+        assertFalse(House(tries = mapOf(3 to 1)).opened(4))
+        assertTrue(House(tries = mapOf(3 to 2)).opened(4))
         assertNull(House(lamps = (1..18).toSet()).nextStop)
         val won = generateSequence(0) { it + 1 }.map { Road.of(1).table(9, you, rivals.take(1), it, 0).finish() }.first { it.winner == 0 }
         val house = House().finish(won, 1)

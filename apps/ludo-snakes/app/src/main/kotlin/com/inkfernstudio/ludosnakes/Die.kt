@@ -99,24 +99,25 @@ fun DrawScope.die(value: Int, centre: Offset, size: Float, spin: Float = 0f, lif
         val d = f.down
         val light = (f.out.z * .98f - f.out.y * .34f - f.out.x * .12f).coerceIn(0f, 1f)
         val face = Matrix()
-        // Columns: the picture's right, its down, and the middle of the face.
-        face.values[0] = f.side.x * h
-        face.values[1] = f.side.y * h
-        face.values[4] = d.x * h
-        face.values[5] = d.y * h
+        // A face is 200 units wide. Columns: the picture's right, its down, and the middle of the face.
+        face.values[0] = f.side.x * h / 100f
+        face.values[1] = f.side.y * h / 100f
+        face.values[4] = d.x * h / 100f
+        face.values[5] = d.y * h / 100f
         face.values[12] = middle.x + f.out.x * h
         face.values[13] = middle.y + f.out.y * h
         withTransform({ transform(face) }) {
             val base = Color(0xFFFFF6E0).dark(.34f * (1f - light))
-            drawRoundRect(base.dark(.07f), Offset(-1f, -1f), Size(2f, 2f), CornerRadius(.34f, .34f))
-            drawRoundRect(base, Offset(-.93f, -.93f), Size(1.86f, 1.86f), CornerRadius(.36f, .36f))
-            for (at in pips[f.value - 1]) {
+            drawRoundRect(base.dark(.07f), Offset(-100f, -100f), Size(200f, 200f), CornerRadius(34f, 34f))
+            drawRoundRect(base, Offset(-93f, -93f), Size(186f, 186f), CornerRadius(36f, 36f))
+            for (pip in pips[f.value - 1]) {
+                val at = pip * 100f
                 val one = f.value == 1
-                val r = if (one) .33f else .19f
+                val r = if (one) 33f else 19f
                 val ink = if (one) Ink.Vermilion else Ink.TealDeep
                 drawCircle(ink.dark(.4f), r, at)
                 drawCircle(ink.dark(.12f * (1f - light)), r * .88f, Offset(at.x + r * .06f, at.y + r * .1f))
-                if (one) repeat(6) { drawCircle(Ink.Ivory, .035f, polar(at, r * .62f, it * 60f)) }
+                if (one) repeat(6) { drawCircle(Ink.Ivory, 3.5f, polar(at, r * .62f, it * 60f)) }
             }
         }
     }

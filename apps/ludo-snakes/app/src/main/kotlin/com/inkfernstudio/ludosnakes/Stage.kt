@@ -142,7 +142,7 @@ class Stage(start: Table, private val feel: Feel, private val save: (Table) -> U
             waiting = true
             hurry = hurry && !who.person
             val act: Act = when {
-                who.person && next == Next.CHOOSE && table.options.size == 1 && manner.quickMoves -> {
+                who.person && next == Next.CHOOSE && manner.quickMoves && table.onlyOneWay() -> {
                     waiting = false
                     pause(240)
                     Act.Choose(table.options.first())
@@ -179,6 +179,9 @@ class Stage(start: Table, private val feel: Feel, private val save: (Table) -> U
             }
         }
     }
+
+    /** One option, or several pieces that stand on the same place, such as four in their corner. */
+    private fun Table.onlyOneWay(): Boolean = options.size == 1 || ludo?.let { g -> options.map { g.sides[g.turn].steps[it] }.distinct().size == 1 } == true
 
     private fun News?.isEvent() = this != null && this !is News.Turn && this !is News.Choose && this !is News.ChooseDie && this !is News.Thinks && this !is News.Tip
 

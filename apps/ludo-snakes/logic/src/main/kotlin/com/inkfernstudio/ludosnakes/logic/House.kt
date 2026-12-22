@@ -112,8 +112,8 @@ data class House(
         )
     }
 
-    /** A house opens when the one before it is lit, or after two tries there. Nobody stays stuck. */
-    fun opened(stop: Int): Boolean = stop == 1 || (stop - 1) in lamps || (tries[stop - 1] ?: 0) >= 2 || stop in lamps
+    /** Three levels are open from the start. Another opens when the one before it is lit, or after two tries there. */
+    fun opened(stop: Int): Boolean = stop <= 3 || (stop - 1) in lamps || (tries[stop - 1] ?: 0) >= 2 || stop in lamps
 
     /** The first open house whose lamp is dark, or null at the top. */
     val nextStop: Int? get() = Road.STOPS.firstOrNull { it.number !in lamps && opened(it.number) }?.number

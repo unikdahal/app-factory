@@ -46,7 +46,7 @@ fun LevelsPage(app: App) {
         val wide = maxWidth > maxHeight
         val view = maxHeight
         LaunchedEffect(Unit) {
-            val y = with(density) { (STEP * (count - chosen) + 210.dp - view * .32f).roundToPx() }
+            val y = with(density) { (STEP * (count - chosen) + 250.dp - view * .34f).roundToPx() }
             scroll.scrollTo(y.coerceAtLeast(0))
         }
         val road: @Composable (Modifier) -> Unit = { m ->
@@ -79,11 +79,20 @@ fun LevelsPage(app: App) {
                         y += gap
                         row++
                     }
+                    // Gardens on the side where no house stands.
+                    for (n in 1..count) {
+                        val side = if (across(n) > .5f) .1f else .9f
+                        val at = Offset(size.width * (side + sin(n * 2.7f) * .06f), size.height - (STEP * n - 40.dp).toPx())
+                        val leaf = if (l.night) Color(0xFF123F2C) else Ink.LeafDeep
+                        val bloom = listOf(Ink.Vermilion, Ink.Saffron, Color(0xFFF2B9B0))[n % 3].let { if (l.night) it.dark(.35f) else it }
+                        bush(at, (34 + n % 3 * 9).dp.toPx(), leaf, bloom, if (n % 3 == 1) Ink.Vermilion else Ink.Saffron)
+                        if (n % 2 == 0) bush(at + Offset((if (side < .5f) 46 else -46).dp.toPx(), 22.dp.toPx()), 24.dp.toPx(), leaf.light(.08f), bloom.light(.2f), Ink.Saffron)
+                    }
                     // The road: laid stones from house to house.
                     val way = androidx.compose.ui.graphics.Path()
                     for (i in 0..(count - 1) * 12) {
                         val n = 1 + i / 12f
-                        val at = Offset(size.width * (.5f + .27f * sin(n * 1.22f)), size.height - (STEP * n - 20.dp).toPx())
+                        val at = Offset(size.width * (.5f + .27f * sin(n * 1.22f)), size.height - (STEP * n - 62.dp).toPx())
                         if (i == 0) way.moveTo(at.x, at.y) else way.lineTo(at.x, at.y)
                     }
                     drawPath(way, Color(0x55031A1E), style = androidx.compose.ui.graphics.drawscope.Stroke(24.dp.toPx(), cap = StrokeCap.Round))
@@ -99,7 +108,7 @@ fun LevelsPage(app: App) {
                     val label = stringResource(if (lit) R.string.level_label_done else if (open) R.string.level_label_open else R.string.level_label_closed, n, titles[n - 1])
                     val feel = LocalFeel.current
                     Box(
-                        Modifier.offset(x = w * across(n) - 62.dp, y = tall - STEP * n - 96.dp).size(124.dp, 124.dp)
+                        Modifier.offset(x = w * across(n) - 62.dp, y = tall - STEP * n - 54.dp).size(124.dp, 124.dp)
                             .clickable(role = Role.Button) { feel.tap(); chosen = n }.clearAndSetSemantics {
                                 contentDescription = label
                                 role = Role.Button
