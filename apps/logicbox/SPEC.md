@@ -39,3 +39,7 @@ Versioned private local saves after moves. No account or permission. Only shared
 ## Daily desk redesign
 Use an inky cobalt masthead, clean heavy type, a pearl surface and rounded toy-like tiles in apricot, mint, lilac and sky. The five daily games are all available without leaving Today. Each puzzle has an original isometric miniature built from solid shaded tiles, keyed to its rules and shape. A short settling motion belongs to the featured piece, and the progress ring and a tick record real finishes. Flat grids stay square for accurate input. Keep play quiet, with a light response on touch and no new permission. The label and a symbol always accompany colour. Rules and accessible margin clues can expand on demand. Library, Journey and More give stable routes to the full catalogue, saved work, practice, statistics, construction and export. Test IDs end in .debug.v2, leaving the first preview untouched.
 On wide screens the daily feature sits beside the other four games. During play the input pad moves to the side. General audience for independent logic practice.
+
+## Store facts
+- Permissions: none
+- The shaded launcher, store icon and feature art are original SVG illustrations for the project, available for commercial use. Feature lettering uses DejaVu fonts under the DejaVu font licence. The adaptive icon keeps a separate high-contrast monochrome layer.
