@@ -1,5 +1,5 @@
 # Gridplume
-Status: full feature build for review, live camera pending owner approval
+Status: redesigned studio, offline walkthrough and store capture review. Camera overlay awaits owner approval.
 
 An artist can pick a reference and see it on a paper grid in seconds. The focus is hand transfer and tonal studies. Design 001 supplies both searches (“drawing grid”, “grid maker for artists”) and the rival snapshot (Drawing Grid, 1M+, November 2026 update). Reports of costly locked tools motivated unrestricted study controls. No search volume assumed.
 
@@ -21,3 +21,4 @@ Live overlay deferred for camera permission approval. Use the system picker for 
 
 ## Studio interaction update
 Studio, Learn and Portfolio have persistent tabs. The original mountain lake illustration (made for this project, commercial use permitted) opens a six by four practice study. Choose photo still goes straight to the system picker. Reposition the crop and change the grid while the reference stays pinned. Turn the device sideways for controls beside the picture. Tap a cell to focus, tap the photo again to return, or use Find a cell. The tools sheet groups export, print and image adjustments. Debug build IDs end in .debug.v2 so the new previews can coexist with the earlier test builds. Production IDs and stored formats are unchanged.
+Studio tabs pair the picker with recent work on wide screens. Row and column steppers allow precise one-cell changes. General audience for independent artists. No child-specific features or targeting.

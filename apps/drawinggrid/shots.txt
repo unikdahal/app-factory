@@ -4,7 +4,7 @@ tap Try this scene
 see Find a cell
 shot reference
 tap Find a cell
-tap B2
+tap E4
 see Done
 tap Done
 see Unmark
