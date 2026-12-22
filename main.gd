@@ -7,6 +7,7 @@ var sounds: Sounds
 var sheet: Sheet
 var _layer: CanvasLayer
 var start_ms := 0
+var walker: Walker
 
 
 func _ready() -> void:
@@ -28,6 +29,7 @@ func _ready() -> void:
 	sheet.main = self
 	_layer.add_child(sheet)
 	hud.open_settings.connect(sheet.open)
+	over.thumb.dp = Phone.dp()
 	take_settings()
 	over.fit.open(Store.fetch("fit", {}))
 	over.best = int(Store.fetch("best", 0))
@@ -36,6 +38,10 @@ func _ready() -> void:
 	over.opening = over.balls_ever == 0
 	over.ball_done.connect(_ball_done)
 	_show_hint()
+	if Walker.wanted():
+		walker = Walker.new()
+		walker.open()
+		over.driver = walker.drive
 	over.start_over(_new_seed())
 	await RenderingServer.frame_post_draw
 	start_ms = Time.get_ticks_msec()

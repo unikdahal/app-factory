@@ -6,22 +6,23 @@ app=com.inkfernstudio.cricketcareer
 mkdir -p out/walk
 adb install -r out/emulator.apk
 adb logcat -c
+adb shell am start -W -n $app/com.godot.game.GodotAppLauncher > /dev/null; sleep 3; adb shell am force-stop $app   # makes the folder
+printf 'flick 30 80 0\nflick -20 140 10\nflick 60 90 -25\nflick -80 90 40\ntap -60\nflick 0 140 95\nleave\nflick 20 40 5\nflick 120 80 0\nflick -120 80 0\nflick 30 140 -120\n' > /tmp/walk.txt
+adb push /tmp/walk.txt /data/local/tmp/walk.txt > /dev/null
+adb shell "run-as $app sh -c 'cat /data/local/tmp/walk.txt > files/walk.txt; ls -l files'"
 adb shell am start -W -n $app/com.godot.game.GodotAppLauncher || adb shell monkey -p $app -c android.intent.category.LAUNCHER 1
 shot() { adb exec-out screencap -p > "out/walk/$1.png"; }
 sleep 12; shot 1-start
-for i in $(seq 1 14); do
-  adb shell input swipe 540 1800 640 1450 60
-  sleep 0.7
-done
-shot 2-played
-for i in $(seq 1 25); do adb shell input swipe 540 1800 620 1500 70; sleep 0.8; done
-shot 3-later
+sleep 25; shot 2-played
+sleep 45; shot 3-later
+adb shell input tap 1010 90; sleep 3; shot 4-settings; adb shell input tap 960 480; sleep 2
 adb shell input keyevent HOME; sleep 2
-adb shell monkey -p $app -c android.intent.category.LAUNCHER 1; sleep 4; shot 4-back
+adb shell monkey -p $app -c android.intent.category.LAUNCHER 1; sleep 4; shot 5-back
 adb logcat -d > out/walk/log.txt
-grep -E "godot|Godot|AndroidRuntime|PhoneBridge" out/walk/log.txt | tail -60
+grep -E "godot|Godot|AndroidRuntime|PhoneBridge" out/walk/log.txt | tail -40
+grep -c "stroke [1-4]" out/walk/log.txt | grep -qv '^0$' || { echo "::error title=Walk::no ball was hit"; exit 1; }
 if ! adb shell pidof $app > /dev/null; then echo "::error title=Walk::the app is not running any more"; exit 1; fi
 if grep -E "FATAL EXCEPTION|SCRIPT ERROR|Fatal signal" out/walk/log.txt; then
   echo "::error title=Walk::$(grep -m4 -E 'FATAL EXCEPTION|SCRIPT ERROR|Fatal signal' -A4 out/walk/log.txt | head -c 800 | tr '\n' ' ')"; exit 1
 fi
-echo "::notice title=Walk::$(grep -E 'CC:' out/walk/log.txt | sed 's/.*CC:/CC:/' | tail -8 | tr '\n' ' ')"
+echo "::notice title=Walk::$(grep -E 'CC:' out/walk/log.txt | sed 's/.*CC:/CC:/' | (head -5; echo ...; tail -14) | tr '\n' ';')"
