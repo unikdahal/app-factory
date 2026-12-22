@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.App" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- The same brown as the cardboard flaps that open on the first screen. -->
+        <item name="android:windowBackground">@color/cardboard</item>
+    </style>
+</resources>
