@@ -8,7 +8,6 @@ tap Month (1 to 12)
 type 6
 tap Year
 type 1994
-back
 tap Continue
 see How to play
 shot home
@@ -18,14 +17,12 @@ tap 4 players
 tap Player 1
 tap Name
 type Maya
-back
 shot player
 tap Done
 tap Tiger
 tap Person
 tap Name
 type Dad
-back
 tap Done
 wait 1
 shot setup
