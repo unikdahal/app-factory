@@ -25,7 +25,7 @@ FROM_ADS = {
 
 
 def facts(slug, badging, bundle=None):
-    text = pathlib.Path(badging).read_text(encoding="utf-8")
+    text = pathlib.Path(badging).read_text(encoding="utf-8", errors="replace")  # other languages can hold broken bytes
     package = re.search(r"^package: name='([^']+)'", text, re.M).group(1)
     sdk = {k: re.search(rf"^{k}:'(\d+)'", text, re.M).group(1) for k in ("(?:minSdk|sdk)Version", "targetSdkVersion")}
     perms = sorted(set(re.findall(r"^uses-permission(?:-sdk-\d+)?: name='([^']+)'", text, re.M)))
