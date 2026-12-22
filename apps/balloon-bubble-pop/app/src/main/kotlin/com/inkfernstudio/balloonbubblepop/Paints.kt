@@ -108,7 +108,7 @@ class Paints(private val scope: CoroutineScope, cache: File) {
         return listOfNotNull(quick?.let { it to age("$name quick ${size(width, height)}") }, whole?.let { it to clear })
     }
 
-    private fun age(key: String) = ((SystemClock.uptimeMillis() - (since[key] ?: return 0f)) / 450f).coerceIn(0f, 1f)
+    private fun age(key: String): Float = ((SystemClock.uptimeMillis() - (since[key] ?: return 0f)) / 450f).coerceIn(0f, 1f)
     private fun size(width: Int, height: Int) = half(width, height).let { (w, h) -> "$w-$h" }
     private fun near(a: Int, b: Int) = (a - b).mod(7).let { it <= 1 || it >= 5 }
 
