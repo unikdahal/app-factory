@@ -48,7 +48,7 @@ fun Canvas.render(photo:Bitmap,d:Study,w:Float,h:Float,frame:Boolean=false,grid:
     restore()
     return
  }
- if(d.mono)p.colorFilter=ColorMatrixColorFilter(ColorMatrix().apply{setSaturation(0f)})
+ if(d.mono)p.colorFilter=ColorMatrixColorFilter(ColorMatrix(floatArrayOf(1f/3,1f/3,1f/3,0f,0f,1f/3,1f/3,1f/3,0f,0f,1f/3,1f/3,1f/3,0f,0f,0f,0f,0f,1f,0f)))
  val a=w/d.columns
  val b=h/d.rows
  d.cell?.let{ scale(d.columns.toFloat(),d.rows.toFloat());translate(-a*(it%d.columns),-b*(it/d.columns)) }
@@ -90,7 +90,8 @@ class SheetPrinter(private val context:Context,private val photo:Bitmap,private 
     val task=scope.launch{
       try{
         withTimeout(30000){withContext(Dispatchers.IO){
-          PrintedPdfDocument(context,attrs).use{pdf->
+          val pdf=PrintedPdfDocument(context,attrs)
+          try{
             val page=pdf.startPage(0)
             val c=page.canvas
             val w=minOf(c.width.toFloat(),c.height*study.size.ratio)
@@ -99,7 +100,7 @@ class SheetPrinter(private val context:Context,private val photo:Bitmap,private 
             c.render(photo,study.copy(cell=null),w,h,marks=false)
             pdf.finishPage(page)
             FileOutputStream(destination.fileDescriptor).use{pdf.writeTo(it)}
-          }
+          }finally{pdf.close()}
         }}
         callback.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
       }catch(e:CancellationException){callback.onWriteCancelled()}

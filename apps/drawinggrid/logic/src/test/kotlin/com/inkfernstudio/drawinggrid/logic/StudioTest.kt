@@ -24,6 +24,7 @@ class StudioTest {
     fun grid() {
         val d = Study("a")
         assertEquals(48, d.count)
+        assertEquals(1f, d.copy(size=Paper(6f,8f)).cellRatio,0.0001f)
         assertEquals("B3", d.label(13))
         assertEquals("Z26", d.resize(26, 26).label(675))
         assertEquals(1, d.resize(0, -1).count)

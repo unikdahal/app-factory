@@ -39,7 +39,12 @@ sealed class Screen(val key:String,val title:Int){
  val activity=LocalActivity.current
  val scope=rememberCoroutineScope()
  var issue by remember{mutableStateOf(false)}
- var book by remember{mutableStateOf(runCatching{store.load()}.getOrElse{issue=true;Book()})}
+ val original=remember{runCatching{store.load()}}
+ if(original.isFailure || original.getOrNull()?.version!=1){
+    Text(str(R.string.error),Modifier.systemBarsPadding().padding(24.dp))
+    return
+ }
+ var book by remember{mutableStateOf(original.getOrThrow())}
  val page=Screen.pages.find{it.key==book.stack.lastOrNull()}?:Screen.Start
  val active=book.all.firstOrNull()
  var busy by remember{mutableStateOf<Job?>(null)}
@@ -73,12 +78,13 @@ sealed class Screen(val key:String,val title:Int){
       go(Screen.Paper,Study(id))
    }
  }
- val photo by produceState<Bitmap?>(null,active?.id){
+ val photo by key(active?.id){produceState<Bitmap?>(null,active?.id){
     value=null
     if(active!=null){
       value=withTimeoutOrNull(15000){withContext(Dispatchers.IO){ BitmapFactory.decodeFile(ctx.imageFile(active.id).path) }}
       if(value==null)issue=true
     }
+ }
  }
  val export=rememberLauncherForActivityResult(CreateDocument("image/png")){uri->
     if(uri!=null && active!=null)work {
@@ -91,8 +97,8 @@ sealed class Screen(val key:String,val title:Int){
  }
  BackHandler(page!=Screen.Start){back()}
  AppFrame(str(page.title),str(R.string.privacy_url),if(page==Screen.Start)BuildConfig.BANNER_UNIT else ""){padding->
-  key(page,active?.id){
-   Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+  key(page,active?.id,active?.locked){
+   Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState(),enabled=page!=Screen.Draw || active?.locked!=true).padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
     if(page!=Screen.Start && !(page==Screen.Draw && active?.locked==true))Row{
        TextButton(onClick={back()}){Text(str(R.string.back))}
        TextButton(onClick={go(Screen.Start)}){Text(str(R.string.home))}

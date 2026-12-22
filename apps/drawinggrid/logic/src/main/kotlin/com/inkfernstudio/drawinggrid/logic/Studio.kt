@@ -50,6 +50,7 @@ data class Study(
     val x: Float = .5f,
     val y: Float = .5f,
 ) {
+    val cellRatio get() = size.ratio * rows / columns
     val count
         get() = columns * rows
 

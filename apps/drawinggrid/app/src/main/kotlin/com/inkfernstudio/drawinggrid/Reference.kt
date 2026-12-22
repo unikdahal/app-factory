@@ -24,6 +24,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.animation.core.animateFloatAsState
 import kotlin.math.roundToInt
 
@@ -51,11 +53,12 @@ import kotlin.math.roundToInt
 }
 
 @Composable fun Reference(photo:Bitmap,d:Study,frame:Boolean=false,grid:Boolean=true,tap:((Float,Float)->Unit)?=null){
- val aspect=if(frame)photo.width.toFloat()/photo.height else d.size.ratio
+ val aspect=if(frame)photo.width.toFloat()/photo.height else if(d.cell!=null)d.cellRatio else d.size.ratio
  val label=str(R.string.desc,d.columns,d.rows)
  val latest by rememberUpdatedState(tap)
  BoxWithConstraints(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center){
-   val width=minOf(maxWidth,620.dp*aspect)
+   val bound=LocalConfiguration.current.screenHeightDp.dp*(if(d.locked).58f else if(tap!=null).60f else .38f)
+   val width=minOf(maxWidth,bound*aspect).coerceAtLeast(1.dp)
    Canvas(Modifier.width(width).aspectRatio(aspect).semantics{contentDescription=label}.pointerInput(tap!=null){
       if(tap!=null)detectTapGestures{latest?.invoke(it.x/size.width,it.y/size.height)}
    }){
@@ -116,8 +119,9 @@ import kotlin.math.roundToInt
  val view=LocalView.current
  DisposableEffect(view){view.keepScreenOn=true;onDispose{view.keepScreenOn=false}}
  val current by rememberUpdatedState(d)
+ val update by rememberUpdatedState(edit)
  LaunchedEffect(d.id){
-    while(true){delay(5000);if(view.hasWindowFocus())edit(current.elapsed(5))}
+    while(true){delay(5000);if(view.hasWindowFocus())update(current.elapsed(5))}
  }
  Action(if(d.locked)R.string.unlock else R.string.lock){edit(d.copy(locked=!d.locked))}
  Reference(photo,d){x,y->
@@ -138,8 +142,8 @@ import kotlin.math.roundToInt
    }
  }else{
    Text(str(R.string.zoom))
-   Strip{
-     repeat(d.count){i->OutlinedButton(onClick={edit(d.focus(i))}){
+   LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+     items(d.count){i->OutlinedButton(onClick={edit(d.focus(i))}){
        Text(if(i in d.done)str(R.string.done,d.label(i))else d.label(i))
      }}
    }
