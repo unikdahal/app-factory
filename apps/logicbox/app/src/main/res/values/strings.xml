@@ -50,6 +50,77 @@
     <string name="time">%1$d s</string>
     <string name="glyph">%1$s tile</string>
     <string name="leave">Keep for later</string>
+    <string name="journey">Journey</string>
+    <string name="stats">Statistics</string>
+    <string name="school">School</string>
+    <string name="endless">Endless</string>
+    <string name="mix">Weekend mix</string>
+    <string name="editor">Editor</string>
+    <string name="print">Print shop</string>
+    <string name="explain">Explain</string>
+    <string name="canceljob">Stop</string>
+    <string name="make">Make a board</string>
+    <string name="test">Take the test</string>
+    <string name="part">Step %1$d</string>
+    <string name="stop">Stop %1$d</string>
+    <string name="page">%1$d–%2$d</string>
+    <string name="testintro">Finish the three examples, then try a fresh board without help.</string>
+    <string name="mark">Step %1$d · %2$s</string>
+    <string name="proof">Check for one answer</string>
+    <string name="count0">These clues contradict one another. Edit a cell.</string>
+    <string name="count1">One answer verified.</string>
+    <string name="count2">More than one answer. Add another clue.</string>
+    <string name="unknown">The search reached its limit. Add a clue and try again.</string>
+    <string name="tryit">Play this board</string>
+    <string name="editguide">Start from a generated board. Set or erase answer clues. Printed numbers, walls and region anchors stay in place. Check the result before playing.</string>
+    <string name="clearall">Clear editable clues</string>
+    <string name="undoedit">Undo edit</string>
+    <string name="noanswer">Leave at least one blank.</string>
+    <string name="pdf">Save 20 puzzles and answers</string>
+    <string name="pdfname">Deducove-book.pdf</string>
+    <string name="pdfdone">Book saved</string>
+    <string name="answer">Answers · %1$d</string>
+    <string name="question">Puzzle %1$d</string>
+    <string name="book">Choose a type and size. The PDF includes twenty verified puzzles followed by their solutions.</string>
+    <string name="record">%1$d solved · %2$d s average · %3$d errors</string>
+    <string name="weak">Practise next</string>
+    <string name="statempty">Complete a puzzle to see your pace and errors.</string>
+    <string name="hintstart">1. Check row %1$d, column %2$d.</string>
+    <string name="hintfail">2. Trying %1$s here leaves no complete board that satisfies the clues.</string>
+    <string name="hintpass">3. That leaves %1$s. Follow the arrow to put it in place.</string>
+    <string name="repair">2. Your entry %1$s here conflicts with the unique solution. Recheck the crossing clues.</string>
+    <string name="apply">Place it</string>
+    <string name="reason">Why this cell?</string>
+    <string name="mixrule">Weekend mix combines Sudoku boxes with Skyscrapers. Edge numbers count the visible heights looking inward.</string>
+    <string name="previous">Previous</string>
+    <string name="nextpage">Next</string>
+    <string name="solvedcount">%1$d of 400 solved</string>
+    <string name="statsrow">%1$s · %2$d s</string>
+    <string name="spark">Solved stops carry a tick</string>
+    <string name="clearboard">Choose a different type to start another layout.</string>
+    <string name="practiceagain">Practice</string>
+    <string name="moveon">Continue</string>
+    <string name="rowclue">Row %1$d · %2$s</string>
+    <string name="colclue">Column %1$d · %2$s</string>
+    <string name="guideclues">Read edge clues</string>
+    <string name="sidevalue">%1$s / %2$s</string>
+    <string name="clue">Printed clue %1$d</string>
+    <string name="greater">Greater than right</string>
+    <string name="less">Less than right</string>
+    <string name="dot">Consecutive on right</string>
+    <string name="resumeedit">Resume editor</string>
+    <string name="pdfheader">Deducove · %1$s</string>
+    <string name="cluetip">Read the numbers from the top and left. A slash separates the opposite side.</string>
+    <string name="opentype">Change type</string>
+    <string name="tally">%1$d checked errors</string>
+    <string name="congrats">Test complete</string>
+    <string name="sample">Example %1$d</string>
+    <string name="find">Search another page</string>
+    <string name="erase">Clear all entries</string>
+    <string name="invalid">Unable to generate this book. Try a different size.</string>
+    <string name="left">Value %1$d</string>
+    <string name="paused">Return to resume.</string>
+    <string name="title">%1$s · %2$s</string>
     <string-array name="types">
         <item>Tents</item>
         <item>Light Up</item>
@@ -59,6 +130,18 @@
         <item>Mines</item>
         <item>Sudoku</item>
         <item>Stars</item>
+        <item>Futoshiki</item>
+        <item>Consecutive</item>
+        <item>Sandwich</item>
+        <item>Kakurasu</item>
+        <item>Mosaic</item>
+        <item>Nurikabe</item>
+        <item>Shikaku</item>
+        <item>Queens</item>
+        <item>Hitori</item>
+        <item>Dominoes</item>
+        <item>Magnets</item>
+        <item>Sightlines</item>
     </string-array>
     <string-array name="rules">
         <item>Pair each tree with a tent directly above, below or beside it. No tents may touch, even at a corner. The outside counts give tents in each row and column.</item>
@@ -69,6 +152,18 @@
         <item>A numbered square is safe. Its number counts mines in the eight surrounding cells, including diagonal neighbours. Fill mines and cross every safe blank.</item>
         <item>Use every number from 1 to the board size exactly once in each row, column and heavy outlined box.</item>
         <item>Put one star in each row and each column. Stars cannot touch, even diagonally.</item>
+        <item>Use 1 through the board size once per line. The open mouth of each horizontal inequality faces the larger digit.</item>
+        <item>Use 1 through the board size once per line. A dot between horizontal neighbours means a difference of one. Without a dot, that pair cannot be consecutive.</item>
+        <item>Use every digit once per line. Edge clues sum the digits strictly between 1 and the highest digit. A zero means those endpoints touch.</item>
+        <item>A filled cell counts its position, starting at one from the left for rows and from the top for columns. Meet both sets of sums.</item>
+        <item>A small corner number counts filled cells in its surrounding square of up to nine cells, including itself. Corner clues can be filled or crossed.</item>
+        <item>Dark numbered clues are land. Use crosses for more land and dots for sea. Each land island needs one clue giving its exact area. The sea must connect by edges and may never contain a solid two by two square.</item>
+        <item>Copy each large region number into a solid rectangle. Its small corner number gives the area. Every rectangle contains exactly one numbered anchor. Regions cannot overlap.</item>
+        <item>Put one queen in each row and column. No two queens can share a diagonal, however far apart.</item>
+        <item>Fill cells to hide digits. Each visible digit must be unique in its row and column. Hidden cells cannot share edges. Keep all visible cells connected by edges.</item>
+        <item>Pair all neighbours into dominoes. Enter a direction pointing to the partner. Its arrow must point back. Use 1 up, 2 right, 3 down and 4 left.</item>
+        <item>Each outlined horizontal pair is a magnet or two neutral cells. Use 1 for positive, 2 for negative and 3 for neutral. Magnets have opposite poles. Equal poles cannot share edges. Left and top count positives, right and bottom count negatives.</item>
+        <item>Clue squares and crosses are open. A clue counts itself and all open cells seen straight from it until a filled blocker. Keep open cells connected by edges. Blockers cannot share edges.</item>
     </string-array>
     <string-array name="tricks">
         <item>Cross the cells of a zero line. Try the only available neighbour of a tree.</item>
@@ -79,10 +174,67 @@
         <item>When a number has all its mines, cross every other neighbour.</item>
         <item>Find the missing digit in a nearly full box, then check the crossing lines.</item>
         <item>Cross both diagonals around each star before looking for a row with only one option.</item>
+        <item>A strict chain of three needs three distinct heights. Start by bounding its ends.</item>
+        <item>A middle cell with two dots cannot be the smallest or largest digit.</item>
+        <item>Work out the possible sums before placing the two endpoints.</item>
+        <item>A low target rules out every position larger than the target.</item>
+        <item>Cross every cell in a zero neighbourhood. Compare overlapping clues.</item>
+        <item>A one-cell island needs sea on every bordering edge.</item>
+        <item>A prime area forces a strip. Test it in both directions.</item>
+        <item>Start with the row that has the fewest available diagonals.</item>
+        <item>A repeated pair needs at least one hidden cell. Check whether hiding one cuts off a corner.</item>
+        <item>A corner has only two possible directions. Check whether the neighbour can point back.</item>
+        <item>Equal positive and negative totals in a row tell you how many neutral pairs remain.</item>
+        <item>A clue of one forces blockers on all its edges.</item>
     </string-array>
     <string-array name="levels">
         <item>Gentle</item>
         <item>Steady</item>
         <item>Deep</item>
     </string-array>
+    <string-array name="second">
+        <item>A tent must touch at least one tree. Cross any cell too far from all trees.</item>
+        <item>A lamp rules out other lamps in both directions until the next wall.</item>
+        <item>The tallest tower splits a line into a visible part and a hidden part.</item>
+        <item>A filled end fixes the first run. Cross the cell after it.</item>
+        <item>A line with its fill quota reached needs only crosses.</item>
+        <item>Subtract known mines from the local total. If that equals the unknown count, fill them all.</item>
+        <item>A digit placed in a row eliminates it from every other box on the row.</item>
+        <item>With one star placed, cross the rest of its row and column.</item>
+        <item>If a smaller neighbour is already high, only a few greater values fit.</item>
+        <item>Try both one-step neighbours of a known digit. The column may exclude one.</item>
+        <item>The largest sum leaves both endpoints on the outside.</item>
+        <item>Subtract the values of filled positions before testing another sum.</item>
+        <item>A fully enclosed nine fills all nine neighbours.</item>
+        <item>An isolated sea pocket must be able to join the main sea.</item>
+        <item>Corners can only belong to rectangles reaching both touching edges.</item>
+        <item>Remove every cell along a placed queen’s two diagonals.</item>
+        <item>A digit between two identical neighbours must stay visible.</item>
+        <item>An arrow pointing into a cell fixes its return direction.</item>
+        <item>A zero on an edge rules out its pole along the line.</item>
+        <item>For a large sight clue, mark the cells needed even with all other arms extended.</item>
+    </string-array>
+    <string-array name="final">
+        <item>Test which tree each tent can serve. No two trees can claim the same tent.</item>
+        <item>Try to illuminate the last unlit cell without shining on another lamp.</item>
+        <item>Check the same line backwards. A tall building can block several shorter ones.</item>
+        <item>Combine the row overlap with the column overlap at their crossing.</item>
+        <item>Compare almost complete lines. A finish that duplicates another line is forbidden.</item>
+        <item>Compare two touching clues and remove the neighbours shared by both.</item>
+        <item>A box may have only one possible cell for a particular digit.</item>
+        <item>Try a star on an edge and check whether the next row still has a choice.</item>
+        <item>Use a missing column value to shorten an inequality chain.</item>
+        <item>A missing horizontal dot can rule out a value even when both lines allow it.</item>
+        <item>Check that the middle numbers can make both the row sum and column sum.</item>
+        <item>Compare alternative subsets for one line against the crossing totals.</item>
+        <item>Subtract one neighbourhood from a larger one to isolate the outer cells.</item>
+        <item>Check both island sizes and the escape route of the sea.</item>
+        <item>Rule out any rectangle that would enclose a second anchor.</item>
+        <item>After a trial placement, check every diagonal against the last unsolved row.</item>
+        <item>Look for narrow corridors of visible cells before hiding a duplicate.</item>
+        <item>Leave an even number of unpaired cells in every separate pocket.</item>
+        <item>A sign choice on one pair may force the orientation of the next pair.</item>
+        <item>Try a blocker where two clue lines cross. Recount both lines.</item>
+    </string-array>
+    <string name="courseprogress">%1$d of 3 practice boards complete</string>
 </resources>

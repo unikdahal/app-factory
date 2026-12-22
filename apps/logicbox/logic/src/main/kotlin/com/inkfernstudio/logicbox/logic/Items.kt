@@ -2,8 +2,7 @@ package com.inkfernstudio.logicbox.logic
 
 import kotlinx.serialization.Serializable
 
-@Serializable
-data class Item(val id: Long, val text: String, val createdAt: Long)
+@Serializable data class Item(val id: Long, val text: String, val createdAt: Long)
 
 /** Placeholder logic: an immutable list. Replace it with the rules in SPEC.md. */
 @Serializable
