@@ -1,0 +1,39 @@
+see Daily five
+shot daily
+tap Play
+see Undo
+shot board
+tap Hint
+wait 2
+see Continue
+tap Continue
+tap Continue
+see Place it
+shot reason
+tap Place it
+restart
+see Undo
+tap How to play
+see Dismiss
+back
+back
+tap Library
+see Tents
+shot library
+tap Sudoku
+see Lesson 1
+shot lesson
+tap Lesson 1
+see Undo
+shot practice
+back
+back
+tap Journey
+see Stop 1
+shot journey
+tap Stop 1, Tents
+see Undo
+back
+see Stop 1
+tap Today
+see Keep solving

@@ -5,14 +5,16 @@ import android.graphics.Paint
 import androidx.activity.compose.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringArrayResource as names
 import androidx.compose.ui.res.stringResource as str
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
@@ -22,12 +24,12 @@ import dev.factory.ui.*
 import kotlin.math.*
 import kotlinx.coroutines.*
 
-fun Sheet.board(p: Puzzle, values: List<Int>, cell: Float, mark: Int = -1) {
+fun Sheet.board(p: Puzzle, values: List<Int>, cell: Float, mark: Int = -1, night: Boolean = false) {
     val n = p.n
-    val ink = 0xff202949.toInt()
-    val blue = 0xff304bbc.toInt()
-    val mint = 0xffc2e8dc.toInt()
-    val white = 0xfffffdf6.toInt()
+    val ink = if (night) 0xfff5f3ff.toInt() else 0xff22254f.toInt()
+    val blue = if (night) 0xffc1c3ff.toInt() else 0xff4843c0.toInt()
+    val mint = if (night) 0xff333960.toInt() else 0xffdcdefc.toInt()
+    val white = if (night) 0xff202443.toInt() else 0xffffffff.toInt()
     val pen =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             textAlign = Paint.Align.CENTER
@@ -49,7 +51,7 @@ fun Sheet.board(p: Puzzle, values: List<Int>, cell: Float, mark: Int = -1) {
         val block = p.walls[i]
         pen.color =
             when {
-                i == mark -> 0xffffcf87.toInt()
+                i == mark -> if (night) 0xff70442d.toInt() else 0xffffcf98.toInt()
                 block >= 0 -> ink
                 p.fixed[i] != 0 -> mint
                 else -> white
@@ -162,14 +164,19 @@ fun BoardView(
     tap: (Int) -> Unit,
 ) {
     val n = p.n
-    val minSize = 48.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val step = maxOf(minSize, minOf(78.dp, maxWidth / (n + 2)))
+    val night = isSystemInDarkTheme()
+    val minSize = maxOf(48.dp, 34.dp * LocalDensity.current.fontScale)
+    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val step = maxOf(minSize, minOf(if (arrow) 52.dp else 78.dp, maxWidth / (n + 2)))
         Box(Modifier.horizontalScroll(rememberScrollState())) {
-            Box(Modifier.size(step * (n + 2)).background(Color(0xfffff5df))) {
+            Box(
+                Modifier.size(step * (n + 2))
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+            ) {
                 Canvas(Modifier.fillMaxSize()) {
                     val u = size.width / (n + 2)
-                    drawContext.canvas.nativeCanvas.board(p, cells, u, mark)
+                    drawContext.canvas.nativeCanvas.board(p, cells, u, mark, night)
                     if (arrow && mark >= 0) {
                         val end = Offset((mark % n + 1.5f) * u, (mark / n + 1.14f) * u)
                         val red = Color(0xffbc3520)
@@ -213,27 +220,6 @@ fun BoardView(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-fun Mini(kind: Kind) {
-    val label = str(R.string.glyph, names(R.array.types)[kind.ordinal])
-    Canvas(Modifier.size(56.dp).semantics { contentDescription = label }) {
-        val step = size.width / 4
-        repeat(16) { i ->
-            val x = i % 4 * step
-            val y = i / 4 * step
-            val bit = (i * 7 + kind.ordinal * 3 + i / 4 * kind.ordinal) % 11
-            if (bit < 5)
-                drawCircle(Color(0xff4152a7), step * .39f, Offset(x + step / 2, y + step / 2))
-            else
-                drawRect(
-                    if (bit < 8) Color(0xfff3af75) else Color(0xff7acdb5),
-                    Offset(x, y),
-                    androidx.compose.ui.geometry.Size(step * .87f, step * .87f),
-                )
         }
     }
 }

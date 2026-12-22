@@ -21,6 +21,8 @@ import kotlinx.coroutines.*
 sealed class Screen(val key: String, val title: Int) {
     object Today : Screen("Today", R.string.today)
 
+    object Extras : Screen("Extras", R.string.extras)
+
     object Types : Screen("Types", R.string.types)
 
     object Lesson : Screen("Lesson", R.string.lesson)
@@ -45,6 +47,7 @@ sealed class Screen(val key: String, val title: Int) {
         val all =
             listOf(
                 Today,
+                Extras,
                 Types,
                 Lesson,
                 Play,
@@ -95,7 +98,7 @@ fun Tile(kind: Kind, caption: String, solved: Boolean = false, open: () -> Unit)
             CardDefaults.cardColors(
                 containerColor =
                     if (solved) MaterialTheme.colorScheme.primaryContainer
-                    else MaterialTheme.colorScheme.surfaceVariant
+                    else MaterialTheme.colorScheme.surface
             ),
     ) {
         Row(
@@ -103,14 +106,19 @@ fun Tile(kind: Kind, caption: String, solved: Boolean = false, open: () -> Unit)
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Mini(kind)
-            Column {
+            Island(kind, Modifier.size(68.dp))
+            Column(Modifier.weight(1f)) {
                 Text(
                     names(R.array.types)[kind.ordinal],
                     style = MaterialTheme.typography.titleLarge,
                 )
                 Text(if (solved) str(R.string.solved) else caption)
             }
+            Glyph(
+                if (solved) Symbol.Tick else Symbol.Next,
+                17.dp,
+                MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }
@@ -147,8 +155,8 @@ fun Desk(store: JsonStore<Journal>) {
     val page = Screen.all.find { it.key == j.stack.lastOrNull() } ?: Screen.Today
     var day by remember { mutableLongStateOf(LocalDate.now().toEpochDay()) }
     LaunchedEffect(page, day) {
-        while(page == Screen.Today) {
-            day=LocalDate.now().toEpochDay()
+        while (page == Screen.Today) {
+            day = LocalDate.now().toEpochDay()
             delay(30000)
         }
     }
@@ -225,107 +233,143 @@ fun Desk(store: JsonStore<Journal>) {
             open(Request(j.current, j.kind, j.n, j.level, j.serial))
     }
     BackHandler(page != Screen.Today) { back() }
-    AppFrame(str(page.title), str(R.string.privacy_url), "") { padding ->
-        key(page, j.current) {
-            Column(
-                Modifier.padding(padding)
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+    val tabs = listOf(Screen.Today, Screen.Types, Screen.Journey, Screen.Extras)
+    val menu =
+        listOf(
+                Symbol.Sun to R.string.today,
+                Symbol.Tiles to R.string.library,
+                Symbol.Route to R.string.journey,
+                Symbol.Layers to R.string.extras,
+            )
+            .mapIndexed { i, (icon, name) ->
+                Destination(icon, str(name)) { go(tabs[i], j.copy(stack = listOf("Today"))) }
+            }
+    val privacy = str(R.string.privacy_url)
+    val puzzle = active?.puzzle
+    val title =
+        if (page == Screen.Play && puzzle != null) {
+            if (puzzle.mix) str(R.string.mix) else names(R.array.types)[puzzle.kind.ordinal]
+        } else str(page.title)
+    AppFrame(
+        title,
+        privacy,
+        "",
+        header = {
+            PageHeader(
+                title,
+                privacy,
+                back = if (page in tabs) null else ({ back() }),
+                brand = if (page == Screen.Today) ({ CoveBrand() }) else null,
             ) {
-                if (page != Screen.Today)
-                    Rail {
-                        TextButton(onClick = { back() }) { Text(str(R.string.back)) }
-                        TextButton(onClick = { go(Screen.Today) }) { Text(str(R.string.today)) }
-                    }
-                when (page) {
-                    Screen.Today -> {
-                        val requests = daily(day).map { dayRequest(day, it) }
-                        val flags = remember(day, page) { requests.map { db.solved(it.id) } }
-                        Header(str(R.string.daily))
-                        Text(
-                            str(
-                                R.string.label,
-                                str(R.string.done, flags.count { it }),
-                                str(R.string.days, j.days.size),
-                            )
-                        )
-                        Rail {
-                            Small(R.string.types) { go(Screen.Types) }
-                            Small(R.string.saved) { go(Screen.Saved) }
-                        }
-                        if (j.current.isNotBlank() && !db.solved(j.current))
-                            Big(R.string.resume) {
+                if (page == Screen.Today)
+                    GlyphButton(Symbol.Chart, str(R.string.stats)) { go(Screen.Stats) }
+                else if (page !in tabs)
+                    GlyphButton(Symbol.Home, str(R.string.today)) { go(Screen.Today) }
+            }
+        },
+        navigation = { if (page in tabs) SectionBar(menu, tabs.indexOf(page)) },
+    ) { padding ->
+        key(page, j.current) {
+            Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                Column(
+                    Modifier.widthIn(max = 660.dp)
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(
+                            horizontal = if (page == Screen.Play) 12.dp else 18.dp,
+                            vertical = 8.dp,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    when (page) {
+                        Screen.Today -> {
+                            val requests = remember(day) { daily(day).map { dayRequest(day, it) } }
+                            val flags = remember(day) { requests.map { db.solved(it.id) } }
+                            val resume =
+                                remember(j.current) {
+                                    j.current.isNotBlank() && !db.solved(j.current)
+                                }
+                            DailyDeck(day, requests, flags, resume, { open(it) }) {
                                 open(Request(j.current, j.kind, j.n, j.level, j.serial))
                             }
-                        Rail {
-                            Small(R.string.journey) { go(Screen.Journey) }
-                            Small(R.string.school) { go(Screen.School) }
-                            Small(R.string.endless) { go(Screen.Endless) }
-                        }
-                        requests.forEachIndexed { i, r ->
-                            Tile(r.kind, str(R.string.dimensions, r.n, r.n), flags[i]) { open(r) }
-                        }
-                        Big(R.string.mix) {
-                            open(Request("M" + weekend(day), Kind.SUDOKU, 4, 2, day))
-                        }
-                        listOf(Screen.Editor, Screen.Stats, Screen.Print).forEach { dest ->
-                            Big(dest.title) { go(dest) }
-                        }
-                    }
-                    Screen.School -> {
-                        Text(str(R.string.testintro))
-                        Kind.entries.forEach { k ->
-                            val progress = remember(k) { (0..2).count { db.solved(lessonRequest(k,it).id) } }
-                            Tile(k,str(R.string.courseprogress,progress),db.solved("T"+k.name)) {
-                                go(Screen.Lesson,j.copy(kind=k,n=4))
+                            ChoiceRow(
+                                Symbol.Clock,
+                                str(R.string.savedwork),
+                                str(R.string.days, j.days.size),
+                            ) {
+                                go(Screen.Saved)
                             }
                         }
-                    }
-                    Screen.Types ->
-                        Kind.entries.forEach { k ->
-                            Tile(k, str(if (k in j.learned) R.string.lesson else R.string.learn)) {
-                                go(Screen.Lesson, j.copy(kind = k, n = 4))
+                        Screen.Extras ->
+                            Extras({ go(it) }) {
+                                open(Request("M" + weekend(day), Kind.SUDOKU, 4, 2, day))
                             }
-                        }
-                    Screen.Journey -> Journey(j, db, { save(it) }, { open(it) })
-                    Screen.Endless -> {
-                        PickType(j) { save(it) }
-                        Settings(j) { save(it) }
-                        Big(R.string.start) { newGame() }
-                    }
-                    Screen.Stats -> Stats(db) { k -> go(Screen.Lesson, j.copy(kind = k, n = 4)) }
-                    Screen.Print -> PrintShop(j) { save(it) }
-                    Screen.Editor ->
-                        Editor(j, { save(it) }) { p ->
-                            val seq = j.serial + 1
-                            save(j.copy(serial = seq))
-                            open(Request("E$seq", p.kind, p.n, 0, seq, p))
-                        }
-                    Screen.Lesson -> {
-                        Lesson(j, db, { save(it) }, { open(it) }, { newGame() })
-                    }
-                    Screen.Saved -> {
-                        val recent = remember { db.recent() }
-                        if (recent.isEmpty()) Text(str(R.string.empty))
-                        recent.forEach { (id, type, seconds) ->
-                            val k = Kind.valueOf(type)
-                            Tile(k, str(R.string.time, seconds)) { open(Request(id, k, 4, 0, 1)) }
-                        }
-                    }
-                    Screen.Play ->
-                        active?.let { s ->
-                            PuzzlePage(s, j.current.startsWith("T"), { keep(j.current, it) }) {
-                                if (!s.acknowledged) {
-                                    keep(j.current, s.copy(acknowledged = true))
-                                    if (activity != null) Ads.onTaskFinished(activity)
+                        Screen.School -> {
+                            Text(str(R.string.testintro))
+                            Kind.entries.forEach { k ->
+                                val progress =
+                                    remember(k) {
+                                        (0..2).count { db.solved(lessonRequest(k, it).id) }
+                                    }
+                                Tile(
+                                    k,
+                                    str(R.string.courseprogress, progress),
+                                    db.solved("T" + k.name),
+                                ) {
+                                    go(Screen.Lesson, j.copy(kind = k, n = 4))
                                 }
-                                back()
                             }
                         }
+                        Screen.Types ->
+                            Kind.entries.forEach { k ->
+                                Tile(
+                                    k,
+                                    str(if (k in j.learned) R.string.lesson else R.string.learn),
+                                ) {
+                                    go(Screen.Lesson, j.copy(kind = k, n = 4))
+                                }
+                            }
+                        Screen.Journey -> Journey(j, db, { save(it) }, { open(it) })
+                        Screen.Endless -> {
+                            PickType(j) { save(it) }
+                            Settings(j) { save(it) }
+                            Big(R.string.start) { newGame() }
+                        }
+                        Screen.Stats ->
+                            Stats(db) { k -> go(Screen.Lesson, j.copy(kind = k, n = 4)) }
+                        Screen.Print -> PrintShop(j) { save(it) }
+                        Screen.Editor ->
+                            Editor(j, { save(it) }) { p ->
+                                val seq = j.serial + 1
+                                save(j.copy(serial = seq))
+                                open(Request("E$seq", p.kind, p.n, 0, seq, p))
+                            }
+                        Screen.Lesson -> {
+                            Lesson(j, db, { save(it) }, { open(it) }, { newGame() })
+                        }
+                        Screen.Saved -> {
+                            val recent = remember { db.recent() }
+                            if (recent.isEmpty()) Text(str(R.string.empty))
+                            recent.forEach { (id, type, seconds) ->
+                                val k = Kind.valueOf(type)
+                                Tile(k, str(R.string.time, seconds)) {
+                                    open(Request(id, k, 4, 0, 1))
+                                }
+                            }
+                        }
+                        Screen.Play ->
+                            active?.let { s ->
+                                PuzzlePage(s, j.current.startsWith("T"), { keep(j.current, it) }) {
+                                    if (!s.acknowledged) {
+                                        keep(j.current, s.copy(acknowledged = true))
+                                        if (activity != null) Ads.onTaskFinished(activity)
+                                    }
+                                    back()
+                                }
+                            }
+                    }
+                    Spacer(Modifier.height(12.dp))
                 }
-                Spacer(Modifier.height(12.dp))
             }
         }
     }
@@ -352,15 +396,28 @@ fun Lesson(
     start: () -> Unit,
 ) {
     val k = j.kind
-    Header(names(R.array.types)[k.ordinal])
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Island(k, Modifier.size(80.dp))
+        Header(names(R.array.types)[k.ordinal])
+    }
     Text(names(R.array.rules)[k.ordinal])
 
     Text(str(R.string.tip))
     repeat(3) { i ->
         val r = lessonRequest(k, i)
         val tips = listOf(R.array.tricks, R.array.second, R.array.advanced_tricks)
-        Text(str(R.string.mark, i + 1, names(tips[i])[k.ordinal]))
-        Tile(k, str(R.string.practice, i + 1), db.solved(r.id)) { open(r) }
+        Surface(shape = MaterialTheme.shapes.large) {
+            ChoiceRow(
+                if (db.solved(r.id)) Symbol.Tick else Symbol.Play,
+                str(R.string.stepno, i + 1),
+                names(tips[i])[k.ordinal],
+            ) {
+                open(r)
+            }
+        }
     }
     Text(str(R.string.testintro))
     Tile(k, str(R.string.test), db.solved("T" + k.name)) {
