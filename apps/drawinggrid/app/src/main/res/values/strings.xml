@@ -25,7 +25,7 @@
     <string name="unlock">Unlock</string>
     <string name="tick">Mark complete</string>
     <string name="untick">Mark unfinished</string>
-    <string name="zoom">Tap a cell to enlarge it or choose it below.</string>
+    <string name="zoom">Tap a cell to zoom in.</string>
     <string name="whole">Whole sheet</string>
     <string name="back">Back</string>
     <string name="save">Save PNG</string>
@@ -43,7 +43,7 @@
     <string name="left">Horizontal crop</string>
     <string name="up">Vertical crop</string>
     <string name="guide">The white frame shows what stays on paper.</string>
-    <string name="clear">Changing the grid count resets check marks.</string>
+    <string name="clear">Changing rows or columns clears your marks.</string>
     <string name="home">Start</string>
     <string name="next">Next cell</string>
     <string name="prev">Previous cell</string>
@@ -79,7 +79,7 @@
     <string name="note">What would you try next?</string>
     <string name="add">Keep note</string>
     <string name="exportname">Gridplume.png</string>
-    <string name="courseintro">Each subject opens with its own paper grid. Look below the picture for the three steps. Return from your portfolio to continue.</string>
+    <string name="courseintro">Pick a subject, then tap the book below your drawing for three short steps.</string>
     <string name="comparetip">Photograph the whole page square on and trim it to the paper edges. Slide back and forth to check the contours.</string>
     <string name="blankafter">Add a finished drawing in Compare for a before and after page.</string>
     <string-array name="papers">
@@ -190,4 +190,38 @@
         <item>Line up both eyes before adding the nose.</item>
         <item>Compare the mouth corners to the pupils.</item>
     </string-array>
+    <string name="desk">Studio</string>
+    <string name="learn">Learn</string>
+    <string name="brand">Gridplume</string>
+    <string name="try_scene">Try this scene</string>
+    <string name="lesson_heading">Guided drawings</string>
+    <string name="all_lessons">All 20</string>
+    <string name="fresh">New drawing</string>
+    <string name="work">Drawing tools</string>
+    <string name="cellsize">%1$d × %2$d grid</string>
+    <string name="open_options">Explore tools</string>
+    <string name="confirm_grid">Set grid</string>
+    <string name="draw_now">Draw</string>
+    <string name="paper_setup">Paper size</string>
+    <string name="grid_setup">Grid spacing</string>
+    <string name="export_options">Export</string>
+    <string name="progress_short">%1$d / %2$d</string>
+    <string name="choose_cell">Find a cell</string>
+    <string name="scene_title">Mountain lake</string>
+    <string name="study_photo">Photo study</string>
+    <string name="practice_tag">Practice</string>
+    <string name="see_steps">Lesson steps</string>
+    <string name="change_size">Custom</string>
+    <string name="grid_weight">Weight</string>
+    <string name="advanced_mode">Studio effects</string>
+    <string name="save_image">Export image</string>
+    <string name="photo_title">From photo to paper</string>
+    <string name="shape_step">%1$.1f × %2$.1f mm</string>
+    <string name="complete_cell">Done</string>
+    <string name="undo_cell">Unmark</string>
+    <string name="now_draw">Start drawing</string>
+    <string name="label_grid">Photo study · %1$d × %2$d</string>
+    <string name="decrease">Decrease %1$s</string>
+    <string name="increase">Increase %1$s</string>
+    <string name="minus">−</string>
 </resources>

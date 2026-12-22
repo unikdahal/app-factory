@@ -1,5 +1,5 @@
 # Gridplume
-Status: full feature build for review, live camera pending owner approval
+Status: redesigned studio, offline emulator walkthrough and store captures included. Physical device and publishing checks remain. Camera overlay awaits owner approval.
 
 An artist can pick a reference and see it on a paper grid in seconds. The focus is hand transfer and tonal studies. Design 001 supplies both searches (“drawing grid”, “grid maker for artists”) and the rival snapshot (Drawing Grid, 1M+, November 2026 update). Reports of costly locked tools motivated unrestricted study controls. No search volume assumed.
 
@@ -19,5 +19,12 @@ The full studio adds straighten, crop placement, contrast and background removal
 Version 1 JSON and bounded private reference copies. No account, permissions or app network service. Only shared ads and consent use the network. Banner on Start, shared pacing after visible export success. Original artwork, instructions and graphics created for this project, available to the owner for commercial use. No third-party assets.
 Live overlay deferred for camera permission approval. Use the system picker for existing drawing photos. Photo edits are reversible. 20 original vector drawings rendered to PNG have 4×4 to 10×10 grids. Notes are trimmed and newest first (e.g. “ sky ” becomes “sky”). Drawing time is sampled in five-second intervals. Comparison uses a centred cover crop. A share sheet sends a locally rendered PNG with hours and minutes.
 
+## Studio interaction update
+Studio, Learn and Portfolio have persistent tabs. The original mountain lake illustration (made for this project, commercial use permitted) opens a six by four practice study. Choose photo still goes straight to the system picker. Reposition the crop and change the grid while the reference stays pinned. Turn the device sideways for controls beside the picture. Tap a cell to focus, tap the photo again to return, or use Find a cell. The tools sheet groups export, print and image adjustments. Debug build IDs end in .debug.v2 so the new previews can coexist with the earlier test builds. Production IDs and stored formats are unchanged.
+Studio tabs pair the picker with recent work on wide screens. Row and column steppers allow precise one-cell changes. General audience for independent artists. No child-specific features or targeting.
+
+Portrait shows a large scene and two compact lesson cards. Short landscape screens put photo import first so opening a reference needs no scrolling. Studio uses warm paper, evergreen ink and peach, a serif masthead and rounded rectangular previews. A brief lift reveals the illustration. The drawing surface stays silent.
+
 ## Store facts
 - Permissions: none
+- The shaded launcher, store icon and feature art are original SVG illustrations for the project, available for commercial use. Feature lettering uses DejaVu fonts under the DejaVu font licence. The adaptive icon keeps a separate high-contrast monochrome layer.
