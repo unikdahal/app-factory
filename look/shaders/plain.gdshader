@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, shadows_disabled;
+render_mode unshaded, fog_disabled, shadows_disabled;
 #include "res://look/shaders/light.gdshaderinc"
 uniform vec3 colour = vec3(1.0);
 varying vec3 facing;

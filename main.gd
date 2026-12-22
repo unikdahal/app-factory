@@ -43,6 +43,9 @@ func _ready() -> void:
 		walker.open()
 		over.driver = walker.drive
 	over.start_over(_new_seed())
+	if Diag.wanted():
+		add_child(Diag.new())
+		return
 	await RenderingServer.frame_post_draw
 	start_ms = Time.get_ticks_msec()
 	print("CC: first picture after %d ms, exact touch %s" % [start_ms, Phone.bridge() != null])

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, shadows_disabled, depth_draw_never, cull_disabled, blend_mix;
+render_mode unshaded, fog_disabled, shadows_disabled, depth_draw_never, cull_disabled, blend_mix;
 #include "res://look/shaders/light.gdshaderinc"
 
 void fragment() {

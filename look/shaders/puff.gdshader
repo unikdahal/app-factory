@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, shadows_disabled, depth_draw_never, cull_disabled;
+render_mode unshaded, fog_disabled, shadows_disabled, depth_draw_never, cull_disabled;
 #include "res://look/shaders/light.gdshaderinc"
 // Dust or chalk that rises and falls apart. age goes from 0 to 1.
 uniform float age = 1.0;

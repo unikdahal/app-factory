@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, shadows_disabled;
+render_mode unshaded, fog_disabled, shadows_disabled;
 #include "res://look/shaders/dust.gdshaderinc"
 varying vec3 world;
 

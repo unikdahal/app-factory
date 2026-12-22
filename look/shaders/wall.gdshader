@@ -1,7 +1,6 @@
 shader_type canvas_item;
 // The brick wall that carries the score. Size in dp comes from the page.
 uniform vec2 size = vec2(360.0, 120.0);
-uniform float solid = 1.0;
 
 float rnd(vec2 p) {
 	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
@@ -24,5 +23,5 @@ void fragment() {
 	c *= mix(0.82, 1.05, UV.y);
 	// A warm edge where the evening sun still touches the wall.
 	c = mix(c, vec3(0.945, 0.640, 0.420), smoothstep(size.y - 3.4, size.y - 2.6, p.y) * 0.85);
-	COLOR = vec4(c, solid);
+	COLOR = vec4(c, 1.0);
 }

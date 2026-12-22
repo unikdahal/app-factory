@@ -8,6 +8,9 @@ adb install -r out/emulator.apk
 adb logcat -c
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell am start -W -n $app/com.godot.game.GodotAppLauncher > /dev/null; sleep 3; adb shell am force-stop $app   # makes the folder
+adb shell "run-as $app sh -c 'echo 1 > files/diag.txt'"
+adb shell am start -W -n $app/com.godot.game.GodotAppLauncher > /dev/null; sleep 15; adb exec-out screencap -p > out/walk/0-diag.png
+adb shell "run-as $app rm files/diag.txt"; adb shell am force-stop $app
 printf 'flick 30 80 0\nflick -20 140 10\nflick 60 90 -25\nflick -80 90 40\ntap -60\nflick 0 140 95\nleave\nflick 20 40 5\nflick 120 80 0\nflick -120 80 0\nflick 30 140 -120\n' > /tmp/walk.txt
 adb push /tmp/walk.txt /data/local/tmp/walk.txt > /dev/null
 adb shell "run-as $app sh -c 'cat /data/local/tmp/walk.txt > files/walk.txt; ls -l files'"
@@ -29,5 +32,6 @@ if grep -E "FATAL EXCEPTION|SCRIPT ERROR|Fatal signal|linking failed|compilation
 fi
 # A green run with a black picture is not green.
 light=$(convert out/walk/2-played.png -colorspace gray -format "%[fx:int(100*mean)]" info:)
-[[ ${light:-0} -ge 35 ]] || { echo "::error title=Walk::the picture is too dark: $light of 100"; exit 1; }
+
+[[ ${light:-0} -ge 45 ]] || { echo "::error title=Walk::the picture is too dark: $light of 100"; exit 1; }
 echo "::notice title=Walk::$(grep -E 'CC:' out/walk/log.txt | sed 's/.*CC:/CC:/' | (head -5; echo ...; tail -14) | tr '\n' ';')"

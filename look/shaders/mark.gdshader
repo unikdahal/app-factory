@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, shadows_disabled, depth_draw_never;
+render_mode unshaded, fog_disabled, shadows_disabled, depth_draw_never;
 #include "res://look/shaders/light.gdshaderinc"
 // Where the ball will land: a chalk ring that closes, with a filled middle.
 uniform float grow = 0.0;

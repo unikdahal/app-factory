@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, shadows_disabled, cull_disabled, world_vertex_coords;
+render_mode unshaded, fog_disabled, shadows_disabled, cull_disabled, world_vertex_coords;
 // A person's shadow: the body pressed flat along the sunlight, painted with the ground in the shade.
 // It is not see-through, so two shadows never get darker where they cross.
 #include "res://look/shaders/dust.gdshaderinc"
