@@ -1,0 +1,20 @@
+# Gridplume
+Status: first version in development
+
+An artist can pick a reference and see it on a paper grid in seconds. The focus is hand transfer and tonal studies. Design 001 supplies both searches (“drawing grid”, “grid maker for artists”) and the rival snapshot (Drawing Grid, 1M+, November 2026 update). Reports of costly locked tools motivated unrestricted study controls. No search volume assumed.
+
+## Screens
+Start offers the picker, five latest works, course and portfolio. Paper shows the crop on the original and accepts custom millimetres. Grid adjusts rows, columns, weight, ink, labels and monochrome. Draw opens a cell, checks progress, locks input, prints and saves a PNG.
+The full studio adds straighten, crop placement, contrast and background removal. Shades, Colours and Outline study the adjusted reference. Compare aligns a picked drawing by transparency. Course has twenty guided subjects. Portfolio opens a before/after sheet with elapsed drawing time and sharing.
+
+## Rules and examples
+- ISO 216 A5, A4 and A3 are 148×210, 210×297 and 297×420 mm. Letter is 215.9×279.4 mm (ANSI A, 8.5×11 inches at 25.4 mm per inch). Square defaults to 200×200. Accept positive finite dimensions up to 10000 mm and ratios 1:5 through 5:1 to keep previews usable. Empty, zero or giant dimensions leave the last paper intact.
+- Cover the paper without stretching. A square centred on a 2:1 picture trims one quarter on either side. Horizontal and vertical positioning run from 0 to 1.
+- Rows and columns each range from 1 to 26. Six by eight gives 48 equal regions, B3 at zero-based index 13. Independent counts allow rectangular cells to preserve scale. Ink weight is 1–6 relative units. Lock ignores focus and ticks. A second tick undoes the first. Changing counts clears incompatible marks.
+- Save edits newest first without duplicate IDs. Six projects show five recent entries and six in the portfolio. Time counts active drawing only.
+- Artistic effects are illustrative. Equal-channel grey maps red to 85. Two tone steps map dark to 0 and light to 255. Outline follows adjacent grey changes. Contrast expands around mid-grey. Background removal keys colours near a chosen sample to white. Group similar colours by channel bins and offer approximate primary-paint experiments, never measured paint formulas.
+- Lessons progress from apple to face, each using a matching grid and three instructions.
+
+## Data and scope
+Version 1 JSON and bounded private reference copies. No account, permissions or app network service. Only shared ads and consent use the network. Banner on Start, shared pacing after visible export success. Original artwork, instructions and graphics created for this project, available to the owner for commercial use. No third-party assets.
+Live overlay deferred for camera permission approval. Use the system picker for existing drawing photos. Photo editing and school features follow the first CI build.
