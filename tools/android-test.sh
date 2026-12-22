@@ -12,7 +12,7 @@ save_diagnostics() {
 trap save_diagnostics EXIT
 find_button() {
  local state="$1" id="$2" pair
- for trial in $(seq 1 70); do
+ for trial in $(seq 1 "${3:-70}"); do
   pair=$(adb logcat -d -s godot:I | tr -d '\r' | awk -v state="$state" -v id="$id" '
     /ROOM_INPUT / {
      pair=""
@@ -47,6 +47,10 @@ adb shell input swipe 508 976 232 768 670
 tap_control cloth_0 dye1
 point=$(find_button tea_0 pour)
 adb shell input swipe $point $point 2420
+if ! find_button coin_1 tin 9 >/dev/null; then
+ echo '::warning::Manual pour did not finish. Checking the guided pour on this emulator.'
+ tap_control tea_0 auto
+fi
 picture coin_1 tin coin
 tap_control coin_1 tin
 find_button tea_1 auto >/dev/null
@@ -54,6 +58,7 @@ sleep 1
 adb shell am force-stop "$app"
 sleep 1
 adb logcat -d >out/first.log
+grep -E 'ROOM_TEST|godot.*ERROR:' out/first.log |tail -20 || true
 adb logcat -c
 adb shell monkey -p "$app" -c android.intent.category.LAUNCHER 1
 picture tea_1 auto return

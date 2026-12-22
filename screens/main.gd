@@ -17,6 +17,7 @@ var slow := 0.0
 var focus_map := {}
 var sequence := ""
 var active_finger := -1
+var last_touch_at := -1000
 var pour_hold := false
 var transfer_time := 0.0
 var transfer_to := 0
@@ -354,6 +355,7 @@ func pointer(p:Vector2,is_down:bool) -> void:
 			if h.rect.has_point(p):
 				press=h.id
 				break
+		if OS.is_debug_build() and OS.get_name()=="Android":print("ROOM_TEST finger ",press)
 		if press=="stitch": perform("part",s.progress)
 		elif press=="pour":
 			pour_hold=not pouring
@@ -429,10 +431,16 @@ func pinch(e:InputEvent) -> bool:
 
 func _input(e:InputEvent) -> void:
 	if suspended:return
+	if e is InputEventScreenTouch or e is InputEventScreenDrag:
+		last_touch_at=Time.get_ticks_msec()
+	# Some input drivers send a second mouse press for the same finger.
+	if e is InputEventMouse and Time.get_ticks_msec()-last_touch_at<700:return
 	if pinch(e):return
 	if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE:go_back()
 	if e is InputEventScreenTouch:
-		if e.pressed and active_finger<0:active_finger=e.index
+		if e.pressed:
+			if active_finger>=0:return
+			active_finger=e.index
 		if active_finger!=e.index:return
 		pointer(e.position-center,e.pressed)
 		if not e.pressed:active_finger=-1
