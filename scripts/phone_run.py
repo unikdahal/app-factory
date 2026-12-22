@@ -96,7 +96,7 @@ class Phone:
         for command in ("cmd connectivity airplane-mode enable", f"wm size {WIDTH}x{HEIGHT}", "wm density 420",
                         "settings put system accelerometer_rotation 0", "settings put system user_rotation 0",
                         "settings put secure show_ime_with_hard_keyboard 0", "settings put global sysui_demo_allowed 1",
-                        "settings put global hide_error_dialogs 1"):
+                        "settings put global hide_error_dialogs 1", "settings put system font_scale 2.0"):
             self.shell(command)
         self.shell("logcat -b all -c", check=False)
 
