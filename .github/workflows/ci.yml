@@ -176,7 +176,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           [ -d ready/shots ] || exit 0
-          rm -f ready/release.apk
+          rm -f ready/release.apk*
           cd ready
           git init -q -b "shots/$APP"
           git add -A

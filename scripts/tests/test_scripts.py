@@ -56,7 +56,7 @@ class Manifest(unittest.TestCase):
         folder.mkdir(parents=True, exist_ok=True)
         binary = folder / "compiled.xml"
         try:
-            binary.write_bytes(b"\x03\x00\xca\xa0")
+            binary.write_bytes(b"\x03\x00\xca\x03")
             check("mancala", store=True)
         finally:
             binary.unlink()
