@@ -43,7 +43,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -160,7 +160,7 @@ private fun Link(text: String, onClick: () -> Unit) {
         Arrangement.SpaceBetween, Alignment.CenterVertically,
     ) {
         Text(text, Modifier.weight(1f), color = tint(INK), fontSize = 17.sp, fontWeight = FontWeight.Medium)
-        Canvas(Modifier.size(22.dp)) { withTransform({ scale(-size.width / 100, size.height / 100, Offset(size.width / 2, 0f)) }) { drawSign(Sign.BACK, SOFT) } }
+        SignMark(Sign.BACK, SOFT, 22.dp, Modifier.graphicsLayer { scaleX = -1f })
     }
 }
 

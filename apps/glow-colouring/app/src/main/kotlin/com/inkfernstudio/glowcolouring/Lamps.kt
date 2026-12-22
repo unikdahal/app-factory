@@ -1,6 +1,7 @@
 package com.inkfernstudio.glowcolouring
 
 import android.animation.ValueAnimator
+import android.util.LruCache
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -13,6 +14,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -38,26 +41,27 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.asComposePath
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.inkfernstudio.glowcolouring.logic.Entry
@@ -67,6 +71,8 @@ import com.inkfernstudio.glowcolouring.logic.Page
 import com.inkfernstudio.glowcolouring.logic.Props
 import com.inkfernstudio.glowcolouring.logic.Tubes
 import com.inkfernstudio.glowcolouring.logic.Voice
+import com.inkfernstudio.glowcolouring.logic.curve
+import com.inkfernstudio.glowcolouring.logic.oval
 import kotlin.math.PI
 import kotlin.math.min
 import kotlin.math.sin
@@ -76,6 +82,22 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 fun tint(rgb: Int, alpha: Float = 1f) = Color(rgb.at(alpha))
+
+/**
+ * Small art, painted once in full quality and kept. Phones draw small curves roughly when they're drawn again for
+ * every frame, and a painted picture is quicker too.
+ */
+object Painted {
+    private val kept = LruCache<String, ImageBitmap>(260)
+
+    fun get(key: String, width: Int, height: Int, draw: (android.graphics.Canvas) -> Unit): ImageBitmap {
+        val name = "$key $width $height"
+        kept.get(name)?.let { return it }
+        val bitmap = android.graphics.Bitmap.createBitmap(width.coerceAtLeast(1), height.coerceAtLeast(1), android.graphics.Bitmap.Config.ARGB_8888)
+        draw(android.graphics.Canvas(bitmap))
+        return bitmap.asImageBitmap().also { kept.put(name, it) }
+    }
+}
 
 /** What every lamp needs to answer a touch. */
 class Feel(val chimes: Chimes?, val buzz: Boolean, val calm: Boolean)
@@ -110,20 +132,6 @@ fun rememberTouch(): (Int, Voice.Kind) -> Unit {
     }
 }
 
-/** Draws a line as a glowing tube, without blur, so that it can be drawn on the screen itself. */
-fun DrawScope.tube(path: Path, rgb: Int, width: Float, on: Float = 1f) {
-    fun line(size: Float, alpha: Float, tone: Int) =
-        drawPath(path, tint(tone), alpha, Stroke(size, cap = StrokeCap.Round, join = StrokeJoin.Round))
-    if (on > 0) {
-        line(width * 5.2f, .05f * on, rgb)
-        line(width * 4f, .06f * on, rgb)
-        line(width * 3f, .09f * on, rgb)
-        line(width * 2.1f, .16f * on, rgb)
-    }
-    line(width, 1f, mix(mix(rgb, Night.PAGE, .55f), rgb, on))
-    if (on > 0) line(width * .45f, .9f * on, mix(rgb, Night.WHITE, .8f))
-}
-
 /** Words bent from glass. Other languages and signs fall back to the phone's own letters. */
 @Composable
 fun NeonText(text: String, light: Light, size: Dp, modifier: Modifier = Modifier, on: Float = 1f, title: Boolean = false) {
@@ -138,14 +146,23 @@ fun NeonText(text: String, light: Light, size: Dp, modifier: Modifier = Modifier
         return
     }
     val word = remember(small) { Tubes.write(small) }
-    val path = remember(small) { Path().apply { word.lines.forEach { addPath(it.path().asComposePath()) } } }
     // The size is that of a small x. Tall letters and tails need room above and below.
     val unit = size.value * scale / 100
-    val edge = 22f
-    Canvas(label.size(((word.width + edge * 2) * unit).dp, ((Tubes.LOW - Tubes.TOP + edge * 2) * unit).dp)) {
-        val fit = min(this.size.width / (word.width + edge * 2), this.size.height / (Tubes.LOW - Tubes.TOP + edge * 2))
-        translate((this.size.width - (word.width + edge * 2) * fit) / 2, 0f) {
-            scale(fit, Offset.Zero) { translate(edge, edge - Tubes.TOP) { tube(path, light.rgb, 11f, on) } }
+    val edge = 34f
+    val wide = word.width + edge * 2
+    val high = Tubes.LOW - Tubes.TOP + edge * 2
+    Box(label.width((wide * unit).dp).aspectRatio(wide / high)) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val image = remember(small, light, on, constraints) {
+                Painted.get("t$small$light$on", constraints.maxWidth, constraints.maxHeight) { canvas ->
+                    canvas.scale(constraints.maxWidth / wide, constraints.maxHeight / high)
+                    canvas.translate(edge, edge - Tubes.TOP)
+                    val path = android.graphics.Path()
+                    word.lines.forEach { path.addPath(it.path()) }
+                    Glow.tube(canvas, path, light.rgb, 11.5f, on)
+                }
+            }
+            Image(image, null, Modifier.fillMaxSize())
         }
     }
 }
@@ -188,48 +205,67 @@ fun Modifier.lamp(label: String, note: Int, selected: Boolean? = null, tab: Bool
 fun PaperLantern(light: Light, chosen: Boolean, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val bright by animateFloatAsState(if (chosen) 1f else 0f, spring(.55f, 300f), label = "bright")
     val time = LocalTime.current
-    val outlines = remember(light) { Props.lantern(light.lantern) }
-    val paper = remember(light) { outlines.first().path().asComposePath() }
-    val ribs = remember(light) { Path().apply { outlines.drop(1).forEach { addPath(it.path().asComposePath()) } } }
     Box(modifier.lamp(label, light.note, chosen, onClick = onClick), Alignment.TopCenter) {
-        Canvas(
+        BoxWithConstraints(
             Modifier.fillMaxSize().graphicsLayer {
                 transformOrigin = TransformOrigin(.5f, 0f)
                 rotationZ = 2.2f * sin(time.value * 1.5f + light.ordinal * .9f)
             },
         ) {
-            val drop = size.height * (.13f + .13f * bright)
-            val fit = min(size.width / 108f, size.height * .72f / 128f) * (.86f + .14f * bright)
-            val x = size.width / 2
-            drawLine(tint(Night.MOON, .55f), Offset(x, 0f), Offset(x, drop + 6f), 1.6.dp.toPx())
-            val middle = drop + 62f * fit
-            val glow = light.rgb
-            drawCircle(
-                Brush.radialGradient(listOf(tint(glow, .2f + .42f * bright), tint(glow, .07f + .16f * bright), Color.Transparent), Offset(x, middle), 92f * fit),
-                92f * fit, Offset(x, middle),
-            )
-            withTransform({
-                translate(x, middle)
-                scale(fit, fit, Offset.Zero)
-            }) {
-                drawPath(
-                    paper,
-                    Brush.radialGradient(
-                        0f to tint(mix(glow, Night.WHITE, .25f + .5f * bright)),
-                        .6f to tint(mix(glow, Night.PAGE, .22f - .22f * bright)),
-                        1f to tint(mix(glow, Night.PAGE, .5f - .2f * bright)),
-                        center = Offset(0f, 4f), radius = 66f,
-                    ),
-                )
-                drawPath(ribs, tint(mix(glow, Night.PAGE, .6f), .5f), style = Stroke(2.4f, cap = StrokeCap.Round))
-                drawPath(paper, tint(mix(glow, Night.WHITE, .3f + .5f * bright)), style = Stroke(2.6f + 1.6f * bright, join = StrokeJoin.Round))
-                drawLine(tint(mix(glow, Night.WHITE, .4f)), Offset(-13f, -55f), Offset(13f, -55f), 7f, StrokeCap.Round)
-                if (light.lantern != Lantern.STAR) {
-                    drawLine(tint(mix(glow, Night.PAGE, .25f)), Offset(0f, 58f), Offset(0f, 72f), 4f, StrokeCap.Round)
+            // The lantern itself, in a box of 200 by 200 around its middle.
+            val side = min(constraints.maxWidth / 108f, constraints.maxHeight * .72f / 128f) * 200f
+            val px = side.toInt().coerceAtLeast(8)
+            val dim = remember(light, px) { Painted.get("l$light", px, px) { lantern(it, px, light, 0f) } }
+            val lit = remember(light, px) { Painted.get("L$light", px, px) { lantern(it, px, light, 1f) } }
+            Canvas(Modifier.fillMaxSize()) {
+                val drop = size.height * (.13f + .13f * bright)
+                val x = size.width / 2
+                val grown = .86f + .14f * bright
+                val middle = drop + 62f * grown * px / 200f
+                drawLine(tint(Night.MOON, .55f), Offset(x, 0f), Offset(x, drop + 5f), 1.6.dp.toPx())
+                translate(x - px / 2f, middle - px / 2f) {
+                    scale(grown, Offset(px / 2f, px / 2f)) {
+                        drawImage(dim, alpha = 1f)
+                        if (bright > .01f) drawImage(lit, alpha = bright.coerceIn(0f, 1f))
+                    }
                 }
             }
         }
     }
+}
+
+private fun lantern(canvas: android.graphics.Canvas, size: Int, light: Light, on: Float) {
+    canvas.scale(size / 200f, size / 200f)
+    canvas.translate(100f, 100f)
+    val outlines = Props.lantern(light.lantern)
+    val paper = outlines.first().path()
+    val ribs = android.graphics.Path().apply { outlines.drop(1).forEach { addPath(it.path()) } }
+    val rgb = light.rgb
+    fun pen(color: Int, width: Float) = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style = android.graphics.Paint.Style.STROKE
+        strokeWidth = width
+        strokeCap = android.graphics.Paint.Cap.ROUND
+        strokeJoin = android.graphics.Paint.Join.ROUND
+        this.color = color
+    }
+    if (light.lantern != Lantern.STAR) {
+        canvas.drawLine(0f, 52f, 0f, 74f, pen(mix(rgb, Night.PAGE, .25f).at(1f), 4f))
+        canvas.drawCircle(0f, 66f, 4.5f, pen(mix(rgb, Night.WHITE, .3f).at(1f), 3f))
+    }
+    Glow.halo(canvas, paper, rgb, 3.5f + 3f * on, .3f + .6f * on)
+    val fill = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    fill.shader = android.graphics.RadialGradient(
+        0f, 4f, 66f,
+        intArrayOf(mix(rgb, Night.WHITE, .22f + .55f * on).at(1f), mix(rgb, Night.PAGE, .16f - .16f * on).at(1f), mix(rgb, Night.PAGE, .44f - .16f * on).at(1f)),
+        floatArrayOf(0f, .6f, 1f), android.graphics.Shader.TileMode.CLAMP,
+    )
+    canvas.drawPath(paper, fill)
+    canvas.save()
+    canvas.clipPath(paper)
+    canvas.drawPath(ribs, pen(mix(rgb, Night.PAGE, .6f).at(.5f), 2.4f))
+    canvas.restore()
+    canvas.drawPath(paper, pen(mix(rgb, Night.WHITE, .3f + .5f * on).at(1f), 2.8f + 1.4f * on))
+    canvas.drawLine(-13f, -55f, 13f, -55f, pen(mix(rgb, Night.WHITE, .45f).at(1f), 7f))
 }
 
 /** A round glass lamp with a picture sign in it. It's lit while [on]. */
@@ -238,27 +274,78 @@ fun GlassLamp(sign: Sign, label: String, modifier: Modifier = Modifier, on: Bool
     val lit by animateFloatAsState(if (on) 1f else 0f, spring(.6f, 350f), label = "lit")
     val there by animateFloatAsState(if (enabled) 1f else .32f, label = "there")
     val base = modifier.size(size)
-    val touch = if (enabled) base.lamp(label, light.note, if (on) true else null, onClick = onClick) else base
-    Canvas(touch) {
-        val r = this.size.minDimension / 2
-        val middle = Offset(this.size.width / 2, this.size.height / 2)
-        if (lit > 0) {
-            drawCircle(Brush.radialGradient(listOf(tint(light.rgb, .55f * lit), Color.Transparent), middle, r * 1.45f), r * 1.45f, middle)
+    val touch = if (enabled) {
+        base.lamp(label, light.note, if (on) true else null, onClick = onClick)
+    } else {
+        base.semantics(mergeDescendants = true) {
+            contentDescription = label
+            role = Role.Button
+            disabled()
         }
-        drawCircle(
-            Brush.radialGradient(
-                listOf(tint(mix(0x26326E, mix(light.rgb, Night.WHITE, .35f), lit), .96f * there), tint(mix(0x141B45, light.rgb, lit), .96f * there)),
-                Offset(middle.x, middle.y - r * .3f), r * 1.2f,
-            ),
-            r * .92f, middle,
-        )
-        drawCircle(tint(mix(Night.MOON, mix(light.rgb, Night.WHITE, .7f), lit), (.5f + .5f * lit) * there), r * .92f, middle, style = Stroke(1.6.dp.toPx()))
-        val unit = r * 1.06f / 100f
-        withTransform({
-            translate(middle.x - 50 * unit, middle.y - 50 * unit)
-            scale(unit, unit, Offset.Zero)
-        }) { drawSign(sign, mix(0xDCE4FF, Night.EYE, lit), there) }
     }
+    val px = with(LocalDensity.current) { size.roundToPx() }.coerceAtLeast(8)
+    val dim = remember(sign, light, px) { Painted.get("g$sign$light", px * 2, px * 2) { glass(it, px * 2, sign, light, false) } }
+    val bright = remember(sign, light, px) { Painted.get("G$sign$light", px * 2, px * 2) { glass(it, px * 2, sign, light, true) } }
+    // The painting is twice as wide as the lamp, because light goes past its edge.
+    Canvas(touch) {
+        val whole = IntSize((this.size.width * 2).toInt(), (this.size.height * 2).toInt())
+        val corner = IntOffset((-this.size.width / 2).toInt(), (-this.size.height / 2).toInt())
+        if (lit < .99f) drawImage(dim, dstOffset = corner, dstSize = whole, alpha = there)
+        if (lit > .01f) drawImage(bright, dstOffset = corner, dstSize = whole, alpha = (lit * there).coerceIn(0f, 1f))
+    }
+}
+
+private fun glass(canvas: android.graphics.Canvas, size: Int, sign: Sign, light: Light, on: Boolean) {
+    canvas.scale(size / 400f, size / 400f)
+    canvas.translate(200f, 200f)
+    val rgb = light.rgb
+    val ring = oval(0f, 0f, 91f).path()
+    Glow.halo(canvas, ring, rgb, if (on) 13f else 5f, if (on) .8f else .32f)
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    val inner = if (on) mix(rgb, Night.WHITE, .42f) else mix(0x232E68, rgb, .14f)
+    val outer = if (on) mix(rgb, Night.PAGE, .08f) else mix(0x0F1538, rgb, .07f)
+    paint.shader = android.graphics.RadialGradient(0f, -34f, 128f, inner.at(1f), outer.at(1f), android.graphics.Shader.TileMode.CLAMP)
+    canvas.drawPath(ring, paint)
+    val pen = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style = android.graphics.Paint.Style.STROKE
+        strokeCap = android.graphics.Paint.Cap.ROUND
+        strokeJoin = android.graphics.Paint.Join.ROUND
+        strokeWidth = 5f
+        color = mix(rgb, Night.WHITE, if (on) .75f else .25f).at(if (on) 1f else .85f)
+    }
+    canvas.drawPath(ring, pen)
+    // A reflection on the glass.
+    pen.strokeWidth = 6f
+    pen.color = Night.WHITE.at(if (on) .55f else .16f)
+    canvas.drawPath(curve("-60,-36 -34,-60 0,-70").path(), pen)
+    canvas.scale(1.06f, 1.06f)
+    canvas.translate(-50f, -50f)
+    val tone = if (on) Night.EYE else mix(rgb, Night.WHITE, .5f)
+    paint.shader = null
+    paint.color = tone.at(1f)
+    canvas.drawPath(sign.solid, paint)
+    pen.color = tone.at(1f)
+    pen.strokeWidth = 9f
+    canvas.drawPath(sign.lines, pen)
+}
+
+/** A sign on its own. */
+@Composable
+fun SignMark(sign: Sign, rgb: Int, side: Dp, modifier: Modifier = Modifier) {
+    val px = with(LocalDensity.current) { side.roundToPx() }
+    val image = remember(sign, rgb, px) {
+        Painted.get("s$sign$rgb", px, px) { canvas ->
+            canvas.scale(px / 100f, px / 100f)
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = rgb.at(1f) }
+            canvas.drawPath(sign.solid, paint)
+            paint.style = android.graphics.Paint.Style.STROKE
+            paint.strokeWidth = 10f
+            paint.strokeCap = android.graphics.Paint.Cap.ROUND
+            paint.strokeJoin = android.graphics.Paint.Join.ROUND
+            canvas.drawPath(sign.lines, paint)
+        }
+    }
+    Image(image, null, modifier.size(side))
 }
 
 /** Painted away from the main thread and kept. */

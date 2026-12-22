@@ -1,6 +1,5 @@
 package com.inkfernstudio.glowcolouring
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -37,7 +36,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -269,17 +267,26 @@ fun StarRow(lit: Int, all: Int, light: Light, modifier: Modifier = Modifier, sid
 
 @Composable
 fun StarLight(on: Boolean, light: Light, side: Dp) {
-    Canvas(Modifier.size(side)) {
-        if (on) drawCircle(Brush.radialGradient(listOf(tint(Light.HONEY.rgb, .6f), Color.Transparent)), size.minDimension * .8f)
-        withTransform({ scale(size.width / 100f, size.height / 100f, Offset.Zero) }) {
+    val px = with(LocalDensity.current) { side.roundToPx() }.coerceAtLeast(4)
+    val image = remember(on, light, px) {
+        Painted.get("star$on$light", px, px) { canvas ->
+            canvas.scale(px / 124f, px / 124f)
+            canvas.translate(12f, 12f)
+            val path = Sign.STAR.solid
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
             if (on) {
-                drawPath(Sign.STAR.solid, tint(Light.HONEY.rgb))
-                drawPath(Sign.STAR.solid, tint(mix(Light.HONEY.rgb, Night.WHITE, .7f)), style = Stroke(7f))
-            } else {
-                drawPath(Sign.STAR.solid, tint(mix(light.rgb, Night.WHITE, .4f), .75f), style = Stroke(8f, cap = StrokeCap.Round))
+                Glow.halo(canvas, path, Light.HONEY.rgb, 6f, .8f)
+                paint.color = Light.HONEY.rgb.at(1f)
+                canvas.drawPath(path, paint)
             }
+            paint.style = android.graphics.Paint.Style.STROKE
+            paint.strokeJoin = android.graphics.Paint.Join.ROUND
+            paint.strokeWidth = 8f
+            paint.color = (if (on) mix(Light.HONEY.rgb, Night.WHITE, .7f) else mix(light.rgb, Night.WHITE, .35f)).at(if (on) 1f else .75f)
+            canvas.drawPath(path, paint)
         }
     }
+    Image(image, null, Modifier.size(side))
 }
 
 /** The house on the hill. Its windows are the way to everything made so far. */

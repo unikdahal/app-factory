@@ -136,7 +136,7 @@ fun ShowScreen(studio: Studio, fresh: Boolean) {
         )
         if (!playing) Fireflies()
         val lamps = @Composable {
-            GlassLamp(Sign.PLAY, stringResource(if (playing) R.string.stop else R.string.play_tune), on = playing, light = Light.LIME) {
+            GlassLamp(Sign.TUNE, stringResource(if (playing) R.string.stop else R.string.play_tune), on = playing, light = Light.LIME) {
                 live.clear()
                 playing = !playing
             }
@@ -238,8 +238,7 @@ private fun BoxScope.Fireflies() {
             val at = Offset((fly[0] + .03f * sin(now * .8f + fly[3])) * size.width, y * size.height)
             val glow = (.35f + .65f * sin(now * 1.7f + fly[3])).coerceIn(0f, 1f) * (4 * y * (1 - y)).coerceAtMost(1f)
             val r = fly[4].dp.toPx()
-            drawCircle(tint(Light.LEMON.rgb, .14f * glow), r * 3.4f, at)
-            drawCircle(tint(Light.LEMON.rgb, .3f * glow), r * 1.9f, at)
+            drawCircle(Brush.radialGradient(listOf(tint(Light.LEMON.rgb, .55f * glow), tint(Light.LEMON.rgb, .16f * glow), Color.Transparent), at, r * 4.4f), r * 4.4f, at)
             drawCircle(tint(0xFFFDE0, .95f * glow), r, at)
         }
     }

@@ -1,11 +1,6 @@
 package com.inkfernstudio.glowcolouring
 
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.asComposePath
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
+import android.graphics.Path
 import com.inkfernstudio.glowcolouring.logic.Outline
 import com.inkfernstudio.glowcolouring.logic.Props
 import com.inkfernstudio.glowcolouring.logic.blob
@@ -21,14 +16,14 @@ enum class Sign(lines: () -> List<Outline>, solid: () -> List<Outline> = { empty
     BACK({ listOf(curve("58,20c 28,50c 58,80c"), curve("30,50c 82,50c")) }),
     UNDO({ listOf(curve("38,16c 16,38c 38,60c"), curve("18,38c 60,38 82,50 80,70 58,84 40,84")) }),
     REDO({ listOf(curve("62,16c 84,38c 62,60c"), curve("82,38c 40,38 18,50 20,70 42,84 60,84")) }),
+    TUNE({ listOf(curve("38,72c 38,22c 78,14c 78,62c"), curve("38,38c 78,30c")) }, { listOf(oval(27f, 74f, 14f, 11f, -15f), oval(67f, 64f, 14f, 11f, -15f)) }),
     STAR({ emptyList() }, { listOf(star(50f, 53f, 42f, 5, .52f)) }),
-    PLAY({ emptyList() }, { listOf(blob("32,18 82,46 82,54 32,82 26,76 26,24")) }),
     FILL({ listOf(curve("50,12 26,46 24,66 36,82 50,86 64,82 76,66 74,46 50,12")) }, { listOf(blob("30,60 50,54 70,60 66,76 50,81 34,76")) }),
     BRUSH({ listOf(curve("84,14c 52,48c")) }, { listOf(blob("50,46 58,58 48,76 30,86 12,84 24,72 26,56 38,46")) }),
-    DARK({ emptyList() }, { listOf(blob("58,12c 40,18 26,36 28,58 42,78 62,84 84,72c 62,70 48,56 46,38 58,12c")) }),
+    DARK({ listOf(sharp("56,16 86,40 48,82 26,82 14,70"), curve("36,39c 68,64c"), curve("60,82c 88,82c")) }, { listOf(sharp("56,16 86,40 66,62 36,39")) }),
     SIZE({ emptyList() }, { listOf(oval(18f, 62f, 8f), oval(42f, 58f, 13f), oval(76f, 52f, 20f)) }),
     MIRROR({ (0 until 6).map { curve("50,50c 50,12c").turned(it * 60f, 50f, 50f) } + (0 until 6).map { curve("40,18c 50,30c 60,18c").turned(it * 60f, 50f, 50f) } }),
-    CLEAR({ listOf(slab(24f, 14f, 52f, 72f, 10f)) }, { listOf(star(50f, 50f, 17f, 4, .3f, soft = false)) }),
+    CLEAR({ listOf(blob("24,12c 58,12c 78,32c 78,88c 24,88c"), curve("58,14c 58,32c 76,32c"), curve("51,46c 51,74c"), curve("37,60c 65,60c")) }),
     TRASH({ listOf(curve("16,28c 84,28c"), curve("26,30c 32,86c 68,86c 74,30c"), curve("38,26c 40,14c 60,14c 62,26c"), curve("43,42c 45,72c"), curve("57,42c 55,72c")) }),
     SHARE({ listOf(curve("30,46c 22,46c 22,86c 78,86c 78,46c 70,46c"), curve("50,64c 50,16c"), curve("34,30c 50,14c 66,30c")) }),
     GROWN_UP({ listOf(oval(34f, 34f, 18f), curve("47,47c 84,84c"), curve("72,72c 82,62c"), curve("62,62c 70,54c")) }),
@@ -38,12 +33,6 @@ enum class Sign(lines: () -> List<Outline>, solid: () -> List<Outline> = { empty
     HEART({ emptyList() }, { listOf(Props.heart.moved(50f, 50f)) }),
     ;
 
-    val lines: Path by lazy { Path().apply { lines().forEach { addPath(it.path().asComposePath()) } } }
-    val solid: Path by lazy { Path().apply { solid().forEach { addPath(it.path().asComposePath()) } } }
+    val lines: Path by lazy { Path().apply { lines().forEach { addPath(it.path()) } } }
+    val solid: Path by lazy { Path().apply { solid().forEach { addPath(it.path()) } } }
 }
-
-fun DrawScope.drawSign(sign: Sign, rgb: Int, alpha: Float = 1f) {
-    drawPath(sign.solid, tint(rgb), alpha)
-    drawPath(sign.lines, tint(rgb), alpha, Stroke(9f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-}
-
