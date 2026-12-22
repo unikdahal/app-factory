@@ -1,17 +1,32 @@
-# The walk that CI plays on an emulator. Steps are explained in scripts/phone_run.py
 see Choose photo
-tap Drawing course
-wait 1
-shot course
-tap Apple
-wait 3
-shot draw
+shot studio
+tap Try this scene
+see Find a cell
+shot reference
+tap Find a cell
+tap E4
+see Done
+tap Done
+see Unmark
 restart
-wait 2
-shot reopened
-tap Start
-see Choose photo
-shot start
+see Unmark
+shot focus
+back
+tap Grid
+see Columns
+shot grid
+back
+back
+tap Learn
+see Apple
+shot lessons
+tap Apple
+see Lesson steps
+tap Lesson steps
+shot guide
+back
+back
 tap Portfolio
-wait 1
 shot portfolio
+tap Studio
+see On the easel

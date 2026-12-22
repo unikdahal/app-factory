@@ -66,6 +66,8 @@ fun AppFrame(
     privacyUrl: String,
     bannerUnit: String,
     requireParentalGate: Boolean = Ads.childDirected,
+    header: (@Composable () -> Unit)? = null,
+    navigation: (@Composable () -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val ageNeeded by Ads.ageNeeded.collectAsState()
@@ -75,10 +77,11 @@ fun AppFrame(
         return
     }
     Scaffold(
-        topBar = { TopAppBar(title = { Text(title) }, actions = { MoreMenu(privacyUrl, requireParentalGate) }) },
+        topBar = { if (header != null) header() else TopAppBar(title = { Text(title) }, actions = { MoreMenu(privacyUrl, requireParentalGate) }) },
         bottomBar = {
             Column(Modifier.navigationBarsPadding()) {
-                HorizontalDivider(Modifier.padding(bottom = 8.dp))
+                navigation?.invoke()
+                if (header == null || bannerUnit.isNotBlank()) HorizontalDivider(Modifier.padding(bottom = 12.dp))
                 BottomBanner(bannerUnit)
             }
         },
@@ -135,7 +138,7 @@ private fun openLink(context: Context, url: String) {
 }
 
 @Composable
-private fun MoreMenu(privacyUrl: String, gated: Boolean) {
+internal fun MoreMenu(privacyUrl: String, gated: Boolean, compact:Boolean=false) {
     var open by remember { mutableStateOf(false) }
     var waiting by remember { mutableStateOf<(() -> Unit)?>(null) }
     val context = LocalContext.current
@@ -144,7 +147,8 @@ private fun MoreMenu(privacyUrl: String, gated: Boolean) {
         open = false
         if (gated) waiting = action else action()
     }
-    TextButton(onClick = { open = true }) { Text(stringResource(R.string.factory_more)) }
+    if (compact) GlyphButton(Symbol.More,stringResource(R.string.factory_more)) { open=true }
+    else TextButton(onClick = { open = true }) { Text(stringResource(R.string.factory_more)) }
     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
         DropdownMenuItem(
             text = { Text(stringResource(R.string.factory_privacy_policy)) },

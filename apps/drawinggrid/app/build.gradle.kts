@@ -46,7 +46,7 @@ android {
     }
 
     buildTypes {
-        debug { applicationIdSuffix = ".debug" }
+        debug { applicationIdSuffix = ".debug.v2" }
         release {
             // Play asks for at least 25% code optimization from 15 Feb 2027.
             isMinifyEnabled = true

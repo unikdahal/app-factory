@@ -10,14 +10,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource as str
-import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.inkfernstudio.drawinggrid.logic.*
 import dev.factory.ui.*
@@ -47,41 +44,6 @@ val subjects =
         R.drawable.s18,
         R.drawable.s19,
     )
-
-@Composable
-fun Course(start: (Int) -> Unit) {
-    Text(str(R.string.courseintro))
-    val names = stringArrayResource(R.array.subjects)
-    names.forEachIndexed { i, name ->
-        Card(onClick = { start(i) }, modifier = Modifier.fillMaxWidth()) {
-            Row(
-                Modifier.padding(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                val resources = androidx.compose.ui.platform.LocalResources.current
-                val icon by
-                    produceState<Bitmap?>(null, i) {
-                        value =
-                            withTimeoutOrNull(5000) {
-                                withContext(Dispatchers.IO) {
-                                    BitmapFactory.decodeResource(
-                                        resources,
-                                        subjects[i],
-                                        BitmapFactory.Options().apply { inSampleSize = 8 },
-                                    )
-                                }
-                            }
-                    }
-                icon?.let { Image(it.asImageBitmap(), name, Modifier.size(72.dp)) }
-                Text(
-                    str(R.string.lesson, i + 1, name),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-        }
-    }
-}
 
 @Composable
 fun Steps(i: Int) {
