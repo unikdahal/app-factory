@@ -166,9 +166,11 @@ private fun Tray(stage: Stage, table: Table, seat: Int, modifier: Modifier, turn
         .alpha(.84f + glow * .16f)
         .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
     BoxWithConstraints(plate) {
+        val room = maxWidth
+        val two = table.diceNeeded == 2
         when {
             // Two dice beside the board: they get a line of their own.
-            narrow && table.diceNeeded == 2 && maxWidth < 200.dp && maxHeight > 90.dp -> Column(Modifier.fillMaxSize(), Arrangement.spacedBy(6.dp)) {
+            narrow && two && room < 200.dp && maxHeight > 90.dp -> Column(Modifier.fillMaxSize(), Arrangement.spacedBy(6.dp)) {
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                     FacePic(player.face, 38.dp, rim = Ink.sides[colour])
                     Title(player.name, Modifier.weight(1f), 16.sp, lines = 1)
@@ -179,13 +181,13 @@ private fun Tray(stage: Stage, table: Table, seat: Int, modifier: Modifier, turn
             // Half a row: the name gets the whole width, the face goes underneath.
             narrow -> Row(Modifier.fillMaxSize(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
-                    Title(player.name, size = 16.sp, lines = 1)
+                    Title(player.name, size = if (two) 14.sp else 16.sp, lines = 1)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        FacePic(player.face, 38.dp, rim = Ink.sides[colour])
+                        FacePic(player.face, if (two) 28.dp else 38.dp, rim = Ink.sides[colour])
                         Standing(table, seat, colour, true)
                     }
                 }
-                DishView(stage, table, seat, active, Modifier.fillMaxHeight().width(if (table.diceNeeded == 2) 96.dp else if (maxWidth < 165.dp) 62.dp else 72.dp))
+                DishView(stage, table, seat, active, Modifier.fillMaxHeight().width(if (two) 90.dp else if (room < 165.dp) 62.dp else 72.dp))
             }
             else -> Row(Modifier.fillMaxSize(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 FacePic(player.face, 52.dp, rim = Ink.sides[colour])
@@ -193,7 +195,7 @@ private fun Tray(stage: Stage, table: Table, seat: Int, modifier: Modifier, turn
                     Title(player.name, size = 20.sp, lines = 1)
                     Standing(table, seat, colour, false)
                 }
-                DishView(stage, table, seat, active, Modifier.fillMaxHeight().width(if (table.diceNeeded == 2) 116.dp else 76.dp))
+                DishView(stage, table, seat, active, Modifier.fillMaxHeight().width(if (two) 116.dp else 76.dp))
             }
         }
     }
@@ -212,7 +214,7 @@ private fun Standing(table: Table, seat: Int, colour: Int, narrow: Boolean) {
         } else {
             // No room for the word: the number stands on a square of the board.
             Box(
-                Modifier.size(40.dp, 32.dp).drawBehind {
+                Modifier.size(37.dp, 32.dp).drawBehind {
                     val r = CornerRadius(7.dp.toPx(), 7.dp.toPx())
                     drawRoundRect(Ink.IvoryDeep.dark(.18f), cornerRadius = r)
                     drawRoundRect(Color(0xFFFDF4DF), Offset(1.5.dp.toPx(), 1.5.dp.toPx()), Size(size.width - 3.dp.toPx(), size.height - 3.dp.toPx()), r)

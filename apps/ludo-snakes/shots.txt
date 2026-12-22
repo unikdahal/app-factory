@@ -154,3 +154,14 @@ tap Levels
 wait 1
 shot side-levels
 turn upright
+tap Back
+# Four players with two dice each: the fullest table there is
+tap Snakes and Ladders
+tap Pick a die
+tap Start
+tap Roll for Maya
+wait 1
+shot two-dice
+turn sideways
+shot side-two-dice
+turn upright
