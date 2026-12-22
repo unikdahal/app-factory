@@ -70,7 +70,8 @@ tap Pig
 wait 1
 shot animal-keys
 # Every game on its side as well.
-turn wide
+turn sideways
+wait 3
 shot wide-phone
 tap Animals
 wait 3
@@ -93,7 +94,7 @@ tap Answer
 wait 3
 shot wide-call
 tap Hang up
-turn tall
+turn upright
 # The grown-ups' page is behind a sum.
 tap For grown-ups
 gate
