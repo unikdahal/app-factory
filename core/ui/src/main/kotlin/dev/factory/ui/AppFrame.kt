@@ -1,14 +1,18 @@
 package dev.factory.ui
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenu
@@ -85,6 +89,54 @@ fun AppFrame(
     )
 }
 
+/**
+ * For an app that draws its whole screen itself. It shows the birth date question when one is needed, and a banner
+ * when [bannerUnit] isn't empty. The app has to offer [rememberPrivacyLinks] somewhere, such as its settings.
+ */
+@Composable
+fun AppStage(bannerUnit: String, ageHeader: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
+    val ageNeeded by Ads.ageNeeded.collectAsState()
+    val activity = LocalActivity.current
+    if (ageNeeded && activity != null) {
+        AgeScreen(header = ageHeader, onAnswer = { Ads.answerAge(activity, it) })
+        return
+    }
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+        val ready by Ads.ready.collectAsState()
+        if (bannerUnit.isNotBlank() && ready) {
+            Box(Modifier.navigationBarsPadding().padding(top = 8.dp)) { BottomBanner(bannerUnit) }
+        }
+    }
+}
+
+/** [adChoices] is null where the law doesn't ask for that choice. */
+class PrivacyLinks(val policy: () -> Unit, val adChoices: (() -> Unit)?)
+
+@Composable
+fun rememberPrivacyLinks(privacyUrl: String): PrivacyLinks {
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+    return remember(privacyUrl, activity) {
+        PrivacyLinks(
+            policy = { openLink(context, privacyUrl) },
+            adChoices = if (activity != null && Ads.needsPrivacyChoices(context)) {
+                { Ads.showPrivacyChoices(activity) }
+            } else {
+                null
+            },
+        )
+    }
+}
+
+private fun openLink(context: Context, url: String) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, url, Toast.LENGTH_LONG).show()
+    }
+}
+
 @Composable
 internal fun MoreMenu(privacyUrl: String, gated: Boolean, compact:Boolean=false) {
     var open by remember { mutableStateOf(false) }
@@ -101,13 +153,7 @@ internal fun MoreMenu(privacyUrl: String, gated: Boolean, compact:Boolean=false)
         DropdownMenuItem(
             text = { Text(stringResource(R.string.factory_privacy_policy)) },
             onClick = {
-                leave {
-                    try {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(privacyUrl)))
-                    } catch (_: ActivityNotFoundException) {
-                        Toast.makeText(context, privacyUrl, Toast.LENGTH_LONG).show()
-                    }
-                }
+                leave { openLink(context, privacyUrl) }
             },
         )
         if (activity != null && Ads.needsPrivacyChoices(context)) {

@@ -29,9 +29,18 @@ This outranks speed, scope and the number of apps. Every screen has to look and 
 - Checks: `python3 scripts/check_app.py <slug> --store`
 - Script tests: `python3 -m unittest discover -s scripts/tests`
 - Use `scripts/g.sh`, not `./gradlew`. It prints only the errors.
+- Wait for CI and read its short error report: `scripts/ci_wait.sh <branch>`
 - Android builds and phone runs happen in CI. After a run, `git fetch origin shots/<slug>` has the pictures and `facts.md`.
 
+## Where you probably are
+A cloud machine without an Android SDK, and often without access to Maven, Google or Gradle's servers. Then CI is your compiler, for the logic tests too.
+- Push the logic with its tests first (about two minutes), then the screens. A full run with the emulator takes 10 to 15 minutes, so write in large, careful steps.
+- Logs and artifacts often can't be downloaded. Errors come through `ci_wait.sh`, pictures through the branch `shots/<slug>`.
+- Start with `git fetch --unshallow` if the clone is shallow, or merges go wrong.
+
 ## How to build
+- A game draws its whole screen on `AppStage`, with its own theme and `rememberPrivacyLinks` in its settings. `AppFrame` with its title bar is for tools.
+- In a `MIXED_AUDIENCE` app, `shots.txt` has to answer the birth date question first. See `apps/two-player-pack/shots.txt`.
 - Decide design, names, features and wording yourself. Write the reasons in SPEC.md.
 - Rules first: every rule in SPEC.md gets a unit test in `logic/` before its screen exists.
 - One branch and one pull request per app. Small commits. Don't mix two apps in one branch.
