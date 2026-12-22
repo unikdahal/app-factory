@@ -92,7 +92,8 @@ class Phone:
     def prepare(self):
         for command in ("cmd connectivity airplane-mode enable", f"wm size {WIDTH}x{HEIGHT}", "wm density 420",
                         "settings put system accelerometer_rotation 0", "settings put system user_rotation 0",
-                        "settings put secure show_ime_with_hard_keyboard 0", "settings put global sysui_demo_allowed 1"):
+                        "settings put secure show_ime_with_hard_keyboard 0", "settings put global sysui_demo_allowed 1",
+                        "settings put global hide_error_dialogs 1"):
             self.shell(command)
         self.shell("logcat -b all -c", check=False)
 
@@ -131,15 +132,26 @@ class Phone:
         end = time.time() + seconds
         tries = 0
         while True:
-            box = find(self.tree(), wanted)
+            tree = self.tree()
+            box = find(tree, wanted)
             if box:
                 return box
+            self.wave_away(tree)
             if time.time() > end and (not scroll or tries >= 8):
                 raise RuntimeError(f"{wanted!r} isn't on the screen. What is there: {self.labels()[:40]}")
             if scroll and time.time() > end - seconds / 2:
                 tries += 1
                 self.shell(f"input swipe {WIDTH // 2} {HEIGHT * 3 // 4} {WIDTH // 2} {HEIGHT * 2 // 5} 400")
             time.sleep(0.7)
+
+    def wave_away(self, tree):
+        """The emulator's own launcher sometimes hangs and puts a dialog over the app. That says nothing about the app."""
+        hung = next((n.get("text") for n in tree.iter("node") if "isn't responding" in (n.get("text") or "")), None)
+        button = find(tree, "Wait") if hung else None
+        if button and not self.crash():
+            print(f"Dismissed: {hung}")
+            self.shell(f"input tap {(button[0] + button[2]) // 2} {(button[1] + button[3]) // 2}")
+            time.sleep(1)
 
     def crash(self):
         text = self.adb("logcat", "-d", "-b", "crash", check=False)
