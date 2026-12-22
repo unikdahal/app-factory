@@ -1,5 +1,7 @@
 # One picture from the first tap to the finished tune, then a drawing, the book and the wall.
 # The page lies in the middle of the screen: x runs over the whole width, y from about 14% to 70%.
+# Android says once that the app fills the screen.
+tap Got it
 see Color: Fox
 tap Color: Fox
 wait 3
