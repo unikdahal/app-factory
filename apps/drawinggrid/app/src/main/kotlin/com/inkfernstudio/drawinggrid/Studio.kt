@@ -29,13 +29,18 @@ sealed class Screen(val key:String,val title:Int){
  object Paper:Screen("Paper",R.string.paper)
  object Grid:Screen("Grid",R.string.grid)
  object Draw:Screen("Draw",R.string.draw)
+ object Studio:Screen("Studio",R.string.studio)
+ object Shades:Screen("Shades",R.string.shades)
+ object Colours:Screen("Colours",R.string.colours)
+ object Outline:Screen("Outline",R.string.outline)
  companion object{
-    val pages=listOf(Start,Paper,Grid,Draw)
+    val pages=listOf(Start,Paper,Grid,Draw,Studio,Shades,Colours,Outline)
  }
 }
 
 @Composable fun Studio(store:JsonStore<Book>){
  val ctx=LocalContext.current
+ val fileName=str(R.string.exportname)
  val appTitle=str(R.string.app_name)
  val activity=LocalActivity.current
  val scope=rememberCoroutineScope()
@@ -79,13 +84,27 @@ sealed class Screen(val key:String,val title:Int){
       go(Screen.Paper,Study(id))
    }
  }
- val photo by key(active?.id){produceState<Bitmap?>(null,active?.id){
+ val raw by key(active?.id){produceState<Bitmap?>(null,active?.id){
     value=null
     if(active!=null){
       value=withTimeoutOrNull(15000){withContext(Dispatchers.IO){ BitmapFactory.decodeFile(ctx.imageFile(active.id).path) }}
       if(value==null)issue=true
     }
  }
+ }
+ var photo by remember(active?.id){mutableStateOf<Bitmap?>(null)}
+ var developing by remember{mutableStateOf(false)}
+ LaunchedEffect(raw,active?.effects){
+   val src=raw ?: return@LaunchedEffect
+   val effects=active?.effects ?: return@LaunchedEffect
+   developing=true
+   try{
+      if(photo!=null)delay(90)
+      photo=withTimeout(10000){withContext(Dispatchers.Default){develop(src,effects)}}
+   }catch(e:TimeoutCancellationException){issue=true}
+   catch(e:CancellationException){throw e}
+   catch(e:Exception){issue=true}
+   finally{developing=false}
  }
  val export=rememberLauncherForActivityResult(CreateDocument("image/png")){uri->
     if(uri!=null && active!=null)work {
@@ -104,6 +123,7 @@ sealed class Screen(val key:String,val title:Int){
        TextButton(onClick={back()}){Text(str(R.string.back))}
        TextButton(onClick={go(Screen.Start)}){Text(str(R.string.home))}
     }
+    if(developing)LinearProgressIndicator()
     val bitmap=photo
     if(page==Screen.Start){
        Button(modifier=Modifier.fillMaxWidth().heightIn(min=68.dp),onClick={picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))}){Text(str(R.string.choose),style=MaterialTheme.typography.titleLarge)}
@@ -116,12 +136,12 @@ sealed class Screen(val key:String,val title:Int){
     }else{
       val edit:(Study)->Unit={commit(book.put(it))}
       when(page){
-       Screen.Paper->PaperTools(bitmap,active,edit){go(Screen.Grid)}
-       Screen.Grid->GridTools(bitmap,active,edit){go(Screen.Draw)}
-       Screen.Draw->Drawing(bitmap,active,edit,{go(it)},{export.launch("Gridplume.png")},{
+       Screen.Paper->{ToolLinks{go(it)};PaperTools(bitmap,active,edit){go(Screen.Grid)}}
+       Screen.Grid->{ToolLinks{go(it)};GridTools(bitmap,active,edit){go(Screen.Draw)}}
+       Screen.Draw->Drawing(bitmap,active,edit,{go(it)},{if(!developing)export.launch(fileName)},{
           runCatching{(ctx.getSystemService(Context.PRINT_SERVICE) as PrintManager).print(appTitle,SheetPrinter(ctx,bitmap,active),null)}.onFailure{issue=true}
        })
-       else->Unit
+       else->Tools(page,raw?:bitmap,bitmap,active,edit){go(it)}
       }
     }
     Spacer(Modifier.height(16.dp))

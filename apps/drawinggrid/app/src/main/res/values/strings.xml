@@ -47,6 +47,41 @@
     <string name="home">Start</string>
     <string name="next">Next cell</string>
     <string name="prev">Previous cell</string>
+    <string name="studio">Photo studio</string>
+    <string name="shades">Shades</string>
+    <string name="colours">Paint table</string>
+    <string name="outline">Outline</string>
+    <string name="compare">Compare</string>
+    <string name="portfolio">Portfolio</string>
+    <string name="course">Drawing course</string>
+    <string name="sheet">Study page</string>
+    <string name="turn">Straighten</string>
+    <string name="contrast">Contrast</string>
+    <string name="remove">Tap a background colour in the original below to replace similar pixels with white. Matching areas inside the subject may also change.</string>
+    <string name="tolerance">Background tolerance</string>
+    <string name="reset">Reset edits</string>
+    <string name="restore">Restore background</string>
+    <string name="levels">%1$d tones</string>
+    <string name="original">Continuous tone</string>
+    <string name="detail">Line sensitivity</string>
+    <string name="off">Hide lines</string>
+    <string name="swatch">%1$s · %2$s</string>
+    <string name="trymix">Try a dab on scrap paper first. These suggestions are approximate. White lightens a mix and a speck of black deepens it.</string>
+    <string name="addafter">Pick drawing photo</string>
+    <string name="overlay">Drawing opacity</string>
+    <string name="share">Share study page</string>
+    <string name="time">%1$d h %2$d min at the easel</string>
+    <string name="empty">Choose a photo or start a lesson to fill this portfolio.</string>
+    <string name="after">Your drawing</string>
+    <string name="before">Reference</string>
+    <string name="lesson">%1$d · %2$s</string>
+    <string name="instructions">%1$d. %2$s</string>
+    <string name="note">What would you try next?</string>
+    <string name="add">Keep note</string>
+    <string name="exportname">Gridplume.png</string>
+    <string name="courseintro">Each subject opens with its own paper grid. Look below the picture for the three steps. Return from your portfolio to continue.</string>
+    <string name="comparetip">Photograph the whole page square on and trim it to the paper edges. Slide back and forth to check the contours.</string>
+    <string name="blankafter">Add a finished drawing in Compare for a before and after page.</string>
     <string-array name="papers">
         <item>A5</item>
         <item>A4</item>
@@ -60,5 +95,15 @@
         <item>Ochre</item>
         <item>Mint</item>
         <item>Rose</item>
+    </string-array>
+    <string-array name="mixes">
+        <item>Start with black and add a trace of the nearest hue</item>
+        <item>Tint white with a pinhead of colour</item>
+        <item>Start with red and warm it with yellow</item>
+        <item>Blend yellow into red, increasing yellow for gold</item>
+        <item>Begin with blue and test a little white</item>
+        <item>Stir small amounts of blue into yellow</item>
+        <item>Add red to blue for violet</item>
+        <item>Mix white and black for neutral grey</item>
     </string-array>
 </resources>

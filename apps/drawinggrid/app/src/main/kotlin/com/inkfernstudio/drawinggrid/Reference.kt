@@ -156,4 +156,5 @@ import kotlin.math.roundToInt
    Action(R.string.save,save)
    Action(R.string.print,print)
  }
+ ToolLinks(go)
 }
