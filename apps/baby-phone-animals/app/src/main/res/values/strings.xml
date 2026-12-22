@@ -1,0 +1,103 @@
+<resources>
+    <string name="app_name">Baby Phone</string>
+    <string name="privacy_url" translatable="false">https://YOUR-SITE/privacy/baby-phone-animals.html</string>
+
+    <!-- The child never sees words. These are read out by TalkBack, and the names are also on the grown-ups' page. -->
+    <string name="room_phone">Toy phone</string>
+    <string name="room_animals">Animals</string>
+    <string name="room_music">Xylophone</string>
+    <string name="room_peek">Peekaboo</string>
+    <string name="room_night">Bedtime</string>
+    <string name="cow">Cow</string>
+    <string name="pig">Pig</string>
+    <string name="sheep">Sheep</string>
+    <string name="horse">Horse</string>
+    <string name="rooster">Rooster</string>
+    <string name="duck">Duck</string>
+    <string name="dog">Dog</string>
+    <string name="cat">Cat</string>
+    <string name="mouse">Mouse</string>
+    <string name="frog">Frog</string>
+    <string name="owl">Owl</string>
+    <string name="monkey">Monkey</string>
+    <string name="lion">Lion</string>
+    <string name="elephant">Elephant</string>
+    <string name="bear">Bear</string>
+    <string name="baby_of">Baby %1$s</string>
+    <string name="sleeping">%1$s, asleep</string>
+    <plurals name="key_dots">
+        <item quantity="one">Key with %1$d dot</item>
+        <item quantity="other">Key with %1$d dots</item>
+    </plurals>
+    <string name="key_star">Star key</string>
+    <string name="key_flower">Flower key</string>
+    <string name="key_heart">Heart key</string>
+    <string name="call">Call a friend</string>
+    <string name="answer">Answer</string>
+    <string name="hang_up">Hang up</string>
+    <string name="play_a_tune">Play a tune</string>
+    <string name="keys_to_animals">Show animals on the keys</string>
+    <string name="keys_to_dots">Show dots on the keys</string>
+    <string name="friend_before">Previous animal</string>
+    <string name="friend_after">Next animal</string>
+    <string name="feed">Feed</string>
+    <string name="put_to_bed">Put to bed</string>
+    <string name="wake_up">Wake up</string>
+    <string name="play_with_mallet">Play with a mallet</string>
+    <string name="sings">%1$s sings the notes</string>
+    <string name="song_none">Show the ladybird and a song</string>
+    <string name="song_next">Next song</string>
+    <string name="bar">Bar %1$d</string>
+    <string name="pocket">Pocket %1$d, someone is hiding</string>
+    <string name="night_star">Star %1$d</string>
+    <string name="music_start">Moon, start the lullaby</string>
+    <string name="music_stop">Moon, stop the lullaby</string>
+    <string name="sound_on">Turn the sound on</string>
+
+    <!-- The grown-ups' page. -->
+    <string name="for_grown_ups">For grown-ups</string>
+    <string name="back_to_play">Back to play</string>
+    <string name="sound">Sound</string>
+    <string name="sound_none">Off</string>
+    <string name="sound_quiet">Quiet</string>
+    <string name="sound_normal">Normal</string>
+    <string name="sound_loud">Loud</string>
+    <string name="sound_hint">If your own music is playing, the app starts silent. A red button in the corner turns the sound on.</string>
+    <string name="nap">Play time</string>
+    <string name="nap_none">No limit</string>
+    <plurals name="minutes">
+        <item quantity="one">%1$d min</item>
+        <item quantity="other">%1$d min</item>
+    </plurals>
+    <string name="nap_hint">When the time is up, the light goes down slowly and the animals fall asleep. Only the bedtime scene stays, until you come back here.</string>
+    <string name="nap_over">Everyone is asleep</string>
+    <string name="nap_over_text">Play time is up, so only the bedtime scene is left for today.</string>
+    <string name="play_more">Play some more</string>
+    <string name="play">Playing</string>
+    <string name="numerals">Numbers on the keys</string>
+    <string name="numerals_hint">1 to 9 in clay. Off shows dots to count.</string>
+    <string name="touch">Vibration</string>
+    <string name="touch_hint">A small tick with every touch.</string>
+    <string name="calm">Less movement</string>
+    <string name="calm_hint">Animals sit still until they are touched.</string>
+    <string name="inside">What is in this app</string>
+    <string name="phone_about">Press keys to hear notes and count dots. Press the green button to call an animal. The same number always reaches the same one.</string>
+    <string name="animals_about">Tap one of 15 animals to hear it. Stroke it, feed it and put it to bed.</string>
+    <string name="music_about">Play eight notes with any number of fingers. The ladybird shows five songs, and a cow, a cat or a duck can sing them.</string>
+    <string name="peek_about">Tap a pocket to see who is hiding in it.</string>
+    <string name="night_about">A lullaby, slow stars and sleeping animals.</string>
+    <string name="stay">Keep your child in the app</string>
+    <string name="stay_text">Android can pin an app to the screen. Search your phone\'s settings for \"app pinning\" or \"screen pinning\" and turn it on. Then open the recent apps, tap this app\'s icon and choose to pin it.</string>
+    <string name="so_far">So far</string>
+    <string name="friends_met">animals met</string>
+    <string name="calls_made">calls</string>
+    <string name="babies_here">babies</string>
+    <string name="baby_hint">After %1$d strokes, snacks or calls an animal\'s baby moves in and stays.</string>
+    <string name="start_again">Start again from the beginning</string>
+    <string name="started_again">The babies and counts are gone.</string>
+    <string name="undo">Undo</string>
+    <string name="privacy">Privacy and ads</string>
+    <string name="privacy_text">The app works offline and has no microphone or camera access. What your child plays is kept on this phone only. The one ad is on this page, never where your child plays.</string>
+    <string name="privacy_policy">Read the privacy policy</string>
+    <string name="ad_choices">Ad privacy choices</string>
+</resources>
