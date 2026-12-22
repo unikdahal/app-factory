@@ -139,6 +139,17 @@ class Dots private constructor(
     companion object {
         fun horizontal(size: Int): Int = size * (size + 1)
 
+        /** The free line closest to a finger. One unit is the side of a box, and 0, 0 is the first dot. */
+        fun nearest(board: Dots, x: Float, y: Float): Int? = board.legal().minByOrNull { line ->
+            val across = horizontal(board.size)
+            val flat = line < across
+            val row = if (flat) line / board.size else (line - across) / (board.size + 1)
+            val col = if (flat) line % board.size else (line - across) % (board.size + 1)
+            val dx = x - col - if (flat) 0.5f else 0f
+            val dy = y - row - if (flat) 0f else 0.5f
+            dx * dx + dy * dy
+        }
+
         /** Top, bottom, left, right. */
         fun linesOf(size: Int, box: Int): IntArray {
             val row = box / size

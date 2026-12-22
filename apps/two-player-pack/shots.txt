@@ -1,2 +1,86 @@
-# TODO: write the walk that CI plays on an emulator. It takes the store screenshots and proves that the app runs.
-# Steps are explained in scripts/phone_run.py. Show the main job first, with believable data. Use restart once.
+# The walk that CI plays on an emulator. Steps are explained in scripts/phone_run.py
+# The birth date question comes first, once
+see When were you born?
+tap Day
+type 14
+tap Month (1 to 12)
+type 6
+tap Year
+type 1994
+back
+tap Continue
+see Two people
+shot home
+# Four in a row between two people, kept when the app is closed
+tap Four in a row
+tap Column 4
+tap Column 4
+tap Column 3
+tap Column 5
+tap Column 5
+tap Column 3
+tap Column 2
+tap Column 1
+tap Column 4
+tap Column 6
+tap Column 3
+wait 1
+shot four
+restart
+see Carry on playing
+tap Four in a row
+tap Column 1
+tap Back
+# Against the phone: dots and boxes
+tap Me and the phone
+tap Dots and boxes
+tap Line across, row 2, column 2
+wait 2
+tap Line down, row 3, column 3
+wait 2
+tap Line across, row 4, column 1
+wait 2
+shot dots
+tap Back
+tap Two people
+# A whole round of tic tac toe with its result
+tap Tic tac toe
+tap Row 2, column 2
+tap Row 1, column 1
+tap Row 1, column 3
+tap Row 3, column 1
+tap Row 2, column 1
+tap Row 2, column 3
+tap Row 1, column 2
+tap Row 3, column 2
+tap Row 3, column 3
+wait 3
+shot result
+tap Home
+tap Table pong
+see Hands on the table
+tap Start
+wait 1
+shot pong
+wait 2
+tap Back
+see Paused
+tap Back
+tap Game evening
+wait 1
+shot evening
+tap Back
+tap Puzzles
+tap Puzzle 1
+wait 2
+shot puzzle
+tap Back
+tap Back
+tap Scores and feathers
+wait 1
+shot scores
+tap Back
+tap Names and table
+wait 1
+shot nest
+tap Back

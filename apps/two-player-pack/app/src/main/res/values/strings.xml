@@ -1,10 +1,185 @@
 <resources>
     <string name="app_name">Pairlark</string>
-    <string name="new_item">New item</string>
-    <string name="add">Add</string>
-    <string name="delete">Delete</string>
-    <string name="undo">Undo</string>
-    <string name="deleted">Deleted</string>
-    <string name="empty">Nothing here yet. Add your first item above.</string>
     <string name="privacy_url" translatable="false">https://YOUR-SITE/privacy/two-player-pack.html</string>
+    <string name="ember">Ember</string>
+    <string name="indigo">Indigo</string>
+    <string name="phone">Phone</string>
+    <string-array name="games">
+        <item>Tic tac toe</item>
+        <item>Dots and boxes</item>
+        <item>Four in a row</item>
+        <item>Table pong</item>
+    </string-array>
+    <string-array name="levels">
+        <item>Chick</item>
+        <item>Jay</item>
+        <item>Owl</item>
+    </string-array>
+    <string-array name="level_notes">
+        <item>Chick plays for fun and misses things. Good for a first game.</item>
+        <item>Jay sees what you are about to do, and still leaves gaps.</item>
+        <item>Owl thinks ahead and gives nothing away. On the 3 × 3 board, a draw is the best you can get.</item>
+    </string-array>
+    <string-array name="arenas">
+        <item>Open</item>
+        <item>Two pegs</item>
+        <item>Diamond</item>
+    </string-array>
+    <string-array name="looks">
+        <item>Parlour</item>
+        <item>Orchard</item>
+        <item>Harbour</item>
+        <item>Dusk</item>
+    </string-array>
+    <string name="scores">Scores and feathers</string>
+    <string name="nest">Names and table</string>
+    <string name="two_people">Two people</string>
+    <string name="one_person">Me and the phone</string>
+    <string name="go_on">Carry on playing</string>
+    <string name="change">Set up %1$s</string>
+    <string name="size">%1$d × %2$d</string>
+    <string name="first_to">First to %1$d</string>
+    <string name="with_length">%1$s · best of %2$d</string>
+    <string name="unsaved">The last move couldn\'t be saved. Free some storage to keep your games.</string>
+    <string name="back">Back</string>
+    <string name="undo">Take back</string>
+    <string name="rules">How to play</string>
+    <string name="free">free</string>
+    <string name="cell">Row %1$d, column %2$d, %3$s</string>
+    <string name="line_flat">Line across, row %1$d, column %2$d</string>
+    <string name="line_tall">Line down, row %1$d, column %2$d</string>
+    <string name="boxes_said">Boxes: %1$s %2$d, %3$s %4$d</string>
+    <string name="column">Column %1$d, %2$d stones</string>
+    <string name="round_of">Round %1$d · best of %2$d</string>
+    <string name="rounds_won">Rounds won: %1$d</string>
+    <string name="your_turn">Your move</string>
+    <string name="thinking">Thinking…</string>
+    <string name="draw">A fair draw</string>
+    <string name="wins">%1$s wins</string>
+    <string name="takes_match">%1$s takes the match</string>
+    <string name="moves_detail">Decided on move %1$d</string>
+    <string name="dots_detail">%1$d boxes to %2$d</string>
+    <string name="pong_detail">%1$d to %2$d · longest rally %3$d</string>
+    <string name="again">Play again</string>
+    <string name="next_round">Next round</string>
+    <string name="next_game">Next: %1$s</string>
+    <string name="see_evening">See the evening</string>
+    <string name="look">See the board</string>
+    <string name="back_to_result">Back to the result</string>
+    <string name="home">Home</string>
+    <string name="pause">Pause</string>
+    <string name="start">Start</string>
+    <string name="resume">Carry on</string>
+    <string name="paused">Paused</string>
+    <string name="pong_ready">Hands on the table</string>
+    <string name="pong_hint_duo">Each of you slides a finger on your own half. Both at once is fine.</string>
+    <string name="pong_hint_solo">Slide a finger anywhere to move your bat.</string>
+    <string name="pong_said">Table pong, %1$d to %2$d</string>
+    <string name="board">Board</string>
+    <string name="points_to_win">Points to win</string>
+    <string name="need_three">Three in a row wins.</string>
+    <string name="need_four">On this board you need four in a row.</string>
+    <string name="arena">Table</string>
+    <string name="match">Match</string>
+    <string name="single">One game</string>
+    <string name="best_of">Best of %1$d</string>
+    <string name="who">Who plays</string>
+    <string name="strength">How strong</string>
+    <string name="replaces">You have a game waiting. A new one takes its place.</string>
+    <string name="new_game">Start a new game</string>
+    <string name="evening">Game evening</string>
+    <string name="evening_on">Back to the evening</string>
+    <string name="evening_about">All four games, one after the other. A win is worth two points and a draw one each.</string>
+    <string name="evening_going">Games to go: %1$d</string>
+    <string name="evening_shared">You share the evening. That calls for another.</string>
+    <string name="evening_won">%1$s wins the evening</string>
+    <string name="evening_start">Start the evening</string>
+    <string name="evening_again">Clear this evening</string>
+    <string name="feathers">Feathers · %1$d of %2$d</string>
+    <string name="feathers_about">Birds leave them behind after good games. You can\'t lose one.</string>
+    <string-array name="feather_names">
+        <item>First flight</item>
+        <item>Round the table</item>
+        <item>Calm nerves</item>
+        <item>Wide sky</item>
+        <item>Chain reaction</item>
+        <item>Box keeper</item>
+        <item>Night watch</item>
+        <item>Swift</item>
+        <item>Long talk</item>
+        <item>Clean table</item>
+        <item>Last one up</item>
+        <item>Sharp eye</item>
+        <item>Old friends</item>
+    </string-array>
+    <string-array name="feather_notes">
+        <item>Finish a game.</item>
+        <item>Finish each of the four games.</item>
+        <item>Draw with Owl at 3 × 3 tic tac toe.</item>
+        <item>Win at tic tac toe on the 5 × 5 board.</item>
+        <item>Close five boxes in one turn.</item>
+        <item>Beat Owl at dots and boxes.</item>
+        <item>Beat Owl at four in a row.</item>
+        <item>Win four in a row within 15 stones.</item>
+        <item>Keep a pong rally going for 20 hits.</item>
+        <item>Win at pong without losing a point.</item>
+        <item>Play a whole game evening.</item>
+        <item>Solve ten puzzles.</item>
+        <item>Finish 50 games.</item>
+    </string-array>
+    <string name="recent">Recent games</string>
+    <string name="no_games">Nothing here yet. Finish a game and you can watch it again.</string>
+    <string name="memory">%1$s · %2$d to %3$d</string>
+    <string name="replay">Watch again</string>
+    <string name="move_of">Move %1$d of %2$d</string>
+    <string name="earlier">One move back</string>
+    <string name="later">One move on</string>
+    <string name="play_game">Play %1$s</string>
+    <string-array name="rules_tictactoe">
+        <item>Take turns marking a free square. Ember draws crosses and Indigo draws rings.</item>
+        <item>Three in a row wins on the small board. The larger boards need four.</item>
+        <item>If the board fills up first, it\'s a draw. The other player starts the next game.</item>
+    </string-array>
+    <string-array name="rules_dots">
+        <item>Draw one line between two dots that are next to each other.</item>
+        <item>Close the fourth side of a box and it\'s yours. Then you go again.</item>
+        <item>When every line is drawn, the most boxes win.</item>
+        <item>Try not to draw the third side of a box. That hands it over.</item>
+    </string-array>
+    <string-array name="rules_four">
+        <item>Drop a stone into a column. It falls to the lowest free place.</item>
+        <item>Get four of yours in a line: across, up or slanted.</item>
+        <item>Hold and slide to choose the column. The stone drops when you let go.</item>
+    </string-array>
+    <string-array name="rules_pong">
+        <item>Slide a finger on your half to move your bat.</item>
+        <item>Hit the ball with the edge of the bat to send it off at an angle.</item>
+        <item>Every hit makes the rally faster. Miss, and the other side gets the point.</item>
+        <item>The game pauses when you leave the app.</item>
+    </string-array>
+    <string name="puzzles">Puzzles</string>
+    <string name="solved">%1$d of %2$d solved</string>
+    <string name="puzzles_about">Four in a row. Find the one stone that wins in two moves, whatever comes back.</string>
+    <string name="puzzle">Puzzle %1$d</string>
+    <string name="puzzle_done">Puzzle %1$d, solved</string>
+    <string name="puzzle_goal">Your move. Win in two.</string>
+    <string name="puzzle_finish">That\'s the one. Now finish it.</string>
+    <string name="puzzle_wrong">Not that one. Look again.</string>
+    <string name="puzzle_won">Solved!</string>
+    <string name="next_puzzle">Next puzzle</string>
+    <string name="names">Who sits here</string>
+    <string name="looks">The table</string>
+    <string name="look_on">%1$s, in use</string>
+    <string name="look_off">Use %1$s</string>
+    <string name="touches">Sound and touch</string>
+    <string name="sound">Sounds</string>
+    <string name="sound_note">Soft bells. They mix with your own music.</string>
+    <string name="vibration">Vibration</string>
+    <string name="vibration_note">A light tap when you touch something.</string>
+    <string name="facing">Face to face</string>
+    <string name="facing_note">Indigo\'s side is turned round, for two people across a table.</string>
+    <string name="about">About</string>
+    <string name="about_text">Pairlark works without a connection. Names, games and feathers stay on this phone. Ads pay for it, and they never show during a game.</string>
+    <string name="privacy">Privacy policy</string>
+    <string name="ad_choices">Ad privacy choices</string>
 </resources>

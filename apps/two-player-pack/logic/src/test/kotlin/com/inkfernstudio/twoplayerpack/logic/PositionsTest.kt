@@ -78,6 +78,16 @@ class PositionsTest {
         }
     }
 
+    @Test fun `a finger picks the closest free line`() {
+        val b = Dots(4, e)
+        val top = Dots.linesOf(4, 5)[0]
+        assertEquals(top, Dots.nearest(b, 1.5f, 1.1f))
+        assertEquals(Dots.linesOf(4, 5)[2], Dots.nearest(b, 1.05f, 1.5f))
+        assertTrue(Dots.nearest(b.play(top), 1.5f, 1.1f) != top)
+        assertEquals(0, Dots.nearest(b, -3f, -3f))
+        assertNull(Dots.nearest(replay(Game.DOTS, 4, e, (0 until 40).toList()) as Dots, 1f, 1f))
+    }
+
     @Test fun `every finished dots game shares out all boxes`() {
         for (size in Game.DOTS.sizes) {
             val end = replay(Game.DOTS, size, e, (0 until 2 * size * (size + 1)).toList()) as Dots
