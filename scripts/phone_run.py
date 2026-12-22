@@ -12,6 +12,7 @@ CI starts the emulator and installs the app first. The walk is apps/<slug>/shots
   back                    the system Back button
   wait 2                  seconds
   see Final count         fail unless this is on the screen within 10 seconds
+  gate                    solve the sum that keeps children out, and go on to what is behind it
   restart                 kill the app and open it again, to prove that nothing is lost
   shot board              save the screen as a store screenshot. The order in the file is the order in the store
   # comment
@@ -28,7 +29,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WIDTH, HEIGHT = 1080, 1920
-STEPS = {"tap", "hold", "swipe", "type", "back", "wait", "see", "restart", "shot"}
+STEPS = {"tap", "hold", "swipe", "type", "back", "wait", "see", "gate", "restart", "shot"}
 
 
 def read_steps(path):
@@ -42,7 +43,7 @@ def read_steps(path):
         rest = rest.strip()
         if verb not in STEPS:
             raise ValueError(f"line {number}: no step called {verb!r}")
-        if (verb in {"back", "restart"}) == bool(rest):
+        if (verb in {"back", "gate", "restart"}) == bool(rest):
             raise ValueError(f"line {number}: wrong use of {verb}")
         if verb == "shot":
             if not re.fullmatch(r"[a-z0-9-]+", rest) or rest in names:
@@ -59,6 +60,15 @@ def read_steps(path):
 def percents(text):
     parts = text.split()
     return [float(p[:-1]) for p in parts] if parts and all(re.fullmatch(r"\d+(\.\d+)?%", p) for p in parts) else []
+
+
+def product(labels):
+    """The answer to core/ui's question for grown-ups, or None when it isn't asked."""
+    for label in labels:
+        sum_ = re.search(r"(\d+) × (\d+)", label)
+        if sum_:
+            return int(sum_.group(1)) * int(sum_.group(2))
+    return None
 
 
 def find(tree, wanted):
@@ -181,6 +191,12 @@ class Phone:
             time.sleep(float(rest))
         elif verb == "see":
             self.wait_for(rest, 10)
+        elif verb == "gate":
+            self.wait_for("×", 8)
+            answer = product(self.labels())
+            self.do("tap", "Answer")
+            self.do("type", str(answer))
+            self.do("tap", "Continue")
         elif verb == "restart":
             self.close()
             self.open()

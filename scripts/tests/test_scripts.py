@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 from app_facts import facts  # noqa: E402
 from check_app import AD_ID, ROOT, check, manifest_permissions  # noqa: E402
-from phone_run import find, percents, read_steps  # noqa: E402
+from phone_run import find, percents, product, read_steps  # noqa: E402
 
 
 def steps(text):
@@ -19,6 +19,10 @@ def steps(text):
 
 
 class Walk(unittest.TestCase):
+    def test_the_sum_for_grown_ups_is_solved(self):
+        self.assertEqual(product(["Ask a grown-up", "What is 7 × 13?"]), 91)
+        self.assertIsNone(product(["Answer", "2 x 3"]))
+
     def test_reads_steps(self):
         self.assertEqual(steps("# hi\n\ntap Play the phone\nback\nshot board\n"),
                          [(3, "tap", "Play the phone"), (4, "back", ""), (5, "shot", "board")])
