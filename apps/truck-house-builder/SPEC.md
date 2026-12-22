@@ -1,6 +1,6 @@
 # Truck and House Builder
 
-Status: built, in CI
+Status: ready to package. The owner's list is in the pull request. Not yet played on a real phone or by a child.
 
 ## The one job
 A child of 2 to 6 can put a truck together and drive it within a minute of the first launch, without reading, without failing and without an ad in the way.
@@ -64,6 +64,9 @@ The only one about building: loose pieces become a truck or a house that stays i
 - Full-screen ad only after a wash is done or a house is photographed, when the child leaves for the town, and only as often as `AdPacing` allows. Never on launch, exit, back or during play.
 
 ## Decisions
+- Every truck starts in the colour a child expects, such as a yellow digger and a red fire engine. A sticker turns cream on paper of its own colour.
+- Mud lands only on the big flat pieces, never in the air between them.
+- The pointing hand comes after three seconds without a touch, and only its fingertip lies on the button, so the picture on it stays visible.
 - **The name says what it is.** An invented name was dropped, because the owner wants anyone to understand the game from its name alone. A web search on 22 Dec 2026 showed no game with exactly this name. The Play search is still to be done by the owner.
 - **All pictures, screens and sounds are plain Kotlin in `logic/`,** drawn through a small `Pen`. The tests play every truck and house from start to finish without a phone, and the screens could be looked at while they were made. `app/` holds only the Android canvas, sound, touch and the page for grown-ups.
 - **TalkBack** gets an invisible named button over everything that can be touched. Tapping replaces every drag, rub and hold.

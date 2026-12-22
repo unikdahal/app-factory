@@ -50,6 +50,9 @@ private fun Pen.window(s: Shape, livery: Livery, size: Float = 0.62f) {
     line(s, 0x40200A00, 1.4f)
 }
 
+/** A sticker is cream when it would vanish on paper of its own colour. */
+private fun stickerColor(l: Livery, on: Int = sheet(l.paper).color) = badgeColor(l.badge).let { if (it == on) Tint.cream else it }
+
 private fun Pen.headlight(x: Float, y: Float) {
     paper(disc(x, y, 7f), Tint.white, 0.5f)
     fill(disc(x, y, 4.4f), rgb(0xFFD873))
@@ -110,7 +113,7 @@ private val PIECES: Map<Truck, List<Piece<Livery>>> = mapOf(
             paper(poly(-34f, -52f, 26f, -52f, 38f, 0f, 38f, 52f, -36f, 52f, round = 8f), s, 1f)
             window(poly(-24f, -42f, 19f, -42f, 28f, 4f, -24f, 4f, round = 6f), l)
             handle(-20f, 18f)
-            at(8f, 28f) { badge(l.badge, 14f, badgeColor(l.badge)) }
+            at(8f, 28f) { badge(l.badge, 14f, stickerColor(l)) }
         },
         Piece("boom", "boom", 226f, 74f, 134f, 110f, 4) { l ->
             val s = sheet(l.paper)
@@ -136,7 +139,7 @@ private val PIECES: Map<Truck, List<Piece<Livery>>> = mapOf(
             paper(poly(-100f, -22f, 92f, -22f, 98f, -50f, 104f, -50f, 100f, 46f, -78f, 46f, round = 7f), s, 1f)
             for (i in 0..3) paper(card(-62f + i * 40f, -14f, 9f, 52f, 3f), s.pair, 0.5f)
             paper(card(-100f, -26f, 200f, 10f, 3f), s.pair, 0.6f)
-            at(74f, 14f) { badge(l.badge, 14f, badgeColor(l.badge)) }
+            at(74f, 14f) { badge(l.badge, 14f, stickerColor(l)) }
         },
         cab(268f),
         wheel("wheel1", 62f), wheel("wheel2", 134f), wheel("wheel3", 264f),
@@ -165,7 +168,7 @@ private val PIECES: Map<Truck, List<Piece<Livery>>> = mapOf(
         Piece("turret", "turret", 76f, 104f, 90f, 62f, 4) { l ->
             val s = sheet(l.paper)
             paper(poly(-40f, 26f, -40f, -12f, -20f, -26f, 38f, -26f, 38f, 26f, round = 8f), s.pair, 1f)
-            at(-8f, 2f) { badge(l.badge, 15f, badgeColor(l.badge)) }
+            at(-8f, 2f) { badge(l.badge, 15f, stickerColor(l, s.pair).let { if (it == s.pair) Tint.tomato else it }) }
             brass(24f, -10f, 6f)
         },
         Piece("boom", "boom", 182f, 58f, 220f, 92f, 7) { l ->
@@ -213,7 +216,7 @@ private val PIECES: Map<Truck, List<Piece<Livery>>> = mapOf(
             val s = sheet(l.paper)
             paper(poly(-98f, -10f, -70f, -10f, -64f, -22f, 98f, -22f, 98f, 24f, -98f, 24f, round = 6f), s, 1f)
             stripes(card(-96f, 10f, 192f, 12f, 3f))
-            at(66f, -6f) { badge(l.badge, 13f, badgeColor(l.badge)) }
+            at(66f, -6f) { badge(l.badge, 13f, stickerColor(l)) }
         },
         Piece("arm", "arm", 96f, 84f, 176f, 96f, 4) { l ->
             val s = sheet(l.paper)
@@ -240,7 +243,7 @@ private val PIECES: Map<Truck, List<Piece<Livery>>> = mapOf(
             paper(poly(-56f, 40f, -56f, -8f, -40f, -24f, 58f, -24f, 58f, 40f, round = 10f), s, 1f)
             paper(card(-30f, -42f, 11f, 24f, 4f), Tint.coal, 0.6f)
             for (i in 0..3) line(open(-42f, -8f + i * 9, -14f, -8f + i * 9), tone(s.color, 0.62f), 3.4f)
-            at(24f, 6f) { badge(l.badge, 17f, badgeColor(l.badge)) }
+            at(24f, 6f) { badge(l.badge, 17f, stickerColor(l)) }
         },
         Piece("cab", "cab", 180f, 96f, 104f, 120f, 4) { l ->
             val s = sheet(l.paper)
@@ -274,7 +277,7 @@ private val PIECES: Map<Truck, List<Piece<Livery>>> = mapOf(
         },
         Piece("sign", "sign", 128f, 98f, 96f, 72f, 4) { l ->
             paper(card(-42f, -30f, 84f, 60f, 8f), Tint.cream, 0.9f)
-            at(0f, 0f) { badge(if (l.badge == Badge.NONE) Badge.SMILE else l.badge, 20f, badgeColor(l.badge)) }
+            at(0f, 0f) { badge(if (l.badge == Badge.NONE) Badge.SMILE else l.badge, 20f, stickerColor(l)) }
             tape(-38f, -28f, 28f, 11f, -38f)
             tape(38f, -28f, 28f, 11f, 38f)
         },
