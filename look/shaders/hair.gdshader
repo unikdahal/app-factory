@@ -1,0 +1,33 @@
+shader_type spatial;
+render_mode unshaded, fog_disabled, shadows_disabled, cull_disabled, alpha_to_coverage;
+#include "res://look/shaders/person.gdshaderinc"
+uniform sampler2D strands : filter_linear_mipmap, repeat_disable;
+uniform vec3 colour = vec3(0.012, 0.009, 0.008);
+uniform float cut = 0.38;
+
+void vertex() {
+	SPREAD
+}
+
+void fragment() {
+	vec4 t = texture(strands, UV);
+	vec3 n = normalize(facing);
+	vec3 v = normalize(CAMERA_POSITION_WORLD - world);
+	vec3 way = normalize(across);
+	float strand = t.r;
+	float root = mix(1.0, 0.30, UV.y);
+	vec3 c = colour * (0.45 + 1.3 * strand) * COLOR.r * 1.6;
+	float sun = open_sky(world);
+	float d = dot(n, SUN);
+	vec3 o = c * (SUN_LIGHT * clamp(d * 0.6 + 0.4, 0.0, 1.0) * sun + around(n)) * root;
+	// Two lines of light run across the hair, one white, one in its own colour.
+	vec3 h = normalize(v + SUN);
+	float a = dot(normalize(way + n * (0.10 + 0.22 * (strand - 0.5))), h);
+	float b = dot(normalize(way - n * (0.16 + 0.22 * (strand - 0.5))), h);
+	float shade = smoothstep(-0.25, 0.4, d) * sun * root;
+	o += SUN_LIGHT * shade * (pow(max(1.0 - a * a, 0.0), 60.0) * 0.050 + pow(max(1.0 - b * b, 0.0), 18.0) * c * 1.3);
+	o += around(n) * pow(1.0 - abs(dot(n, v)), 3.0) * 0.035 * root;
+	ALBEDO = to_screen(air(o, length(VERTEX)));
+	ALPHA = t.a;
+	ALPHA_SCISSOR_THRESHOLD = cut;
+}

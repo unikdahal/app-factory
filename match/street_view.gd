@@ -54,24 +54,18 @@ func build() -> void:
 	var sway := _still(load("res://look/baked/street_sway_0.res"), walls)
 	sway.extra_cull_margin = 1.0
 
-	batter = _person("batter", Looks.wear(0, Looks.TEAM, DENIM, Color("#F2ECE0"), Color("#2A1E2B")), 1.0)
+	batter = _person("you")
 	bat = MeshInstance3D.new()
 	bat.mesh = Things.bat()
 	bat.material_override = Things.material()
 	batter.add_child(bat)
-	bowler = _person("bowler", Looks.wear(1, CREAM, PLUM, Color("#D9CDBE"), Color("#251B2A")), 0.98)
-	var clothes := [
-		["kid_a", Looks.wear(2, MUSTARD, DENIM), 0.93], ["kid_b", Looks.wear(0, ROSE, DENIM, Color("#EFE6D6"), Color("#2B1C22")), 0.95],
-		["kid_c", Looks.wear(1, SLATE, KHAKI, Color("#EFE6D6"), Color("#2B2030"), Looks.BRICK), 0.90], ["kid_a", Looks.wear(3, CREAM, Looks.BRICK), 0.92],
-		["kid_c", Looks.wear(2, PLUM, CREAM * 0.9, Color("#D9CDBE"), Color("#2B2030"), MUSTARD), 0.94]]
-	for c: Array in clothes:
-		fielders.append(_person(c[0], c[1], c[2]))
-	for c: Array in [["kid_b", Looks.wear(1, MUSTARD, PLUM), 0.80, Vector3(-4.7, 0, -33.4)], ["kid_a", Looks.wear(0, SLATE, DENIM), 0.78, Vector3(-3.7, 0, -33.9)],
-			["kid_c", Looks.wear(2, ROSE, DENIM, Color("#EFE6D6"), Color("#2B2030"), CREAM), 0.82, Vector3(4.4, 0, -33.6)],
-			["kid_c", Looks.wear(3, MUSTARD, PLUM, Color("#EFE6D6"), Color("#2B2030"), ROSE), 0.84, Vector3(26.0, 0, -21.4)], ["kid_b", Looks.wear(2, CREAM, SLATE), 0.80, Vector3(27.0, 0, -20.0)],
-			["kid_a", Looks.wear(1, ROSE, KHAKI), 0.83, Vector3(-25.2, 0, -22.4)], ["kid_a", Looks.wear(4, PLUM, CREAM * 0.9), 0.80, Vector3(-31.0, 0, 13.0)], ["kid_b", Looks.wear(0, SLATE, Looks.BRICK), 0.82, Vector3(33.4, 0, 5.0)]]:
-		var w := _person(c[0], c[1], c[2])
-		w.position = c[3]
+	bowler = _person("bablu")
+	for who: String in ["rafi", "girl", "small", "sunny", "neel"]:
+		fielders.append(_person(who))
+	for c: Array in [["boy", Vector3(-4.7, 0, -33.4)], ["small", Vector3(-3.7, 0, -33.9)], ["girl", Vector3(4.4, 0, -33.6)], ["uncle", Vector3(26.0, 0, -21.4)],
+			["boy", Vector3(27.0, 0, -20.0)], ["rafi", Vector3(-25.2, 0, -22.4)], ["uncle", Vector3(-31.0, 0, 13.0)], ["sunny", Vector3(33.4, 0, 5.0)]]:
+		var w := _person(c[0])
+		w.position = c[1]
 		watchers.append(w)
 
 	var tip := Color("#F2E7D0")
@@ -152,9 +146,8 @@ func _still(mesh: Mesh, mat: Material) -> MeshInstance3D:
 	return m
 
 
-func _person(mesh: String, wear: Array, size: float) -> Rig:
-	var r := Rig.new().setup(mesh, wear)
-	r.scale = Vector3.ONE * size
+func _person(who: String) -> Rig:
+	var r := Cast.make(who)
 	add_child(r)
 	return r
 
@@ -183,7 +176,7 @@ func pose_batter(p: Pose, fix := Vector3.ZERO) -> void:
 		var to := back - at
 		to -= down * to.dot(down)
 		to = to.normalized()
-		var wrist := at + to * 0.080
+		var wrist := Rig.wrist_for(at, -to, -down, side)
 		if side == 0:
 			q.hand_l = wrist
 			q.grip_l = -down
@@ -195,9 +188,9 @@ func pose_batter(p: Pose, fix := Vector3.ZERO) -> void:
 	# Arms have a length. If the bat is farther away, the whole body goes along.
 	for turn in 2:
 		var short_ := Vector3()
-		var a := Rig.shoulder(q, 1.0)
-		var b := Rig.shoulder(q, -1.0)
-		var most := (Rig.UPPER + Rig.FORE) * 0.985
+		var a := batter.shoulder(q, 1.0)
+		var b := batter.shoulder(q, -1.0)
+		var most := (batter.upper + batter.fore) * 0.985
 		var da := q.hand_l - a
 		var db := q.hand_r - b
 		if da.length() > most:

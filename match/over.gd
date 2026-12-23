@@ -442,7 +442,7 @@ func _before_bat(t: float, dt: float) -> void:
 	# The ball leaves the real hand and joins its path on the way.
 	var k := clampf(t / 0.16, 0.0, 1.0)
 	if k < 1.0:
-		p = (view.bowler.global_transform * (view.bowler.hand_r.origin + view.bowler.hand_r.basis * Rig.ALONG * Vector3(-0.1, 0.1, 0))).lerp(p, k * k * (3.0 - 2.0 * k)) if t < 0.02 else (_hand_ball + (_hand_v * t)).lerp(p, k * k * (3.0 - 2.0 * k))
+		p = (view.bowler.global_transform * view.bowler.holds(1)).lerp(p, k * k * (3.0 - 2.0 * k)) if t < 0.02 else (_hand_ball + (_hand_v * t)).lerp(p, k * k * (3.0 - 2.0 * k))
 	view.place_ball(p)
 	var at: float = _ball["bounce_at"]
 	var from := at - 0.32
@@ -464,7 +464,7 @@ var _hand_v := Vector3()
 
 
 func _ball_in_hand() -> void:
-	var h := view.bowler.global_transform * (view.bowler.hand_r.origin + view.bowler.hand_r.basis * (Vector3(-Rig.ALONG.x, Rig.ALONG.y, 0) * 0.10))
+	var h := view.bowler.global_transform * view.bowler.holds(1)
 	_hand_v = _hand_v.lerp((h - _hand_ball) / maxf(Clock.delta(get_process_delta_time()), 0.004), 0.5).limit_length(14.0)
 	_hand_ball = h
 	view.place_ball(h)

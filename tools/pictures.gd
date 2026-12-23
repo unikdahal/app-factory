@@ -156,7 +156,7 @@ func people(o: OverPlay) -> void:
 	o.view.ball.visible = false
 	o.view.ball_shadow.visible = false
 	var n := 0
-	for who: String in Cast.PEOPLE:
+	for who: String in (Cast.PEOPLE.keys() if a.line == "0.5" else [a.line]):
 		var r := Cast.make(who)
 		o.view.add_child(r)
 		r.position = Vector3(3, 0, -6)
