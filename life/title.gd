@@ -46,10 +46,11 @@ func _ready() -> void:
 		l.visible = false
 		l.add_theme_constant_override("line_spacing", -6)
 		add_child(l)
-	_hint = Ui.label(Words.say("tap_start"), 23, true, Color.WHITE)
+	_hint = Ui.label(Words.say("tap_start"), 23, true, Color("#3A2300"))
+	_hint.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_hint.add_theme_stylebox_override("normal", Ui.box(Color(Ui.DEEP, 0.82), 24, Vector4(10, 2, 10, 2)))
+	_hint.add_theme_stylebox_override("normal", Ui.box(Ui.GOLD, 23, Vector4(10, 2, 10, 2)))
 	add_child(_hint)
 	_button = Ui.big(Words.say("start_career"), 0, 25)
 	_button.visible = false

@@ -388,8 +388,11 @@ func _ball_done(r: Dictionary) -> void:
 ## For walks on an emulator: is there a picture at all?
 func _look_at_myself() -> void:
 	# Between two balls the picture is dark on purpose. Look when the next bowler runs in.
+	# On a very slow machine the last dark picture may still stand when the shade is already gone, so three in a row have to be light.
+	var light := 0
 	for i in 600:
-		if hud.shade <= 0.0 and over.state == OverPlay.State.RUN_UP:
+		light = light + 1 if hud.shade <= 0.0 and over.state in [OverPlay.State.RUN_UP, OverPlay.State.FLIGHT] else 0
+		if light >= 3:
 			break
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
