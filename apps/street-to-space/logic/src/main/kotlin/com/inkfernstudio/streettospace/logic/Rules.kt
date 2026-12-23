@@ -84,13 +84,15 @@ object Rules {
 
     // ---- prices
 
+    private fun half(e: Empire) = if (e.boosts.any { it.name == Powers.HALF }) .5 else 1.0
+
     fun discount(e: Empire, business: Int): Double {
         var d = 1.0
         if (e.managers[business] == Skill.SAVER) d *= .80
         if (e.gift == Gift.BUILDER) d *= .85
         d *= 1 - .04 * e.perk(Perk.BULK)
         if (e.name < 0) d *= 1 + e.name * .004
-        return d
+        return d * half(e)
     }
 
     fun cost(e: Empire, business: Int, count: Int): Double {
@@ -109,9 +111,9 @@ object Rules {
     }
 
     fun managerCost(e: Empire, business: Int): Double =
-        Catalog.businesses[business].cost * 45 * (1 - .2 * e.perk(Perk.FRIENDS)) * if (business in e.managers) 4 else 1
+        Catalog.businesses[business].cost * 45 * (1 - .2 * e.perk(Perk.FRIENDS)) * half(e) * if (business in e.managers) 4 else 1
 
-    fun ideaCost(e: Empire, idea: Idea): Double = idea.cost * (1 - .1 * e.perk(Perk.THINK)) * if (e.gift == Gift.SPARK) .6 else 1.0
+    fun ideaCost(e: Empire, idea: Idea): Double = idea.cost * half(e) * (1 - .1 * e.perk(Perk.THINK)) * if (e.gift == Gift.SPARK) .6 else 1.0
 
     fun ideaOpen(e: Empire, idea: Idea): Boolean {
         if (idea.id in e.ideas || idea.place > e.place) return false
@@ -145,6 +147,7 @@ object Rules {
             Skill.NIGHT -> if (away) r *= 4
             else -> Unit
         }
+        r *= Crates.PER_RANK.pow(Crates.rank(e.cards[business]))
         if (Paper.boom(e, e.day.number) == business) r *= 2
         return r
     }
@@ -191,7 +194,7 @@ object Rules {
         val counted = min(away, awayHours(e) * 3_600_000L)
         val sum = rate(e, away = true) * counted / 1000.0
         val next = gain(e, sum).copy(
-            clock = now, boosts = e.boosts.filter { it.until > now },
+            clock = now, boosts = e.boosts.filter { it.until > now }, duel = null, bigCrates = e.bigCrates + if (away >= 3_600_000 && sum > 0) 1 else 0,
             counts = e.counts.copy(longestAway = max(e.counts.longestAway, away)),
         )
         return Return(next, sum, away, counted)
@@ -202,6 +205,7 @@ object Rules {
         t *= 2.0.pow(Catalog.places.count { it.id * 13 + 11 in e.ideas })
         t *= 2.0.pow(e.perk(Perk.HANDS))
         if (e.gift == Gift.CHARMER) t *= 5
+        if (e.boosts.any { it.name == Powers.TAPS && it.until > now }) t *= 15
         return t * boost(e, now)
     }
 
@@ -231,9 +235,21 @@ object Rules {
         val next = e.copy(
             money = e.money - price,
             levels = e.levels.toMutableList().also { it[business] = was + count },
-            counts = e.counts.copy(levels = e.counts.levels + count),
+            counts = e.counts.copy(levels = e.counts.levels + count, doubles = e.counts.doubles + steps(was + count) - steps(was)),
         ).work(Task.LEVELS, count)
         return if (was == 0) next.note("Opened the first ${Catalog.businesses[business].name}") else next
+    }
+
+    /** Spends on every open business, always the cheapest next doubling first. For places that need no more thought. */
+    fun spread(e: Empire): Empire {
+        var x = e
+        repeat(60) {
+            val b = (0 until BUSINESSES).filter { x.levels[it] > 0 }.minByOrNull { cost(x, it, stepAfter(x.levels[it]) - x.levels[it]) } ?: return x
+            val next = buy(x, b, stepAfter(x.levels[b]) - x.levels[b])
+            if (next === x) return x
+            x = next
+        }
+        return x
     }
 
     fun hire(e: Empire, business: Int, skill: Skill): Empire {
@@ -265,7 +281,7 @@ object Rules {
     fun pay(e: Empire, amount: Double): Empire = gain(e, amount)
 
     fun parcelWorth(e: Empire) = minutes(e, 1.5) * 2.0.pow(e.perk(Perk.PARCEL))
-    fun parcel(e: Empire): Empire = gain(e, parcelWorth(e)).copy(counts = e.counts.copy(parcels = e.counts.parcels + 1)).work(Task.PARCELS, 1)
+    fun parcel(e: Empire): Empire = gain(e, parcelWorth(e)).copy(counts = e.counts.copy(parcels = e.counts.parcels + 1)).copy(crates = e.crates + if (e.counts.parcels % 2 == 0) 1 else 0).work(Task.PARCELS, 1)
 
     // ---- generations
 
@@ -293,6 +309,7 @@ object Rules {
             cardDue = now + 120_000, day = e.day, seen = e.seen, treasures = e.treasures,
             leader = name, face = heir + e.generation * 3, gift = gift, generation = e.generation + 1,
             stars = e.stars + stars, spent = e.spent, perks = e.perks, awards = e.awards, goal = e.goal, told = e.told, book = e.book,
+            cards = e.cards, crates = e.crates, bigCrates = e.bigCrates + 1, opened = e.opened, quests = e.quests, duelDue = now + 300_000,
             family = e.family + Ancestor(e.leader, e.face, e.gift, e.landmarks, e.earned, stars, e.born, now), counts = e.counts, manner = e.manner,
         ).note("$name takes over the family with $stars new stars")
     }

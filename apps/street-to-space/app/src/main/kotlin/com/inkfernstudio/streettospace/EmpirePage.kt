@@ -46,7 +46,8 @@ private fun Outlook(game: Game, below: Dp = 0.dp) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         val times = Rules.boost(e, game.clock)
                         Tag("+${game.m(Rules.rate(e) * times)} a second", if (times > 1) Color(0xFFD9441F) else Color(0xFF2A2350).copy(alpha = .62f), size = 13.sp)
-                        val left = e.boosts.filter { it.until > game.clock }.minByOrNull { it.until }
+                        for (b in e.boosts) if (b.times == 1.0 && b.until > game.clock) Tag("${b.name} ${Format.time(b.until - game.clock)}", skin.go, size = 13.sp)
+                        val left = e.boosts.filter { it.until > game.clock && it.times > 1 }.minByOrNull { it.until }
                         if (left != null) Tag("×${times.toString().removeSuffix(".0")}  ${Format.time(left.until - game.clock)}", Color(0xFFD9441F), size = 13.sp)
                     }
                 }
@@ -61,6 +62,15 @@ private fun Outlook(game: Game, below: Dp = 0.dp) {
                 Box(Modifier.size(66.dp).graphicsLayer { rotationZ = if (game.e.manner.calm) 0f else swing.value }.clip(CircleShape).background(Color.White).clickable(role = Role.Button) { game.feel.page(); game.sheet = Sheet.Knock }.semantics { contentDescription = "Someone is at the door" }, Alignment.Center) { Portrait(who.intValue, 58.dp, .8f) }
                 Box(Modifier.offset(50.dp, (-2).dp).size(22.dp).background(skin.coral, CircleShape), Alignment.Center) { Head("!", size = 14.sp, color = Color.White) }
             }
+            Column(Modifier.align(Alignment.CenterStart).padding(start = 10.dp, top = if (e.card != null) 146.dp else 40.dp), Arrangement.spacedBy(8.dp)) {
+                CrateButton(game)
+                val fight = Duels.ready(e, game.clock) && e.allLevels > 0
+                if (fight) Box(Modifier.size(58.dp).clickable(role = Role.Button) { game.fight() }.semantics { contentDescription = "Race Sterling Crane" }) {
+                    Box(Modifier.size(54.dp).background(skin.coral, CircleShape).padding(3.dp)) { Portrait(5, 48.dp, -.6f) }
+                    Tag("Race", skin.coral, modifier = Modifier.align(Alignment.BottomCenter), size = 11.sp)
+                }
+            }
+            PowerColumn(game, Modifier.align(Alignment.CenterEnd).padding(end = 6.dp, top = 58.dp))
             Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = below + 6.dp, start = 4.dp, end = 4.dp), Arrangement.SpaceBetween, Alignment.Bottom) {
                 if (game.view > 0) RoundButton(Mark.LEFT, "Go to ${Catalog.places[game.view - 1].name}") { game.view-- } else Spacer(Modifier.size(48.dp))
                 Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) { Rush(game) }
@@ -76,7 +86,7 @@ private fun Rush(game: Game) {
     val part = if (on != null) (on.until - game.clock) / (Rules.rushSeconds(game.e) * 1000f) else game.heat
     Row(Modifier.clip(CircleShape).background(Color(0xFF2A2350).copy(alpha = .72f)).padding(horizontal = 12.dp, vertical = 7.dp).semantics(mergeDescendants = true) { }, Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
         Sign(Mark.BOLT, 16.dp, skin.gold)
-        Bold(if (on != null) "Rush ×3" else "Rush", size = 13.sp, color = Color.White, lines = 1)
+        Bold(if (on != null) (if (game.row > 1) "${game.row} in a row" else "Rush ×3") else "Rush", size = 13.sp, color = Color.White, lines = 1)
         Meter(part, Modifier.width(120.dp), if (on != null) skin.coral else skin.gold, Color.White.copy(alpha = .22f), 10.dp)
     }
 }
@@ -86,7 +96,7 @@ private fun Rush(game: Game) {
 private fun Counter(game: Game) = Dense(1.3f) {
     val e = game.e
     val place = Catalog.places[game.view]
-    GoalRow(game)
+    if (e.duel != null) DuelRow(game) else GoalRow(game)
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Head(place.name, size = 20.sp, lines = 1)
@@ -102,30 +112,89 @@ private fun Counter(game: Game) = Dense(1.3f) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp)) {
         Landmark(game, place)
         for (b in Catalog.inPlace(game.view).sortedBy { if (e.levels[it.id] == 0 && Rules.open(e, it.id)) -1 else it.slot }) key(b.id) { Shop(game, b) }
+        if (e.landmarks > 0) Press("Upgrade everything", Modifier.fillMaxWidth(), skin.violet, label = "Upgrade everything I can afford") { game.spread() }
     }
 }
 
 @Composable
 private fun GoalRow(game: Game) {
     val e = game.e
-    val goal = Goals.current(e)
-    if (goal == null) { Spacer(Modifier.height(12.dp)); return }
-    val done = Goals.done(e)
-    val glow by animateColorAsState(if (done) skin.gold else skin.card, label = "goal")
-    Row(
-        Modifier.padding(start = 12.dp, end = 12.dp, top = 9.dp, bottom = 3.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(glow)
-            .then(if (done) Modifier.clickable(role = Role.Button, onClick = game::claim).semantics { contentDescription = "Collect the reward: ${goal.text}" } else Modifier).heightIn(min = 46.dp).padding(horizontal = 12.dp, vertical = 6.dp),
-        Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
-    ) {
-        val ink = if (done) Color(0xFF3B2A00) else skin.ink
-        if (done) Coin(26.dp) else StarMark(24.dp)
-        Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
-            Bold(goal.text, size = 15.sp, color = ink, lines = 1)
-            if (!done) Meter((goal.now(e) / goal.need).toFloat(), Modifier.fillMaxWidth(), height = 6.dp)
-        }
-        Bold(if (done) "Collect ${game.m(Goals.reward(e))}" else "${game.m(goal.now(e).coerceAtMost(goal.need))} / ${game.m(goal.need)}", size = 14.sp, color = if (done) ink else skin.soft, lines = 1)
+    Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 9.dp, bottom = 3.dp).fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
+        Goals.current(e)?.let { g -> Aim(g.text, (g.now(e) / g.need).toFloat(), "${game.m(g.now(e).coerceAtMost(g.need))}/${game.m(g.need)}", Goals.done(e), false, Modifier.weight(1f), game::claim) }
+        e.quest?.let { q -> Aim(q.kind.line.format(q.need), Quests.now(e).toFloat() / q.need, "${Quests.now(e)}/${q.need}", Quests.done(e), true, Modifier.weight(1f), game::claimQuest) }
     }
 }
+
+/** Something to aim for. When it's done, the whole tile is the button. */
+@Composable
+private fun Aim(text: String, part: Float, count: String, done: Boolean, small: Boolean, modifier: Modifier, claim: () -> Unit) {
+    val back by animateColorAsState(if (done) skin.gold else skin.card, label = "aim")
+    val ink = if (done) Color(0xFF3B2A00) else skin.ink
+    Row(
+        modifier.fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(back).then(if (done) Modifier.clickable(role = Role.Button, onClick = claim).semantics { contentDescription = "Collect the reward: $text" } else Modifier.semantics(mergeDescendants = true) { })
+            .heightIn(min = 52.dp).padding(horizontal = 9.dp, vertical = 6.dp),
+        Arrangement.spacedBy(7.dp), Alignment.CenterVertically,
+    ) {
+        if (done) Drawn(Modifier.size(28.dp)) { World.crate(it, size.width / 2, size.height * .55f, size.width * .33f, false) } else if (small) Sign(Mark.TICK, 18.dp, skin.violet) else StarMark(21.dp)
+        Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
+            Bold(if (done) "Collect!" else text, size = if (done) 16.sp else 13.sp, color = ink, lines = 2)
+            if (!done) Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { Meter(part, Modifier.weight(1f), if (small) skin.violet else skin.gold, height = 6.dp); Bold(count, size = 11.sp, color = skin.soft, lines = 1) }
+        }
+    }
+}
+
+/** You against Crane, side by side, for one minute. */
+@Composable
+private fun DuelRow(game: Game) {
+    val e = game.e
+    val d = e.duel ?: return
+    val earned = e.earned + (game.cash - e.money).coerceAtLeast(0.0)
+    val mine = Duels.mine(e, earned).toFloat()
+    val his = Duels.his(e, game.clock).toFloat()
+    Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 9.dp, bottom = 3.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF2B2A5C), Color(0xFF7A2F6E)))).padding(horizontal = 10.dp, vertical = 7.dp).semantics(mergeDescendants = true) { }, Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Bold("First to earn ${game.m(d.target)}", size = 13.sp, color = Color.White, lines = 1); Bold(Format.time((d.until - game.clock).coerceAtLeast(0)), size = 13.sp, color = Color(0xFFFFE27A), lines = 1) }
+        Row(Modifier, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { if (e.generation == 1) Portrait(0, 24.dp, if (mine > his) .95f else .2f, other = e.face) else Portrait(0, 24.dp, .5f, other = e.face); Meter(mine, Modifier.weight(1f), Color(0xFF35D98A), Color.White.copy(alpha = .2f), 11.dp) }
+        Row(Modifier, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Portrait(5, 24.dp, if (mine > his) -.8f else .6f); Meter(his, Modifier.weight(1f), skin.coral, Color.White.copy(alpha = .2f), 11.dp) }
+    }
+}
+
+@Composable
+private fun CrateButton(game: Game) {
+    val n = game.e.crates + game.e.bigCrates
+    if (n == 0) return
+    val big = game.e.bigCrates > 0
+    val hop = rememberInfiniteTransition(label = "crate").animateFloat(0f, 1f, infiniteRepeatable(tween(520, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "hop")
+    Box(Modifier.size(60.dp).clickable(role = Role.Button) { game.feel.page(); game.sheet = Sheet.Unbox(big) }.semantics { contentDescription = "Open a crate, $n waiting" }) {
+        Drawn(Modifier.fillMaxSize()) { World.crate(it, size.width / 2, size.height * (.60f - if (game.e.manner.calm) 0f else hop.value * .1f), size.width * .30f, big) }
+        Tag("$n", skin.coral, modifier = Modifier.align(Alignment.TopEnd))
+    }
+}
+
+/** Up to four powers, the ready ones first. The ring fills while one rests. */
+@Composable
+private fun PowerColumn(game: Game, modifier: Modifier) {
+    val e = game.e
+    val open = Power.entries.filter { Powers.open(e, it) }.sortedBy { Powers.rest(e, it, game.clock) / 1000 }.take(4)
+    Column(modifier, Arrangement.spacedBy(5.dp), Alignment.CenterHorizontally) {
+        for (p in open) key(p) {
+            val rest = Powers.rest(e, p, game.clock)
+            Box(Modifier.size(48.dp).clickable(role = Role.Button) { game.use(p) }.semantics { contentDescription = "${p.title}. ${p.line}"; stateDescription = if (rest > 0) "Ready in ${Format.time(rest)}" else "Ready" }, Alignment.Center) {
+                val color = POWER_COLORS[p.ordinal]
+                Canvas(Modifier.size(44.dp)) {
+                    drawCircle(if (rest > 0) Color(0xFF2A2350).copy(alpha = .75f) else Color.White)
+                    drawCircle(if (rest > 0) color.copy(alpha = .35f) else color, size.minDimension * .43f)
+                    if (rest > 0) drawArc(Color.White, -90f, 360f * (1 - rest / p.rest.toFloat()), false, style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx(), cap = StrokeCap.Round), topLeft = androidx.compose.ui.geometry.Offset(1.5.dp.toPx(), 1.5.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width - 3.dp.toPx(), size.height - 3.dp.toPx()))
+                }
+                if (rest > 0) Bold(if (rest >= 60_000) "${rest / 60_000 + 1}m" else "${rest / 1000}", size = 13.sp, color = Color.White, lines = 1) else Sign(POWER_MARKS[p.ordinal], 23.dp, Color.White)
+            }
+        }
+    }
+}
+val POWER_COLORS = listOf(Color(0xFFD9441F), Color(0xFF0E8A50), Color(0xFF3D6FD8), Color(0xFFB03A8C), Color(0xFF9A5A1E), Color(0xFF5B3CC4), Color(0xFFC77A12))
+val POWER_MARKS = listOf(Mark.BOLT, Mark.SHOP, Mark.CLOCK, Mark.DOWN, Mark.GIFT, Mark.HAND, Mark.SUN)
+
+@Composable
+fun RankMark(rank: Int, modifier: Modifier = Modifier) = Box(modifier.size(24.dp), Alignment.Center) { StarMark(24.dp, color = rgb(0x5B3CC4)); Bold("$rank", size = 11.sp, color = Color.White, lines = 1) }
 
 @Composable
 private fun Landmark(game: Game, place: Place) {
@@ -161,6 +230,8 @@ private fun Shop(game: Game, b: Business) {
         Row(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { game.feel.page(); game.sheet = Sheet.Shop(b.id) }.semantics { contentDescription = "About ${b.name}, level $level" }, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             Box {
                 Thumb(b.id, level, 60.dp)
+                val rank = Crates.rank(e, b.id)
+                if (rank > 0) RankMark(rank, Modifier.align(Alignment.TopStart).offset((-4).dp, (-4).dp))
                 e.managers[b.id]?.let { Box(Modifier.align(Alignment.BottomEnd).offset(4.dp, 4.dp).size(26.dp).background(skin.card, CircleShape), Alignment.Center) { Portrait(0, 23.dp, .6f, other = managerFace(b.id, it)) } }
             }
             Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {

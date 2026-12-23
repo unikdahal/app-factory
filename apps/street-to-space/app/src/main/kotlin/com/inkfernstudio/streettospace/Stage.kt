@@ -109,6 +109,7 @@ fun Stage(game: Game, top: Dp, modifier: Modifier = Modifier) {
             if (gx < -1 || gy < -1 || gx > World.SIZE + 1 || gy > World.SIZE + 1) return -1
             return (gx / 12).toInt().coerceIn(0, 2) + 3 * (gy / 12).toInt().coerceIn(0, 2)
         }
+        fun runner(r: Runner): Pair<Float, Float> { val (cx, cy) = game.spots[r.cell]; return cx + r.dx * k to cy + 2 * k }
         fun parcelAt(t: Long): Pair<Float, Float>? {
             if (game.parcel == 0L) return null
             val q = (t - game.parcel) / Game.FLIGHT.toFloat()
@@ -119,6 +120,8 @@ fun Stage(game: Game, top: Dp, modifier: Modifier = Modifier) {
             Modifier.fillMaxSize().pointerInput(game, k, ox, oy) {
                 awaitEachGesture {
                     fun press(x: Float, y: Float) {
+                        val r = game.runners.minByOrNull { val (rx, ry) = runner(it); abs(rx - x) + abs(ry - y) }
+                        if (r != null) { val (rx, ry) = runner(r); if (abs(rx - x) < 34 * density && abs(ry - y) < 36 * density) return game.catch(r, rx, ry) }
                         val p = parcelAt(Game.now())
                         if (p != null && abs(p.first - x) < 40 * density && abs(p.second - 12 * density - y) < 56 * density) return game.catchParcel(p.first, p.second)
                         val cell = hit(x, y)
@@ -197,6 +200,13 @@ fun Stage(game: Game, top: Dp, modifier: Modifier = Modifier) {
                     island(lo, s / (World.SIZE / World.PLOT))
                 }
 
+                if (f < .002f) for (r in game.runners) {
+                    val a = (now - r.born) / Game.LINGER.toFloat()
+                    if (a !in 0f..1f) continue
+                    val (x, y) = runner(r)
+                    val s = if (a < .12f) a / .12f * 1.15f else if (a > .85f) (1 - a) / .15f else 1f
+                    World.golden(ink, x, y - abs(sin(t * 7 + r.face)) * 5 * density, 17 * density * s.coerceAtLeast(.05f), r.bill, r.face)
+                }
                 parcelAt(now)?.let { (x, y) -> World.parcel(ink, x, y, 13 * density) }
                 for (b in game.bursts) {
                     val a = (now - b.at) / 1000f

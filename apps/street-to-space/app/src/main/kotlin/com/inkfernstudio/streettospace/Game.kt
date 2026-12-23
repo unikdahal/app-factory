@@ -68,6 +68,8 @@ sealed interface Sheet {
     data class Shop(val business: Int) : Sheet
     data class Thought(val idea: Int) : Sheet
     data object News : Sheet
+    data class Unbox(val big: Boolean) : Sheet
+    data class Fought(val won: Boolean) : Sheet
     data object Heirs : Sheet
     data object Setup : Sheet
     data object Medals : Sheet
@@ -77,6 +79,8 @@ sealed interface Sheet {
 
 /** A number that floats up from where something was earned. */
 class Pop(val x: Float, val y: Float, val at: Long, val text: String, val color: Int, val big: Boolean = false)
+/** A golden customer, or a bill, over one of the plots during a rush. */
+class Runner(val cell: Int, val dx: Float, val born: Long, val bill: Boolean, val face: Int)
 class Burst(val x: Float, val y: Float, val at: Long, val seed: Int, val count: Int)
 
 @Stable
@@ -106,6 +110,15 @@ class Game(private val vault: Vault, val feel: Feel) {
     val pops = ArrayList<Pop>()
     val bursts = ArrayList<Burst>()
     val bumps = LongArray(9)
+    val runners = ArrayList<Runner>()
+    /** Golden customers caught in a row, and what this rush has brought in. */
+    var row by mutableIntStateOf(0)
+        private set
+    private var rushSum = 0.0
+    private var rushCount = 0
+    private var rushing = false
+    private var nextRunner = 0L
+    private var knownPowers = Power.entries.filter { Powers.open(e, it) }.toSet()
     private var lastSave = 0L
     private var lastTick = now()
     private var quietUntil = 0L
@@ -190,12 +203,80 @@ class Game(private val vault: Vault, val feel: Feel) {
         if (parcel != 0L && now - parcel > FLIGHT) endParcel()
         pops.removeAll { now - it.at > 1100 }
         bursts.removeAll { now - it.at > 1500 }
-        if (sheet == null && now > quietUntil) story()
+        run(now)
+        if (e.quest == null && e.allLevels > 0) act(Quests::next)
+        val won = Duels.result(live, now)
+        if (won != null) {
+            act { Duels.finish(it, now) }
+            if (won) feel.fanfare() else feel.no()
+            sheet = Sheet.Fought(won)
+            save()
+        }
+        val powers = Power.entries.filter { Powers.open(e, it) }.toSet()
+        (powers - knownPowers).firstOrNull()?.let { word = "New power, ${it.title}: ${it.line.replaceFirstChar(Char::lowercase)}"; feel.step() }
+        knownPowers = powers
+        if (sheet == null && now > quietUntil && e.duel == null && !rushing) story()
         if (now - lastSave > 10_000) {
             act { Paper.newDay(it, LocalDate.now().toEpochDay()) }
             save()
         }
     }
+
+    /** The rush: people with full purses pop up for as long as it lasts. */
+    private fun run(now: Long) {
+        val on = e.boosts.any { it.name == Rules.RUSH && it.until > now }
+        if (on && !rushing) { row = 0; rushSum = 0.0; rushCount = 0; feel.tempo(true) }
+        if (!on && rushing) {
+            feel.tempo(false)
+            if (rushCount > 0) word = "Rush over: $rushCount golden customers, ${m(rushSum)} coins"
+            runners.clear()
+        }
+        rushing = on
+        runners.removeAll { now - it.born > LINGER }
+        if (on && now > nextRunner && page == Page.EMPIRE && sheet == null) {
+            val free = (0..8).filter { c -> runners.none { it.cell == c } }
+            if (free.isNotEmpty()) runners += Runner(free.random(), Random.nextFloat() * 4 - 2, now, Random.nextFloat() < .2f, Random.nextInt(60))
+            nextRunner = now + 430 - minOf(row, 12) * 14
+        }
+    }
+
+    fun catch(r: Runner, x: Float, y: Float) {
+        runners.remove(r)
+        val n = now()
+        if (r.bill) {
+            row = 0
+            pops += Pop(x, y, n, "Bill!", 0xFFFF9A8A.toInt(), true)
+            feel.no()
+            return
+        }
+        val worth = Gold.worth(e, row)
+        act { Gold.take(it, row) }
+        row += 1
+        rushSum += worth
+        rushCount += 1
+        pops += Pop(x, y, n, "+" + m(worth), 0xFFFFE27A.toInt(), true)
+        bursts += Burst(x, y, n, Random.nextInt(), 9)
+        feel.gold(row)
+    }
+
+    fun use(p: Power) {
+        if (!act { Powers.use(it, p, now()) }) { feel.no(); word = "${p.title} is ready in ${Format.time(Powers.rest(e, p, now()))}"; return }
+        feel.rush()
+        word = when (p) {
+            Power.FLYERS -> "Flyers! Catch the golden customers, leave the bills"
+            Power.SHIFT -> "Double shift: ${m(Rules.minutes(e, 5.0))} coins"
+            else -> "${p.title}: ${p.line.replaceFirstChar(Char::lowercase)}"
+        }
+    }
+    fun fight() { if (act { Duels.start(it, now()) }) { feel.rush(); go(Page.EMPIRE); view = e.place; word = "Earn it before Crane does!" } }
+    fun claimQuest() { if (act(Quests::claim)) feel.yes() }
+    fun unbox(big: Boolean): List<Crates.Find> {
+        var finds = emptyList<Crates.Find>()
+        act { val (x, f) = Crates.open(it, big); finds = f; x }
+        save()
+        return finds
+    }
+    fun spread() { if (act(Rules::spread)) { feel.step(); save() } else feel.no() }
 
     private fun story() {
         // The camera goes to the new place once the farewell to the old one is over.
@@ -231,12 +312,12 @@ class Game(private val vault: Vault, val feel: Feel) {
         if (pops.size < 26) pops += Pop(x + Random.nextInt(-30, 30), y, n, "+" + m(worth), 0xFFFFE27A.toInt())
         feel.coin()
         if (e.boosts.none { it.name == Rules.RUSH && it.until > n }) {
-            heat += .032f
+            heat += .024f
             if (heat >= 1f) {
                 heat = 0f
                 act { Rules.rush(it, n) }
                 feel.rush()
-                word = "Rush! Everything earns 3 times more"
+                word = if (e.counts.rushes < 3) "Rush! Catch the golden customers, leave the bills" else "Rush!"
             }
         }
     }
@@ -256,6 +337,7 @@ class Game(private val vault: Vault, val feel: Feel) {
             return false
         }
         val cell = SLOT_CELLS[b % PER_PLACE]
+        if (!rushing) heat = (heat + .03f).coerceAtMost(.97f)
         bumps[cell] = now()
         if (was == 0 || steps(was) < steps(was + count)) {
             feel.step()
@@ -383,12 +465,12 @@ class Game(private val vault: Vault, val feel: Feel) {
             levels = levels, landmarks = place, home = place.coerceAtMost(7), treasures = (0 until (place * 2 + 1)).toSet(), name = 14, told = (0..place * 4 + 1).toSet(), manner = old.manner, day = Day(LocalDate.now().toEpochDay()),
             ideas = Ideas.all.filter { it.place < place || it.place == place && it.kind == IdeaKind.FIRST && it.business!!.slot < 2 }.map { it.id }.toSet(),
             managers = (0 until place * PER_PLACE + 1).associateWith { Skill.entries[it % 3] }, goal = listOf(8, 15, 22, 29, 33, 37, 41)[place],
-            counts = Counts(taps = 4210, levels = 1800, cards = 24, parcels = 31, deals = place, rushes = 40, bestDeal = .61, trades = 6, longestAway = 9 * 3_600_000L), cardDue = now() + 20_000,
+            counts = Counts(taps = 4210, levels = 1800, cards = 24, parcels = 31, deals = place, rushes = 40, bestDeal = .61, trades = 6, longestAway = 9 * 3_600_000L), cardDue = now() + 20_000, crates = 3, bigCrates = 1, duelDue = now() + 5_000, cards = List(BUSINESSES) { b -> if (b / PER_PLACE > place) 0 else (b * 7 + 3) % 14 + (place - b / PER_PLACE) * 6 },
             generation = if (far) 3 else 1, leader = if (far) "Maya" else "You", face = 5, gift = if (far) Gift.TALKER else null, stars = if (far) 64 else 0, spent = if (far) 38 else 0,
             perks = if (far) mapOf(Perk.BLOOD to 2, Perk.HANDS to 2, Perk.SLEEP to 1) else emptyMap(),
             family = if (far) listOf(Ancestor("You", 0, null, 3, 4.2e16, 22, now(), now()), Ancestor("Hugo", 4, Gift.BUILDER, 4, 9.1e21, 42, now(), now())) else emptyList(),
         )
-        val price = Rules.cost(base, place * PER_PLACE + 4, 1)
+        val price = Rules.cost(base.copy(boosts = emptyList()), place * PER_PLACE + 4, 1)
         val full = base.copy(money = price * 1.4, earned = price * 60, total = price * 80)
         val goal = Goals.all.indices.first { it >= full.goal && Goals.all[it].now(full) < Goals.all[it].need }
         set(full.copy(goal = goal, awards = Awards.all.filter { it.done(full) }.map { it.id }.toSet()).note("Opened the first ${Catalog.businesses[place * PER_PLACE].name}"))
@@ -418,6 +500,7 @@ class Game(private val vault: Vault, val feel: Feel) {
 
     companion object {
         const val FLIGHT = 15_000L
+        const val LINGER = 1_900L
         /** Column + 3 * row of the five businesses, as in World. */
         val SLOT_CELLS = intArrayOf(4, 6, 2, 3, 1)
         fun now() = System.currentTimeMillis()

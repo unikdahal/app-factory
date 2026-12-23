@@ -40,11 +40,48 @@ private val dusk = Brush.verticalGradient(listOf(Color(0xFF17123F), Color(0xFF3A
 fun IdeasPage(game: Game) {
     val e = game.e
     val list = rememberLazyListState(0)
+    var cards by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(dusk)) {
-        Purse(game, "Ideas", Color.White)
+        Purse(game, if (cards) "Cards" else "Ideas", Color.White)
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).clip(CircleShape).background(Color.White.copy(alpha = .14f)).padding(3.dp)) {
+            for (on in listOf(false, true)) Box(Modifier.clip(CircleShape).background(if (cards == on) Color.White else Color.Transparent).clickable(role = Role.Tab) { game.feel.tap(); cards = on }.heightIn(min = 42.dp).padding(horizontal = 20.dp), Alignment.Center) { Bold(if (on) "Business cards" else "Ideas", color = if (cards == on) Color(0xFF2A2350) else Color.White) }
+        }
+        if (cards) { CardAlbum(game); return@Column }
         LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             for (p in e.place downTo 0) item(p) { Lamps(game, p) }
             if (e.place < PLACES - 1) item("next") { Say("More ideas wait in ${Catalog.places[e.place + 1].name}", Modifier.padding(horizontal = 24.dp, vertical = 8.dp), color = Color.White.copy(alpha = .7f), align = TextAlign.Center) }
+        }
+    }
+}
+
+/** All 35 cards. A place that isn't open yet shows only shadows, so there's something to look forward to. */
+@Composable
+private fun CardAlbum(game: Game) = LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    val e = game.e
+    item("about") { Say("Each rank makes a business earn 1.5 times more, for good. Cards come in crates: from goals, small jobs, parcels and races against Crane.", Modifier.widthIn(max = 600.dp), 14.sp, Color.White.copy(alpha = .85f)) }
+    for (p in (e.place downTo 0) + ((e.place + 1) until PLACES)) item(p) {
+        val open = p <= e.place
+        Column(Modifier.widthIn(max = 620.dp), Arrangement.spacedBy(6.dp)) {
+            Head(if (open) Catalog.places[p].name else "???", size = 18.sp, color = Color.White)
+            Dense(1.1f) {
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+                    for (b in Catalog.inPlace(p)) {
+                        val copies = e.cards[b.id]
+                        val rank = Crates.rank(copies)
+                        val from = if (rank == 0) 0 else Crates.RANKS[rank - 1]
+                        val to = Crates.RANKS.getOrNull(rank)
+                        Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (rank > 0) Color.White else Color.White.copy(alpha = .16f)).semantics(mergeDescendants = true) { contentDescription = if (open) "${b.name}, rank $rank" else "Not found yet" }.padding(5.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
+                            Box {
+                                if (rank > 0) Thumb(b.id, 40, 54.dp) else Box(Modifier.size(54.dp), Alignment.Center) { Sign(if (open) Mark.SHOP else Mark.LOCK, 24.dp, Color.White.copy(alpha = .4f)) }
+                                if (rank > 0) RankMark(rank, Modifier.align(Alignment.TopStart).offset((-5).dp, (-5).dp))
+                            }
+                            Bold(if (open) b.name else "???", size = 10.sp, color = if (rank > 0) Color(0xFF2A2350) else Color.White.copy(alpha = .7f), align = TextAlign.Center, lines = 1)
+                            if (to != null) Meter((copies - from).toFloat() / (to - from), Modifier.fillMaxWidth(), Color(0xFF7352D9), Color(0x337352D9), 6.dp)
+                            Bold(if (to == null) "Full" else "${copies - from}/${to - from}", size = 10.sp, color = if (rank > 0) Color(0xFF6A6392) else Color.White.copy(alpha = .7f), lines = 1)
+                        }
+                    }
+                }
+            }
         }
     }
 }

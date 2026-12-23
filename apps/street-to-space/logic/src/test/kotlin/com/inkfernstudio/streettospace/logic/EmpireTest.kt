@@ -315,4 +315,89 @@ class EmpireTest {
         assertEquals(e, store.load())
         f.delete()
     }
+
+    @Test fun `a crate gives cards of open places, ranks last, and an empty shelf gives nothing`() {
+        assertSame(new, Crates.open(new, false).first)
+        var e = new.copy(crates = 200, bigCrates = 1)
+        repeat(200) {
+            val (x, finds) = Crates.open(e, false)
+            assertTrue(finds.isNotEmpty() && finds.all { it.business < PER_PLACE && it.copies > 0 })
+            e = x
+        }
+        assertEquals(0, e.crates)
+        assertEquals(200, e.opened)
+        assertTrue(e.cards.drop(PER_PLACE).all { it == 0 })
+        assertEquals(listOf(0, 1, 1, 2, 3), listOf(0, 1, 2, 3, 6).map(Crates::rank))
+        val plain = new.with(0 to 10)
+        assertEquals(Rules.rate(plain) * 2.25, Rules.rate(plain.copy(cards = List(35) { if (it == 0) 3 else 0 })), 1e-6)
+        val heir = Rules.handOver(e.copy(landmarks = 3, earned = 1e16), 0, t0)
+        assertEquals(e.cards, heir.cards)
+    }
+
+    @Test fun `powers open with their place, act and rest`() {
+        assertSame(new, Powers.use(new, Power.FLYERS, t0))
+        val e = rich(place = 6).with(0 to 10, 30 to 1, 31 to 1, 32 to 1)
+        assertTrue(Power.entries.all { Powers.open(e, it) })
+        val f = Powers.use(e, Power.FLYERS, t0)
+        assertEquals(3.0, Rules.boost(f, t0), 0.0)
+        assertSame(f, Powers.use(f, Power.FLYERS, t0 + 1000))
+        assertTrue(Powers.rest(Powers.use(f, Power.NOON, t0), Power.FLYERS, t0) == 0L)
+        val half = Powers.use(e, Power.EXPRESS, t0)
+        assertEquals(Rules.cost(e, 0, 5) / 2, Rules.cost(half, 0, 5), 1e-6)
+        assertEquals(Rules.cost(e, 0, 5), Rules.cost(Rules.advance(half, t0 + 25_000), 0, 5), 1e-6)
+        assertEquals(Rules.tapWorth(e, t0) * 15, Rules.tapWorth(Powers.use(e, Power.FLOAT, t0), t0), 1e-3)
+        assertEquals(1, Powers.use(e, Power.DROP, t0).crates)
+        assertTrue(Powers.use(e.copy(money = 0.0), Power.SHIFT, t0).money > 0)
+    }
+
+    @Test fun `a race can be won and lost, and comes back later`() {
+        assertSame(new, Duels.start(new, t0))
+        val e = Duels.start(new.with(0 to 20).copy(landmarks = 1), t0)
+        assertNull(Duels.result(e, t0 + 1000))
+        val won = Duels.finish(Rules.pay(e, e.duel!!.target), t0 + 1000)
+        assertEquals(1, won.bigCrates)
+        assertEquals(1, won.counts.duels)
+        assertFalse(Duels.ready(won, t0 + 60_000))
+        assertTrue(Duels.target(won) > e.duel!!.target)
+        val lost = Duels.finish(Rules.advance(e, t0 + 60_000), t0 + 60_000)
+        assertNull(lost.duel)
+        assertEquals(1, lost.crates)
+    }
+
+    @Test fun `small jobs go on for ever and never repeat at once`() {
+        var e = Quests.next(rich(place = 1).with(0 to 5))
+        repeat(60) {
+            val q = e.quest!!
+            assertSame(e, Quests.claim(e))
+            val c = e.counts
+            e = e.copy(counts = c.copy(taps = c.taps + 99, levels = c.levels + 99, gold = c.gold + 99, doubles = c.doubles + 9, rushes = c.rushes + 9, powers = c.powers + 9))
+            e = Quests.claim(e)
+            assertEquals(0, Quests.now(e))
+            assertNotEquals(q.kind, e.quest!!.kind)
+        }
+        assertEquals(60, e.crates)
+    }
+
+    @Test fun `golden customers in a row are worth more, up to a limit`() {
+        val e = new.with(0 to 10)
+        assertTrue(Gold.worth(e, 5) > Gold.worth(e, 0))
+        assertEquals(Gold.worth(e, 20), Gold.worth(e, 500), 0.0)
+        assertEquals(4, Gold.take(e, 3).counts.bestRow)
+    }
+
+    @Test fun `upgrade everything spends well and never too much`() {
+        val e = rich(1e6, 1).with(0 to 5, 1 to 5)
+        val s = Rules.spread(e)
+        assertTrue(s.money >= 0 && s.levels[0] >= 10 && s.levels[1] >= 10)
+        assertSame(new, Rules.spread(new))
+    }
+
+    @Test fun `an old save without the new things still opens`() {
+        val f = File.createTempFile("old", ".json")
+        f.writeText("""{"clock":5,"seed":7,"money":12.0,"landmarks":2}""")
+        val e = JsonStore(f, Empire.serializer(), new).load()
+        assertEquals(12.0, e.money, 0.0)
+        assertEquals(35, e.cards.size)
+        f.delete()
+    }
 }

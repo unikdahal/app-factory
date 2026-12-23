@@ -96,7 +96,7 @@ object Paper {
         if (e.day.claimed[slot] || e.day.done[slot] < task.need) return e
         val claimed = e.day.claimed.toMutableList().also { it[slot] = true }
         val all = claimed.all { it }
-        return Rules.pay(e, Rules.minutes(e, if (all) JOB_MINUTES + 60 else JOB_MINUTES)).copy(day = e.day.copy(claimed = claimed))
+        return Rules.pay(e, Rules.minutes(e, if (all) JOB_MINUTES + 60 else JOB_MINUTES)).copy(day = e.day.copy(claimed = claimed), bigCrates = e.bigCrates + if (all) 1 else 0)
     }
 
     private val openings = listOf("%s opens at dawn, queue goes round the block", "Everybody wants a piece of %s", "Talk of the town: %s", "%s: is there anything it can't do?", "Crowds outside %s again")

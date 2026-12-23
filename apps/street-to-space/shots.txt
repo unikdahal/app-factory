@@ -69,6 +69,30 @@ swipe 50% 80% 50% 20%
 tap Jump to Big City
 wait 2
 shot city
+tap Open a crate
+wait 1
+check chest
+tap Open it
+wait 3
+shot crate
+tap Open the next one
+wait 3
+check crate-two
+back
+wait 1
+tap Race Sterling Crane
+wait 1
+check race
+tap Flyers
+wait 3
+shot rush
+tap Market day
+wait 1
+check powers
+tap Settings
+swipe 50% 80% 50% 20%
+tap Jump to Big City
+wait 2
 tap Open the Office Tower
 wait 3
 check odette
@@ -83,6 +107,12 @@ back
 tap Ideas
 wait 1
 shot ideas
+tap Business cards
+wait 1
+shot cards
+tap Empire
+tap Ideas
+wait 1
 tap Shorter queues
 wait 1
 check idea

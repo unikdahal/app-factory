@@ -168,6 +168,23 @@ object World {
         pen.line(rgb(0x3A3560), u * .08f, x - u * .5f, y - u * 1.15f, x - u * .5f, y - u * .3f); pen.line(rgb(0x3A3560), u * .08f, x + u * .5f, y - u * 1.15f, x + u * .5f, y - u * .3f)
         pen.round(rgb(0xB57B4A), x - u * .85f, y - u * .4f, x + u * .85f, y + u * .9f, u * .12f); pen.round(rgb(0xD29A63), x - u * .85f, y - u * .4f, x + u * .85f, y + u * .05f, u * .12f); pen.round(rgb(0xFFC233), x - u * .2f, y - u * .4f, x + u * .2f, y + u * .9f, 0f)
     }
+    /** A box of cards. The big one is a chest. [lid] goes from 0, shut, to 1, open. */
+    fun crate(pen: Pen, x: Float, y: Float, u: Float, big: Boolean, lid: Float = 0f) {
+        val body = if (big) rgb(0x7B4BC4) else rgb(0xB57B4A); val band = if (big) rgb(0xFFC233) else rgb(0x8A5630); val i = Iso(pen, x, y - .1f * u, u * .62f)
+        pen.oval(rgb(0x1B1440).alpha(.2f), x + .1f * u, y + 1.02f * u, 1.5f * u, .5f * u)
+        i.box(body, -1f, -1f, -1f, 2f, 2f, 1.5f, body.dark(.55f))
+        i.wallY(band, 1.02f, -1f, 1f, -.95f, -.7f); i.wallX(band.dark(.2f), 1.02f, -1f, 1f, -.95f, -.7f); i.wallY(band, 1.02f, -.2f, .2f, -1f, .5f); i.wallX(band.dark(.2f), 1.02f, -.2f, .2f, -1f, .5f)
+        if (lid > 0f) pen.glow(rgb(0xFFE48A).alpha(lid), x, y - .5f * u, 2.6f * u)
+        val t = Iso(pen, x - lid * .5f * u, y - .1f * u - lid * 1.5f * u, u * .62f)
+        t.box(body.light(.14f), -1.1f, -1.1f, .5f, 2.2f, 2.2f, .5f); t.wallY(band, 1.12f, -.22f, .22f, .5f, 1f); t.wallX(band.dark(.2f), 1.12f, -.22f, .22f, .5f, 1f)
+        t.flat(band, -.22f, -1.1f, .22f, 1.1f, 1.01f); t.flat(band, -1.1f, -.22f, 1.1f, .22f, 1.01f)
+    }
+
+    /** A customer with a full purse, or a bill that breaks the row. */
+    fun golden(pen: Pen, x: Float, y: Float, u: Float, bill: Boolean, n: Int) {
+        if (bill) { pen.round(rgb(0x8E1F1F), x - u * .72f, y - u * .86f, x + u * .72f, y + u * .96f, u * .16f); pen.round(rgb(0xF0553F), x - u * .72f, y - u * .92f, x + u * .72f, y + u * .86f, u * .16f); for (q in 0..2) pen.line(rgb(0xFFFFFF), u * .13f, x - u * .42f, y - u * .5f + q * u * .34f, x + u * (.42f - q * .16f), y - u * .5f + q * u * .34f); pen.line(rgb(0xFFFFFF), u * .16f, x - u * .3f, y + u * .55f, x + u * .3f, y + u * .55f) }
+        else { pen.glow(rgb(0xFFD66B).alpha(.9f), x, y, u * 1.9f); pen.oval(rgb(0xE8930F), x, y + u * .08f, u * 1.04f, u * 1.04f); pen.oval(rgb(0xFFC233), x, y, u, u); Faces.draw(pen, Faces.anyone(n), x, y, u * .86f, 1f) }
+    }
     fun coin(pen: Pen, x: Float, y: Float, r: Float, turn: Float = 1f) {
         val w = r * abs(turn).coerceAtLeast(.14f)
         pen.oval(rgb(0xC77A12), x, y + r * .1f, w, r); pen.oval(rgb(0xFFB01F), x, y, w, r); pen.oval(rgb(0xFFDE6A), x, y - r * .03f, w * .74f, r * .74f); pen.round(rgb(0xE8930F), x - w * .13f, y - r * .42f, x + w * .13f, y + r * .42f, w * .1f)

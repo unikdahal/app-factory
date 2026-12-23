@@ -10,8 +10,8 @@ const val BUSINESSES = PLACES * PER_PLACE
 const val GROWTH = 1.13
 
 /** Seconds until the very first level has paid for itself, and how much longer each business takes than the one before. */
-private const val PAY = 24.0
-private const val SLOW = 1.95
+private const val PAY = 40.0
+private const val SLOW = 1.70
 
 class Business(val id: Int, val name: String, val firstIdea: String, val secondIdea: String) {
     val place get() = id / PER_PLACE

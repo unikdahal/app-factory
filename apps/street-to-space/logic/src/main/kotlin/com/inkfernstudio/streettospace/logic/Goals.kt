@@ -54,7 +54,7 @@ object Goals {
     }
     fun done(e: Empire): Boolean = current(e)?.let { it.now(e) >= it.need } ?: false
     fun reward(e: Empire): Double = if (e.goal == 0) 15.0 else Rules.minutes(e, 2.0)
-    fun claim(e: Empire): Empire = if (!done(e)) e else Rules.pay(e, reward(e)).copy(goal = e.goal + 1)
+    fun claim(e: Empire): Empire = if (!done(e)) e else Rules.pay(e, reward(e)).copy(goal = e.goal + 1, crates = e.crates + 1)
 }
 
 class Award(val id: Int, val name: String, val line: String, val done: (Empire) -> Boolean)
