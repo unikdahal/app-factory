@@ -30,6 +30,7 @@ var state := State.WAIT
 var paused := false
 
 var plan := {}                            # the match that is played. Empty: practice, one over after the other
+var told := false                         # the story goes on by itself after the first ball
 var opening := false                     # the very first ball of a new game
 var over_no := 1
 var best := 0
@@ -198,7 +199,7 @@ func touch(kind: int, at_ms: float, p: Vector2) -> void:
 		return
 	var what := thumb.feed(kind, at_ms, p)
 	if kind == 0:
-		if state == State.DONE and (not plan.is_empty() or opening):
+		if state == State.DONE and (not plan.is_empty() or (opening and told)):
 			return
 		if state == State.DONE and _since() > 0.7:
 			hud.leave_summary()

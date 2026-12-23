@@ -25,6 +25,8 @@ adb shell settings put system screen_off_timeout 600000; adb shell input keyeven
 adb shell monkey -p $app -c android.intent.category.LAUNCHER 1; sleep 4; shot 5-back
 adb logcat -d > out/walk/log.txt
 grep -E "godot|Godot|AndroidRuntime|PhoneBridge" out/walk/log.txt | tail -40
+played=$(grep -c "CC: ball " out/walk/log.txt)
+[[ $played -ge 9 ]] || { echo "::error title=Walk::only $played balls were played, 9 are needed"; exit 1; }
 grep -c "stroke [1-4]" out/walk/log.txt | grep -qv '^0$' || { echo "::error title=Walk::no ball was hit"; exit 1; }
 if ! adb shell pidof $app > /dev/null; then echo "::error title=Walk::the app is not running any more"; exit 1; fi
 if grep -E "FATAL EXCEPTION|SCRIPT ERROR|Fatal signal|linking failed|compilation failed" out/walk/log.txt; then

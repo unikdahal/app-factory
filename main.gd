@@ -76,6 +76,7 @@ func _ready() -> void:
 		walker = Walker.new()
 		walker.open()
 		over.driver = walker.drive
+	over.told = not _direct()
 	if _direct():
 		over.opening = over.balls_ever == 0
 		over.start_over(_new_seed())
