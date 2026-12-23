@@ -145,7 +145,7 @@ fun Welcome(data: AppData) {
     }
     val open = rememberBackupOpener()
     val now = rememberNow()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).bottomSafe().padding(16.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
         Horizon(Modifier.widthIn(max = 640.dp).fillMaxWidth().height(230.dp).clip(RoundedCornerShape(28.dp)), now.minuteOfDay())
         Column(Modifier.widthIn(max = 640.dp).fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.how_do_you_work), Modifier.padding(top = 8.dp).semantics { heading() }, style = Type.title)
@@ -174,11 +174,11 @@ fun Horizon(modifier: Modifier, minute: Int) {
     val words = stringResource(R.string.a_day_from_midnight_to_midnight)
     Box(modifier.semantics { contentDescription = words }) {
         Canvas(Modifier.fillMaxSize()) {
-            val slices = 96
+            val slices = 288
             val w = size.width / slices
             repeat(slices) { i ->
-                val (a, b) = Sky.at(i * 15)
-                drawRect(Brush.verticalGradient(listOf(a, b)), Offset(i * w, 0f), Size(w + 1.5f, size.height))
+                val (a, b) = Sky.at(i * 5)
+                drawRect(Brush.verticalGradient(listOf(a, b)), Offset(i * w, 0f), Size(w + 0.6f, size.height))
             }
             val base = size.height * 0.62f
             repeat(26) { i ->
@@ -243,7 +243,7 @@ private fun PatternSetup(
         }
         if (preset != null) BackHandler { chosen = null }
         if (preset == null) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp, 4.dp, 16.dp, 24.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).bottomSafe().padding(16.dp, 4.dp, 16.dp, 24.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
                 Preset.entries.forEach { p ->
                     Card(Modifier.widthIn(max = 640.dp), onClick = { chosen = p }) {
                         Text(presetName(c, p), style = Type.strong)
@@ -283,7 +283,7 @@ private fun PatternSetup(
                 if (!first) DateBox(stringResource(R.string.starts_on), from, Modifier.fillMaxWidth()) { from = it }
             }
         }
-        Box(Modifier.fillMaxWidth().background(tones.card).padding(16.dp, 10.dp), Alignment.Center) {
+        Box(Modifier.fillMaxWidth().background(tones.card).bottomSafe().padding(16.dp, 10.dp), Alignment.Center) {
             BigButton(stringResource(R.string.save_pattern), Modifier.widthIn(max = 608.dp).fillMaxWidth(), Icon.Check) { onSave(preset, times, from, today, index) }
         }
     }
@@ -331,7 +331,7 @@ private fun OwnPattern(data: AppData, jobId: Long, onBack: () -> Unit, onSaved: 
             Field(name, stringResource(R.string.name)) { name = it.take(40) }
             DateBox(stringResource(R.string.starts_on), from, Modifier.fillMaxWidth()) { from = it }
         }
-        Box(Modifier.fillMaxWidth().background(tones.card).padding(16.dp, 10.dp)) {
+        Box(Modifier.fillMaxWidth().background(tones.card).bottomSafe().padding(16.dp, 10.dp)) {
             BigButton(stringResource(R.string.save_pattern), Modifier.fillMaxWidth(), Icon.Check, enabled = days.isNotEmpty()) {
                 val mark = if (from.isAfter(today)) from else today
                 val at = Math.floorMod(index - ChronoUnit.DAYS.between(from, mark), days.size.toLong()).toInt()

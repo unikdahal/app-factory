@@ -293,11 +293,11 @@ fun Page(title: String, actions: @Composable RowScope.() -> Unit = {}, bottom: (
         }
         Box(Modifier.weight(1f).fillMaxWidth(), Alignment.TopCenter) {
             Column(
-                Modifier.widthIn(max = 640.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(PaddingValues(16.dp, 8.dp, 16.dp, 28.dp)),
+                Modifier.widthIn(max = 640.dp).fillMaxWidth().verticalScroll(rememberScrollState()).then(if (bottom == null) Modifier.bottomSafe() else Modifier).padding(PaddingValues(16.dp, 8.dp, 16.dp, 28.dp)),
                 Arrangement.spacedBy(12.dp), content = content,
             )
         }
-        if (bottom != null) Box(Modifier.fillMaxWidth().background(tones.card).padding(horizontal = 16.dp, vertical = 10.dp), Alignment.Center) {
+        if (bottom != null) Box(Modifier.fillMaxWidth().background(tones.card).bottomSafe().padding(horizontal = 16.dp, vertical = 10.dp), Alignment.Center) {
             Box(Modifier.widthIn(max = 608.dp).fillMaxWidth()) { bottom() }
         }
     }

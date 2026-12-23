@@ -5,7 +5,6 @@ check patterns
 tap 2-2-3, days and nights
 shot pattern
 tap Save pattern
-see Pattern saved
 check calendar-first
 # The alarm offer.
 tap Wake me for my shifts

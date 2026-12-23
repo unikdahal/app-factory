@@ -26,7 +26,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -118,9 +122,9 @@ val LocalNav = staticCompositionLocalOf<Nav> { error("no Nav") }
 @Composable
 fun AppRoot(nav: Nav, data: AppData) {
     CompositionLocalProvider(LocalNav provides nav) {
-        Box(Modifier.fillMaxSize().background(tones.back).safeDrawingPadding()) {
+        Box(Modifier.fillMaxSize().background(tones.back).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
             if (!data.settings.setUp) Welcome(data) else Main(nav, data)
-            Snack(nav, Modifier.align(Alignment.BottomCenter))
+            Snack(nav, Modifier.align(Alignment.BottomCenter).bottomSafe())
         }
     }
 }
@@ -152,7 +156,7 @@ private fun Main(nav: Nav, data: AppData) {
                 val bannerHere = nav.tab == Tab.PAY || (nav.tab == Tab.CALENDAR && !nav.calendar.painting)
                 if (wide) Row(Modifier.fillMaxSize()) {
                     Rail(nav)
-                    Column(Modifier.weight(1f)) { Box(Modifier.weight(1f)) { TabPage(nav, data) }; if (bannerHere) Banner() }
+                    Column(Modifier.weight(1f).bottomSafe()) { Box(Modifier.weight(1f)) { TabPage(nav, data) }; if (bannerHere) Banner() }
                 } else Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f)) { TabPage(nav, data) }
                     if (bannerHere) Banner()
@@ -201,7 +205,7 @@ private fun name(tab: Tab) = when (tab) {
 
 @Composable
 private fun TabBar(nav: Nav) = Row(
-    Modifier.fillMaxWidth().background(tones.card).padding(horizontal = 8.dp, vertical = 6.dp), Arrangement.SpaceAround, Alignment.CenterVertically,
+    Modifier.fillMaxWidth().background(tones.card).bottomSafe().padding(horizontal = 8.dp, vertical = 6.dp), Arrangement.SpaceAround, Alignment.CenterVertically,
 ) { Tab.entries.forEach { TabItem(nav, it, Modifier.weight(1f)) } }
 
 @Composable
@@ -249,6 +253,10 @@ private fun Snack(nav: Nav, modifier: Modifier) {
         }
     }
 }
+
+/** Room for the system's bar or the keyboard, inside the coloured part, so no strip in another colour shows. */
+@Composable
+fun Modifier.bottomSafe(): Modifier = windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
 
 /** A light tick, unless the user switched it off. */
 @Composable

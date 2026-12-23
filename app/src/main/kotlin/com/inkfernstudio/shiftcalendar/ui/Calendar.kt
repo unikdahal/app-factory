@@ -425,7 +425,7 @@ private fun MonthGrid(
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val gap = 4.dp
-        val cell = ((maxHeight - gap * (rows - 1)) / rows).coerceIn(48.dp, 92.dp)
+        val cell = ((maxHeight - 8.dp - gap * (rows - 1)) / rows).coerceIn(48.dp, 92.dp)
         val scroll = rememberScrollState()
         val density = LocalDensity.current
         val paintDrag = if (!state.painting) Modifier else Modifier.pointerInput(month, rows, cell) {
@@ -440,7 +440,7 @@ private fun MonthGrid(
             detectDragGestures(onDragStart = { last = null; touch(it) }) { change, _ -> change.consume(); touch(change.position) }
         }
         Column(Modifier.fillMaxSize().verticalScroll(scroll, enabled = !state.painting)) {
-            Column(Modifier.fillMaxWidth().then(paintDrag), Arrangement.spacedBy(gap)) {
+            Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).then(paintDrag), Arrangement.spacedBy(gap)) {
                 repeat(rows) { row ->
                     Row(Modifier.fillMaxWidth().height(cell), Arrangement.spacedBy(gap)) {
                         repeat(7) { column ->
@@ -509,9 +509,9 @@ private fun DayCell(
             drawPath(path, Palette.of(second.type.color, dark).copy(alpha = fade))
         }
         // The rest of last night's shift runs in from the left.
-        if (night != null) Box(
+        if (night != null && night.type.color != main?.type?.color) Box(
             Modifier.align(Alignment.BottomStart).padding(bottom = 6.dp).width(5.dp).height(height * 0.42f).clip(RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp))
-                .background(Palette.of(night.type.color, dark).copy(alpha = fade)).border(0.5.dp, tones.card.copy(alpha = 0.5f * fade), RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp)),
+                .background(Palette.of(night.type.color, dark).copy(alpha = fade)),
         )
         Row(Modifier.fillMaxWidth().padding(start = 7.dp, top = 4.dp, end = 5.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Text(date.dayOfMonth.toString(), style = Type.tiny, color = ink.copy(alpha = if (inMonth) 1f else 0.7f), maxLines = 1)
@@ -527,7 +527,7 @@ private fun DayCell(
                 reason == Reason.LEAVE -> Glyph(Icon.Leaf, 22.dp, ink)
                 reason == Reason.SICK -> Glyph(Icon.Sick, 22.dp, ink)
                 second != null -> Text("$letter·${second.type.letter}", style = Type.smallStrong, color = ink, maxLines = 1)
-                else -> Text(letter.orEmpty(), style = if ((letter?.length ?: 0) > 2) Type.smallStrong else Type.head, color = if (main?.works == false) ink.copy(alpha = 0.55f) else ink, maxLines = 1)
+                else -> Text(letter.orEmpty(), style = if ((letter?.length ?: 0) > 2 || main?.works == false) Type.smallStrong else Type.head, color = if (main?.works == false) ink.copy(alpha = 0.55f) else ink, maxLines = 1)
             }
         }
     }
