@@ -201,6 +201,7 @@ func pose_batter(p: Pose, fix := Vector3.ZERO) -> void:
 			short_ = more if more.length() > short_.length() else short_
 		if short_ == Vector3():
 			break
+		short_ = short_.limit_length(0.22)
 		q.hips += short_ * Vector3(0.75, 0.55, 0.75)
 		q.chest_turn += Vector3(short_.z * 0.7, 0, -short_.x * 0.5)
 	if hand < 0.0:

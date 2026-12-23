@@ -84,12 +84,16 @@ Measured by `python3 sound/check.py`. This shows that they are different. Whethe
 | Permissions | internet, vibration, shop | vibration only | read from the finished file |
 | 16 KB pages | needed | ok | zipalign on GitHub |
 | Game logic in a frame | | 0.1 to 0.2 ms, at most 1 ms | cloud machine, **not a phone** |
+| Start on two emulators | | 4.5 and 7.6 s | GitHub, drawn without a graphics chip, **not a phone** |
 | Triangles, batter | 3,500 | 3,500 | |
 | Triangles, street | | 22,000 | |
 | Start on a phone with 3 GB | 4 s | **not measured** | the hidden page writes it into the copied text |
 | Frames on a cheap phone | 60 a second | **not measured** | same |
 
 If a phone can't hold 50 pictures a second for two seconds, the game draws at 80%, then without small shadows, then at 66%. The ball never gets slower.
+
+## A black picture, and what it taught
+The first emulator run was green, and the 3D picture was black. Two reasons. The engine reserves room for 96 lights and 64 decals, which is too much for some graphics drivers: `project.godot` now asks for two of each. And the emulator's old mode `swiftshader_indirect` gets even the simplest 3D colour of this engine wrong. So the walk now runs in two other modes, the game measures its own picture, and a dark one fails. `services/diag.gd` tests a driver with nine small squares.
 
 ## With ads and shop inside (for milestone 7)
 The plugins bring these permissions: internet, network state, advertising ID, billing, wake lock, foreground service, and **READ_BASIC_PHONE_STATE**. The last one has to be explained or removed before a store version.
@@ -107,6 +111,7 @@ The pipeline is `.github/workflows/cricket.yml`. Write `[plugins]` in a commit m
 ## What nobody has tested
 - Fun. Sound, vibration, smoothness and start time on a real phone.
 - Whether "Hold and let go" and "Easy" are good. They work in the tests, but no person has used them.
+- Old graphics chips (Adreno 3xx to 5xx, Mali-T, PowerVR). If someone sees a black or broken picture, that is the first thing to report.
 - TalkBack, text at 200%, tablets, phones with a hole in the glass.
 - What the wrong signs of the bowler do to people who have never seen cricket.
 

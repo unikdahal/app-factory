@@ -154,9 +154,17 @@ static func shot(from: Pose, lead: float, ball: Vector3, angle: float, length: i
 			hit.hips_turn = Vector3(0.32, 0.42, 0.05)
 			hit.chest_turn = Vector3(0.62, 0.30, 0.14)
 			hit.foot_l = Vector3(0.56, 0.075, clampf(ball.z - 0.24, -0.55, -0.10))
+	# A ball at the legs: the batter makes room for his arms.
+	var room := minf(0.0, ball.z - 0.05) * 0.85
+	hit.hips.z += room
+	hit.foot_l.z += room
+	hit.foot_r.z += room * 0.6
 	# The bat at the ball.
 	var down := (Vector3(-0.10, -1.0, 0.0) * (1.0 - level) + (flat + Vector3(0, -0.22, 0)) * level).normalized()
 	var face := d
+	if fam == Family.CUT or fam == Family.LATE:
+		# The bat reaches out to the off side, the wrists turn its face. The hands stay near the body.
+		down = down.lerp(Vector3(-0.42, -0.34, 0.84), 0.75 if fam == Family.CUT else 1.0).normalized()
 	if fam == Family.SCOOP:
 		down = Vector3(0.90, -0.42, 0.10).normalized()
 		face = Vector3(0.35, 1.0, 0.0)
@@ -226,6 +234,8 @@ static func shot(from: Pose, lead: float, ball: Vector3, angle: float, length: i
 		var carry2 := 0.45 if soft or fam == Family.LATE else 1.0
 		# The level bat goes on round the body.
 		after.bat_down = (down.rotated(Vector3.UP, 0.95 * turn * -carry2) + Vector3(0, 0.12, 0)).normalized()
+		if fam == Family.LATE:
+			after.bat_down = Vector3(-0.62, -0.20, 0.72).normalized()
 		after.bat_at = hit.bat_at + d * 0.14 * carry2
 		finish.bat_down = (down.rotated(Vector3.UP, 2.05 * turn * -carry2) + Vector3(0, 0.45 * carry2, 0)).normalized()
 		if fam == Family.CUT:
@@ -233,8 +243,8 @@ static func shot(from: Pose, lead: float, ball: Vector3, angle: float, length: i
 			finish.bat_down = Vector3(0.55, 0.62, 0.42).lerp(after.bat_down, 1.0 - carry2).normalized()
 			finish.chest_turn += Vector3(-0.10, 0.45 * carry2, 0)
 		elif fam == Family.LATE:
-			finish.bat_at = hit.bat_at + Vector3(0.10, -0.02, 0.10)
-			finish.bat_down = Vector3(0.10, -0.35, 0.92).normalized()
+			finish.bat_at = hit.bat_at + Vector3(-0.06, 0.03, 0.02)
+			finish.bat_down = Vector3(-0.80, 0.02, 0.55).normalized()
 		else:
 			finish.bat_at = finish.hips + Vector3(0.10, 0.62 if fam == Family.PULL else 0.58, -0.22)
 			finish.bat_down = Vector3(-0.45, 0.25, -0.85).lerp(after.bat_down, 1.0 - carry2).normalized()
