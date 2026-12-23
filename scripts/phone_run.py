@@ -181,7 +181,6 @@ class Phone:
             print("Dismissed: Android's note about full screen")
             self.shell(f"input tap {(note[0] + note[2]) // 2} {(note[1] + note[3]) // 2}")
             return True
-            time.sleep(1)
         return False
 
     def crash(self):
