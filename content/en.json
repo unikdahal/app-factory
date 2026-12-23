@@ -168,9 +168,9 @@
 	"first_question": "An old bat. A locked trunk. Two letters.",
 	"go_story": "Continue",
 	"one_more": "One more!",
-	"run_safe": "looks safe",
+	"run_safe": "easy",
 	"run_close": "it will be close",
-	"run_mad": "that is mad",
+	"run_mad": "very risky",
 	"out_run": "RUN OUT!",
 	"out_roof": "OUT! Over the roof",
 	"rule_roof": "Over a roof is out",
@@ -185,5 +185,7 @@
 	"book_people": "People",
 	"wants_to_talk": "%s wants to talk",
 	"more_to_know": "There is more to know.",
-	"friend_finish": "Let Bablu bat the last over"
+	"friend_finish": "Let Bablu bat the last over",
+	"run_now": "Run!",
+	"run_made": "SAFE!  +%d"
 }

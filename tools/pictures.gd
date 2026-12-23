@@ -399,7 +399,7 @@ func play(o: OverPlay) -> void:
 			for k in 8:
 				o.touch(2, ideal + k * 9.0, Vector2(300, 900) + dir * lerpf(10.0, float(a.size), k / 7.0))
 			o.touch(1, ideal + 80.0, Vector2(300, 900) + dir * float(a.size))
-		if o._offered > 0.0 and a.has("call") and (Clock.ms() - o._release) / 1000.0 > o._contact + 1.0:
+		if o._offered > 0.0 and a.has("call") and (Clock.ms() - o._release) / 1000.0 > o._contact + float(a.call):
 			o.call_run()
 		var t := (Clock.ms() - o._release) / 1000.0 if o.state != OverPlay.State.WAIT else -2.0
 		if o.state == OverPlay.State.REPLAY:

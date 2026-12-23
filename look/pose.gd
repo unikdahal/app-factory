@@ -95,3 +95,51 @@ func mirrored() -> Pose:
 	p.bat_down = bat_down * m
 	p.bat_face = bat_face * m
 	return p
+
+
+## What is missing from b to a. Added to b with a falling weight it makes a soft way from one movement into the next.
+static func gap(a: Pose, b: Pose) -> Pose:
+	var p := Pose.new()
+	for k: String in PLACES:
+		p.set(k, a.get(k) - b.get(k))
+	p.head_tilt = a.head_tilt - b.head_tilt
+	p.reach_l = a.reach_l - b.reach_l
+	p.reach_r = a.reach_r - b.reach_r
+	return p
+
+
+func plus(g: Pose, k: float) -> Pose:
+	var p := Pose.new()
+	p.hips = hips + g.hips * k
+	p.hips_turn = hips_turn + g.hips_turn * k
+	p.chest_turn = chest_turn + g.chest_turn * k
+	p.look = look + g.look * k
+	p.head_tilt = head_tilt + g.head_tilt * k
+	p.hand_l = hand_l + g.hand_l * k
+	p.hand_r = hand_r + g.hand_r * k
+	p.elbow_l = elbow_l + g.elbow_l * k
+	p.elbow_r = elbow_r + g.elbow_r * k
+	p.grip_l = grip_l + g.grip_l * k
+	p.grip_r = grip_r + g.grip_r * k
+	p.point_l = point_l + g.point_l * k
+	p.point_r = point_r + g.point_r * k
+	p.reach_l = reach_l + g.reach_l * k
+	p.reach_r = reach_r + g.reach_r * k
+	p.foot_l = foot_l + g.foot_l * k
+	p.foot_r = foot_r + g.foot_r * k
+	p.toe_l = toe_l + g.toe_l * k
+	p.toe_r = toe_r + g.toe_r * k
+	p.knee_l = knee_l + g.knee_l * k
+	p.knee_r = knee_r + g.knee_r * k
+	p.bat_at = bat_at + g.bat_at * k
+	p.bat_down = bat_down + g.bat_down * k
+	p.bat_face = bat_face + g.bat_face * k
+	return p
+
+
+## The same body when its node has been moved by `v` under it.
+func shifted(v: Vector3) -> Pose:
+	var p := copy()
+	for k: String in ["hips", "look", "hand_l", "hand_r", "foot_l", "foot_r", "bat_at"]:
+		p.set(k, p.get(k) - v)
+	return p

@@ -49,11 +49,21 @@ var _face := {}
 var talk := false
 var _say := 0.0
 var _shoulder: Array[Vector3] = [Vector3(), Vector3()]
+var _near := true
+var _posed := false
+## A body has weight. When a new movement begins far from where the body is, the difference fades out over this time.
+const SOFT := 0.24
+static var hard_until := -1               # until this frame everybody may jump: the picture is dark
+var _last: Pose
+var _last_ms := -1.0
+var _gap: Pose
+var _gap_t := 1.0
 
 
 ## near: the full body with a face that moves. Otherwise a light one for people in the distance.
 func setup(name_: String, with_shadow := true, near := true) -> Rig:
 	who = name_
+	_near = near
 	var path := "res://look/people/%s_" % who
 	var skin_mesh: ArrayMesh = load(path + "skin.res")
 	var names: PackedStringArray = skin_mesh.get_meta("bones")
@@ -200,7 +210,84 @@ func _process(dt: float) -> void:
 					m.set_blend_shape_value(i, next)
 
 
+## For a cut: from now everybody is at once where he belongs.
+static func cut() -> void:
+	hard_until = Engine.get_process_frames() + 1
+
+
+## The pose as this body can reach it from where it is now.
+func soften(p: Pose) -> Pose:
+	var now := Clock.ms()
+	var dt := clampf((now - _last_ms) / 1000.0, 0.001, 0.12)
+	if _last == null or Engine.get_process_frames() <= hard_until or now - _last_ms > 1500.0:
+		_gap = null
+		_last = p
+		_last_ms = now
+		return p
+	if _gap != null:
+		_gap_t += dt / SOFT
+		if _gap_t >= 1.0:
+			_gap = null
+	var q := p if _gap == null else p.plus(_gap, _fall(_gap_t))
+	dt = minf(dt, 0.034)
+	var far := maxf(q.hips.distance_to(_last.hips) / (0.030 + 3.2 * dt), q.chest_turn.distance_to(_last.chest_turn) / (0.10 + 7.0 * dt))
+	far = maxf(far, maxf(q.foot_l.distance_to(_last.foot_l), q.foot_r.distance_to(_last.foot_r)) / (0.08 + 11.0 * dt))
+	far = maxf(far, maxf(q.hand_l.distance_to(_last.hand_l), q.hand_r.distance_to(_last.hand_r)) / (0.12 + 17.0 * dt))
+	if far > 1.0:
+		_gap = Pose.gap(_last, p)
+		_gap_t = 0.0
+		q = _last
+	_last = q
+	_last_ms = now
+	return q
+
+
+## What one sees now.
+func shown() -> Pose:
+	return _last.copy() if _last != null else Pose.new()
+
+
+## This pose is meant exactly so, like a bat that meets a ball.
+func hold(p: Pose) -> void:
+	_last = p
+	_last_ms = Clock.ms()
+	_gap = null
+
+
+static func _fall(t: float) -> float:
+	var u := clampf(1.0 - t, 0.0, 1.0)
+	return u * u * (3.0 - 2.0 * u)
+
+
+## The node was put somewhere else, but the body stays where it is.
+func node_moved(v: Vector3) -> void:
+	if _last != null:
+		_last = _last.shifted(v)
+	if _gap != null:
+		_gap = null
+
+
+## Turns like a person, not like a needle.
+func turn(dir: Vector3) -> void:
+	var to := atan2(dir.x, dir.z)
+	var now := Clock.ms()
+	var dt := clampf((now - _turn_ms) / 1000.0, 0.0, 0.034)
+	if _turn_ms < 0.0 or Engine.get_process_frames() <= hard_until:
+		rotation.y = to
+	else:
+		var way := angle_difference(rotation.y, to)
+		rotation.y += clampf(way * (1.0 - exp(-dt * 14.0)), -8.5 * dt, 8.5 * dt)
+	_turn_ms = now
+
+
+var _turn_ms := -1.0
+
+
 func apply(p: Pose) -> void:
+	apply_now(soften(p))
+
+
+func apply_now(p: Pose) -> void:
 	var hips := Basis.from_euler(p.hips_turn, EULER_ORDER_YXZ)
 	var chest := Basis.from_euler(p.chest_turn, EULER_ORDER_YXZ)
 	var spine := hips.slerp(chest, 0.5).orthonormalized()
@@ -227,8 +314,10 @@ func apply(p: Pose) -> void:
 	hand_r = _arm(8, chest_at + chest * (rest[8] - rest[2] + Vector3(-p.reach_r * 0.05, absf(p.reach_r) * 0.01, p.reach_r * 0.04)), p.hand_r, p.elbow_r, p.grip_r, p.point_r, 1)
 	_leg(11, root + hips * (rest[11] - rest[0]), p.foot_l, p.toe_l, p.knee_l)
 	_leg(14, root + hips * (rest[14] - rest[0]), p.foot_r, p.toe_r, p.knee_r)
-	_hand(0, maxf(fist_l, 1.0 if p.grip_l.length_squared() > 0.25 else 0.0))
-	_hand(1, maxf(fist_r, 1.0 if p.grip_r.length_squared() > 0.25 else 0.0))
+	# Nobody sees the fingers of people in the distance: their hands stay as they are.
+	if _near or not _posed:
+		_hand(0, maxf(fist_l, 1.0 if p.grip_l.length_squared() > 0.25 else 0.0))
+		_hand(1, maxf(fist_r, 1.0 if p.grip_r.length_squared() > 0.25 else 0.0))
 	skeleton.set_bone_pose_position(0, root)
 	# The collar bones follow the shoulders.
 	for s in 2:
@@ -238,9 +327,12 @@ func apply(p: Pose) -> void:
 		skeleton.set_bone_pose_position(arm, from_collar)
 		skeleton.set_bone_pose_position(53 + s, from_collar)
 	for i in _g.size():
+		if _posed and not _near and i >= 23 and i < 53:
+			continue
 		var parent := parent_of(i)
 		var q := _g[i] if parent < 0 else _g[parent].inverse() * _g[i]
 		skeleton.set_bone_pose_rotation(i, q.get_rotation_quaternion())
+	_posed = true
 
 
 ## Where a shoulder is in a pose, without moving any bone.

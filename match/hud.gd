@@ -35,11 +35,24 @@ var _again_t := 0.0
 var _run: Button
 var _run_c := -1.0
 var _faces := {}
+var _shade: ColorRect
+## 0 clear, 1 dark: the moment between two balls.
+var shade := 0.0:
+	set(v):
+		shade = v
+		_shade.color.a = v
+		_shade.visible = v > 0.0
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shade = ColorRect.new()
+	_shade.color = Color(0.05, 0.04, 0.05, 0.0)
+	_shade.visible = false
+	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_shade)
 	_wall = ColorRect.new()
 	_wall.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var m := ShaderMaterial.new()
@@ -155,6 +168,8 @@ func result(_g: OverPlay, r: Dictionary) -> void:
 		text = Words.say("out_roof")
 	elif r.out != BallRule.Out.NO:
 		text = Words.say("out_caught")
+	elif r.get("called", false):
+		text = Words.say("run_made") % r.runs
 	elif strong:
 		text = Words.say("six" if r.six else "four")
 	elif r.dropped:
@@ -197,14 +212,14 @@ func offer_run(chance: float) -> void:
 
 
 func _draw_run() -> void:
-	var c: Color = Ui.TEAL if _run_c > 0.72 else (Ui.GOLD if _run_c > 0.42 else Ui.RED)
+	var c: Color = Ui.TEAL if _run_c >= BallRule.SURE else (Ui.GOLD if _run_c > 0.55 else Ui.RED)
 	var r := Rect2(Vector2(), _run.size)
 	_run.draw_style_box(Ui.solid(c, c.darkened(0.35), 24, 6), r)
 	var f := Ui.font(true)
-	var t := Words.say("one_more")
+	var t := Words.say("one_more" if game._result.get("runs", 0) > 0 else "run_now")
 	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 	_run.draw_string(f, Vector2((r.size.x - w) * 0.5, 36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("#1A1204"))
-	var l := Words.say("run_safe" if _run_c > 0.72 else ("run_close" if _run_c > 0.42 else "run_mad"))
+	var l := Words.say("run_safe" if _run_c >= BallRule.SURE else ("run_close" if _run_c > 0.55 else "run_mad"))
 	var lw := Ui.font().get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	_run.draw_string(Ui.font(), Vector2((r.size.x - lw) * 0.5, 56), l, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.10, 0.07, 0.02, 0.85))
 

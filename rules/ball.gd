@@ -44,6 +44,15 @@ const FIELDER_PULL := 0.70
 const GRASS := 2.6
 const THROW_SPEED := 24.0
 
+## Running. Both set off this long after the hit, and one run takes `ground.run_s`.
+const GO := 0.30
+## Runs that leave this much time to spare are run without asking.
+const SPARE := 0.35
+## A throw is never perfect: up to this much later than it could be. That is the luck of one more run.
+const FUMBLE := 0.90
+## From this chance on a run is safe, and the button says so. A promise is a promise.
+const SURE := 0.85
+
 ## Everything a slider on the hidden page can change. A copy lives in each match.
 const TUNING := {
 	"perfect": 20.0, "good": 84.0, "edge": 142.0,
@@ -55,7 +64,7 @@ const TUNING := {
 }
 
 const GROUNDS := {
-	"street": {"rope": 32.0, "pitch": 15.0, "flight_ms": 1050.0, "run_s": 2.0, "level": 0.0, "strict": 0.85, "rough": 6.2, "soft": 0.90, "soft_big": 0.72, "fade": 0.50},
+	"street": {"rope": 32.0, "pitch": 15.0, "flight_ms": 1050.0, "run_s": 1.60, "level": 0.0, "strict": 0.85, "rough": 6.2, "soft": 0.90, "soft_big": 0.72, "fade": 0.50},
 	"school": {"rope": 48.0, "pitch": 16.5, "flight_ms": 950.0, "run_s": 2.8, "level": 0.12, "strict": 0.8},
 	"club": {"rope": 62.0, "pitch": 17.7, "flight_ms": 880.0, "run_s": 2.75, "level": 0.35, "strict": 1.0},
 	"league": {"rope": 62.0, "pitch": 17.7, "flight_ms": 760.0, "run_s": 2.75, "level": 0.6, "strict": 1.0},
@@ -414,10 +423,13 @@ static func flight(b: Dictionary, r: Dictionary, field: Array, ground: Dictionar
 	res.end_at = t
 	# The batter's own runs: go as long as it is safe, never more than three.
 	if res.out == Out.NO and not res.four and not res.six:
-		var ends := minf(sqrt(x * x + z * z), sqrt(x * x + (z + ground.pitch) * (z + ground.pitch)))
-		var back := t + 0.55 + ends / THROW_SPEED
-		res.runs = clampi(int(floorf((back - 0.25) / ground.run_s)), 0, 3)
+		var back := t + 0.55 + sqrt(x * x + (z - STUMPS_Z) * (z - STUMPS_Z)) / THROW_SPEED
+		res.runs = clampi(int(floorf((back - GO - SPARE) / ground.run_s)), 0, 3)
 		res.back_at = back
+		res.fumble = FUMBLE * Dice.new(Dice.mix(b["seed"], 41)).unit()
+		res.legs = []
+		for i in res.runs:
+			res.legs.append(GO + i * float(ground.run_s))
 	return res
 
 
@@ -434,21 +446,30 @@ static func play(b: Dictionary, touch: Dictionary, player: Dictionary, ground: D
 	return r
 
 
-## Can one more run be tried, and how good is the chance? Below zero: no.
-static func chance_of_one_more(r: Dictionary, ground: Dictionary) -> float:
+## When the next run would begin, if somebody calls for it `s` seconds after the hit.
+static func next_leg(r: Dictionary, ground: Dictionary, s: float) -> float:
+	var free: float = GO if r.legs.is_empty() else float(r.legs[-1]) + float(ground.run_s)
+	return maxf(s, free)
+
+
+## Can one more run be tried now, and how good is the chance? Below zero: no.
+static func chance_of_one_more(r: Dictionary, ground: Dictionary, s := 0.0) -> float:
 	if r.out != Out.NO or r.four or r.six or not r.has("back_at") or r.runs >= 3 or r.gather_at < 0.0:
 		return -1.0
-	var short_: float = (r.runs + 1) * float(ground.run_s) + 0.25 - r.back_at
-	return clampf((1.45 - short_) / 1.75, 0.05, 0.97)
+	var spare: float = r.back_at - next_leg(r, ground, s) - ground.run_s
+	return clampf(1.0 + spare / FUMBLE, 0.0, 1.0)
 
 
-## The batter calls for one more. The throw is good or not, and that was decided with the ball.
-static func one_more(b: Dictionary, r: Dictionary, ground: Dictionary) -> bool:
-	var c := chance_of_one_more(r, ground)
+## The batter calls for one more, `s` seconds after the hit. The throw is good or not, and that was decided with the ball.
+static func one_more(_b: Dictionary, r: Dictionary, ground: Dictionary, s := 0.0) -> bool:
+	var c := chance_of_one_more(r, ground, s)
 	if c < 0.0:
 		return false
-	var d := Dice.new(Dice.mix(b["seed"], 41 + int(r.runs)))
-	if d.chance(c):
+	var start := next_leg(r, ground, s)
+	r.legs.append(start)
+	r.spare = r.back_at + r.fumble - start - float(ground.run_s)
+	if c >= SURE or r.spare >= 0.0:
+		r.spare = maxf(r.spare, 0.05)
 		r.runs += 1
 		return true
 	r.out = Out.RUN_OUT

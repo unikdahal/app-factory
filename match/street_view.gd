@@ -13,6 +13,7 @@ const KHAKI := Color("#A98A66")
 var batter: Rig
 var bat: MeshInstance3D
 var bowler: Rig
+var batter_shown: Pose                 # with everything the body did to reach the bat
 var partner: Rig                       # stands at the other end and runs
 var partner_bat: MeshInstance3D
 var guests: Array[Rig] = []
@@ -199,6 +200,7 @@ func _person(who: String, near := false) -> Rig:
 
 func set_hand(h: float) -> void:
 	hand = h
+	batter._turn_ms = 0.0
 	if h > 0.0:
 		batter.transform = Transform3D(Basis(Vector3(0, 0, -1), Vector3.UP, Vector3(1, 0, 0)), Vector3())
 	else:
@@ -211,8 +213,10 @@ func world(x: float, y: float, z: float) -> Vector3:
 
 
 ## Bat first, then the hands go where the handle is, then the body.
-func pose_batter(p: Pose, fix := Vector3.ZERO) -> void:
-	var q := p.copy()
+func pose_batter(p: Pose, soft := true, fix := Vector3.ZERO) -> void:
+	var q := (batter.soften(p) if soft else p).copy()
+	if not soft:
+		batter.hold(p)
 	q.bat_at += fix
 	var down := q.bat_down.normalized()
 	var back := q.hips + Vector3(0.0, 0.40, 0.10)
@@ -250,7 +254,8 @@ func pose_batter(p: Pose, fix := Vector3.ZERO) -> void:
 		q.chest_turn += Vector3(short_.z * 0.7, 0, -short_.x * 0.5)
 	if hand < 0.0:
 		q = q.mirrored()
-	batter.apply(q)
+	batter_shown = q
+	batter.apply_now(q)
 	var y := -q.bat_down.normalized()
 	var z := q.bat_face - y * q.bat_face.dot(y)
 	if z.length_squared() < 0.0001:
@@ -261,11 +266,12 @@ func pose_batter(p: Pose, fix := Vector3.ZERO) -> void:
 
 ## A batter between the wickets: a runner with the bat in one hand. `side` 0 is you, 1 the partner.
 func pose_runner(r: Rig, stick: MeshInstance3D, p: Pose) -> void:
+	p = r.soften(p).copy()
 	var down := p.bat_down.normalized()
 	p.grip_r = -down
 	p.point_r = Vector3(0.1, -0.4, 0.6)
 	p.hand_r = Rig.wrist_for(p.bat_at, p.point_r.normalized(), -down, 1)
-	r.apply(p)
+	r.apply_now(p)
 	var y := -down
 	var z := (p.bat_face - y * p.bat_face.dot(y)).normalized()
 	stick.transform = Transform3D(Basis(y.cross(z), y, z), p.bat_at + y * 0.055)
@@ -353,4 +359,4 @@ func break_stumps(t: float, x: float) -> void:
 
 ## Turn a person so that it looks along `dir`.
 static func turn_to(r: Rig, dir: Vector3) -> void:
-	r.rotation.y = atan2(dir.x, dir.z)
+	r.turn(dir)
