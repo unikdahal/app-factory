@@ -1,3 +1,15 @@
+# The family shop • second playtest
+
+The first build moved between a pour, a coin, three activities, a choice, a result and a photo. The owner reported that it felt unplayable. This revision puts earning, spending, the customer and the house together.
+
+* In Progress Knight, switching work changed what I could earn and buying shelter changed my training. Here the first few sales bring a choice between better pay, help and improvements at home. School shoes add ₹2 per sale. Medicine adds ₹4 per second.
+* In Idle Startup Tycoon, the first purchase changed the building and let me put someone to work in it. Here a helper moves to the counter. Swipe up to serve a whole order or ask the helper with a tap. Matching earns a tip. Other sales always pay.
+* The family has one setting around the house. A half-second camera move brings the room closer. The menu and stories use a short transition. Photos go straight into the album. The tea challenge and the three table games are optional. Winning doubles the next eight sales without a deadline.
+* Prices allow an early purchase after three sales. The school goal uses available money. Later earnings goals keep counting through purchases. Rent, the cart and the new room still need money in hand. Paying the rent saves ₹4,000 later. A stall doubles sale value and helper pay.
+* Six deterministic paths in tests/shop.gd finish in roughly 10 to 16 minutes at different sale rates. These include six seconds per story and 0.8 seconds per purchase. Whole-order gestures, game winnings and reading time change this. Only a player can judge the result. The simulated calendar runs for 900 foreground seconds per year and at 20 times normal calendar time while away. Completing a story chooses the next childhood age. Time alone never makes that choice.
+
+## Original playtest notes
+
 # The first home
 
 A leaking roof gives the hand a job before the game asks for a word. The first coin goes into a tin. Later the same gesture takes money out, in front of a face. The last picture keeps the old room intact under the new one.

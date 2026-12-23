@@ -272,12 +272,154 @@
   ],
   "wish_label": "Buy %s · ₹%d",
   "wish_need": "%s · Save ₹%d more",
-  "complete": "Our little home",
+  "complete": "All done",
   "caught": "You caught the drip!",
   "pride": "Mina kept your first coin.",
   "gained": "You earned ₹%d.",
   "lowest": "We settled on my lowest price.",
   "run": "Glass %d of 5  ·  Stars %d",
   "cup_stars": "Stars %d of 5  ·  Best %d",
-  "best_run": "Best round  ·  %d of 5 stars"
+  "best_run": "Best round  ·  %d of 5 stars",
+  "rs": "₹",
+  "per_sec": "+₹%s/s",
+  "goals": [
+    "First day at school",
+    "Bir’s hungry goat",
+    "Fix Maya’s kite",
+    "Market day",
+    "Fix the roof",
+    "Buy your own cart",
+    "Build a second room"
+  ],
+  "built": "Two rooms!",
+  "see_town": "See town",
+  "goal_go": [
+    "Choose ›",
+    "Meet Bir ›",
+    "Help ›",
+    "Pack ›",
+    "Fix it ›",
+    "Buy ›",
+    "Build ›"
+  ],
+  "tip_cash": "Tip ₹%s",
+  "shop_name": [
+    "Family tea",
+    "Tea & fruit",
+    "Family shop"
+  ],
+  "goods": [
+    "Tea",
+    "Fruit",
+    "Kite"
+  ],
+  "serve_now": "Sell %s",
+  "upgrades": [
+    "Better kettle",
+    "Get help",
+    "Shop",
+    "My home"
+  ],
+  "done": "Done",
+  "decorations": [
+    "Painted sign",
+    "Porch lights",
+    "Party flags",
+    "Bright flowers",
+    "Gold trim",
+    "Star lights"
+  ],
+  "comfort": [
+    "Soft pillows",
+    "New radio",
+    "Window plants",
+    "Family photo",
+    "Flower pots",
+    "Gold stars"
+  ],
+  "improves": [
+    "+₹%d each sale",
+    "+₹%d per second",
+    "+₹%d each tip",
+    "+₹%d per second"
+  ],
+  "shop_tabs": [
+    "Shop",
+    "Home",
+    "Games"
+  ],
+  "mini": [
+    "Pour tea",
+    "Count",
+    "Pack",
+    "Match"
+  ],
+  "hold_sell": "Tap or hold to sell tea.",
+  "match_order": "Sell what they ask for to earn a tip.",
+  "mixed": "A mixed order! Follow the pictures.",
+  "extra_sales": "Double pay for %d more sales!",
+  "first_tap": "Tap Sell Tea to serve your first cup.",
+  "perfect_game": "Win to earn double pay for 8 sales.",
+  "shop_stats": "My shop",
+  "stats_names": [
+    "My money",
+    "Things sold",
+    "Orders filled",
+    "Tips earned",
+    "Shop income"
+  ],
+  "back_shop": "Back to my shop",
+  "goal_detail": [
+    "Raju needs medicine. You need shoes.",
+    "Bir is coming to collect the rent.",
+    "Maya wants to fly her kite.",
+    "Help Mina pack her fruit.",
+    "Keep the rain off your bed.",
+    "Make Bir an offer for his cart.",
+    "Give everyone a place to sleep."
+  ],
+  "unlocks": [
+    "Next you can sell fruit.",
+    "Bir remembers who pays him.",
+    "Next you can sell kites.",
+    "Next you can take mixed orders.",
+    "Next you earn bigger tips.",
+    "Your cart doubles sales and help.",
+    "See your home from the hills."
+  ],
+  "save_more": "Save ₹%d more.",
+  "sell_more": "Earn ₹%d more. You can spend it.",
+  "upgrade_paid": "Now you earn ₹%d each sale!",
+  "help_paid": "Your family earns ₹%d a second.",
+  "tips_paid": "Your tips grew to ₹%d!",
+  "need_more": "You need ₹%d more.",
+  "bonus": "Pour once. Hit the line for double pay.",
+  "go_home": "Back to shop",
+  "good_order": "Order filled! ₹%d tip",
+  "new_goods": [
+    "Sell fruit too!",
+    "Bir will give you a better price.",
+    "Now you can sell kites!",
+    "Watch for mixed orders!",
+    "Your tips just got bigger.",
+    "The cart is yours! Double pay.",
+    "A bed for everyone!"
+  ],
+  "order_up": "Tap the new goal above to keep going.",
+  "choose_cost": "Choose one. Each costs ₹50.",
+  "shoe_gain": "+₹2 each sale",
+  "med_gain": "+₹4 a second",
+  "rent_note": "Pay now for a cheaper cart later.",
+  "gain_cash": "You earned ₹%d!",
+  "go_shop": "My shop",
+  "again_play": "Tap or hold to keep selling.",
+  "still_play": "Keep playing",
+  "room_ready": "Build for ₹240,000",
+  "resume": "Keep selling",
+  "catch": "Tap the pot or move it under the drip.",
+  "bigger": "Bigger orders pay more.",
+  "swipe_tip": "Swipe up on gold to fill the order.",
+  "helper_tap": "Tap the order. Your helper will fill it.",
+  "fill_order": "Fill the order",
+  "cart_price": "Bir wants ₹50,000."
 }

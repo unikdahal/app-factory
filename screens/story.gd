@@ -3,7 +3,7 @@ extends "res://hands/work.gd"
 func choose() -> void:
 	sky()
 	room()
-	header(t("choice"),t("gentle") if s.gentle else t("fever"),t("price"))
+	header(t("choice"),t("gentle") if s.gentle else t("fever"),t("choose_cost" if life.shop else "price"))
 	actor(0,221,496,1.12,3)
 	actor(3,102,497,.95,4)
 	actor(1,161,504,.79,3)
@@ -11,7 +11,8 @@ func choose() -> void:
 		var x := 96+168*j
 		var y := bottom-144
 		plaque(x-71,y-45,142,91,Color(NIGHT,.94),GOLD,1.5,11)
-		item(j,x,y,77)
+		item(j,x,y-7 if life.shop else y,67 if life.shop else 77)
+		if life.shop:label(t("shoe_gain" if j==0 else "med_gain"),x,y+28,13,MINT,130)
 		hit("pick"+str(j),x-73,y-50,146,105,t(Life.stories[0].acts[j].word))
 		button("pick"+str(j),t(Life.stories[0].acts[j].word),x,bottom-63,148,1 if j else 0)
 
@@ -75,7 +76,7 @@ func goat_scene() -> void:
 		button("leaf",t("leaf"),180,bottom-60,300)
 	else:
 		item(2,302,398,30)
-		header(t("rent"),t("rent2"))
+		header(t("rent"),t("rent_note" if life.shop else "rent2"))
 		button("rent0",t(Life.stories[1].acts[0].word),96,bottom-70,148)
 		button("rent1",t(Life.stories[1].acts[1].word),264,bottom-70,148,1)
 
@@ -163,7 +164,19 @@ func rise_scene() -> void:
 	var q := smoothstep(.75,4.0,v)*(1-smoothstep(6,9,v)) if intro else v
 	if s.calm and intro:q=1.0
 	town(q,smoothstep(0,.8,v) if intro else 1.0)
-	if intro:
+	if life.shop:
+		if intro:
+			if age_time>2:small("photo",t("back_shop"),180,bottom-56)
+		else:
+			if view>.05:caption(t("rise"),bottom-129)
+			button("leave",t("back_shop"),180,bottom-63)
+			hit("zoom",307,263,52,277,t("room_view"))
+			stroke(337,299,337,493,NIGHT,9)
+			stroke(337,299,337,493,GOLD,2)
+			for i in range(5):ball(337,299+48.5*i,4,PAPER)
+			ball(337,493-194*view,10,RED)
+			ring(337,493-194*view,10,GOLD,2)
+	elif intro:
 		if age_time>8.6 or s.calm:button("photo",t("photo"),180,bottom-62)
 		elif age_time>3:small("photo",t("quick"),180,bottom-56)
 	else:

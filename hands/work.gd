@@ -85,15 +85,16 @@ func pour_scene() -> void:
 	var intro := t(s.side) if s.cups==0 and age_time<3.4 else t("cup")%[s.cups+1,life.cups_needed()]
 	if s.side=="play" and s.cups>0: intro=t("run")%[s.cups+1,s.stars]
 	header(t("tea"),t("tap_fill" if s.taps else "pour"),intro)
-	if bottom>757:
+	if bottom>757 and not life.shop:
 		for i in range(life.cups_needed()):
 			var x := 180+(i-(life.cups_needed()-1)*.5)*36
 			shape([x-9,615,x+9,615,x+6,635,x-6,635],GOLD if i<=n else PINE,PAPER,1.3)
 			if n==i:star(x,625,5,WINE)
 	hit("pour",21,270,220,276,t("pour"))
 	button("pour",t("stop") if pouring else t("tap" if s.taps or tap_count>0 else "hold"),180,bottom-82,302)
-	small("auto",t("help_tea") if not s.stall else t("fill"),180,bottom-29)
-	if s.finished: small("finish",t("finish"),310,bottom-29,80)
+	if life.shop:small("leave",t("back_shop"),180,bottom-29)
+	else:small("auto",t("help_tea") if not s.stall else t("fill"),180,bottom-29)
+	if s.finished and not life.shop: small("finish",t("finish"),310,bottom-29,80)
 
 func bundle(x:float,y:float,n:int) -> void:
 	var h := mini(9,ceili(n/50.0))
@@ -103,7 +104,10 @@ func bundle(x:float,y:float,n:int) -> void:
 	plaque(x-44+h,v-21,88,42,Color("a9dbac"),PINE,2,3)
 	plaque(x-40+h,v-17,80,34,Color.TRANSPARENT,PINE,1,2)
 	for u in [-29,29]:star(x+h+u,v,8,PINE)
-	label(money(n),x+h,v,14,PINE,49,false)
+	label(money(asking_price(n)),x+h,v,14,PINE,61,false)
+
+func asking_price(n:int) -> int:
+	return n*100 if life.shop and s.step=="offer" else n
 
 func spend() -> void:
 	sky(false)
@@ -114,14 +118,14 @@ func spend() -> void:
 	var mood:int = 1 if costly else (2 if amount<200 else 3)
 	actor(2 if haggle else 0,179,489,1.5,mood if haggle else (1 if amount>=50 else 3),.30+amount/(740.0 if haggle else 80.0))
 	if haggle:
-		var title := t("offer")
-		if s.tries==1: title=t("price2")%(life.minimum_offer()+40)
-		if s.tries==2: title=t("offer_tip")%life.minimum_offer()
+		var title := t("cart_price" if life.shop else "offer")
+		if s.tries==1: title=t("price2")%asking_price(life.minimum_offer()+40)
+		if s.tries==2: title=t("offer_tip")%asking_price(life.minimum_offer())
 		if s.tries==3:
-			header(t("last_price"),money(life.minimum_offer()))
+			header(t("last_price"),money(asking_price(life.minimum_offer())))
 			pic(TIN,103,479,154)
 			bundle(177,492,life.minimum_offer())
-			button("bid",t("pay_last")%life.minimum_offer(),180,bottom-63)
+			button("bid",t("pay_last")%asking_price(life.minimum_offer()),180,bottom-63)
 			return
 		header(title,t("hint2" if s.goat==0 else "hint"),t("tries")%(s.tries+1))
 	else:
@@ -135,7 +139,7 @@ func spend() -> void:
 		var by := bottom-65
 		caption(t("deal"),minf(628,by-48))
 		button("less","−",45,by,56,1)
-		button("bid",t("bid")%amount,180,by,194)
+		button("bid",t("bid")%asking_price(amount),180,by,194)
 		button("more","+",315,by,56,1)
 	else:
 		button("give",t("give"),180,bottom-81)
@@ -285,12 +289,12 @@ func task_scene() -> void:
 		ball(x,y,8,PINE if i>=d.round else GOLD)
 		ring(x,y,8,PAPER)
 		if i<d.round:star(x,y,6,WINE)
-	button("quick",t("help"),250,y,164,1,46)
+	button("quick",t("back_shop" if life.shop else "help"),250,y,164,1,46)
 
 func exchange(who:int,f:float) -> void:
 	sky()
 	room()
-	var cash:int = s.price if who==2 else 50
+	var cash:int = s.price*(100 if life.shop else 1) if who==2 else 50
 	header(t("fare")%cash if who==2 else t("give"))
 	var p := smoothstep(0,.65,f)
 	actor(who,179,489,1.5,1,.35+.55*p)

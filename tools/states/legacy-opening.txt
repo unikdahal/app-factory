@@ -1,0 +1,111 @@
+expect rain
+see night
+drag 254 488 116 384
+expect cloth
+wait 1.5
+tap 170 664
+expect tea
+hold 178 713 2.6
+expect coin
+drag 248 416 180 503
+expect tea
+hold 178 713 1.75
+tap 170 741
+hold 178 713 2.86
+tap 170 741
+expect day
+tap 170 758
+expect choice
+see shoes
+tap 260 653
+expect give
+drag 175 530 207 421
+expect result
+wait 1
+tap 180 733
+expect photo
+tap 182 746
+expect day
+tap 176 758
+expect goat
+see goat
+tap 180 739
+expect rent
+tap 96 731
+expect result
+tap 180 738
+tap 180 748
+tap 180 758
+expect kite
+tap 180 274
+tap 227 317
+tap 284 362
+tap 232 413
+tap 180 482
+tap 128 413
+tap 76 362
+tap 133 317
+tap 180 364
+expect result
+tap 180 738
+tap 180 748
+tap 180 758
+expect load
+drag 180 329 290 451
+tap 72 448
+tap 180 449
+tap 72 451
+tap 286 448
+tap 180 451
+expect result
+tap 180 738
+tap 180 748
+tap 180 758
+expect tiles
+drag 180 455 210 243
+tap 148 281
+tap 86 243
+tap 272 281
+tap 272 243
+tap 210 281
+tap 148 243
+tap 86 281
+expect result
+tap 180 738
+tap 180 748
+tap 180 758
+expect cart
+drag 120 465 235 460
+expect offer
+drag 167 535 164 498
+expect offer
+see offer
+drag 165 536 166 436
+wait 1
+expect tea
+hold 180 720 2.6
+tap 180 750
+hold 180 720 1.88
+tap 180 750
+expect build
+tap 180 720
+expect rise
+wait 3.4
+tap 180 744
+expect photo
+see photo
+tap 180 745
+expect end
+see end
+tap 180 666
+expect end
+see cushions
+tap 263 729
+wait 1
+see valley
+tap 180 734
+wait 1
+tap 96 728
+expect tea
+tap 299 771
+expect end

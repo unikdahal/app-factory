@@ -1,17 +1,17 @@
-# Ten minutes with Room to Rich
+# Room to Rich • The family shop
 
-Try the opening without reading ahead. If you get stuck, note the first place you had to guess. You can stop at any photo.
+Try the first few minutes without a guide. Notice the first time you have to guess or want to leave.
 
-| Time | What to try |
-|---|---|
-| First minute | Start with sound on. Try to help the sleeping child. Can you tell when you succeed? |
-| Minutes 2–3 | Pour by hand, then let Mina pour. Try to stop at the gold line. Listen for the coin and feel the tap. |
-| Minutes 4–5 | Visit school, help Mina or play with Maya. Try the first family choice. Close the app and reopen it. Look for the same family, coins and choice. |
-| Minutes 6–7 | Use **Quiet year** if you want to move faster. Watch the goat with sound off. Open the menu and look at **People** and **Photos**. |
-| Minutes 8–9 | Try offering Bir less. See whether he remembers you. Build the room, let the camera travel, then look around. |
-| Last minute | Sell five more glasses or try a home upgrade. Open **Settings**. Try bigger words and **Taps only**. Check whether buttons stay clear. |
+## Things to try
 
-These are suggestions. Take longer if you like. You can finish later. The phone and browser keep separate saves.
+* Catch the rain and pick a colour. Sell three cups and buy a better kettle.
+* Hold to sell, or swipe up from the gold item. After you get help, tap an order to fill it. You can also use **Taps only** in Settings.
+* Tap **Home** and buy something you can see. The top bar shows your next goal. Tap it to see what opens next.
+* Play one quick game. Try stopping the tea on the line. A win doubles the next eight sales.
+* Choose what to buy for school. Look at **Photos** and **People** in the menu. Try closing the app and returning.
+* Meet the goat. Later, see what Bir remembers when he sells you his cart. Build a second room, then try **See town**.
+
+The phone and browser keep separate families. Your age changes when you finish a story. Taking a break costs nothing.
 
 ## Five questions
 

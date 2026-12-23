@@ -25,6 +25,12 @@ func begin(g,args:PackedStringArray) -> void:
 		get_tree().quit(int(fail))
 		return
 	if args.size()>2:only=args[2]
+	await shop_tour(g)
+	# Preserve the original comparison strips for the camera and hand scenes.
+	g.life=game.Life.new()
+	g.life.transient=true
+	g.s=g.life.s
+	g.tab=0
 	var s:Dictionary=g.s
 	g.transfer_time=0
 	g.time=.93
@@ -166,3 +172,65 @@ func play(file:String) -> void:
 				await get_tree().process_frame
 				await RenderingServer.frame_post_draw
 	print("TOUCH DONE ",game.s.step," ",game.s.cash)
+
+func shop_tour(g) -> void:
+	g.life.open_shop()
+	g.film_time=0
+	g.perform("pot")
+	g.perform("dye",3)
+	await shot("shop")
+	var state:Dictionary=g.s
+	var shop=g.life.shop
+	var count:=0
+	for j in range(7):
+		var i:=0
+		while not shop.enough() and i<2000:
+			i+=1
+			shop.sell(state.market.want)
+			g.life.tick(.45)
+			var best:=-1
+			for option in range(4):
+				if shop.price(option)>0 and (best<0 or shop.price(option)<shop.price(best)):best=option
+			if best>=0 and state.cash>=shop.price(best) and (j<6 or shop.price(best)<50000):shop.buy(best)
+			if i==5:
+				g.shown=state.cash
+				g.tab=j%3
+				g.home_zoom=1 if g.tab==1 else 0
+				g.album_time=5
+				g.note_time=0
+				g.transfer_time=0
+				await shot("selling"+str(j))
+		g.tab=0
+		g.home_zoom=0
+		g.shown=state.cash
+		g.note_time=0
+		await shot("ready"+str(j))
+		g.perform("story")
+		match state.step:
+			"choice":
+				await shot("school")
+				g.perform("pick",1)
+				g.perform("give")
+			"goat":
+				g.perform("leaf")
+				g.perform("rent",0)
+			"kite","load","tiles":
+				while state.step!="shop":g.perform("part",state.progress)
+			"cart":
+				g.perform("pull")
+				g.perform("bid",g.life.minimum_offer())
+			"rise":g.perform("photo")
+			_:
+				fail=true
+				push_error("Could not play stage "+str(j))
+				return
+		g.transfer_time=0
+		g.album_time=5
+		g.note_time=0
+	g.shown=state.cash
+	await shot("open_shop")
+	g.pane="stats"
+	await shot("stats")
+	g.pane=""
+	if not state.finished or state.photos.size()!=6:fail=true
+	print("SHOP TOUR ",state.photos.size()," photos")

@@ -87,6 +87,9 @@ func rain() -> void:
 	room(2 if dry else 1,false)
 	downpour()
 	var p := Vector2(116,384) if dry else (mouse if press=="pot" else PAN)
+	if dry and life.shop and not s.calm:
+		var a:=smoothstep(0,.22,age_time)
+		p=(mouse if mouse.distance_to(LEAK)<72 else PAN).lerp(LEAK,a)-Vector2(0,sin(a*PI)*22)
 	if not dry and press!="pot":
 		shine(p.x,p.y,52,GOLD)
 		ring(p.x,p.y,34+2*sin(time*3),GOLD,2)
@@ -94,7 +97,7 @@ func rain() -> void:
 		route(Vector2(215,476),Vector2(132,388),11.0)
 		hit("pot",200,438,117,105,t("rain"))
 		hit("pot",78,334,80,110,t("rain"))
-	if not dry and time>4.0:caption(t("guide"),bottom-74)
+	if not dry and time>(1 if life.shop else 4.0):caption(t("catch" if life.shop else "guide"),bottom-74)
 	if not dry and press=="pot":ring(116,414,29,MINT,2.5)
 	var f := fmod(time,1.34)/1.34
 	var y := 314+(59 if dry else 110)*f*f
@@ -113,12 +116,18 @@ func rain() -> void:
 			ball(116+(j-3)*10*a,375-sin(a*PI)*(15+posmod(j*7,20)),2.6*(1-a)+.4,Color("b9f2ff"))
 		ring(116,375,9+fmod(age_time*16,8),Color("ceefff",.7),1)
 	if dry:
-		if age_time<.93 and not s.calm:
+		if age_time<(.22 if life.shop else .93) and not s.calm:
 			for j in range(6):
 				star(68+cos(j*TAU/6)*31,420+sin(j*TAU/6)*29,3,GOLD)
 			return
+		var eased:=1.0
+		if life.shop and not s.calm:eased=smoothstep(.18,.5,age_time)
+		shift.y=-175*(1-eased)
+		transform()
 		header(t("cloth"),t("colour"))
-		var y0 := bottom-130
+		shift.y=0
+		transform()
+		var y0 := bottom-130+158*(1-eased)
 		plaque(21,y0-34,318,135,NIGHT,GOLD,1.4,12)
 		for i in range(8):
 			var x := 74+(i%4)*71
@@ -131,7 +140,7 @@ func rain() -> void:
 					star(u,v+h,3.8,GOLD)
 			for j in range(i+1):
 				ball(x+(j-i*.5)*5,v,1.55,PAPER)
-			hit("dye"+str(i),x-34,v-29,68,58,t("dye")%tx("dyes",i))
+			if eased>=.97:hit("dye"+str(i),x-34,v-29,68,58,t("dye")%tx("dyes",i))
 
 func upper_floor(f:float) -> void:
 	var h := 111+194*f

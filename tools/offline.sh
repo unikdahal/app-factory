@@ -13,6 +13,7 @@ sed -i '/^enabled=PackedStringArray/c enabled=PackedStringArray()' project.godot
 sed -i -e "/gradle_build\/min_sdk=/d" -e "/gradle_build\/target_sdk=/d" export_presets.cfg
 sed -i -e 's/^gradle_build\/use_gradle_build=true/gradle_build\/use_gradle_build=false/' -e 's/^architectures\/x86_64=true/architectures\/x86_64=false/' -e 's/^permissions\/internet=true/permissions\/internet=false/' -e 's/^package\/signed=true/package\/signed=false/' export_presets.cfg
 godot --headless --editor --import
+godot --headless --check-only --script screens/main.gd
 godot --headless --export-release Android "$dest/phone-unsigned.apk"
 sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 bin="$sdk/build-tools/36.1.0"

@@ -10,7 +10,9 @@ Load `rules/life.gd` and create one instance per family. It extends RefCounted. 
 | `away(unix_seconds)` | Advance the last seen timestamp monotonically. Offer capped stall profit and up to three visits. |
 | `save_game()` | Flush to a pending file, rotate the previous three files, and report write errors via `failed`. |
 
-### Input and output
+Call `open_shop()` after `load_game()` for the current game. This migrates the previous save in memory. The first subsequent save persists it. The market uses `act("sell", product)`, `act("order")`, `act("upgrade", row)`, `act("game", index)`, `act("story")` and `act("leave")`. Sales update the wallet synchronously. The screen batches saves during holds and flushes at an order, purchase, story, pause or close. All prices and rates are in `rules/shop.gd`. A paid-off goal only opens the next choice when the player asks. Completed story beats archive the photo automatically.
+
+### Original chapter input and output
 
 The screen reads `s.step` and sends an action. Check the new step after each accepted action. The rules are synchronous. Screens do not need to subscribe to events.
 

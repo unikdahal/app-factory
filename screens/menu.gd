@@ -21,7 +21,7 @@ func panel() -> void:
 				for i in range(3):
 					var key:String = ["photos","memories","settings"][i]
 					button("album" if i==0 else key,t(key),180,y+268+61*i,279,1)
-				if s.stall:
+				if s.stall and not life.shop:
 					label(t("demo"),180,y+440,14,PAPER,302)
 					label(t("best_run")%s.star_best if s.rounds>0 else t("best")%s.best,180,y+472,14,MINT)
 				button("home",t("home"),180,bottom-56,277)

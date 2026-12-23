@@ -326,14 +326,14 @@ def house():
  for side in [7,354]:bushes(side,563,1.3,'133642','215349')
  save('house')
 if __name__=='__main__':house()
-# Six expressions and five faces. All share the same neck and wrist anchors.
-skin=['d77342','e08b50','ad5435','cc6735','d5733a']
-cheek=['ffac68','ffbb73','f08850','f69756','f19b57']
-hair=['261729','211529','ece2b8','2b182b','251729']
-cloth=['b63133','157979','8e2d34','20537b','b94529']
+# Six expressions for the family and the neighbourhood. All share the same neck and wrist anchors.
+skin=['d77342','e08b50','ad5435','cc6735','d5733a','a8492e','d87e53','bf5334','a44c32']
+cheek=['ffac68','ffbb73','f08850','f69756','f19b57','ee8957','ffb279','f69552','e5844c']
+hair=['261729','211529','ece2b8','2b182b','251729','211931','eee0b7','442036','351c2d']
+cloth=['b63133','157979','8e2d34','20537b','b94529','b57419','277268','843956','40528c']
 def face(who,mood=0):
  a=skin[who];b=cheek[who];d=hair[who];mom=who==0;old=who==2
- if mom or who==4:
+ if mom or who in (4,6):
   el(-5,1,21,24,ink,deep)
   dot(-18,7,10,ink)
   for i in range(4):bloom(-20,-3+i*3,2.8,gold)
@@ -341,19 +341,37 @@ def face(who,mood=0):
  else:el(0,-5,20,19,d,ink)
  for x in [-17,17]:
   el(x,3,4,5.8,a,ink,1.35);el(x,4,1.8,2.6,'973e31')
-  if mom or who==4:el(x,10,2.6,3.4,gold,ink,.95);dot(x,9,1,light)
+  if mom or who in (4,6):el(x,10,2.6,3.4,gold,ink,.95);dot(x,9,1,light)
  path(ramp(-15,0,16,0,a,b,b,a),'M-17 -6 Q-16 -20 0 -20 Q17 -18 17 -6 L16 6 C16 13 6 21 0 21 C-6 21 -16 14 -16 6Z',ink,1.6)
  if old:
   path(d,'M-19 0 Q-23 -20 -6 -22 Q-4 -8 -15 -6 L-17 3Z M19 0 Q22 -21 4 -21 Q5 -8 15 -6 L16 4Z',ink,1.25)
   path('7e2931','M-21 -14 L-23 -24 L-6 -29 L18 -26 L21 -13Z',ink,1.4)
   pat(-21,-23,42,8,wine,'f59946')
   for y in [-10,-7]:line(a,.7,-6,y,7,y)
- elif mom or who==4:
+ elif mom or who in (4,6):
   path(d,'M-18 3 C-25 -22 -6 -27 2 -22 Q25 -22 17 4 Q16 -8 2 -15 Q-3 -8 -14 -7Z',ink,1)
   path(None,'M-17 -7 Q-8 -11 -4 -17 M7 -18 Q15 -14 16 -10','663443',1.5)
  else:
   path(d,'M-18 3 Q-24 -7 -18 -14 Q-24 -17 -15 -18 Q-12 -26 -3 -22 Q1 -27 9 -22 Q20 -22 20 -12 L24 -10 L18 -6 L16 4 Q13 -8 11 -11 Q6 -6 -6 -6 L-3 -10 Q-12 -6 -14 -8Z',ink,1)
   path(None,'M-14 -14 Q-8 -14 -6 -19 M-5 -13 Q3 -13 7 -18 M10 -18 Q14 -17 15 -14','563143',1.6)
+ if who==5:
+  path(teal,'M-20 -9 L-17 -23 Q-3 -33 17 -24 L22 -11 Q-4 -16 -20 -9Z',ink,1.5)
+  path('d58824','M-26 -9 Q-15 -16 19 -14 L21 -11 Q-5 -10 -26 -6Z',ink,1.4)
+  star(-3,-20,5,light)
+ if who==6:
+  el(21,-15,8,9,d,ink,1.2)
+  path('277268','M-23 -5 Q-21 -29 1 -26 Q17 -27 20 -10 Q3 -22 -23 -5Z',ink,1.5)
+  path(None,'M-22 -9 Q-2 -24 18 -13',gold,1.6)
+  dot(0,-7,2,red)
+ if who==7:
+  for i in range(8):
+   x=-18+i*5
+   el(x,-13-7*sin(i*.45),6,7,d,ink,.85)
+   el(x+1,-14-7*sin(i*.45),2,3,'683142')
+ if who==8:
+  path(b,'M-16 -5 Q-20 -21 -3 -22 Q13 -24 16 -6 Q1 -4 -16 -5',None)
+  path('321928','M-12 12 Q0 4 12 12 L7 13 L0 11 L-7 14Z',ink,.9)
+  path(None,'M-7 -14 Q-1 -16 7 -14','c16441',1.1)
  for j in [-1,1]:
   put(7*j,2,j,0,1)
   el(3,5,4,2.3,('c3402a',.5))
@@ -373,7 +391,7 @@ def face(who,mood=0):
  else:path(None,'M-4 12 Q0 %s 4 12'%([15,15,11,8,9,13][mood]),wine,1.3)
  if old:path(d,'M0 8 C-5 6 -8 15 -13 11 Q-11 17 0 11 Q13 17 13 10 C7 15 4 6 0 8Z',wine,.9)
 def body(w):
- a=cloth[w];b=skin[w];m=w in (0,4)
+ a=cloth[w];b=skin[w];m=w in (0,4,6)
  box(-6,-7,12,15,b,ink,1.4)
  # trousers and sandals
  for j in [-1,1]:
@@ -386,7 +404,7 @@ def body(w):
  path(ramp(-22,0,23,0,wine,a,a,a,wine) if m or w==2 else a,'M-7 0 Q-16 1 -19 6 L-16 22 L-20 46 Q0 51 20 46 L16 23 L20 6 Q15 0 7 0 Q1 16 -7 0Z',ink,1.7)
  if m:
   path(a,'M-16 27 Q0 21 17 24 L23 69 Q9 74 -23 70Z',ink,1.5)
-  path('ec7338','M-17 28 L-22 65 L20 65 L17 24Z',wine,1)
+  path('ec7338' if w!=6 else '217c74','M-17 28 L-22 65 L20 65 L17 24Z',wine,1)
   for x in [-14,-7,0,7,14]:line('b32c29',1.5,x,34,x*1.32,64)
   pat(-21,60,42,7,'802431',gold)
   path('b22631','M11 1 Q5 19 -17 26 L-16 36 Q1 32 18 9Z',wine,1.3)
@@ -397,13 +415,13 @@ def body(w):
   path('f4bd65','M-7 0 L0 6 L-5 11 L-10 2 Z M7 0 L0 6 L5 11 L10 2Z',wine,.95)
   pat(-18,38,36,6,wine if w==2 else '0a3d49',gold)
 def portraits():
- start(384,5*72,3)
- for w in range(5):
+ start(384,len(skin)*72,3)
+ for w in range(len(skin)):
   for i in range(6):
    put(32+i*64,36+w*72);face(w,i);end()
  save('faces',3)
- start(320,96)
- for w in range(5):
+ start(len(skin)*64,96)
+ for w in range(len(skin)):
   put(32+w*64,10);body(w);end()
  save('bodies',3)
 def bed(sleep):

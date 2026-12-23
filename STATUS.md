@@ -1,3 +1,13 @@
+# Family shop playtest • 0.2
+
+The first playtest did not pass the fun check. The second playtest replaces its opening loop and keeps the same childhood story. [Try this build](PLAYTEST.md). The later milestones are on hold pending the owner's response.
+
+The new APK uses version code 2. The web build uses the same rules. The offline builds have no ads, purchase flow or account. The app migrates older family saves when it loads. It keeps money, decisions, settings and pictures. An unfinished round of the old work routine returns to the shop.
+
+Current checks include six market simulations, optional games, market screenshots at three sizes, a real input script and an Android relaunch test. The original tours and paths remain as comparison tests. Physical phone performance and enjoyment still need player feedback.
+
+## Archive for version 0.1
+
 # First chapter playtest
 
 The owner can play from the first night through the second room, then serve tea and furnish the house. **The next decision is whether this opening is fun.** Use the [ten-minute guide and five questions](PLAYTEST.md). The later lives wait for that answer. If the opening falls flat, revise it before extending the game.

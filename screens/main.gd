@@ -1,4 +1,4 @@
-extends "res://screens/menu.gd"
+extends "res://screens/market.gd"
 var sounds: Dictionary = {}
 var fx: Array[AudioStreamPlayer] = []
 var channel := 0
@@ -6,8 +6,8 @@ var pinching := false
 var fingers := {}
 var pinch_span := 0.0
 var pinch_origin := 0.0
-var rain_player := AudioStreamPlayer.new()
-var tea_player := AudioStreamPlayer.new()
+var rain_player:AudioStreamPlayer
+var tea_player:AudioStreamPlayer
 var suspended := false
 var start_zoom := 0.0
 var end_zoom := 0.0
@@ -24,15 +24,20 @@ var transfer_time := 0.0
 var transfer_to := 0
 
 func _ready() -> void:
+	if snapshot:return
+	rain_player=AudioStreamPlayer.new()
+	tea_player=AudioStreamPlayer.new()
 	font.fallbacks=[preload("res://art/NotoSansDevanagari-Bold.ttf")]
 	var args := OS.get_cmdline_user_args()
 	capture = args.has("tour") or args.has("touch")
 	life.transient = capture
-	if not capture:
-		life.load_game()
-		if s.step=="offer": amount=100 if s.tries==0 else life.minimum_offer()
+	if not capture or (args.has("touch") and "legacy" not in args[2]):
+		if not capture:life.load_game()
+		life.open_shop()
+		shown=s.cash
+		if s.step=="offer": amount=300 if s.tries==0 else life.minimum_offer()
 		debug_state("open")
-		come_back()
+		if not capture:come_back()
 	for key in ["rain","tap","pour","paper","ting","tock","clink","pick","camera","shut","win","open","sell"]:
 		var stream:AudioStreamWAV = load("res://sound/"+key+".wav")
 		sounds[key]=stream
@@ -58,7 +63,7 @@ func _ready() -> void:
 
 func debug_state(action:String) -> void:
 	if OS.is_debug_build() and OS.get_name()=="Android":
-		print("ROOM_TEST ",action," ",s.step," ",s.cups)
+		print("ROOM_TEST ",action," ",s.step," ",s.cups," ",s.market.levels[0] if life.shop else 0)
 
 func come_back() -> void:
 	life.away(int(Time.get_unix_time_from_system()))
@@ -71,7 +76,7 @@ func store() -> void:
 	life.save_game()
 
 func _notification(what:int) -> void:
-	if not is_node_ready():return
+	if snapshot or not is_node_ready():return
 	match what:
 		NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT:
 			if not suspended and not capture:
@@ -111,7 +116,7 @@ func loop(pl:AudioStreamPlayer,do_play:bool) -> void:
 	elif pl.playing:pl.stop()
 
 func _process(delta:float) -> void:
-	if suspended:return
+	if snapshot or suspended:return
 	if capture and film_time>=0:
 		age_time=film_time
 		time=film_time
@@ -123,10 +128,12 @@ func _process(delta:float) -> void:
 	var elapsed:=delta if capture or frame_at==0 else (now-frame_at)*.001
 	frame_at=now
 	var dt := minf(elapsed,.32)
+	if life.shop:market_tick(dt)
 	slow = slow+dt if dt>.042 else 0.0
 	if slow>2.0:economical=true
 	if pane=="":
 		time+=dt
+		if transfer_time>0 and transfer_time<=dt and life.shop:blend()
 		transfer_time=maxf(0,transfer_time-dt)
 		age_time+=dt
 		hint=maxf(0,hint-dt)
@@ -167,6 +174,7 @@ func _draw() -> void:
 	hitboxes.clear()
 	match s.step:
 		"rain","cloth":rain()
+		"shop":market()
 		"tea","coin":pour_scene()
 		"choice":choose()
 		"give","offer":spend()
@@ -182,18 +190,28 @@ func _draw() -> void:
 	if transfer_time>0:
 		hitboxes.clear()
 		exchange(transfer_to,1.0-transfer_time/.88)
-	if not s.step in ["rain","cloth","rise"]:hud()
+	if s.step not in ["rain","cloth","rise","shop"]:
+		if life.shop:
+			tag()
+			if s.step in ["choice","goat","kite","load","tiles","cart"]:small("leave",t("back_shop"),180,bottom-19,225)
+		else:hud()
 	if pane!="":
 		hitboxes.clear()
-		panel()
+		if pane in ["goal","stats"]:info_panel()
+		else:panel()
 	if life.failed:caption(t("failed"),bottom-31)
-	if not capture:access()
+	if not capture and not snapshot:access()
 
 func access() -> void:
-	var codes := str(center)
+	var codes:String=str(center)+s.step+pane
 	for entry in hitboxes:
-		codes+=entry.id+"|"+entry.title
-	if sequence==codes:return
+		codes+=entry.id+"|"
+		if entry.id not in ["stats","goal"]:codes+=entry.title
+	if sequence==codes:
+		for entry in hitboxes:
+			if entry.id in ["stats","goal"] and focus_map[entry.id].accessibility_name!=entry.title:
+				focus_map[entry.id].accessibility_name=entry.title
+		return
 	sequence=codes
 	# ADB still sends real input. Expose current touch centres in debug builds
 	# so the emulator waits for controls even on slow software renderers.
@@ -207,7 +225,7 @@ func access() -> void:
 	focus_map.clear()
 	for entry in hitboxes:
 		var id:String=entry.id
-		if focus_map.has(id):continue
+		if focus_map.has(id) or id=="noop":continue
 		var b := Button.new()
 		b.position=center+entry.rect.position
 		b.size=entry.rect.size
@@ -221,7 +239,9 @@ func access() -> void:
 		focus_map[id]=b
 
 func go_back() -> void:
+	if life.shop and pane!="":blend()
 	match pane:
+		"stats","goal":pane=""
 		"away":activate("collect")
 		"reset","credits":pane="settings"
 		"test":pane="credits"
@@ -230,13 +250,42 @@ func go_back() -> void:
 		"menu","visitors":pane=""
 		_:
 			if s.step=="give":perform("back")
+			elif life.shop and s.step in ["choice","goat","kite","load","tiles","cart","tea","task","end"]:perform("leave")
 			elif s.step in ["rain","cloth"]:store()
 			else:activate("menu")
 
 func perform(a:String,v:int=0) -> void:
 	var was:String=s.step
+	var prior:int=s.cash
+	var sales:int=s.get("market",{}).get("orders",0)
+	var previous:Dictionary={}
+	if life.shop and a not in ["sell","order","upgrade","part","answer","visitor","collect"]:
+		previous=s.duplicate(true)
+	elif life.shop and a in ["part","answer"]:
+		var n:int={"kite":9,"load":6,"tiles":8}.get(s.step,0)
+		if a=="answer" or s.progress==n-1:previous=s.duplicate(true)
 	if not life.act(a,v):return
-	if a=="give" or (a=="bid" and s.step=="tea"):
+	if life.shop:
+		if a in ["sell","order"]:
+			sale_effects(v if a=="sell" else last_product,sales)
+			return
+		if a=="upgrade":
+			upgrade_effects(v)
+			store()
+			return
+		if was!=s.step:
+			if was not in ["cloth","rain"] and not previous.is_empty():blend(previous)
+			start_day=was=="cloth"
+			if s.step=="shop":
+				go_market(was,prior)
+				if a=="leave":
+					album_time=4
+					note_time=0
+					view=0
+					change=0
+			if s.step=="rise":view=0
+			if s.step=="offer":amount=300
+	if a=="give" or (a=="bid" and s.step in ["tea","shop"]):
 		transfer_time=.88
 		transfer_to=0 if a=="give" else 2
 	if was!=s.step:
@@ -251,7 +300,7 @@ func perform(a:String,v:int=0) -> void:
 		auto_pour=false
 		drift=0
 		tap_count=0
-		amount=100 if s.step=="offer" else 0
+		amount=(300 if life.shop else 100) if s.step=="offer" else 0
 		if s.step=="photo":flash=.97
 	if a=="answer":hint=1.05
 	if a=="wish":hint=1.8
@@ -272,6 +321,35 @@ func perform(a:String,v:int=0) -> void:
 	buzz()
 
 func activate(id:String) -> void:
+	if life.shop:
+		if id in ["noop",""]:return
+		if id=="order":last_product=s.market.want
+		if id in ["menu","album","settings","credits","reset","home","memories","goal","stats","clear","prev","after"] or id.begins_with("photo_"):blend()
+		if id in ["goal","stats"]:
+			pane=id
+			effect("paper")
+			return
+		if id.begins_with("tab"):
+			var i:=int(id.right(1))
+			if tab!=i:
+				last_tab=tab
+				tab=i
+				turn=0
+				note_time=0
+				effect("paper")
+			return
+		if id.begins_with("upgrade"):
+			var i:=int(id.right(1))
+			if s.cash<life.shop.price(i):
+				tell(t("need_more")%(life.shop.price(i)-s.cash))
+				effect("tock")
+				return
+		if id=="town":
+			blend()
+			life.step("end")
+			view=0
+			activate("view")
+			return
 	if id.begins_with("ans"):
 		perform("answer",int(id.substr(3)))
 		return
@@ -306,6 +384,12 @@ func activate(id:String) -> void:
 			life.browser_save=storage
 			life.transient=capture
 			s=life.s
+			if old.has("market"):life.open_shop()
+			tab=0
+			shown=0
+			start_day=false
+			note_time=0
+			flights.clear()
 			if OS.has_feature("web"):s.revision=old.get("revision",0)
 			for key in ["large","taps","buzz","calm","sound","gentle"]: s[key]=old[key]
 			view=0
@@ -344,6 +428,9 @@ func activate(id:String) -> void:
 
 func move_input(p:Vector2) -> void:
 	mouse=p
+	if press.begins_with("sell") and down.y-p.y>52 and serving_number==s.market.orders:
+		activate("order")
+		press=""
 	if press=="note":
 		var prior:=amount
 		if s.step=="offer":amount=clampi(roundi((down.y-p.y)/5)*20,0,500)
@@ -367,7 +454,13 @@ func pointer(p:Vector2,is_down:bool) -> void:
 				press=h.id
 				break
 		if OS.is_debug_build() and OS.get_name()=="Android":print("ROOM_TEST finger ",press)
-		if press=="stitch": perform("part",s.progress)
+		if press.begins_with("sell"):
+			held=.38
+			var match_order:bool=int(press.right(1))==s.market.want
+			serving_number=s.market.orders if match_order else -1
+			if s.taps and match_order:activate("order")
+			else:activate(press)
+		elif press=="stitch": perform("part",s.progress)
 		elif press=="pour":
 			pour_hold=not pouring
 			if pouring:
@@ -378,6 +471,7 @@ func pointer(p:Vector2,is_down:bool) -> void:
 		return
 	var action:=press
 	press=""
+	if action.begins_with("sell"):return
 	var dragged:=down.distance_to(p)>11
 	match action:
 		"","stitch":return
@@ -441,13 +535,17 @@ func pinch(e:InputEvent) -> bool:
 	return pinching and not (e is InputEventKey)
 
 func _input(e:InputEvent) -> void:
-	if suspended:return
+	if snapshot or suspended:return
 	if e is InputEventScreenTouch or e is InputEventScreenDrag:
 		last_touch_at=Time.get_ticks_msec()
 	# Some input drivers send a second mouse press for the same finger.
 	if e is InputEventMouse and Time.get_ticks_msec()-last_touch_at<700:return
 	if pinch(e):return
-	if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE:go_back()
+	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode==KEY_ESCAPE:go_back()
+		elif s.step=="shop" and pane=="":
+			if e.keycode in [KEY_1,KEY_2,KEY_3]:perform("sell",e.keycode-KEY_1)
+			elif e.keycode==KEY_SPACE:perform("sell",s.market.want)
 	if e is InputEventScreenTouch:
 		if e.pressed:
 			if active_finger>=0:return
@@ -458,3 +556,105 @@ func _input(e:InputEvent) -> void:
 	elif e is InputEventScreenDrag and e.index==active_finger:move_input(e.position-center)
 	elif e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.device!=-1:pointer(e.position-center,e.pressed)
 	elif e is InputEventMouseMotion and e.device!=-1:move_input(e.position-center)
+
+func tell(st:String,duration:float=2.2) -> void:
+	shop_note=st
+	note_time=duration
+
+func sale_effects(i:int,orders:int) -> void:
+	var tip:bool=s.market.orders>orders
+	last_product=i
+	if tip:moved=0
+	if last_sale>.09:
+		effect("sell" if tip else "clink",.94+(.07*(s.market.sold%4)))
+		if tip or held>.35:buzz(12 if not tip else 23)
+	last_sale=0.0
+	if flights.size()>5:flights.pop_front()
+	flights.append({"t":0.0,"amount":s.gifts,"tip":tip,"dx":(s.market.sold%3-1)*29})
+	if tip and s.market.orders<=2:tell(t("good_order")%life.shop.bonus(),1.15)
+	if s.market.sold==1 or saved_sale>.55 or tip:
+		store()
+		saved_sale=0.0
+
+func upgrade_effects(i:int) -> void:
+	upgrade=i
+	upgrade_time=0
+	effect("win",1+.03*s.market.levels[i])
+	buzz(35)
+	if i==0:tell(t("upgrade_paid")%life.shop.value(0))
+	elif i==2:tell(t("tips_paid")%life.shop.bonus())
+	else:tell(t("help_paid")%life.shop.rate())
+
+func go_market(was:String,prior:int) -> void:
+	last_sale=4
+	held=0
+	flights.clear()
+	turn=1
+	previous_ready=life.shop.enough()
+	note_time=0
+	if was in ["give","rent","kite","load","tiles","offer","rise"] and s.step=="shop":
+		album_time=0 if was!="offer" else 3
+		tab=0
+		tell(tx("new_goods",life.shop.stage() if s.finished else life.shop.stage()-1),3)
+	elif was in ["task","tea"] and s.cash>prior:
+		tell(t("gain_cash")%(s.cash-prior))
+		effect("win")
+		tab=0
+
+func market_tick(dt:float) -> void:
+	# Outgoing views retain their last drawing in the canvas until freed.
+	if is_instance_valid(from_scene):
+		slide=minf(1,slide+dt/.27)
+		from_scene.modulate.a=1-smoothstep(0,1,slide)
+		from_scene.position.y=slide*slide*14
+		if slide>=1:
+			from_scene.queue_free()
+			from_scene=null
+	if pane!="":return
+	saved_sale+=dt
+	shown=lerpf(shown,s.cash,1-exp(-dt*16))
+	if absf(shown-s.cash)<.4:shown=s.cash
+	if s.step=="rise" and (age_time>8.8 or (s.calm and age_time>1.0)):perform("photo")
+	if s.step!="shop":return
+	turn=minf(1,turn+dt*5.8)
+	home_zoom=move_toward(home_zoom,1.0 if tab==1 else 0.0,1.0 if s.calm else dt*2.6)
+	note_time=maxf(0,note_time-dt)
+	upgrade_time+=dt
+	album_time+=dt
+	last_sale+=dt
+	moved+=dt
+	for i in range(flights.size()-1,-1,-1):
+		flights[i].t+=dt*1.44
+		if flights[i].t>=1:flights.remove_at(i)
+	if press.begins_with("sell") and not s.taps:
+		held-=dt
+		if held<=0 and mouse.distance_to(down)<55:
+			perform("sell",int(press.right(1)))
+			held=maxf(.035,held+.285)
+	if life.shop.enough() and not previous_ready:
+		tell(t("order_up"),2.65)
+		effect("win")
+		buzz(24)
+	previous_ready=life.shop.enough()
+
+func blend(prior:Dictionary={}) -> void:
+	if snapshot or s.calm or (capture and film_time>=0):return
+	if is_instance_valid(from_scene):
+		from_scene.visible=false
+		from_scene.queue_free()
+	var old=get_script().new()
+	old.snapshot=true
+	old.set_process(false)
+	old.set_process_input(false)
+	old.size=size
+	old.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	old.life.s=prior if not prior.is_empty() else s.duplicate(true)
+	old.life.open_shop()
+	old.s=old.life.s
+	for key in ["time","age_time","tab","shown","amount","pane","album","view","hint","last_sale","moved","last_product","shop_note","note_time","mouse","probe","transfer_to","transfer_time","album_time","pouring","drift","home_zoom"]:
+		old.set(key,get(key))
+	add_child(old)
+	old.set_process(false)
+	old.set_process_input(false)
+	from_scene=old
+	slide=0

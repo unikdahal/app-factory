@@ -1,5 +1,7 @@
 extends RefCounted
 # One transaction per action. Rendering and the wall clock never make choices.
+const Shop = preload("res://rules/shop.gd")
+var shop:Shop
 const Day = preload("res://rules/day.gd")
 const ACTIVE_YEAR := 900
 const AWAY_YEAR := 365 * 86400 / 20
@@ -8,7 +10,7 @@ const PRICES := [80,200,400]
 const AGES := [6,8,10,12,14,16]
 const PLACES := ["school","mother","friend"]
 const NEXT := ["choice","goat","kite","load","tiles","cart"]
-const STEPS := ["rain","cloth","tea","coin","choice","give","result","photo","day","task","goat","rent","kite","load","tiles","cart","offer","build","rise","end"]
+const STEPS := ["shop","rain","cloth","tea","coin","choice","give","result","photo","day","task","goat","rent","kite","load","tiles","cart","offer","build","rise","end"]
 const FILE := "user://room_"
 static var stories: Array = JSON.parse_string(FileAccess.get_file_as_string("res://stories/childhood.json"))
 var s: Dictionary
@@ -24,6 +26,37 @@ func _init() -> void:
 		"active":0.0,"rest":0.0,"breakdown":0,"side":"","target":0.74,
 		"sound":true,"calm":false,"buzz":true,"large":1.0,"taps":false,"gentle":false,
 		"visits":0,"visitor_day":0,"short":false,"gifts":0,"record":0}
+
+func open_shop() -> void:
+	shop=Shop.new(s)
+	if s.version==2:return
+	# Keep existing progress, including photos, choices and money in hand.
+	s.version=2
+	if s.step=="coin":s.cash+=s.gifts
+	if s.step in ["photo","result"]:finish_year()
+	elif s.step in ["cart","offer"] and s.cash<50000:
+		s.market.gross=shop.target()
+		step("shop")
+	elif s.step in ["day","task","tea","coin","build","end"]: step("shop")
+	if s.age>6:
+		s.market.levels[0]=mini((s.age-6)/2+1,6)
+		s.market.levels[1]=(s.age-6)/2
+		shop.next_order()
+	if s.finished:
+		s.market.levels[2]=mini(3,s.decor)
+		s.market.levels[3]=mini(3,s.decor)
+
+func finish_year() -> void:
+	make_photo()
+	if s.age==16:s.finished=true
+	else:s.age+=2
+	s.day=[]
+	s.market.gross=0
+	s.market.special+=8
+	shop.next_order()
+	if s.age==8:s.market.want=1
+	if s.age==12:s.market.want=2
+	step("shop")
 
 func valid_record(data:Variant) -> bool:
 	return data is Dictionary and data.get("step") in STEPS and data.get("age") in AGES and typeof(data.get("cash")) == TYPE_INT and data.cash >= 0
@@ -75,6 +108,10 @@ func save_game() -> void:
 
 func tick(dt:float) -> void:
 	s.active += dt
+	if shop:
+		shop.tick(dt)
+		s.rest=fmod(s.rest+dt,ACTIVE_YEAR)
+		return
 	if s.stall:
 		s.rest += dt
 		if s.rest >= ACTIVE_YEAR:
@@ -83,7 +120,18 @@ func tick(dt:float) -> void:
 			save_game()
 
 func away(now:int) -> void:
-	if s.last and now > s.last and s.stall:
+	if shop and s.last and now>s.last:
+		# 20 simulated seconds per real second, including partial coins.
+		# Income stops after half a game year. No story can resolve offline.
+		var seconds:=mini(now-s.last,AWAY_YEAR/2)
+		var units:int=seconds*ACTIVE_YEAR*shop.rate()+s.market.away_time
+		s.market.away_time=units%AWAY_YEAR
+		s.away+=units/AWAY_YEAR
+		s.rest=fmod(s.rest+seconds*float(ACTIVE_YEAR)/AWAY_YEAR,ACTIVE_YEAR)
+		if s.stall and s.visitor_day and now/86400>s.visitor_day:
+			s.visits=mini(3,s.visits+now/86400-s.visitor_day)
+			s.visitor_day=now/86400
+	elif s.last and now > s.last and s.stall:
 		var seconds := mini(now-s.last,AWAY_YEAR/2)
 		var units:int = seconds*PROFIT + s.breakdown
 		s.away = mini(PROFIT/2,s.away+units/AWAY_YEAR)
@@ -154,7 +202,42 @@ func finish_task(v:int) -> void:
 	else:step("day")
 
 func act(a:String,v:int=0) -> bool:
+	if shop and a in ["sell","order"]:
+		if s.step!="shop":return false
+		s.gifts=shop.fill_order() if a=="order" else shop.sell(v)
+		return s.gifts>0
 	var before := str(s)
+	var was:String=s.step
+	if shop:
+		match a:
+			"upgrade":
+				if s.step!="shop" or not shop.buy(v):return false
+				save_game()
+				return true
+			"story":
+				if s.step!="shop" or not shop.enough():return false
+				if s.stall:
+					s.cash-=shop.target()
+					s.room=true
+					step("rise")
+				else:step(NEXT[AGES.find(s.age)])
+			"game":
+				if s.step!="shop" or v not in range(4):return false
+				if v==0:start_tea("bonus")
+				else:
+					s.task=Day.make(s,v-1,s.market.wins%3)
+					s.task.round=0
+					if v<3:s.task.total=1
+					step("task")
+			"leave":
+				if s.step in ["tea","task","choice","goat","kite","load","tiles","cart","offer","end"]:
+					step("shop")
+			"quick":
+				if s.step=="task":
+					step("shop")
+					save_game()
+					return true
+			"collect":s.market.gross+=s.away
 	match a:
 		"collect":
 			s.cash += s.away
@@ -169,19 +252,24 @@ func act(a:String,v:int=0) -> bool:
 		"dye":
 			if s.step == "cloth" and v in range(8):
 				s.colour = v
-				start_tea("first")
+				if shop:step("shop")
+				else:start_tea("first")
 		"cup":
 			if s.step != "tea" or s.fill < 0.08: return false
 			var score := maxi(0,100-roundi(absf(s.fill-s.target)*180))
 			s.record = score
 			s.short = s.fill<s.target
+			var guided:bool=s.guided
 			if not s.guided:
 				s.best = maxi(s.best,score)
 				if s.side=="play" and score>93:s.stars += 1
 			s.guided=false
 			s.cups += 1
 			s.gifts = 20 if s.side == "first" else 10+roundi(score*.2)
-			step("coin")
+			if shop:
+				s.gifts=shop.play_prize(0 if guided else score)
+				step("shop")
+			else:step("coin")
 		"tin":
 			if s.step != "coin": return false
 			s.cash += s.gifts
@@ -219,7 +307,11 @@ func act(a:String,v:int=0) -> bool:
 				step("task")
 		"answer":
 			if s.step=="task" and Day.play(s,v):
-				finish_task(s.task.place)
+				if shop:
+					s.skills[s.task.place]+=1
+					s.gifts=shop.play_prize(100)
+					step("shop")
+				else:finish_task(s.task.place)
 		"quick":
 			if s.step=="task":
 				finish_task(s.task.place)
@@ -227,7 +319,7 @@ func act(a:String,v:int=0) -> bool:
 				while s.step=="day":finish_task(s.day.size())
 		"leaf":
 			if s.step=="goat":
-				s.cash += 60
+				if not shop:s.cash += 60
 				step("rent")
 		"rent":
 			if s.step=="rent" and v in [0,1]:
@@ -247,15 +339,20 @@ func act(a:String,v:int=0) -> bool:
 		"bid":
 			if s.step!="offer" or v<=0 or v>mini(s.cash,500): return false
 			if s.tries==3 and v!=minimum_offer():return false
+			if shop and s.cash<v*100:return false
 			s.tries = mini(3,s.tries+1)
 			s.offer = v
 			if v >= minimum_offer():
 				s.price = v
-				s.cash -= s.price
+				s.cash -= s.price*(100 if shop else 1)
 				s.stall = true
 				s.visitor_day = s.last/86400
 				remember("fair" if s.tries<3 else "lowest")
-				start_tea("stall")
+				if shop:
+					s.market.gross=0
+					s.market.special+=16
+					step("shop")
+				else:start_tea("stall")
 		"room":
 			if s.step=="build" and s.cash>=150:
 				s.cash-=150
@@ -272,6 +369,7 @@ func act(a:String,v:int=0) -> bool:
 				s.decor+=1
 		"finish":
 			if s.finished and s.side=="play": step("end")
+	if shop and (s.step=="result" or (s.step=="photo" and was=="rise")):finish_year()
 	assert(s.cash>=0)
 	if before==str(s): return false
 	save_game()

@@ -12,3 +12,6 @@ grep -q PASS out/save.txt
 godot --headless --script tests/calendar.gd >out/calendar.txt 2>&1
 cat out/calendar.txt
 grep -q PASS out/calendar.txt
+godot --headless --script tests/shop.gd >out/shop-test.txt 2>&1
+cat out/shop-test.txt
+grep -q 'PASS market' out/shop-test.txt
