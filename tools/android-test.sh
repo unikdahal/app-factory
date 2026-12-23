@@ -5,8 +5,14 @@ adb shell wm size 720x1600
 adb shell wm density 320
 adb install -r out/test.apk
 adb logcat -c
+stream=""
 save_diagnostics() {
- adb logcat -d >out/emulator.log
+ if [ -n "$stream" ]; then
+  kill "$stream" 2>/dev/null || true
+  cat out/probe.log >>out/emulator.log
+ else
+  adb logcat -d -s godot:I AndroidRuntime:E DEBUG:F >out/emulator.log || true
+ fi
  grep -E 'ROOM_TEST|Test query|godot.*Billing' out/emulator.log |tail -24 || true
 }
 trap save_diagnostics EXIT
@@ -63,7 +69,7 @@ find_button tea_1 auto >/dev/null
 sleep 1
 adb shell am force-stop "$app"
 sleep 1
-adb logcat -d >out/first.log
+adb logcat -d -s godot:I AndroidRuntime:E DEBUG:F >out/first.log
 grep -E 'ROOM_TEST|godot.*ERROR:' out/first.log |tail -20 || true
 adb logcat -c
 adb shell monkey -p "$app" -c android.intent.category.LAUNCHER 1
@@ -83,7 +89,7 @@ picture photo_3 next photo
 adb shell pidof "$app"
 adb shell dumpsys meminfo "$app" >out/memory.txt
 grep 'TOTAL PSS' out/memory.txt || true
-adb logcat -d >out/emulator.log
+adb logcat -d -s godot:I AndroidRuntime:E DEBUG:F >out/emulator.log
 grep -q 'ROOM_TEST open tea 1' out/emulator.log
 grep -q 'ROOM_TEST next photo 3' out/emulator.log
 # Check the optional plugin build after the restore test.
@@ -104,20 +110,26 @@ open_panel() {
 }
 open_panel settings credits
 open_panel credits test
+# Stream only application and crash tags. Repeatedly dumping the whole
+# system log while the SDK starts can outrun the emulator's log buffer.
+adb logcat -s godot:I AndroidRuntime:E DEBUG:F >out/probe.log &
+stream=$!
 open_panel test watch
-for i in $(seq 1 40);do
- adb logcat -d >out/probe.log
+for i in $(seq 1 45);do
  if grep -Eq 'ROOM_TEST (video ready|no video)' out/probe.log && grep -Eq 'godot.*(Billing |Test query )' out/probe.log;then break;fi
  if grep -Eq 'FATAL EXCEPTION|SCRIPT ERROR|Fatal signal [0-9]+' out/probe.log;then break;fi
  sleep 1
 done
 adb shell pidof "$app"
 adb exec-out screencap -p > out/probe.png
-adb logcat -d >out/probe.log
+if ! grep -q 'ROOM_TEST plugin check' out/probe.log;then
+ adb logcat -d -s godot:I AndroidRuntime:E DEBUG:F >>out/probe.log
+fi
+grep -q 'ROOM_TEST plugin check' out/probe.log
 if grep -q 'ROOM_TEST video ready' out/probe.log;then
- tap_control photo_3 watch
+ adb shell input tap 360 1182
  sleep 8
  adb exec-out screencap -p > out/test-video.png
- adb logcat -d >out/probe.log
+ adb shell pidof "$app"
 fi
-if grep -E 'SCRIPT ERROR|Parse Error|FATAL EXCEPTION|Fatal signal [0-9]+' out/first.log out/probe.log;then exit 1;fi
+if grep -E 'SCRIPT ERROR|Parse Error|FATAL EXCEPTION|Fatal signal [0-9]+' out/first.log out/emulator.log out/probe.log;then exit 1;fi
