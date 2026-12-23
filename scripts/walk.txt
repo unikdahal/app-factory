@@ -51,7 +51,7 @@ check reports
 back
 # The calendar with a changed day, a note and leave.
 tap Calendar
-tap Friday, January 15
+tap Saturday, January 16
 see Leave
 check day
 tap Add a note

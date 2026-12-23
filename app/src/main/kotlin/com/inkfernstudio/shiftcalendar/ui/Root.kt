@@ -167,7 +167,7 @@ private fun Main(nav: Nav, data: AppData) {
             is Route.Types -> TypesPage(data, route.jobId)
             is Route.TypeEditor -> TypeEditorPage(data, route.jobId, route.typeId)
             is Route.PayRules -> PayRulesPage(data, route.jobId)
-            Route.Reports -> Column { Box(Modifier.weight(1f)) { ReportsPage(data) }; Banner() }
+            Route.Reports -> ReportsPage(data)
             Route.AlarmCheck -> AlarmCheckPage(data)
             Route.AlarmLog -> AlarmLogPage(data)
             Route.Sounds -> SoundsPage(data)

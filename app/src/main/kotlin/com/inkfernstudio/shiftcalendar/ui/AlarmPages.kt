@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.luminance
 import com.inkfernstudio.shiftcalendar.alarm.Notices
 import com.inkfernstudio.shiftcalendar.alarm.Planner
 import com.inkfernstudio.shiftcalendar.alarm.RingService
@@ -82,8 +83,9 @@ fun AlarmsPage(data: AppData) {
         }
         val at = next?.let { Instant.ofEpochMilli(it.at).atZone(phoneZone()) }
         val (top, low) = Sky.at(at?.minuteOfDay() ?: 1380)
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.verticalGradient(listOf(top, low)))) {
-            Column(Modifier.fillMaxWidth().background(Color(0x9910163A)).padding(22.dp), Arrangement.spacedBy(4.dp)) {
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))) {
+            SkyPicture(Modifier.matchParentSize(), at?.minuteOfDay() ?: 1380, top, low, (top.luminance() + low.luminance()) / 2 <= 0.42f)
+            Column(Modifier.fillMaxWidth().background(Color(0x7310163A)).padding(22.dp), Arrangement.spacedBy(4.dp)) {
                 if (next == null || at == null) {
                     Text(stringResource(R.string.no_alarm_set), style = Type.title, color = Color.White)
                     Text(if (roster.alarmsPausedUntil != null) stringResource(R.string.paused_until, dayLong(c, roster.alarmsPausedUntil!!)) else stringResource(R.string.choose_below_which_shifts_should_wake), style = Type.body, color = Color.White)
@@ -194,9 +196,9 @@ fun AlarmCheckPage(data: AppData) {
         Text(stringResource(R.string.android_can_hold_back_alarms_these), Modifier.padding(4.dp))
         Card {
             @Composable
-            fun check(ok: Boolean, title: String, sub: String, action: String, fix: () -> Unit) {
+            fun check(ok: Boolean, title: String, sub: String, action: String, must: Boolean = true, fix: () -> Unit) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-                    Box(Modifier.size(36.dp).clip(CircleShape).background(if (ok) tones.good else tones.bad), Alignment.Center) { Glyph(if (ok) Icon.Check else Icon.Close, 20.dp, tones.card) }
+                    Box(Modifier.size(36.dp).clip(CircleShape).background(if (ok) tones.good else if (must) tones.bad else tones.act), Alignment.Center) { Glyph(if (ok) Icon.Check else if (must) Icon.Close else Icon.Bell, 20.dp, tones.card) }
                     Column(Modifier.weight(1f)) { Text(title, style = Type.strong); if (!ok) Quiet(sub) }
                     if (!ok) SoftButton(action, onClick = fix)
                 }
@@ -215,7 +217,7 @@ fun AlarmCheckPage(data: AppData) {
                 c.getSystemService(android.media.AudioManager::class.java).let { it.setStreamVolume(android.media.AudioManager.STREAM_ALARM, it.getStreamMaxVolume(android.media.AudioManager.STREAM_ALARM) * 3 / 4, 0) }
                 look++
             }
-            check(free, stringResource(R.string.no_battery_limits), stringResource(R.string.choose_unrestricted_or_dont_optimise_for), stringResource(R.string.open)) {
+            check(free, stringResource(R.string.no_battery_limits), stringResource(R.string.choose_unrestricted_or_dont_optimise_for), stringResource(R.string.open), must = false) {
                 c.openSetting(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
             }
         }

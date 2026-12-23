@@ -332,7 +332,7 @@ fun NextCard(data: AppData, jobs: List<Long>) {
 }
 
 @Composable
-private fun SkyPicture(modifier: Modifier, minute: Int, top: Color, low: Color, night: Boolean) {
+fun SkyPicture(modifier: Modifier, minute: Int, top: Color, low: Color, night: Boolean) {
     Canvas(modifier) {
         drawRect(Brush.verticalGradient(listOf(top, low)))
         if (night) listOf(0.12f to 0.2f, 0.3f to 0.12f, 0.46f to 0.34f, 0.58f to 0.15f, 0.72f to 0.5f, 0.9f to 0.2f, 0.94f to 0.62f, 0.38f to 0.7f).forEachIndexed { i, (x, y) ->

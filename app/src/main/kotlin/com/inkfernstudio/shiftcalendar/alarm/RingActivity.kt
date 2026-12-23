@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -60,6 +61,7 @@ import com.inkfernstudio.shiftcalendar.ui.Glyph
 import com.inkfernstudio.shiftcalendar.ui.Icon
 import com.inkfernstudio.shiftcalendar.ui.ShiftTheme
 import com.inkfernstudio.shiftcalendar.ui.Sky
+import com.inkfernstudio.shiftcalendar.ui.SkyPicture
 import com.inkfernstudio.shiftcalendar.ui.SoftButton
 import com.inkfernstudio.shiftcalendar.ui.Type
 import com.inkfernstudio.shiftcalendar.ui.clock
@@ -105,7 +107,9 @@ private fun Ringing(alarm: PlannedAlarm, onSnooze: (Int) -> Unit, onStop: () -> 
     val now = rememberNow()
     val (top, low) = Sky.at(now.minuteOfDay())
     val usual = remember { AlarmBook.settings(c).snoozeMinutes }
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(top, low))).background(Color(0x8010163A))) {
+    Box(Modifier.fillMaxSize()) {
+        SkyPicture(Modifier.fillMaxSize(), now.minuteOfDay(), top, low, night = (top.luminance() + low.luminance()) / 2 <= 0.42f)
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xA610163A), Color(0x7310163A)))))
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
             Arrangement.SpaceBetween, Alignment.CenterHorizontally,
