@@ -98,5 +98,72 @@ static func brick() -> ArrayMesh:
 	return _mesh(v, n, c)
 
 
+## A box between two corners, for books and paper.
+static func _box(a: Vector3, b: Vector3, col: Color, top: Color, v: PackedVector3Array, n: PackedVector3Array, c: PackedColorArray, turn := Basis()) -> void:
+	for side: Array in [[Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)], [Vector3(0, 1, 0), Vector3(0, 0, 1), Vector3(1, 0, 0)], [Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0)]]:
+		for end in 2:
+			var w: Vector3 = side[0]
+			var o: Vector3 = b * w if end == 1 else a * w
+			var u0: Vector3 = a * side[1]
+			var u1: Vector3 = b * side[1]
+			var w0: Vector3 = a * side[2]
+			var w1: Vector3 = b * side[2]
+			var q := [o + u0 + w0, o + u1 + w0, o + u1 + w1, o + u0 + w1]
+			if end == 1:
+				q.reverse()
+			var nn := turn * (w if end == 1 else -w)
+			for i: int in [0, 1, 2, 0, 2, 3]:
+				v.append(turn * (q[i] as Vector3))
+				n.append(nn)
+				c.append(top if w.y > 0.5 and end == 1 else col)
+
+
+## Asha's open book: two halves, paper on top, a red back. It lies in the xz plane, the reader is at -z.
+static func book() -> ArrayMesh:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var red := Color("#A83A34")
+	var paper := Color("#F1EAD6")
+	for s: float in [-1.0, 1.0]:
+		var t := Basis(Vector3(0, 0, 1), 0.16 * s)
+		var x0 := minf(0.0, s * 0.105)
+		_box(Vector3(x0, -0.006, -0.075), Vector3(x0 + 0.105, 0.0, 0.075), red, red, v, n, c, t)
+		_box(Vector3(x0 + 0.003, 0.0, -0.071), Vector3(x0 + 0.102, 0.008, 0.071), paper * 0.9, paper, v, n, c, t)
+		for i in 6:
+			var z := -0.055 + i * 0.020
+			_box(Vector3(x0 + 0.012, 0.008, z), Vector3(x0 + 0.012 + (0.080 if i % 3 != 2 else 0.05), 0.0084, z + 0.004), Color("#5A6C9C"), Color("#5A6C9C"), v, n, c, t)
+	return _mesh(v, n, c)
+
+
+static func pen() -> ArrayMesh:
+	return stick(0.14, 0.004, Color("#2A56A8"), Color("#F0F0F0"))
+
+
+## A small glass of milk tea.
+static func tea() -> ArrayMesh:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var glass := Color("#C9D6D8")
+	_loft([[-0.045, circle(0.022, 10)], [-0.035, circle(0.023, 10)], [0.022, circle(0.028, 10)], [0.045, circle(0.030, 10)]], [glass, Color("#B9793F"), glass], v, n, c)
+	return _mesh(v, n, c)
+
+
+## Eleven letters with a string around them.
+static func letters() -> ArrayMesh:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	for i in 6:
+		var t := Basis(Vector3.UP, sin(i * 2.3) * 0.07)
+		var col := Color("#EFE3C4") if i % 2 == 0 else Color("#DCCDA8")
+		_box(Vector3(-0.085, -0.018 + i * 0.006, -0.055), Vector3(0.085, -0.0128 + i * 0.006, 0.055), col * 0.88, col, v, n, c, t)
+	var string := Color("#B23A30")
+	_box(Vector3(-0.0035, -0.021, -0.059), Vector3(0.0035, 0.0200, 0.059), string, string, v, n, c)
+	_box(Vector3(-0.090, -0.021, -0.0035), Vector3(0.090, 0.0200, 0.0035), string, string, v, n, c)
+	return _mesh(v, n, c)
+
+
 static func material() -> ShaderMaterial:
 	return Looks.shader("plain")

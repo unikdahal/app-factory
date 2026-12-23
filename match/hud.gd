@@ -25,6 +25,16 @@ var _summary := {}
 var _summary_t := 0.0
 var _say := ""
 var _say_t := 0.0
+var _beat := {}
+var _beat_t := 9.0
+var _shot := ""
+var _shot_new := 0
+var _shot_t := 9.0
+var _again := ""
+var _again_t := 0.0
+var _run: Button
+var _run_c := -1.0
+var _faces := {}
 
 
 func _ready() -> void:
@@ -53,6 +63,14 @@ func _ready() -> void:
 		game.air_hit = not game.air_hit
 		_air.text = Words.say("air_hit" if game.air_hit else "ground_hit"))
 	add_child(_air)
+	_run = Button.new()
+	_run.visible = false
+	_run.accessibility_name = Words.say("one_more")
+	for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		_run.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	_run.button_down.connect(func() -> void: game.call_run())
+	_run.draw.connect(_draw_run)
+	add_child(_run)
 	resized.connect(_layout)
 	_layout()
 
@@ -75,6 +93,8 @@ func _layout() -> void:
 	_board.size = Vector2(size.x, WALL)
 	_gear.position = Vector2(size.x - 60, top - 4)
 	_gear.size = Vector2(52, 52)
+	_run.size = Vector2(236, 76)
+	_run.position = Vector2((size.x - 236) * 0.5, size.y - 168)
 	_air.size = Vector2(190, 56)
 	_air.position = Vector2(size.x - 206, size.y - 96)
 
@@ -85,7 +105,7 @@ func show_easy(on: bool) -> void:
 
 ## True when a finger there belongs to a button and not to the bat.
 func is_button(p: Vector2) -> bool:
-	return Rect2(_gear.position, _gear.size).has_point(p) or (_air.visible and Rect2(_air.position, _air.size).has_point(p))
+	return Rect2(_gear.position, _gear.size).has_point(p) or (_run.visible and Rect2(_run.position, _run.size).grow(12).has_point(p)) or (_air.visible and Rect2(_air.position, _air.size).has_point(p))
 
 
 func board(g: OverPlay) -> void:
@@ -129,6 +149,10 @@ func result(_g: OverPlay, r: Dictionary) -> void:
 	var strong: bool = r.four or r.six
 	if r.out == BallRule.Out.BOWLED:
 		text = Words.say("out_bowled")
+	elif r.out == BallRule.Out.RUN_OUT:
+		text = Words.say("out_run")
+	elif r.out == BallRule.Out.OVER_ROOF:
+		text = Words.say("out_roof")
 	elif r.out != BallRule.Out.NO:
 		text = Words.say("out_caught")
 	elif strong:
@@ -141,6 +165,96 @@ func result(_g: OverPlay, r: Dictionary) -> void:
 		text = Words.say("missed")
 	if text != "":
 		_big = {"text": text, "age": 0.0, "strong": strong}
+
+
+## A line from somebody on the street, with his face.
+func talk(b: Dictionary) -> void:
+	_beat = b
+	_beat_t = 0.0
+
+
+## The name of the shot. `coins` above zero: it is a new one in the shot book.
+func shot(name_: String, coins: int) -> void:
+	_shot = name_
+	_shot_new = coins
+	_shot_t = 0.0
+
+
+func replay(name_: String) -> void:
+	_again = name_
+	_again_t = 0.0
+	_board.visible = name_ == ""
+
+
+func offer_run(chance: float) -> void:
+	_run_c = chance
+	_run.visible = chance >= 0.0
+	_run.queue_redraw()
+
+
+func _draw_run() -> void:
+	var c: Color = Ui.TEAL if _run_c > 0.72 else (Ui.GOLD if _run_c > 0.42 else Ui.RED)
+	var r := Rect2(Vector2(), _run.size)
+	_run.draw_style_box(Ui.solid(c, c.darkened(0.35), 24, 6), r)
+	var f := Ui.font(true)
+	var t := Words.say("one_more")
+	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	_run.draw_string(f, Vector2((r.size.x - w) * 0.5, 36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("#1A1204"))
+	var l := Words.say("run_safe" if _run_c > 0.72 else ("run_close" if _run_c > 0.42 else "run_mad"))
+	var lw := Ui.font().get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	_run.draw_string(Ui.font(), Vector2((r.size.x - lw) * 0.5, 56), l, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.10, 0.07, 0.02, 0.85))
+
+
+func _draw_story() -> void:
+	var f := Ui.font()
+	var h := Ui.font(true)
+	# Who says what.
+	if _beat_t < 3.4 and not _beat.is_empty():
+		var k := 1.0 - pow(1.0 - clampf(_beat_t / 0.22, 0.0, 1.0), 3.0)
+		var a := k * clampf((3.4 - _beat_t) / 0.3, 0.0, 1.0)
+		var tw := f.get_string_size(_beat.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
+		var wide := minf(size.x - 24.0, tw + 92.0)
+		var y := top + WALL + 6.0
+		var x := 12.0 - (1.0 - k) * 40.0
+		_over.draw_style_box(Ui.box(Color(Ui.DEEP, 0.84 * a), 26), Rect2(x, y, wide, 58))
+		if not _faces.has(_beat.who):
+			var path := "res://look/people/%s_face.png" % _beat.who
+			_faces[_beat.who] = load(path) if ResourceLoader.exists(path) else null
+		_over.draw_circle(Vector2(x + 30, y + 29), 25, Color(Ui.GOLD, a), true, -1.0, true)
+		if _faces[_beat.who] != null:
+			_over.draw_texture_rect(_faces[_beat.who], Rect2(x + 7, y + 6, 46, 46), false, Color(1, 1, 1, a))
+		_over.draw_string(h, Vector2(x + 64, y + 22), Career.name_of(_beat.who), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(Ui.GOLD, a))
+		_over.draw_string(f, Vector2(x + 64, y + 44), _beat.text, HORIZONTAL_ALIGNMENT_LEFT, wide - 76, 19, Color(Color.WHITE, a))
+	# The name of the shot.
+	if _shot_t < 2.0 and _shot != "":
+		var k := 1.0 - pow(1.0 - clampf(_shot_t / 0.25, 0.0, 1.0), 3.0)
+		var a := k * clampf((2.0 - _shot_t) / 0.3, 0.0, 1.0)
+		var t := Words.say("shot_" + _shot)
+		var y := size.y * 0.64
+		var w := h.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+		if _shot_new > 0:
+			var l := Words.say("new_shot") % _shot_new
+			var lw := h.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+			_over.draw_style_box(Ui.box(Color(Ui.GOLD, a), 20), Rect2((size.x - lw) * 0.5 - 38, y + 12, lw + 60, 32))
+			Draw.paint(_over, "coin", Vector2((size.x - lw) * 0.5 - 18, y + 28), 10, Color(1, 1, 1, a))
+			_over.draw_string(h, Vector2((size.x - lw) * 0.5, y + 34), l, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.22, 0.13, 0.0, a))
+		_over.draw_string_outline(h, Vector2((size.x - w) * 0.5, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 7, Color(DARK, 0.7 * a))
+		_over.draw_string(h, Vector2((size.x - w) * 0.5, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(Color.WHITE, a))
+	if _again != "":
+		var k := clampf(_again_t / 0.3, 0.0, 1.0)
+		_over.draw_rect(Rect2(0, 0, size.x, top + 44.0 * k), Color.BLACK)
+		_over.draw_rect(Rect2(0, size.y - 60.0 * k, size.x, 60.0 * k), Color.BLACK)
+		_over.draw_circle(Vector2(30, top + 72), 7, Color(Ui.RED, 0.5 + 0.5 * sin(_again_t * 5.0)), true, -1.0, true)
+		_over.draw_string(h, Vector2(46, top + 79), Words.say("again_slow"), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE)
+		var w := h.get_string_size(_again, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x
+		_over.draw_string_outline(h, Vector2((size.x - w) * 0.5, size.y - 96), _again, HORIZONTAL_ALIGNMENT_LEFT, -1, 38, 9, Color(DARK, 0.7 * k))
+		_over.draw_string(h, Vector2((size.x - w) * 0.5, size.y - 96), _again, HORIZONTAL_ALIGNMENT_LEFT, -1, 38, Color(Ui.GOLD, k))
+	# Where the batter has moved to.
+	if game != null and absf(game._move_to) > 0.01 and game.state in [OverPlay.State.WAIT, OverPlay.State.RUN_UP]:
+		var c := Vector2(size.x * 0.5, size.y - 54)
+		_over.draw_line(c - Vector2(60, 0), c + Vector2(60, 0), Color(Color.WHITE, 0.45), 3.0, true)
+		_over.draw_circle(c, 3.0, Color(Color.WHITE, 0.6), true, -1.0, true)
+		_over.draw_circle(c + Vector2(60.0 * game._move_to * game.view.hand, 0), 9.0, Ui.GOLD, true, -1.0, true)
 
 
 func say(text: String) -> void:
@@ -173,6 +287,9 @@ func _process(real_dt: float) -> void:
 	_hint_a = move_toward(_hint_a, 1.0 if _hint != "" and _summary.is_empty() else 0.0, dt * 4.0)
 	_say_t += dt
 	_summary_t += dt
+	_beat_t += dt
+	_shot_t += dt
+	_again_t += dt
 	_over.queue_redraw()
 
 
@@ -205,6 +322,8 @@ func _draw_board() -> void:
 			var up: bool = i < int(game.plan.outs) - game.outs()
 			var at := Vector2(x0 + 10 + i * 22, 54)
 			Draw.paint(_board, "stumps", at, 9, Color.WHITE if up else Color(Ui.SOFT, 0.28))
+	if match_ and game.plan.get("rule", "") != "":
+		_board.draw_string(f, Vector2(x0 + 6 + int(game.plan.outs) * 22, 60), Words.say("rule_" + game.plan.rule), HORIZONTAL_ALIGNMENT_LEFT, w - 100 - x0 - int(game.plan.outs) * 22, 15, Ui.RED if game.plan.rule == "roof" else Ui.SOFT)
 	elif line != "":
 		_board.draw_string(f, Vector2(x0, 60), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Ui.SOFT)
 	# One mark for each ball.
@@ -255,6 +374,7 @@ func _text(text: String, centre: Vector2, px: int, colour: Color, edge := 0.66) 
 
 
 func _draw_over() -> void:
+	_draw_story()
 	var c := Looks.CHALK
 	if not _word.is_empty():
 		var a: float = clampf(_word.age / 0.06, 0.0, 1.0) * clampf((0.8 - _word.age) / 0.4, 0.0, 1.0)

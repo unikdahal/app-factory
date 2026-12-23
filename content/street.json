@@ -1,53 +1,4407 @@
 {
-  "scenes": {
-    "intro": [
-      ["bablu", 3, "Last ball! Four to win, and look who has the bat."],
-      ["rafi", 1, "Him? He just moved here. He will miss it by a mile."],
-      ["bablu", 0, "Rafi has won this street for two summers. Nobody beats him."],
-      ["you", 5, "Then bowl. I am ready."],
-      ["bablu", 1, "Ha! I like you. Watch the ball and hit it where it wants to go."]
+ "who": [
+  {
+   "who": "bablu",
+   "lines": [
+    [
+     0,
+     "Runs for you. Talks for three."
     ],
-    "intro_won": [
-      ["bablu", 4, "FOUR! Did you see that?! He did it!"],
-      ["rafi", 5, "Lucky. Come back tomorrow and do it again."],
-      ["bablu", 1, "I am Bablu. From today you bat in my team. Deal?"],
-      ["you", 1, "Deal."]
+    [
+     1,
+     "Has four dinners every day."
     ],
-    "intro_lost": [
-      ["rafi", 1, "Told you. Go home, new kid."],
-      ["bablu", 0, "Forget him. Your swing is good, you were only a bit early or late."],
-      ["bablu", 1, "I am Bablu. Bat in my team. We will get him, you and me."],
-      ["you", 5, "Tomorrow. Same place."]
-    ],
-    "m1": [["bablu", 1, "First match. The small ones from the end of the lane. Easy balls."], ["small", 4, "We are not small!"]],
-    "m2": [["sunny", 1, "I hear you hit Rafi for four."], ["sunny", 0, "I bowl slower ones. Your hands will be too fast."], ["you", 1, "We will see."]],
-    "m3": [["sister", 1, "Mother says be home before dark."], ["sister", 0, "And I write down every run you make. Don't make me write zero."], ["you", 1, "Bring a new pencil."]],
-    "m3_won": [["sister", 4, "That is a whole page!"], ["mother", 0, "The exam is in three weeks. A ball does not write it for you."], ["you", 2, "I know."], ["mother", 1, "Eat first. Then both."]],
-    "m4": [["girl", 0, "My balls bend. Nobody here can read them."], ["bablu", 3, "Tara is good. Watch her line, then choose your side."]],
-    "m4_won": [["girl", 1, "You really looked at the ball. Most only swing."], ["you", 1, "It took me three tries."]],
-    "m5": [["bablu", 3, "Don't turn around. There is a man in a white shirt at the wall."], ["you", 3, "Who is he?"], ["bablu", 0, "He coaches the school team. He never comes to this street."]],
-    "m5_won": [["coach", 0, "Who taught you to wait for the ball?"], ["you", 0, "Nobody."], ["coach", 1, "Good. Then nobody taught you it wrong. I will be back."]],
-    "m6": [["neel", 1, "So this is the street? My shoes will be ruined."], ["neel", 0, "I am Neel. I open the batting for the school. Coach told me to look at you."], ["you", 5, "Then look."]],
-    "m6_won": [["neel", 5, "The ground is bad. That is all."], ["bablu", 4, "Ha! Did you see his face?"]],
-    "m7": [["father", 0, "I saw a crack in the bat. I put new tape on it."], ["you", 3, "You don't even like cricket."], ["father", 1, "I like that you get up early for something."]],
-    "m8": [["rafi", 0, "Summer is over today. Last match."], ["rafi", 5, "The coach is watching. He takes one of us. One."], ["you", 0, "Then the better one."], ["rafi", 1, "Finally we agree."]],
-    "m8_won": [["rafi", 2, "You earned it."], ["coach", 0, "Monday, seven o'clock. White shirt. Don't be late."], ["bablu", 2, "And me?"], ["coach", 0, "Can you bowl like that every day?"], ["bablu", 4, "Every day and twice on Sunday!"], ["you", 1, "We go together."]]
+    [
+     9,
+     "Wants the white shirt too. Nobody ever asked him."
+    ]
+   ]
   },
-  "matches": [
-    {"id": "m1", "name": "The end of the lane", "vs": "small", "need": 8, "balls": 6, "outs": 2, "flight": 1120, "level": 0.0, "kinds": [0], "goal": ["fours", 1], "coins": 40},
-    {"id": "m2", "name": "Sunny's slow ones", "vs": "sunny", "need": 15, "balls": 9, "outs": 2, "flight": 1060, "level": 0.04, "kinds": [0, 3], "goal": ["fours", 2], "coins": 50},
-    {"id": "m3", "name": "Before it gets dark", "vs": "boy", "need": 22, "balls": 12, "outs": 3, "flight": 1040, "level": 0.08, "kinds": [0, 1, 3], "goal": ["perfect", 2], "coins": 60},
-    {"id": "m4", "name": "The balls that bend", "vs": "girl", "need": 23, "balls": 12, "outs": 3, "flight": 1010, "level": 0.12, "kinds": [1, 2], "goal": ["fours", 3], "coins": 70},
-    {"id": "m5", "name": "The man at the wall", "vs": "sunny", "need": 27, "balls": 12, "outs": 3, "flight": 985, "level": 0.16, "kinds": [0, 1, 2, 3], "goal": ["sixes", 1], "coins": 80},
-    {"id": "m6", "name": "Neel comes to look", "vs": "neel", "need": 30, "balls": 12, "outs": 3, "flight": 950, "level": 0.21, "kinds": [0, 1, 2], "goal": ["perfect", 3], "coins": 100},
-    {"id": "m7", "name": "New tape on the bat", "vs": "girl", "need": 43, "balls": 18, "outs": 4, "flight": 925, "level": 0.25, "kinds": [1, 2, 3, 4], "goal": ["sixes", 2], "coins": 120},
-    {"id": "m8", "name": "One of us", "vs": "rafi", "need": 46, "balls": 18, "outs": 4, "flight": 890, "level": 0.30, "kinds": [0, 1, 2, 3, 4], "goal": ["perfect", 4], "coins": 200}
-  ],
-  "people": {"you": "You", "bablu": "Bablu", "rafi": "Rafi", "sunny": "Sunny", "neel": "Neel", "girl": "Tara", "small": "Chotu", "boy": "Imran", "sister": "Your sister", "mother": "Mother", "father": "Father", "coach": "The coach", "uncle": "Uncle"},
-  "bats": [
-    {"id": "tape", "name": "The taped bat", "line": "Old, but it is yours.", "cost": 0, "wood": "#F0D2A0", "tape": "#3E3557", "tape2": "#D9CDBE", "timing": 0.0, "power": 0.0},
-    {"id": "light", "name": "Light willow", "line": "Quick in the hand. Better timing.", "cost": 350, "wood": "#F8E6C4", "tape": "#1F8A86", "tape2": "#F2EFE6", "timing": 0.10, "power": -0.02},
-    {"id": "heavy", "name": "Heavy hitter", "line": "Hits far, but needs an early start.", "cost": 700, "wood": "#D9A868", "tape": "#A82E24", "tape2": "#2A2228", "timing": -0.05, "power": 0.20},
-    {"id": "club", "name": "Club bat", "line": "A real one. A little better at everything.", "cost": 1400, "wood": "#FBEACB", "tape": "#1C2C52", "tape2": "#E0B24A", "timing": 0.10, "power": 0.12}
-  ]
+  {
+   "who": "rafi",
+   "lines": [
+    [
+     0,
+     "Has not lost in this street for two summers."
+    ],
+    [
+     3,
+     "Gets the blame for everything that breaks."
+    ],
+    [
+     6,
+     "Needs the bed in the school. If he doesn't get it, he has to leave."
+    ]
+   ]
+  },
+  {
+   "who": "sister",
+   "lines": [
+    [
+     1,
+     "Your little sister. Writes everything down. Forever."
+    ],
+    [
+     6,
+     "Counts the small lies of big people."
+    ],
+    [
+     12,
+     "Found a letter too many."
+    ]
+   ]
+  },
+  {
+   "who": "father",
+   "lines": [
+    [
+     1,
+     "Mohan. Says he doesn't care about cricket."
+    ],
+    [
+     7,
+     "Can hold a bat like a small bird. Buys onions."
+    ],
+    [
+     8,
+     "Didn't come to the station, twenty-two years ago."
+    ],
+    [
+     10,
+     "Carried his father four kilometers. That's why."
+    ]
+   ]
+  },
+  {
+   "who": "mother",
+   "lines": [
+    [
+     3,
+     "Sews at night. Isn't worried, she says."
+    ],
+    [
+     7,
+     "Knows exactly why there are so many onions."
+    ],
+    [
+     10,
+     "Brought a boy with muddy shoes a glass of tea."
+    ]
+   ]
+  },
+  {
+   "who": "coach",
+   "lines": [
+    [
+     5,
+     "Coach of the school team. One bad eye that sees everything."
+    ],
+    [
+     8,
+     "The R on the bat."
+    ],
+    [
+     11,
+     "Sent eleven letters back. Has now read them all."
+    ]
+   ]
+  },
+  {
+   "who": "uncle",
+   "lines": [
+    [
+     2,
+     "Tea with much sugar. Dropped a glass when he saw the bat."
+    ],
+    [
+     8,
+     "Kept the story of the two in his shop for twenty-two years."
+    ],
+    [
+     12,
+     "Gets everybody's post first. Interesting."
+    ]
+   ]
+  },
+  {
+   "who": "girl",
+   "lines": [
+    [
+     4,
+     "Her balls bend. She needed two years and one wall for it."
+    ]
+   ]
+  },
+  {
+   "who": "sunny",
+   "lines": [
+    [
+     2,
+     "Bowls so slowly that people fall asleep. On purpose."
+    ]
+   ]
+  },
+  {
+   "who": "neel",
+   "lines": [
+    [
+     6,
+     "Opens for the school. Has very clean shoes."
+    ],
+    [
+     9,
+     "Has eleven bats and nobody who watches."
+    ]
+   ]
+  },
+  {
+   "who": "small",
+   "lines": [
+    [
+     1,
+     "Beat Rafi once. In the rain."
+    ],
+    [
+     8,
+     "Captain of two people and a goat."
+    ]
+   ]
+  },
+  {
+   "who": "boy",
+   "lines": [
+    [
+     3,
+     "Imran. Says little. When he does, it lands."
+    ]
+   ]
+  }
+ ],
+ "talks": [
+  {
+   "id": "t_bablu",
+   "after": 1,
+   "who": "bablu",
+   "title": "The map of the street"
+  },
+  {
+   "id": "t_golu",
+   "after": 2,
+   "who": "sunny",
+   "title": "Why Golu bowls so slowly"
+  },
+  {
+   "id": "t_mother",
+   "after": 3,
+   "who": "mother",
+   "title": "Eleven boxes"
+  },
+  {
+   "id": "t_tara",
+   "after": 4,
+   "who": "girl",
+   "title": "The hole in the wall"
+  },
+  {
+   "id": "t_das",
+   "after": 5,
+   "who": "uncle",
+   "title": "The eye"
+  },
+  {
+   "id": "t_rafi",
+   "after": 6,
+   "who": "rafi",
+   "title": "Six in the morning"
+  },
+  {
+   "id": "t_asha",
+   "after": 6,
+   "who": "sister",
+   "title": "The list of small lies"
+  },
+  {
+   "id": "t_father",
+   "after": 7,
+   "who": "father",
+   "title": "Too many onions"
+  },
+  {
+   "id": "t_chotu",
+   "after": 8,
+   "who": "small",
+   "title": "The captain"
+  },
+  {
+   "id": "t_neel",
+   "after": 9,
+   "who": "neel",
+   "title": "Clean shoes"
+  },
+  {
+   "id": "t_mother2",
+   "after": 10,
+   "who": "mother",
+   "title": "The girl with the tea"
+  },
+  {
+   "id": "t_imran",
+   "after": 10,
+   "who": "boy",
+   "title": "A long talk with Imran"
+  },
+  {
+   "id": "t_coach",
+   "after": 11,
+   "who": "coach",
+   "title": "The platform"
+  },
+  {
+   "id": "t_bag",
+   "after": 12,
+   "who": "bablu",
+   "title": "Two bags"
+  },
+  {
+   "id": "t_stamp",
+   "after": 12,
+   "who": "sister",
+   "title": "The stamp"
+  }
+ ],
+ "title": "One bat, two names",
+ "scenes": {
+  "intro": {
+   "place": "pitch",
+   "hour": "gold",
+   "music": "tense",
+   "lines": [
+    {
+     "note": "The last evening of May. A street with no name on any map."
+    },
+    [
+     "bablu",
+     3,
+     "Last ball! Four to win. And our batter just hurt his hand."
+    ],
+    [
+     "rafi",
+     1,
+     "Then it's over. Nobody beats me in this street. Two summers now.",
+     {
+      "act": "crossed"
+     }
+    ],
+    [
+     "bablu",
+     0,
+     "Hey. You by the wall. You carry a bat. Can you use it?",
+     {
+      "act": "point"
+     }
+    ],
+    [
+     "rafi",
+     1,
+     "Him? He moved here on Tuesday. Look at that bat. It's older than he is."
+    ],
+    [
+     "you",
+     5,
+     "Bowl.",
+     {
+      "act": "bat"
+     }
+    ],
+    [
+     "bablu",
+     1,
+     "Ha! I like you. Wait for the ball. Hit it where it wants to go."
+    ]
+   ]
+  },
+  "intro_won": {
+   "place": "pitch",
+   "hour": "gold",
+   "music": "warm",
+   "lines": [
+    [
+     "bablu",
+     4,
+     "FOUR! Rafi lost! Say it with me: Rafi! Lost!",
+     {
+      "act": "cheer"
+     }
+    ],
+    [
+     "rafi",
+     5,
+     "One ball. One. Come back tomorrow and do it again.",
+     {
+      "act": "point"
+     }
+    ],
+    [
+     "bablu",
+     1,
+     "I'm Bablu. From today you bat and I run for you. Deal?"
+    ],
+    [
+     "you",
+     1,
+     "Deal."
+    ],
+    [
+     "bablu",
+     3,
+     "Wait. The tape is coming off your bat. There are letters under it."
+    ],
+    {
+     "show": "bat",
+     "text": "Burned into the wood, very old: M + R"
+    },
+    [
+     "bablu",
+     0,
+     "M and R. Who is that?"
+    ],
+    [
+     "you",
+     3,
+     "I don't know. I found it in a trunk. The trunk was locked."
+    ]
+   ]
+  },
+  "intro_lost": {
+   "place": "pitch",
+   "hour": "gold",
+   "music": "soft",
+   "lines": [
+    [
+     "rafi",
+     1,
+     "Told you. Go home, new kid.",
+     {
+      "act": "crossed"
+     }
+    ],
+    [
+     "bablu",
+     0,
+     "Don't listen. Your swing is good. Your timing was a blink away."
+    ],
+    [
+     "bablu",
+     1,
+     "I'm Bablu. From today you bat and I run for you. We'll get him."
+    ],
+    [
+     "you",
+     5,
+     "Tomorrow. Same place."
+    ],
+    [
+     "bablu",
+     3,
+     "Wait. The tape is coming off your bat. There are letters under it."
+    ],
+    {
+     "show": "bat",
+     "text": "Burned into the wood, very old: M + R"
+    },
+    [
+     "bablu",
+     0,
+     "M and R. Who is that?"
+    ],
+    [
+     "you",
+     3,
+     "I don't know. I found it in a trunk. The trunk was locked."
+    ]
+   ]
+  },
+  "e1": {
+   "place": "pitch",
+   "hour": "day",
+   "music": "warm",
+   "lines": [
+    [
+     "bablu",
+     1,
+     "House rules. The new one bats until he is out. His friend runs with him."
+    ],
+    [
+     "small",
+     5,
+     "And we bowl! We beat Rafi once!"
+    ],
+    [
+     "bablu",
+     0,
+     "It rained that day, Chotu. Nobody could see."
+    ],
+    [
+     "small",
+     4,
+     "We still beat him!",
+     {
+      "act": "cheer"
+     }
+    ]
+   ]
+  },
+  "e1_won": {
+   "place": "roof",
+   "hour": "dusk",
+   "music": "soft",
+   "lines": [
+    {
+     "note": "The roof is the only room in the house where nobody asks questions."
+    },
+    [
+     "sister",
+     1,
+     "I made a book. Every run you make, I write down. Forever.",
+     {
+      "act": "book"
+     }
+    ],
+    [
+     "you",
+     1,
+     "Forever is long, Asha."
+    ],
+    [
+     "sister",
+     0,
+     "Then don't be boring. What's that on the bat?"
+    ],
+    {
+     "ask": "The letters. What do you tell her?",
+     "options": [
+      {
+       "say": "\"Look. M plus R.\"",
+       "does": {
+        "asha": 1,
+        "told_asha": 1
+       },
+       "then": [
+        [
+         "you",
+         0,
+         "M plus R. It was in the trunk under the stairs.",
+         {
+          "act": "bat"
+         }
+        ],
+        [
+         "sister",
+         3,
+         "Father's trunk? He says there are only papers in it."
+        ]
+       ]
+      },
+      {
+       "say": "\"Nothing. Old scratches.\"",
+       "does": {
+        "asha": -1
+       },
+       "then": [
+        [
+         "you",
+         0,
+         "Nothing. Old scratches."
+        ],
+        [
+         "sister",
+         5,
+         "You're bad at lying. I'm writing that down too.",
+         {
+          "act": "book"
+         }
+        ]
+       ]
+      }
+     ]
+    },
+    [
+     "sister",
+     0,
+     "You know what Father's first name is?"
+    ],
+    [
+     "sister",
+     3,
+     "Mohan. With an M."
+    ]
+   ]
+  },
+  "e2": {
+   "place": "shop",
+   "hour": "day",
+   "music": "warm",
+   "lines": [
+    [
+     "uncle",
+     1,
+     "Two teas, much sugar. You are the one who hit Rafi for four?",
+     {
+      "act": "tea"
+     }
+    ],
+    [
+     "sunny",
+     1,
+     "Luck. I bowl next. My balls come so slowly that people fall asleep.",
+     {
+      "act": "crossed"
+     }
+    ],
+    [
+     "uncle",
+     0,
+     "Let me see that bat, son. My eyes are not good any..."
+    ],
+    [
+     "uncle",
+     3,
+     "...Where did you get this?"
+    ],
+    [
+     "you",
+     0,
+     "At home. Do you know it?"
+    ],
+    [
+     "uncle",
+     2,
+     "No. No, I don't. Drink your tea. It's getting cold.",
+     {
+      "act": "away"
+     }
+    ],
+    [
+     "bablu",
+     0,
+     "He dropped a glass. Das never drops a glass."
+    ]
+   ]
+  },
+  "e2_won": {
+   "place": "shop",
+   "hour": "gold",
+   "music": "tense",
+   "lines": [
+    [
+     "bablu",
+     3,
+     "That was the best shot I ever... oh no."
+    ],
+    {
+     "show": "window",
+     "text": "Uncle Das's window. It was the only one with colored glass."
+    },
+    [
+     "bablu",
+     3,
+     "He's coming. We can be at the end of the lane in ten seconds!",
+     {
+      "act": "point"
+     }
+    ],
+    {
+     "ask": "The window is broken. Nobody saw who did it.",
+     "options": [
+      {
+       "say": "Stay",
+       "does": {
+        "owned": 1,
+        "rafi": 1,
+        "das": 2
+       },
+       "then": [
+        [
+         "you",
+         2,
+         "It was me. I'll pay for it."
+        ],
+        [
+         "uncle",
+         0,
+         "With what? Air? ... You stayed. Mohan would have stayed too."
+        ],
+        [
+         "you",
+         3,
+         "What did you say?"
+        ],
+        [
+         "uncle",
+         5,
+         "I said no more balls over my roof! Go home!",
+         {
+          "act": "point"
+         }
+        ]
+       ]
+      },
+      {
+       "say": "Run",
+       "does": {
+        "ran": 1,
+        "rafi": -1
+       },
+       "then": [
+        {
+         "note": "You run. Behind you, Uncle Das shouts a name. It isn't yours."
+        },
+        [
+         "uncle",
+         5,
+         "Rafi! I know it was you! It is always you!",
+         {
+          "act": "point"
+         }
+        ],
+        [
+         "rafi",
+         3,
+         "What? I wasn't even here!"
+        ]
+       ]
+      }
+     ]
+    },
+    [
+     "bablu",
+     0,
+     "New rule tomorrow, I'm sure of it. Everything over a roof is out."
+    ]
+   ]
+  },
+  "e3": {
+   "place": "pitch",
+   "hour": "gold",
+   "music": "warm",
+   "lines": [
+    [
+     "uncle",
+     5,
+     "One ball over a roof and I keep it. And you're out. My rule.",
+     {
+      "act": "crossed"
+     }
+    ],
+    [
+     "rafi",
+     5,
+     "Someone broke that window and I swept the glass.",
+     {
+      "if": "ran",
+      "act": "crossed"
+     }
+    ],
+    [
+     "rafi",
+     0,
+     "You told him it was you. Why? He would never have known.",
+     {
+      "if": "owned"
+     }
+    ],
+    [
+     "you",
+     0,
+     "I would have known.",
+     {
+      "if": "owned"
+     }
+    ],
+    [
+     "sister",
+     1,
+     "Mother says be home before dark. I say make a full page.",
+     {
+      "act": "book"
+     }
+    ],
+    [
+     "bablu",
+     0,
+     "Keep it on the ground today. No sixes. Not one."
+    ]
+   ]
+  },
+  "e3_won": {
+   "place": "roof",
+   "hour": "night",
+   "music": "tense",
+   "lines": [
+    [
+     "mother",
+     0,
+     "You are late. Your food was hot an hour ago. So was your father."
+    ],
+    [
+     "father",
+     0,
+     "Your teacher called. The exam is in three weeks. She says you... ",
+     {
+      "act": "crossed"
+     }
+    ],
+    [
+     "father",
+     3,
+     "What is that in your hand?"
+    ],
+    {
+     "note": "He doesn't look at you. He looks at the bat, for a very long time."
+    },
+    {
+     "ask": "Father has seen the bat.",
+     "options": [
+      {
+       "say": "\"Is it yours?\"",
+       "does": {
+        "asked": 1,
+        "father": 1
+       },
+       "then": [
+        [
+         "you",
+         0,
+         "Is it yours? There's an M on it."
+        ],
+        [
+         "father",
+         2,
+         "It belonged to somebody I used to know.",
+         {
+          "act": "away"
+         }
+        ]
+       ]
+      },
+      {
+       "say": "Hold it out to him",
+       "does": {
+        "father": 1,
+        "gave": 1
+       },
+       "then": [
+        [
+         "you",
+         2,
+         "I'm sorry. I took it without asking.",
+         {
+          "act": "bat"
+         }
+        ],
+        {
+         "note": "His hand comes up. It closes around the handle as if it had never let go."
+        },
+        [
+         "father",
+         2,
+         "It's lighter than I remember.",
+         {
+          "act": "bat"
+         }
+        ]
+       ]
+      }
+     ]
+    },
+    [
+     "father",
+     5,
+     "It goes back into the trunk. Tonight. And you will not ask me about it."
+    ],
+    {
+     "note": "You hear the key turn twice."
+    }
+   ]
+  },
+  "e4": {
+   "place": "pitch",
+   "hour": "morning",
+   "music": "warm",
+   "lines": [
+    [
+     "bablu",
+     3,
+     "Where is the bat?"
+    ],
+    [
+     "you",
+     2,
+     "Locked up."
+    ],
+    [
+     "bablu",
+     0,
+     "All right. Uncle Das gave me this. It's part of a door."
+    ],
+    [
+     "girl",
+     1,
+     "You want to face me with a door? I'm Tara. My balls bend.",
+     {
+      "act": "crossed"
+     }
+    ],
+    [
+     "bablu",
+     0,
+     "Watch her line in the air. Then choose your side. It's heavy, start early."
+    ]
+   ]
+  },
+  "e4_won": {
+   "place": "wall",
+   "hour": "day",
+   "music": "soft",
+   "lines": [
+    [
+     "girl",
+     1,
+     "With a door. I'll never hear the end of it."
+    ],
+    [
+     "girl",
+     0,
+     "Bablu told me about your letters. My grandfather kept every newspaper."
+    ],
+    {
+     "show": "photo",
+     "text": "\"Two boys, one bat. The city has not seen an opening pair like this.\""
+    },
+    [
+     "you",
+     3,
+     "That's... that could be me."
+    ],
+    [
+     "girl",
+     0,
+     "It's twenty-two years old. It's not you. Who do you look like?"
+    ],
+    [
+     "you",
+     2,
+     "My father."
+    ],
+    [
+     "girl",
+     3,
+     "And the other one? Look at his eye. I've seen that man. This week."
+    ]
+   ]
+  },
+  "e5": {
+   "place": "wall",
+   "hour": "morning",
+   "music": "tense",
+   "lines": [
+    [
+     "bablu",
+     3,
+     "Don't turn around. White shirt. By the wall."
+    ],
+    [
+     "you",
+     0,
+     "Who is he?"
+    ],
+    [
+     "bablu",
+     0,
+     "Coach Rana. The school team. One bad eye, and he sees more than all of us."
+    ],
+    [
+     "bablu",
+     3,
+     "He never comes to this street. People say he crosses the road to avoid it."
+    ],
+    [
+     "you",
+     5,
+     "Then why is he here today?"
+    ]
+   ]
+  },
+  "e5_won": {
+   "place": "wall",
+   "hour": "gold",
+   "music": "tense",
+   "lines": [
+    [
+     "coach",
+     0,
+     "You wait for the ball. Who taught you that?",
+     {
+      "act": "crossed"
+     }
+    ],
+    [
+     "you",
+     0,
+     "Nobody."
+    ],
+    [
+     "coach",
+     0,
+     "Somebody did. It is in the wrists. It can't be learned from nobody."
+    ],
+    [
+     "coach",
+     3,
+     "They tell me you had another bat. With letters."
+    ],
+    {
+     "ask": "What do you tell him?",
+     "options": [
+      {
+       "say": "\"It's my father's. Mohan.\"",
+       "does": {
+        "coach": 1,
+        "told_coach": 1
+       },
+       "then": [
+        [
+         "you",
+         0,
+         "It's my father's. His name is Mohan."
+        ],
+        [
+         "coach",
+         2,
+         "I know what his name is.",
+         {
+          "act": "away"
+         }
+        ]
+       ]
+      },
+      {
+       "say": "\"Who is R?\"",
+       "does": {
+        "coach": 1,
+        "asked_coach": 1
+       },
+       "then": [
+        [
+         "you",
+         5,
+         "Who is R?"
+        ],
+        [
+         "coach",
+         2,
+         "Somebody who waited at a station. A long time ago.",
+         {
+          "act": "away"
+         }
+        ]
+       ]
+      }
+     ]
+    },
+    [
+     "coach",
+     5,
+     "Tell him nothing. Or tell him Rana still has the ticket."
+    ],
+    [
+     "bablu",
+     3,
+     "What ticket?"
+    ],
+    {
+     "note": "But he was already walking, fast, like a man who has said too much."
+    }
+   ]
+  },
+  "e6": {
+   "place": "pitch",
+   "hour": "day",
+   "music": "tense",
+   "lines": [
+    [
+     "neel",
+     1,
+     "So this is it? My shoes will never be white again.",
+     {
+      "act": "hips"
+     }
+    ],
+    [
+     "neel",
+     0,
+     "Neel. I open for the school. Coach says there's one free place this year."
+    ],
+    [
+     "neel",
+     1,
+     "One. For the whole street. He'll pick on the last Saturday of summer."
+    ],
+    [
+     "bablu",
+     3,
+     "One? He only takes one?"
+    ],
+    [
+     "neel",
+     0,
+     "I came to see who it won't be."
+    ],
+    [
+     "you",
+     5,
+     "Then look closely."
+    ]
+   ]
+  },
+  "e6_won": {
+   "place": "wall",
+   "hour": "dusk",
+   "music": "sad",
+   "lines": [
+    {
+     "note": "Rafi sits alone on the wall. He doesn't move when you come."
+    },
+    [
+     "rafi",
+     0,
+     "Did you hear? One place.",
+     {
+      "act": "sit"
+     }
+    ],
+    [
+     "you",
+     0,
+     "I heard."
+    ],
+    [
+     "rafi",
+     2,
+     "The school gives a bed with it. We're leaving in autumn. My father found work, far away.",
+     {
+      "act": "sit"
+     }
+    ],
+    [
+     "rafi",
+     2,
+     "With the bed I could stay. Nobody knows. I only play like a king so nobody asks.",
+     {
+      "act": "sit"
+     }
+    ],
+    {
+     "ask": "What do you say to Rafi?",
+     "options": [
+      {
+       "say": "\"I'll tell nobody.\"",
+       "does": {
+        "rafi": 1,
+        "kept_secret": 1
+       },
+       "then": [
+        [
+         "you",
+         0,
+         "I'll tell nobody."
+        ],
+        [
+         "rafi",
+         0,
+         "And you won't play worse because of it. Promise that too.",
+         {
+          "act": "sit"
+         }
+        ],
+        [
+         "you",
+         5,
+         "I promise."
+        ]
+       ]
+      },
+      {
+       "say": "\"Then train with me.\"",
+       "does": {
+        "rafi": 2,
+        "trained_rafi": 1
+       },
+       "then": [
+        [
+         "you",
+         1,
+         "Then train with me. Every morning at six."
+        ],
+        [
+         "rafi",
+         3,
+         "You'd help me take your place?"
+        ],
+        [
+         "you",
+         1,
+         "If you can."
+        ]
+       ]
+      }
+     ]
+    },
+    [
+     "rafi",
+     1,
+     "You're strange, new kid."
+    ],
+    [
+     "rafi",
+     0,
+     "The night your window broke... thanks for telling him.",
+     {
+      "if": "owned"
+     }
+    ],
+    [
+     "rafi",
+     0,
+     "I know about the window, you know. I always knew.",
+     {
+      "if": "ran"
+     }
+    ]
+   ],
+   "acts": {
+    "rafi": "sit"
+   }
+  },
+  "e7": {
+   "place": "roof",
+   "hour": "night",
+   "music": "soft",
+   "lines": [
+    {
+     "note": "Tomorrow at eight: the exam. Tomorrow at ten: Tara's team."
+    },
+    [
+     "sister",
+     0,
+     "You've been on the same page for an hour. I counted."
+    ],
+    {
+     "ask": "It's late. One candle left.",
+     "options": [
+      {
+       "say": "Study",
+       "does": {
+        "studied": 1,
+        "mother": 1,
+        "father": 1
+       },
+       "then": [
+        {
+         "note": "You study until the numbers swim. Somebody puts tea next to you. The steps are heavy. Not Asha's."
+        }
+       ]
+      },
+      {
+       "say": "Practice the shot that didn't work",
+       "does": {
+        "tired": 1,
+        "practiced": 1
+       },
+       "then": [
+        {
+         "note": "You swing at nothing in the dark, a hundred times."
+        }
+       ]
+      }
+     ]
+    },
+    [
+     "father",
+     0,
+     "Your top hand is too tight."
+    ],
+    [
+     "you",
+     3,
+     "...What?"
+    ],
+    [
+     "father",
+     0,
+     "Hold it like a small bird. So it can't fly, and so it can't be hurt.",
+     {
+      "act": "show"
+     }
+    ],
+    {
+     "note": "He takes your wrists and moves them, one finger wide. The swing makes no sound any more."
+    },
+    [
+     "father",
+     2,
+     "Go to sleep.",
+     {
+      "act": "away"
+     }
+    ],
+    [
+     "sister",
+     3,
+     "How does he know that?"
+    ]
+   ],
+   "acts": {
+    "you": "sit"
+   }
+  },
+  "e7_won": {
+   "place": "home",
+   "hour": "day",
+   "music": "warm",
+   "lines": [
+    [
+     "mother",
+     1,
+     "Seventy-one. I had them read it to me twice.",
+     {
+      "if": "studied"
+     }
+    ],
+    [
+     "mother",
+     0,
+     "Fifty-two. It's enough. Barely, but it's enough.",
+     {
+      "if": "!studied"
+     }
+    ],
+    [
+     "you",
+     1,
+     "And we won."
+    ],
+    [
+     "mother",
+     0,
+     "I know. The whole lane knows. Your father was at the corner."
+    ],
+    [
+     "you",
+     3,
+     "He was watching?"
+    ],
+    [
+     "mother",
+     0,
+     "He was buying onions. For forty minutes. We have onions."
+    ],
+    [
+     "mother",
+     2,
+     "He used to run down this very step, you know. With white shoes. Don't tell him I said it."
+    ]
+   ]
+  },
+  "e8": {
+   "place": "shop",
+   "hour": "rain",
+   "music": "sad",
+   "lines": [
+    [
+     "uncle",
+     0,
+     "It has rained all night. The ground will hold the ball like glue.",
+     {
+      "act": "crossed"
+     }
+    ],
+    [
+     "sunny",
+     1,
+     "My kind of day. Slow ball, slow ground. Good night!"
+    ],
+    [
+     "bablu",
+     0,
+     "You'll need to hit it properly today. And we'll have to run."
+    ],
+    [
+     "uncle",
+     0,
+     "Win, and I'll tell you a story. I've kept it in this shop for twenty-two years."
+    ]
+   ]
+  },
+  "e8_won": {
+   "place": "shop",
+   "hour": "dusk",
+   "music": "sad",
+   "lines": [
+    [
+     "uncle",
+     0,
+     "They sat where you sit. Mohan and Rana. They had one bat because they had money for one.",
+     {
+      "act": "tea"
+     }
+    ],
+    [
+     "uncle",
+     1,
+     "M at the handle, R at the handle. When one was out, the other was already walking in."
+    ],
+    [
+     "uncle",
+     0,
+     "Then came the letter. The state trial, both of them. A train at six in the morning."
+    ],
+    {
+     "show": "ticket",
+     "text": "Two tickets. Seat 14 and seat 15."
+    },
+    [
+     "uncle",
+     2,
+     "Rana stood on the platform until the train moved. Then he jumped on. Alone."
+    ],
+    [
+     "you",
+     3,
+     "And my father?"
+    ],
+    [
+     "uncle",
+     2,
+     "He never came. He never said why. Rana played badly that day. They took neither."
+    ],
+    [
+     "bablu",
+     2,
+     "So they never spoke again?"
+    ],
+    [
+     "uncle",
+     0,
+     "Twenty-two years. In the same town. Do you know how hard that is?"
+    ],
+    {
+     "ask": "What do you think?",
+     "options": [
+      {
+       "say": "\"He was afraid.\"",
+       "does": {
+        "thinks_afraid": 1,
+        "das": 1
+       },
+       "then": [
+        [
+         "you",
+         0,
+         "Maybe he was afraid."
+        ],
+        [
+         "uncle",
+         0,
+         "That is what Rana thinks. I sold your father his shoes. I never saw him afraid."
+        ]
+       ]
+      },
+      {
+       "say": "\"Something happened.\"",
+       "does": {
+        "thinks_reason": 1,
+        "das": 2
+       },
+       "then": [
+        [
+         "you",
+         5,
+         "Something happened. He wouldn't just stay away."
+        ],
+        [
+         "uncle",
+         1,
+         "Good. You're the first one in twenty-two years who says so."
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "e9": {
+   "place": "pitch",
+   "hour": "gold",
+   "music": "tense",
+   "lines": [
+    [
+     "bablu",
+     5,
+     "One place. You knew it, and you talked to Rafi about it. Not to me.",
+     {
+      "act": "crossed"
+     }
+    ],
+    [
+     "you",
+     3,
+     "Who told you?"
+    ],
+    [
+     "bablu",
+     2,
+     "Neel. NEEL told me. I had to hear it from the shoes!"
+    ],
+    [
+     "bablu",
+     2,
+     "I run for you every day. Did you ever ask if I want to be picked?"
+    ],
+    {
+     "ask": "Bablu is right.",
+     "options": [
+      {
+       "say": "\"I should have asked.\"",
+       "does": {
+        "bablu": 2,
+        "said_sorry": 1
+       },
+       "then": [
+        [
+         "you",
+         2,
+         "No. I never asked. I should have."
+        ],
+        [
+         "bablu",
+         2,
+         "...Yes. You should have.",
+         {
+          "act": "away"
+         }
+        ]
+       ]
+      },
+      {
+       "say": "\"I didn't want to hurt you.\"",
+       "does": {
+        "bablu": -1
+       },
+       "then": [
+        [
+         "you",
+         0,
+         "I didn't want to hurt you."
+        ],
+        [
+         "bablu",
+         5,
+         "Well, that worked very well.",
+         {
+          "act": "away"
+         }
+        ]
+       ]
+      }
+     ]
+    },
+    [
+     "boy",
+     0,
+     "Are we playing or are you two getting married?"
+    ],
+    [
+     "bablu",
+     5,
+     "We're playing. I'll run. Just don't talk to me."
+    ]
+   ]
+  },
+  "e9_won": {
+   "place": "roof",
+   "hour": "night",
+   "music": "soft",
+   "lines": [
+    [
+     "bablu",
+     0,
+     "I counted. I ran more than you today.",
+     {
+      "act": "sit"
+     }
+    ],
+    [
+     "you",
+     1,
+     "You always do.",
+     {
+      "act": "sit"
+     }
+    ],
+    [
+     "bablu",
+     0,
+     "I do want it. The white shirt. I just thought it was silly to say it.",
+     {
+      "act": "sit"
+     }
+    ],
+    [
+     "bablu",
+     1,
+     "If it's you, I'll be so angry. For a week. Then I'll carry your bag.",
+     {
+      "if": "said_sorry",
+      "act": "sit"
+     }
+    ],
+    [
+     "bablu",
+     0,
+     "If it's you, I'll be angry for a month. You still owe me a sorry.",
+     {
+      "if": "!said_sorry",
+      "act": "sit"
+     }
+    ],
+    [
+     "you",
+     2,
+     "Sorry.",
+     {
+      "if": "!said_sorry",
+      "act": "sit"
+     }
+    ],
+    [
+     "bablu",
+     3,
+     "Shh. There's a light. Somebody is at the trunk."
+    ],
+    {
+     "note": "Down on the stairs sits your father, with a key in his hand and the trunk wide open."
+    }
+   ],
+   "acts": {
+    "bablu": "sit",
+    "you": "sit"
+   }
+  },
+  "e10": {
+   "place": "roof",
+   "hour": "night",
+   "music": "sad",
+   "lines": [
+    [
+     "father",
+     0,
+     "Sit down. You asked me once if the bat is mine.",
+     {
+      "if": "asked"
+     }
+    ],
+    [
+     "father",
+     0,
+     "Sit down. You gave me the bat back without a word. I owe you some.",
+     {
+      "if": "!asked"
+     }
+    ],
+    [
+     "father",
+     0,
+     "I was on the stairs with my bag. Five in the morning. White shoes.",
+     {
+      "act": "sit"
+     }
+    ],
+    [
+     "father",
+     2,
+     "My own father had fallen. At the bottom, in the dark. He couldn't speak.",
+     {
+      "act": "sit"
+     }
+    ],
+    [
+     "father",
+     2,
+     "There was no phone in this street. I carried him. Four kilometers.",
+     {
+      "act": "sit"
+     }
+    ],
+    [
+     "father",
+     0,
+     "When I sat down in the hospital, I heard the six o'clock train.",
+     {
+      "act": "sit"
+     }
+    ],
+    [
+     "you",
+     2,
+     "Why didn't you tell Rana?"
+    ],
+    {
+     "show": "letters",
+     "text": "Eleven letters. All of them came back. Not one was opened."
+    },
+    [
+     "father",
+     2,
+     "I wrote to him. Eleven times. Then I took a safe job and locked the trunk.",
+     {
+      "act": "sit"
+     }
+    ],
+    {
+     "ask": "Eleven closed letters.",
+     "options": [
+      {
+       "say": "\"Let me take them to him.\"",
+       "does": {
+        "carry": 1,
+        "father": 1
+       },
+       "then": [
+        [
+         "you",
+         5,
+         "Let me take them to him."
+        ],
+        [
+         "father",
+         3,
+         "...You would do that?"
+        ],
+        [
+         "you",
+         1,
+         "I have a match on Friday. He'll be there."
+        ]
+       ]
+      },
+      {
+       "say": "\"You take them to him.\"",
+       "does": {
+        "father_goes": 1
+       },
+       "then": [
+        [
+         "you",
+         5,
+         "You take them to him. You carried a man four kilometers. You can carry this."
+        ],
+        {
+         "note": "He laughs. It's the first time you have heard it on this roof."
+        }
+       ]
+      }
+     ]
+    },
+    [
+     "father",
+     1,
+     "The tape is old. Give it here. I'll do it properly.",
+     {
+      "act": "bat"
+     }
+    ]
+   ],
+   "acts": {
+    "father": "sit",
+    "you": "sit"
+   }
+  },
+  "e10_won": {
+   "place": "home",
+   "hour": "dusk",
+   "music": "warm",
+   "lines": [
+    [
+     "sister",
+     4,
+     "He clapped! Father clapped! Twice! I wrote it down!",
+     {
+      "act": "cheer"
+     }
+    ],
+    [
+     "mother",
+     1,
+     "Three times. I was there too."
+    ],
+    [
+     "sister",
+     0,
+     "Tomorrow Neel's whole team comes. And the coach."
+    ],
+    [
+     "mother",
+     0,
+     "Here. It was your father's. I took it in at the sides. I've been sewing at night."
+    ],
+    {
+     "show": "shirt",
+     "text": "A white shirt, a little yellow, twenty-two years old. It fits."
+    },
+    [
+     "you",
+     3,
+     "When did you...?"
+    ],
+    [
+     "mother",
+     2,
+     "The day you came home with that bat."
+    ]
+   ]
+  },
+  "e11": {
+   "place": "wall",
+   "hour": "morning",
+   "music": "tense",
+   "lines": [
+    [
+     "neel",
+     5,
+     "Today I'm not here to look. Today I'm here to win.",
+     {
+      "act": "hips"
+     }
+    ],
+    [
+     "coach",
+     0,
+     "Two overs. No talking. I'm not here for stories.",
+     {
+      "act": "crossed"
+     }
+    ],
+    [
+     "you",
+     5,
+     "I have something for you first. It's from Mohan.",
+     {
+      "if": "carry",
+      "act": "letters"
+     }
+    ],
+    [
+     "father",
+     0,
+     "Rana.",
+     {
+      "if": "father_goes"
+     }
+    ],
+    [
+     "coach",
+     3,
+     "...Mohan.",
+     {
+      "if": "father_goes"
+     }
+    ],
+    [
+     "father",
+     0,
+     "I don't want anything. Only that you read them.",
+     {
+      "if": "father_goes",
+      "act": "letters"
+     }
+    ],
+    {
+     "show": "letters",
+     "text": "Eleven letters, tied with the string of a kite."
+    },
+    [
+     "coach",
+     5,
+     "Play. PLAY! What are you all looking at?",
+     {
+      "act": "point"
+     }
+    ]
+   ]
+  },
+  "e11_won": {
+   "place": "wall",
+   "hour": "gold",
+   "music": "sad",
+   "lines": [
+    {
+     "note": "He has read them all. Some of them twice. He missed half the match."
+    },
+    [
+     "coach",
+     2,
+     "I thought he was afraid. I told everybody he was afraid.",
+     {
+      "act": "letters"
+     }
+    ],
+    [
+     "coach",
+     2,
+     "I sent the first one back. After that it was easier to send them all back.",
+     {
+      "act": "sit"
+     }
+    ],
+    [
+     "you",
+     0,
+     "He isn't angry."
+    ],
+    [
+     "coach",
+     2,
+     "That's worse.",
+     {
+      "act": "sit"
+     }
+    ],
+    {
+     "ask": "The coach looks old today.",
+     "options": [
+      {
+       "say": "\"He's on the roof every night.\"",
+       "does": {
+        "coach": 1,
+        "sent_coach": 1
+       },
+       "then": [
+        [
+         "you",
+         1,
+         "He's on our roof every night. The door is open."
+        ],
+        {
+         "note": "He nods. He nods for quite a long time."
+        }
+       ]
+      },
+      {
+       "say": "Sit down next to him",
+       "does": {
+        "coach": 1,
+        "sat": 1
+       },
+       "then": [
+        {
+         "note": "You sit. Nobody says anything. A kite moves in the wires."
+        }
+       ]
+      }
+     ]
+    },
+    [
+     "coach",
+     5,
+     "Saturday. One place. I don't give it away for letters.",
+     {
+      "act": "crossed"
+     }
+    ],
+    [
+     "coach",
+     0,
+     "I give it to the one who bats best. Tell that to Rafi too."
+    ]
+   ]
+  },
+  "e12": {
+   "place": "pitch",
+   "hour": "gold",
+   "music": "tense",
+   "lines": [
+    {
+     "note": "The last Saturday of summer. Nobody in the lane has gone to work."
+    },
+    [
+     "sister",
+     4,
+     "There are people on ROOFS!",
+     {
+      "act": "point"
+     }
+    ],
+    [
+     "rafi",
+     0,
+     "I trained at six. Every morning. You know, because you were there.",
+     {
+      "if": "trained_rafi"
+     }
+    ],
+    [
+     "rafi",
+     0,
+     "You kept quiet. I checked. Nobody knows.",
+     {
+      "if": "kept_secret"
+     }
+    ],
+    [
+     "rafi",
+     5,
+     "Don't you dare bowl me... don't you dare play softly today."
+    ],
+    [
+     "you",
+     5,
+     "Bowl as fast as you can."
+    ],
+    [
+     "rafi",
+     1,
+     "I always do."
+    ],
+    [
+     "bablu",
+     1,
+     "I'm at the other end. Just shout and I run."
+    ]
+   ]
+  },
+  "e12_won": {
+   "place": "pitch",
+   "hour": "dusk",
+   "music": "hope",
+   "lines": [
+    [
+     "rafi",
+     2,
+     "Good. ... Good. It was good.",
+     {
+      "act": "away"
+     }
+    ],
+    [
+     "coach",
+     0,
+     "Monday, seven o'clock. You know who you are."
+    ],
+    [
+     "coach",
+     0,
+     "And I found something when I cleaned my house."
+    ],
+    {
+     "show": "ticket",
+     "text": "Two tickets, twenty-two years old. Seat 14 and seat 15."
+    },
+    [
+     "coach",
+     2,
+     "I always had two. I went to that station for two people."
+    ],
+    [
+     "father",
+     0,
+     "Rana. What are you doing?"
+    ],
+    [
+     "coach",
+     5,
+     "What I should have done. The school gives one place. I give the second. From my own pay."
+    ],
+    [
+     "coach",
+     0,
+     "Seat 14 is yours. Who sits in seat 15?"
+    ],
+    {
+     "ask": "One friend goes with you. One stays.",
+     "options": [
+      {
+       "say": "Bablu",
+       "does": {
+        "took": "bablu",
+        "took_bablu": 1
+       },
+       "then": [
+        [
+         "you",
+         1,
+         "Bablu."
+        ],
+        [
+         "bablu",
+         3,
+         "Me? ME?!"
+        ],
+        [
+         "rafi",
+         1,
+         "Right choice. He runs like three people."
+        ],
+        [
+         "rafi",
+         0,
+         "I'll write. You'd better open the letters."
+        ],
+        [
+         "bablu",
+         2,
+         "I'll carry your bag anyway. Both bags."
+        ]
+       ]
+      },
+      {
+       "say": "Rafi",
+       "does": {
+        "took": "rafi",
+        "took_rafi": 1
+       },
+       "then": [
+        [
+         "you",
+         1,
+         "Rafi. He needs the bed."
+        ],
+        [
+         "rafi",
+         3,
+         "You... why?"
+        ],
+        [
+         "bablu",
+         2,
+         "...It's all right. No, it is. Somebody has to beat Chotu's team."
+        ],
+        [
+         "bablu",
+         5,
+         "But every Sunday you're here. Every one. Or I send your letters back."
+        ],
+        [
+         "rafi",
+         2,
+         "I won't forget this. Not in twenty-two years."
+        ]
+       ]
+      }
+     ]
+    },
+    [
+     "father",
+     1,
+     "Opening pair, Rana?"
+    ],
+    [
+     "coach",
+     1,
+     "My knees are finished, Mohan."
+    ],
+    [
+     "father",
+     1,
+     "Mine too. One over."
+    ]
+   ]
+  },
+  "end": {
+   "place": "roof",
+   "hour": "night",
+   "music": "hope",
+   "lines": [
+    {
+     "note": "That night two old men play one over in the dark. Nobody writes down the score."
+    },
+    [
+     "sister",
+     0,
+     "I do. I write down everything.",
+     {
+      "act": "book"
+     }
+    ],
+    [
+     "sister",
+     3,
+     "There's one more thing. When I tied the letters, I counted them."
+    ],
+    [
+     "sister",
+     3,
+     "Father wrote eleven. In the trunk there are twelve."
+    ],
+    {
+     "show": "letter12",
+     "text": "The twelfth has a different hand, and a stamp from another country. It was opened long ago."
+    },
+    [
+     "sister",
+     0,
+     "It's from someone who was at that trial. It starts: \"You were both picked.\""
+    ],
+    {
+     "note": "Monday. Seven o'clock. Seat 14."
+    }
+   ]
+  },
+  "e7_mid": {
+   "place": "pitch",
+   "hour": "day",
+   "music": "tense",
+   "lines": [
+    [
+     "bablu",
+     0,
+     "Drink something. You're white like flour."
+    ],
+    [
+     "bablu",
+     1,
+     "He's still at the corner. He bought more onions. Nobody needs that many onions."
+    ],
+    [
+     "you",
+     0,
+     "He isn't looking at the ball. He's looking at my hands."
+    ],
+    [
+     "bablu",
+     1,
+     "Then show him something.",
+     {
+      "act": "point"
+     }
+    ]
+   ]
+  },
+  "e11_mid": {
+   "place": "pitch",
+   "hour": "morning",
+   "music": "sad",
+   "lines": [
+    [
+     "neel",
+     3,
+     "Coach? It's the break. ... Coach?"
+    ],
+    [
+     "coach",
+     0,
+     "Five minutes.",
+     {
+      "act": "letters"
+     }
+    ],
+    {
+     "note": "He doesn't look up. The third letter shakes a little. There is no wind."
+    },
+    [
+     "neel",
+     0,
+     "I've never seen him sit during a match. What is in those letters?"
+    ],
+    [
+     "you",
+     0,
+     "Twenty-two years."
+    ],
+    [
+     "neel",
+     0,
+     "... I'll tell them we need ten minutes. My shoe is broken. Look. Broken."
+    ]
+   ]
+  },
+  "e12_mid": {
+   "place": "pitch",
+   "hour": "gold",
+   "music": "hope",
+   "lines": [
+    {
+     "note": "Halfway. Father walks onto the pitch. In front of everybody. With a glass of water and a roll of tape."
+    },
+    [
+     "father",
+     0,
+     "Give me the bat. The tape is loose again.",
+     {
+      "act": "bat"
+     }
+    ],
+    [
+     "father",
+     1,
+     "M and R. There is still room under here. For whoever plays with it now."
+    ],
+    {
+     "ask": "He gives you his old pocket knife. What do you write?",
+     "options": [
+      {
+       "say": "One letter. Mine.",
+       "does": {
+        "carved_me": 1
+       },
+       "then": [
+        [
+         "father",
+         1,
+         "Good. It's yours. It was always going to be yours.",
+         {
+          "act": "bat"
+         }
+        ]
+       ]
+      },
+      {
+       "say": "All our letters",
+       "does": {
+        "carved_all": 1,
+        "bablu": 1,
+        "rafi": 1
+       },
+       "then": [
+        [
+         "father",
+         3,
+         "All of them? You'll need a longer bat."
+        ],
+        [
+         "bablu",
+         4,
+         "B! Make the B big!"
+        ]
+       ]
+      }
+     ]
+    },
+    [
+     "father",
+     0,
+     "Now forget all of us. There is only the ball."
+    ]
+   ]
+  },
+  "t_bablu": {
+   "place": "wall",
+   "hour": "day",
+   "music": "warm",
+   "lines": [
+    [
+     "bablu",
+     1,
+     "You need a map. I am the map. That's Das, tea and secrets. That's Tara, never bet against her."
+    ],
+    [
+     "bablu",
+     0,
+     "That door is Rafi's. Don't knock. He comes out by himself or he doesn't come out."
+    ],
+    [
+     "you",
+     1,
+     "And you?"
+    ],
+    [
+     "bablu",
+     1,
+     "I live everywhere. My mother cooks for four houses, so I have four dinners."
+    ],
+    {
+     "ask": "\"What do you miss from your old street?\"",
+     "options": [
+      {
+       "say": "\"My friends.\"",
+       "does": {
+        "bablu": 1
+       },
+       "then": [
+        [
+         "you",
+         2,
+         "My friends. We said we'd write."
+        ],
+        [
+         "bablu",
+         0,
+         "And?"
+        ],
+        [
+         "you",
+         0,
+         "It's been a week."
+        ],
+        [
+         "bablu",
+         1,
+         "Then it's their turn. Until then you have me. I'm loud, you'll hardly notice they're gone."
+        ]
+       ]
+      },
+      {
+       "say": "\"Knowing every corner.\"",
+       "does": {
+        "bablu": 1,
+        "corners": 1
+       },
+       "then": [
+        [
+         "you",
+         0,
+         "Knowing every corner."
+        ],
+        [
+         "bablu",
+         4,
+         "That I can fix! By Friday you'll know which dog bites and which dog only talks.",
+         {
+          "act": "cheer"
+         }
+        ]
+       ]
+      }
+     ]
+    },
+    [
+     "bablu",
+     0,
+     "I've never had a friend who stays, you know. Everybody rents here. So. Don't be boring, and don't move away."
+    ]
+   ]
+  },
+  "t_golu": {
+   "place": "shop",
+   "hour": "day",
+   "music": "soft",
+   "lines": [
+    [
+     "sunny",
+     1,
+     "You want to know why I'm slow. Everybody wants to know. It costs one tea.",
+     {
+      "act": "crossed"
+     }
+    ],
+    [
+     "you",
+     1,
+     "Here."
+    ],
+    [
+     "sunny",
+     0,
+     "My grandfather loved this game, but he had no breath left. So I bowled to him slowly. Every evening.",
+     {
+      "act": "tea"
+     }
+    ],
+    [
+     "sunny",
+     1,
+     "He couldn't run, so he hit everything along the ground. I had to find a way to get him out."
+    ],
+    [
+     "sunny",
+     0,
+     "So the ball had to do the work. Dip. Turn. Stop. He was so proud when I finally got him."
+    ],
+    [
+     "you",
+     0,
+     "Where is he now?"
+    ],
+    [
+     "sunny",
+     2,
+     "I still bowl at the same speed. That's where he is."
+    ],
+    [
+     "sunny",
+     1,
+     "Tomorrow I'll get you out with it. With his greetings."
+    ]
+   ]
+  },
+  "t_mother": {
+   "place": "home",
+   "hour": "day",
+   "music": "soft",
+   "lines": [
+    [
+     "mother",
+     0,
+     "Eleven boxes, and I have opened four. If you ever marry, marry somebody who owns nothing."
+    ],
+    [
+     "you",
+     3,
+     "This one says: M. Do not open."
+    ],
+    [
+     "mother",
+     0,
+     "Then we don't open it.",
+     {
+      "act": "crossed"
+     }
+    ],
+    {
+     "ask": "The box is not heavy. Something in it rolls.",
+     "options": [
+      {
+       "say": "Put it back",
+       "does": {
+        "mother": 1
+       },
+       "then": [
+        [
+         "you",
+         0,
+         "All right."
+        ],
+        [
+         "mother",
+         1,
+         "You're a good boy. Your sister had it open on the first evening."
+        ],
+        [
+         "mother",
+         0,
+         "It's a ball. An old red one. He told her it is for the cat. We don't have a cat."
+        ]
+       ]
+      },
+      {
+       "say": "\"Why does he hide everything?\"",
+       "does": {
+        "mother": 1,
+        "asked_mother": 1
+       },
+       "then": [
+        [
+         "you",
+         5,
+         "Why does he hide everything?"
+        ],
+        [
+         "mother",
+         2,
+         "He doesn't hide it from you. He hides it from himself. You two only happen to live in the same house."
+        ]
+       ]
+      }
+     ]
+    },
+    [
+     "mother",
+     0,
+     "Give him time. He's a man who needs twenty minutes to say good morning."
+    ]
+   ]
+  },
+  "t_tara": {
+   "place": "wall",
+   "hour": "gold",
+   "music": "soft",
+   "lines": [
+    [
+     "girl",
+     0,
+     "You see this hole? That's me."
+    ],
+    [
+     "you",
+     3,
+     "You did that? With a ball?"
+    ],
+    [
+     "girl",
+     0,
+     "Two years. I asked them every week if I could play. Every week they said: maybe next week."
+    ],
+    [
+     "girl",
+     1,
+     "So I played with the wall. The wall never says next week."
+    ],
+    [
+     "girl",
+     1,
+     "One day Rafi walked past. I bowled one ball. It went around his leg and hit the bin behind him."
+    ],
+    [
+     "you",
+     1,
+     "What did he say?"
+    ],
+    [
+     "girl",
+     1,
+     "He looked at the bin for a while. Then he said: you're in my team."
+    ],
+    {
+     "ask": "What do you say?",
+     "options": [
+      {
+       "say": "\"They were stupid.\"",
+       "does": {
+        "tara": 1
+       },
+       "then": [
+        [
+         "you",
+         5,
+         "They were stupid."
+        ],
+        [
+         "girl",
+         1,
+         "Yes. But I got very, very good because of it. So: thank you, stupid people."
+        ]
+       ]
+      },
+      {
+       "say": "\"Show me how it bends.\"",
+       "does": {
+        "tara": 1,
+        "learned_bend": 1
+       },
+       "then": [
+        [
+         "you",
+         1,
+         "Show me how it bends."
+        ],
+        [
+         "girl",
+         0,
+         "Watch the shiny side. The ball runs away from it. ... I never told anybody that. Don't make me sorry."
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "t_das": {
+   "place": "shop",
+   "hour": "dusk",
+   "music": "sad",
+   "lines": [
+    [
+     "uncle",
+     0,
+     "You're wondering about Rana's eye. Everybody wonders and nobody asks.",
+     {
+      "act": "tea"
+     }
+    ],
+    [
+     "uncle",
+     0,
+     "One year after the train. A bad pitch, late light. The ball jumped. That was the end of it."
+    ],
+    [
+     "you",
+     2,
+     "He never played again?"
+    ],
+    [
+     "uncle",
+     2,
+     "He could have. The doctor said so. He said he had nobody to bat with."
+    ],
+    [
+     "uncle",
+     0,
+     "Mohan heard about it here. In this shop. He put down his glass and walked to the hospital."
+    ],
+    [
+     "you",
+     3,
+     "Did they talk?"
+    ],
+    [
+     "uncle",
+     2,
+     "He stood in front of the door for three hours. Then he came back. He paid for the tea, too."
+    ],
+    [
+     "uncle",
+     0,
+     "Two men with one story, and each of them has only half of it. Somebody should tell them."
+    ]
+   ]
+  },
+  "t_rafi": {
+   "place": "pitch",
+   "hour": "morning",
+   "music": "soft",
+   "lines": [
+    {
+     "note": "Six o'clock. The street belongs to the crows and to one person."
+    },
+    [
+     "rafi",
+     0,
+     "You came. I thought you only said it.",
+     {
+      "if": "trained_rafi"
+     }
+    ],
+    [
+     "rafi",
+     3,
+     "What are you doing here? Nobody is here at six.",
+     {
+      "if": "!trained_rafi"
+     }
+    ],
+    [
+     "you",
+     1,
+     "I couldn't sleep. Bowl me something."
+    ],
+    {
+     "note": "Forty balls. No score, no shouting. Only the bat, the ball and somebody's radio."
+    },
+    [
+     "rafi",
+     0,
+     "My father says a game doesn't fill a plate."
+    ],
+    [
+     "you",
+     0,
+     "And what do you say?"
+    ],
+    [
+     "rafi",
+     2,
+     "Nothing. He comes home at eleven with hands like stone. What should I say to him?"
+    ],
+    {
+     "ask": "The sun comes over the roofs.",
+     "options": [
+      {
+       "say": "\"Invite him to a match.\"",
+       "does": {
+        "rafi": 1,
+        "rafis_father": 1
+       },
+       "then": [
+        [
+         "you",
+         1,
+         "Invite him. Just once."
+        ],
+        [
+         "rafi",
+         3,
+         "He'd have to miss a day of work."
+        ],
+        [
+         "rafi",
+         0,
+         "... I'll ask him. Maybe. Don't look at me like that."
+        ]
+       ]
+      },
+      {
+       "say": "Say nothing, bowl to him",
+       "does": {
+        "rafi": 1
+       },
+       "then": [
+        {
+         "note": "You take the ball and walk back. He understands. He takes the bat. He is not bad. He is not good either."
+        },
+        [
+         "rafi",
+         4,
+         "Tell anybody how I bat and you're finished!"
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "t_asha": {
+   "place": "roof",
+   "hour": "dusk",
+   "music": "warm",
+   "lines": [
+    [
+     "sister",
+     1,
+     "I'm keeping a second list. Small lies of big people. Want to hear?",
+     {
+      "act": "book"
+     }
+    ],
+    [
+     "sister",
+     0,
+     "Number one. Father: \"I don't care about cricket.\" He knows your score before you're home.",
+     {
+      "act": "book"
+     }
+    ],
+    [
+     "sister",
+     0,
+     "Number two. Mother: \"I'm not worried.\" She said it four times on Tuesday.",
+     {
+      "act": "book"
+     }
+    ],
+    [
+     "sister",
+     0,
+     "Number three. You: \"It doesn't hurt.\"",
+     {
+      "act": "book"
+     }
+    ],
+    [
+     "you",
+     1,
+     "It really doesn't."
+    ],
+    [
+     "sister",
+     1,
+     "Three B.",
+     {
+      "act": "book"
+     }
+    ],
+    [
+     "you",
+     0,
+     "And what's your small lie?"
+    ],
+    [
+     "sister",
+     2,
+     "That I write all this down because it's fun."
+    ],
+    [
+     "sister",
+     0,
+     "In the old street I had nobody to talk to either. The book was there. Now it's a habit."
+    ],
+    [
+     "you",
+     1,
+     "Next match you sit in the front row."
+    ],
+    [
+     "sister",
+     4,
+     "I ALREADY sit in the front row!",
+     {
+      "act": "cheer"
+     }
+    ]
+   ]
+  },
+  "t_father": {
+   "place": "home",
+   "hour": "dusk",
+   "music": "warm",
+   "lines": [
+    {
+     "note": "The kitchen window is open. Father is cooking. That happens twice a year."
+    },
+    [
+     "father",
+     0,
+     "Onion soup. We have to get rid of them somehow."
+    ],
+    [
+     "you",
+     1,
+     "It smells good."
+    ],
+    [
+     "father",
+     0,
+     "The third ball of the second over. Your head fell to the left."
+    ],
+    [
+     "you",
+     3,
+     "You saw that? From the corner? With the onions?"
+    ],
+    [
+     "father",
+     0,
+     "I was choosing a big one. One looks around while choosing."
+    ],
+    {
+     "ask": "He stirs and doesn't look at you.",
+     "options": [
+      {
+       "say": "\"What should I do with my head?\"",
+       "does": {
+        "father": 1,
+        "head_still": 1
+       },
+       "then": [
+        [
+         "you",
+         0,
+         "What should I do with it? With my head?"
+        ],
+        [
+         "father",
+         1,
+         "Nothing. That is the secret. Do nothing with it. Let the ball come and stay where you are."
+        ]
+       ]
+      },
+      {
+       "say": "\"You could just come and watch.\"",
+       "does": {
+        "father": 1,
+        "invited": 1
+       },
+       "then": [
+        [
+         "you",
+         1,
+         "You could just come and watch. Without onions."
+        ],
+        [
+         "father",
+         2,
+         "I don't know if I can, you know. Just watch."
+        ]
+       ]
+      }
+     ]
+    },
+    [
+     "father",
+     1,
+     "Eat. It's hot. And don't tell your mother that I put sugar in it."
+    ]
+   ]
+  },
+  "t_chotu": {
+   "place": "pitch",
+   "hour": "gold",
+   "music": "warm",
+   "lines": [
+    [
+     "small",
+     5,
+     "I want to be captain. How do I do that?",
+     {
+      "act": "hips"
+     }
+    ],
+    [
+     "you",
+     1,
+     "Captain of whom?"
+    ],
+    [
+     "small",
+     0,
+     "Of everybody smaller than me. That's two people. And a goat."
+    ],
+    {
+     "ask": "He means it.",
+     "options": [
+      {
+       "say": "\"Bat last.\"",
+       "does": {
+        "chotu": 1,
+        "bat_last": 1
+       },
+       "then": [
+        [
+         "you",
+         0,
+         "Let the others bat first. You go last."
+        ],
+        [
+         "small",
+         3,
+         "That's a terrible rule!"
+        ],
+        [
+         "small",
+         0,
+         "... That's why they'd follow me, right? ... Terrible."
+        ]
+       ]
+      },
+      {
+       "say": "\"Learn all their names.\"",
+       "does": {
+        "chotu": 1
+       },
+       "then": [
+        [
+         "you",
+         0,
+         "Know their names. And what each of them is good at."
+        ],
+        [
+         "small",
+         4,
+         "The goat is called Minister! He's good at eating!"
+        ]
+       ]
+      }
+     ]
+    },
+    [
+     "small",
+     0,
+     "When you go to the school, can I have your place in the street?"
+    ],
+    [
+     "you",
+     2,
+     "Who says I'm going?"
+    ],
+    [
+     "small",
+     1,
+     "Everybody. Only you don't say it."
+    ]
+   ]
+  },
+  "t_neel": {
+   "place": "wall",
+   "hour": "dusk",
+   "music": "sad",
+   "lines": [
+    [
+     "neel",
+     0,
+     "Don't laugh. My driver is late. I've been standing here for an hour.",
+     {
+      "act": "crossed"
+     }
+    ],
+    [
+     "you",
+     0,
+     "I'm not laughing."
+    ],
+    [
+     "neel",
+     0,
+     "I have eleven bats. Three trainers. A machine that throws balls. My father bought all of it."
+    ],
+    [
+     "neel",
+     2,
+     "Do you know how many of my matches he has seen?"
+    ],
+    [
+     "you",
+     0,
+     "How many?"
+    ],
+    [
+     "neel",
+     2,
+     "Your father stands on a street corner with onions. I would give you all eleven bats for that."
+    ],
+    {
+     "ask": "A car horn, far away.",
+     "options": [
+      {
+       "say": "\"Play with us until he comes.\"",
+       "does": {
+        "neel": 1,
+        "played_neel": 1
+       },
+       "then": [
+        [
+         "you",
+         1,
+         "Play with us until he comes. You need dirty shoes anyway."
+        ],
+        [
+         "neel",
+         3,
+         "With you? Just like that? No score?"
+        ],
+        {
+         "note": "The car waits for forty minutes. He pretends not to see it."
+        }
+       ]
+      },
+      {
+       "say": "\"Did you ever tell him?\"",
+       "does": {
+        "neel": 1
+       },
+       "then": [
+        [
+         "you",
+         0,
+         "Did you ever tell him that?"
+        ],
+        [
+         "neel",
+         0,
+         "One doesn't say such things to my father. One sends him a table with numbers."
+        ],
+        [
+         "neel",
+         1,
+         "... Maybe I'll write it under the table. Very small."
+        ]
+       ]
+      }
+     ]
+    },
+    [
+     "neel",
+     5,
+     "On the field I'm going to beat you anyway. Just so that's clear."
+    ]
+   ]
+  },
+  "t_mother2": {
+   "place": "roof",
+   "hour": "night",
+   "music": "hope",
+   "lines": [
+    [
+     "mother",
+     0,
+     "He told you about the hospital. Did he tell you who brought him tea?"
+    ],
+    [
+     "you",
+     0,
+     "No."
+    ],
+    [
+     "mother",
+     1,
+     "Of course not. He thinks that's a different story."
+    ],
+    [
+     "mother",
+     0,
+     "I was nineteen, it was my second week there. A boy comes in with a man on his back and mud on white shoes."
+    ],
+    [
+     "mother",
+     0,
+     "He sat there until noon. He didn't cry. When the train whistled, he counted something on his fingers."
+    ],
+    [
+     "mother",
+     1,
+     "I brought him tea. He said: too much sugar. It was the worst thank you I ever got."
+    ],
+    [
+     "you",
+     3,
+     "So if he had caught that train..."
+    ],
+    [
+     "mother",
+     0,
+     "Then he'd have a photo on a wall somewhere. And there'd be no you, no Asha and no eleven boxes."
+    ],
+    [
+     "mother",
+     1,
+     "I've never told him that I'm glad about that train. It isn't nice to be glad about it."
+    ],
+    {
+     "ask": "Down in the lane a dog barks at nothing.",
+     "options": [
+      {
+       "say": "\"You should tell him.\"",
+       "does": {
+        "mother": 1,
+        "told_train": 1
+       },
+       "then": [
+        [
+         "you",
+         1,
+         "You should tell him."
+        ],
+        [
+         "mother",
+         2,
+         "Maybe tonight. I'll put too much sugar in his tea and see if he understands."
+        ]
+       ]
+      },
+      {
+       "say": "Take her hand",
+       "does": {
+        "mother": 1
+       },
+       "then": [
+        {
+         "note": "Her hand is rough from the needle. She has been sewing something at night. She won't say what."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "t_imran": {
+   "place": "wall",
+   "hour": "gold",
+   "music": "soft",
+   "lines": [
+    [
+     "boy",
+     0,
+     "...",
+     {
+      "act": "sit"
+     }
+    ],
+    [
+     "you",
+     0,
+     "...",
+     {
+      "act": "sit"
+     }
+    ],
+    {
+     "note": "The sun goes down a little. A goat walks past. It is Minister."
+    },
+    [
+     "boy",
+     0,
+     "Good shot. Yesterday.",
+     {
+      "act": "sit"
+     }
+    ],
+    [
+     "you",
+     1,
+     "Thanks.",
+     {
+      "act": "sit"
+     }
+    ],
+    {
+     "note": "He peels an orange, slowly, in one piece. He gives you the bigger half."
+    },
+    {
+     "ask": "This is the longest talk he has had all summer.",
+     "options": [
+      {
+       "say": "Say something",
+       "does": {
+        "imran": 2
+       },
+       "then": [
+        [
+         "you",
+         0,
+         "Why do you never say anything?",
+         {
+          "act": "sit"
+         }
+        ],
+        [
+         "boy",
+         0,
+         "Bablu talks. Chotu talks. Golu talks. Somebody has to listen.",
+         {
+          "act": "sit"
+         }
+        ],
+        [
+         "boy",
+         1,
+         "I know everything about everybody here. Nobody has noticed.",
+         {
+          "act": "sit"
+         }
+        ]
+       ]
+      },
+      {
+       "say": "Say nothing, too",
+       "does": {
+        "imran": 3
+       },
+       "then": [
+        {
+         "note": "You eat the orange. It is a very good orange."
+        },
+        [
+         "boy",
+         1,
+         "See? That's how you do it.",
+         {
+          "act": "sit"
+         }
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "acts": {
+    "boy": "sit",
+    "you": "sit"
+   }
+  },
+  "t_coach": {
+   "place": "wall",
+   "hour": "night",
+   "music": "sad",
+   "lines": [
+    [
+     "coach",
+     0,
+     "You want to know why I sent them back. You're too polite to ask.",
+     {
+      "act": "sit"
+     }
+    ],
+    [
+     "coach",
+     0,
+     "I made four runs at that trial. Four. I kept looking to the other end, and there was a stranger."
+    ],
+    [
+     "coach",
+     2,
+     "On the way home I needed somebody to be angry with. He was the only one who wasn't there to answer."
+    ],
+    [
+     "you",
+     0,
+     "And later?"
+    ],
+    [
+     "coach",
+     2,
+     "Later it had been a year. Then five. You think you're keeping your pride. You're only keeping the cold in."
+    ],
+    [
+     "coach",
+     0,
+     "If you quarrel with one of those two, don't wait for the next day. The next day is where it starts."
+    ],
+    {
+     "ask": "He turns the old ticket in his fingers.",
+     "options": [
+      {
+       "say": "\"He'd still open with you.\"",
+       "does": {
+        "coach": 1
+       },
+       "then": [
+        [
+         "you",
+         1,
+         "He would still open with you. Tomorrow, if you asked."
+        ],
+        [
+         "coach",
+         1,
+         "With these knees? We'd be run out before the first ball."
+        ]
+       ]
+      },
+      {
+       "say": "\"Why do you still have the ticket?\"",
+       "does": {
+        "coach": 1,
+        "ticket_why": 1
+       },
+       "then": [
+        [
+         "you",
+         0,
+         "Why do you still have the ticket?"
+        ],
+        [
+         "coach",
+         0,
+         "Tickets. ... Go home, boy. It's late. I said nothing."
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "acts": {
+    "coach": "sit",
+    "you": "sit"
+   }
+  },
+  "t_bag": {
+   "place": "roof",
+   "hour": "dusk",
+   "music": "hope",
+   "lines": [
+    [
+     "bablu",
+     3,
+     "What does one take to a school? I've packed a ball, a pan and a second ball.",
+     {
+      "if": "took_bablu"
+     }
+    ],
+    [
+     "you",
+     1,
+     "Shirts?",
+     {
+      "if": "took_bablu"
+     }
+    ],
+    [
+     "bablu",
+     3,
+     "SHIRTS!",
+     {
+      "if": "took_bablu"
+     }
+    ],
+    [
+     "bablu",
+     0,
+     "My mother cooked for four houses today and cried in all four of them. I'll write to her every day.",
+     {
+      "if": "took_bablu"
+     }
+    ],
+    [
+     "bablu",
+     0,
+     "I came to carry your bag. I practiced with a bag of rice.",
+     {
+      "if": "took_rafi"
+     }
+    ],
+    [
+     "you",
+     2,
+     "Bablu...",
+     {
+      "if": "took_rafi"
+     }
+    ],
+    [
+     "bablu",
+     1,
+     "Don't. I'll be in that school one day. Through the front door or over the wall.",
+     {
+      "if": "took_rafi"
+     }
+    ],
+    [
+     "bablu",
+     0,
+     "And you two win something until then. So it's worth climbing.",
+     {
+      "if": "took_rafi"
+     }
+    ],
+    [
+     "bablu",
+     0,
+     "You know what I told you by the wall? That nobody stays here?"
+    ],
+    [
+     "bablu",
+     2,
+     "It's different when it's not them who leave."
+    ],
+    [
+     "you",
+     0,
+     "The first letter comes on Friday."
+    ],
+    [
+     "bablu",
+     1,
+     "I'll open it. I'm not a coach."
+    ]
+   ]
+  },
+  "t_stamp": {
+   "place": "roof",
+   "hour": "night",
+   "music": "tense",
+   "lines": [
+    [
+     "sister",
+     5,
+     "I've looked at the twelfth letter with the big glass. Do you want to know something strange?",
+     {
+      "act": "book"
+     }
+    ],
+    [
+     "sister",
+     0,
+     "\"You were both picked.\" That's what it says. But the coach said they took neither."
+    ],
+    [
+     "you",
+     3,
+     "So somebody lied."
+    ],
+    [
+     "sister",
+     0,
+     "Look at the stamp. It was sent three days after the trial. From another country. By one of the judges.",
+     {
+      "act": "book"
+     }
+    ],
+    [
+     "sister",
+     3,
+     "And it was opened. With a knife, very clean. Father tears his letters. Mother uses a spoon."
+    ],
+    [
+     "you",
+     3,
+     "Then who opened it?"
+    ],
+    [
+     "sister",
+     0,
+     "Who in this street gets everybody's post, because the postman drinks his tea there?"
+    ],
+    {
+     "note": "Below, in the lane, the light in the tea shop goes out. A little too quickly."
+    },
+    [
+     "sister",
+     3,
+     "I'm staying here. You go to that school. Between us we have both ends of it."
+    ]
+   ]
+  },
+  "e1_lost": {
+   "place": "pitch",
+   "hour": "day",
+   "music": "soft",
+   "lines": [
+    [
+     "small",
+     4,
+     "We beat him! We beat EVERYBODY!",
+     {
+      "act": "cheer"
+     }
+    ]
+   ]
+  },
+  "e2_lost": {
+   "place": "pitch",
+   "hour": "day",
+   "music": "soft",
+   "lines": [
+    [
+     "sunny",
+     1,
+     "See? Everybody falls asleep."
+    ]
+   ]
+  },
+  "e3_lost": {
+   "place": "pitch",
+   "hour": "gold",
+   "music": "soft",
+   "lines": [
+    [
+     "sister",
+     0,
+     "Half a page. I leave the rest free for tomorrow.",
+     {
+      "act": "book"
+     }
+    ]
+   ]
+  },
+  "e4_lost": {
+   "place": "pitch",
+   "hour": "morning",
+   "music": "soft",
+   "lines": [
+    [
+     "girl",
+     0,
+     "Not bad for a door. Again?"
+    ]
+   ]
+  },
+  "e5_lost": {
+   "place": "pitch",
+   "hour": "morning",
+   "music": "soft",
+   "lines": [
+    [
+     "bablu",
+     0,
+     "He's still there. He saw it. He didn't leave. That's good, I think."
+    ]
+   ]
+  },
+  "e6_lost": {
+   "place": "pitch",
+   "hour": "day",
+   "music": "soft",
+   "lines": [
+    [
+     "neel",
+     1,
+     "As I thought. My shoes were wasted on this."
+    ]
+   ]
+  },
+  "e7_lost": {
+   "place": "pitch",
+   "hour": "day",
+   "music": "soft",
+   "lines": [
+    [
+     "girl",
+     1,
+     "You bat like someone who hasn't slept."
+    ]
+   ]
+  },
+  "e8_lost": {
+   "place": "pitch",
+   "hour": "rain",
+   "music": "soft",
+   "lines": [
+    [
+     "uncle",
+     0,
+     "No win, no story. The kettle is still hot. Go back out."
+    ]
+   ]
+  },
+  "e9_lost": {
+   "place": "pitch",
+   "hour": "gold",
+   "music": "soft",
+   "lines": [
+    [
+     "bablu",
+     5,
+     "I ran. You didn't look. Again."
+    ]
+   ]
+  },
+  "e10_lost": {
+   "place": "pitch",
+   "hour": "dusk",
+   "music": "soft",
+   "lines": [
+    [
+     "father",
+     0,
+     "Your top hand. Like a small bird. Again."
+    ]
+   ]
+  },
+  "e11_lost": {
+   "place": "pitch",
+   "hour": "morning",
+   "music": "soft",
+   "lines": [
+    [
+     "coach",
+     0,
+     "I didn't see it. I was reading. So it doesn't count. Again."
+    ]
+   ]
+  },
+  "e12_lost": {
+   "place": "pitch",
+   "hour": "gold",
+   "music": "soft",
+   "lines": [
+    [
+     "rafi",
+     0,
+     "No. Not like this. You weren't ready. One more. For both of us."
+    ]
+   ]
+  }
+ },
+ "matches": [
+  {
+   "id": "e1",
+   "name": "The new kid",
+   "vs": "small",
+   "need": 8,
+   "balls": 6,
+   "outs": 2,
+   "flight": 1120,
+   "level": 0.0,
+   "kinds": [
+    0
+   ],
+   "goal": [
+    "fours",
+    1
+   ],
+   "coins": 40,
+   "hour": "day",
+   "tease": "Whose letters are on the bat?",
+   "beats": [
+    {
+     "when": "start",
+     "who": "bablu",
+     "face": 1,
+     "text": "Slow balls today. Wait for it!"
+    },
+    {
+     "when": "out",
+     "who": "small",
+     "face": 4,
+     "text": "HE'S OUT! HE'S REALLY OUT!"
+    },
+    {
+     "when": "four",
+     "who": "bablu",
+     "face": 4,
+     "text": "That's how we do it!"
+    }
+   ]
+  },
+  {
+   "id": "e2",
+   "name": "Tea with much sugar",
+   "vs": "sunny",
+   "need": 15,
+   "balls": 9,
+   "outs": 2,
+   "flight": 1060,
+   "level": 0.04,
+   "kinds": [
+    0,
+    3
+   ],
+   "goal": [
+    "fours",
+    2
+   ],
+   "coins": 50,
+   "hour": "day",
+   "tease": "Why did Uncle Das drop the glass?",
+   "beats": [
+    {
+     "when": "start",
+     "who": "sunny",
+     "face": 1,
+     "text": "Good night, new kid!"
+    },
+    {
+     "when": "ball4",
+     "who": "uncle",
+     "face": 3,
+     "text": "Mind my window!"
+    },
+    {
+     "when": "six",
+     "who": "uncle",
+     "face": 5,
+     "text": "MY WINDOW!"
+    },
+    {
+     "when": "need6",
+     "who": "bablu",
+     "face": 3,
+     "text": "Six more! Breathe!"
+    }
+   ]
+  },
+  {
+   "id": "e3",
+   "name": "Under Uncle's window",
+   "vs": "boy",
+   "need": 18,
+   "balls": 12,
+   "outs": 3,
+   "flight": 1040,
+   "level": 0.08,
+   "kinds": [
+    0,
+    1,
+    3
+   ],
+   "goal": [
+    "perfect",
+    2
+   ],
+   "coins": 60,
+   "hour": "gold",
+   "rule": "roof",
+   "tease": "What happens when Father sees the bat?",
+   "beats": [
+    {
+     "when": "start",
+     "who": "uncle",
+     "face": 5,
+     "text": "On the ground! ON THE GROUND!"
+    },
+    {
+     "when": "roof",
+     "who": "uncle",
+     "face": 5,
+     "text": "Out! And the ball stays with me!"
+    },
+    {
+     "when": "four",
+     "who": "uncle",
+     "face": 1,
+     "text": "That one I liked."
+    },
+    {
+     "when": "ball8",
+     "who": "sister",
+     "face": 1,
+     "text": "The page is almost full!"
+    }
+   ]
+  },
+  {
+   "id": "e4",
+   "name": "A piece of a door",
+   "vs": "girl",
+   "need": 20,
+   "balls": 12,
+   "outs": 3,
+   "flight": 1020,
+   "level": 0.12,
+   "kinds": [
+    1,
+    2
+   ],
+   "goal": [
+    "fours",
+    2
+   ],
+   "coins": 70,
+   "hour": "morning",
+   "bat": "door",
+   "tease": "Who is the second boy in the photo?",
+   "beats": [
+    {
+     "when": "start",
+     "who": "girl",
+     "face": 1,
+     "text": "Knock, knock."
+    },
+    {
+     "when": "four",
+     "who": "girl",
+     "face": 3,
+     "text": "With a DOOR?"
+    },
+    {
+     "when": "out",
+     "who": "girl",
+     "face": 1,
+     "text": "Nobody home."
+    },
+    {
+     "when": "need6",
+     "who": "bablu",
+     "face": 4,
+     "text": "The door is winning!"
+    }
+   ]
+  },
+  {
+   "id": "e5",
+   "name": "The man at the wall",
+   "vs": "sunny",
+   "need": 26,
+   "balls": 12,
+   "outs": 3,
+   "flight": 985,
+   "level": 0.16,
+   "kinds": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "goal": [
+    "sixes",
+    1
+   ],
+   "coins": 80,
+   "hour": "morning",
+   "guest": "coach",
+   "tease": "What ticket does the coach still have?",
+   "beats": [
+    {
+     "when": "start",
+     "who": "bablu",
+     "face": 3,
+     "text": "He's watching. Don't look at him."
+    },
+    {
+     "when": "ball3",
+     "who": "coach",
+     "face": 0,
+     "text": "..."
+    },
+    {
+     "when": "six",
+     "who": "bablu",
+     "face": 4,
+     "text": "He wrote something down!"
+    },
+    {
+     "when": "out",
+     "who": "bablu",
+     "face": 2,
+     "text": "He's still writing. Is that good?"
+    }
+   ]
+  },
+  {
+   "id": "e6",
+   "name": "White shoes",
+   "vs": "neel",
+   "need": 29,
+   "balls": 12,
+   "outs": 3,
+   "flight": 950,
+   "level": 0.21,
+   "kinds": [
+    0,
+    1,
+    2
+   ],
+   "goal": [
+    "perfect",
+    3
+   ],
+   "coins": 100,
+   "hour": "day",
+   "tease": "Why does Rafi need the place so badly?",
+   "beats": [
+    {
+     "when": "start",
+     "who": "neel",
+     "face": 1,
+     "text": "I'll be gentle."
+    },
+    {
+     "when": "four",
+     "who": "neel",
+     "face": 5,
+     "text": "The ground is bad. That's all."
+    },
+    {
+     "when": "six",
+     "who": "rafi",
+     "face": 4,
+     "text": "Did you see his FACE?"
+    },
+    {
+     "when": "out",
+     "who": "neel",
+     "face": 1,
+     "text": "As I thought."
+    }
+   ]
+  },
+  {
+   "id": "e7",
+   "name": "Onions",
+   "vs": "girl",
+   "need": 33,
+   "balls": 15,
+   "outs": 3,
+   "flight": 935,
+   "level": 0.24,
+   "kinds": [
+    1,
+    2,
+    3
+   ],
+   "goal": [
+    "fours",
+    4
+   ],
+   "coins": 110,
+   "hour": "day",
+   "guest": "father",
+   "tease": "How does Father know how to hold a bat?",
+   "beats": [
+    {
+     "when": "start",
+     "who": "girl",
+     "face": 0,
+     "text": "You look tired.",
+     "if": "tired"
+    },
+    {
+     "when": "start",
+     "who": "girl",
+     "face": 1,
+     "text": "How was the exam?",
+     "if": "!tired"
+    },
+    {
+     "when": "ball5",
+     "who": "bablu",
+     "face": 3,
+     "text": "Your father is at the corner. With onions."
+    },
+    {
+     "when": "perfect",
+     "who": "bablu",
+     "face": 4,
+     "text": "Your hands! What did you do to your hands?"
+    }
+   ],
+   "mid": {
+    "ball": 8,
+    "scene": "e7_mid"
+   }
+  },
+  {
+   "id": "e8",
+   "name": "After the rain",
+   "vs": "sunny",
+   "need": 27,
+   "balls": 15,
+   "outs": 3,
+   "flight": 960,
+   "level": 0.24,
+   "kinds": [
+    0,
+    3,
+    1
+   ],
+   "goal": [
+    "runs",
+    30
+   ],
+   "coins": 120,
+   "hour": "rain",
+   "rule": "wet",
+   "tease": "Why did he never come to the station?",
+   "beats": [
+    {
+     "when": "start",
+     "who": "sunny",
+     "face": 1,
+     "text": "Slow, slower, sleeping..."
+    },
+    {
+     "when": "ball3",
+     "who": "bablu",
+     "face": 0,
+     "text": "The ground eats the ball. Call me and I'll run!"
+    },
+    {
+     "when": "need6",
+     "who": "uncle",
+     "face": 0,
+     "text": "I'm putting the kettle on."
+    }
+   ]
+  },
+  {
+   "id": "e9",
+   "name": "Don't talk to me",
+   "vs": "boy",
+   "need": 36,
+   "balls": 15,
+   "outs": 2,
+   "flight": 915,
+   "level": 0.27,
+   "kinds": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "goal": [
+    "clean",
+    1
+   ],
+   "coins": 130,
+   "hour": "gold",
+   "tease": "Who opened the trunk?",
+   "beats": [
+    {
+     "when": "start",
+     "who": "bablu",
+     "face": 5,
+     "text": "..."
+    },
+    {
+     "when": "four",
+     "who": "bablu",
+     "face": 5,
+     "text": "Fine. That was good. FINE."
+    },
+    {
+     "when": "run",
+     "who": "bablu",
+     "face": 0,
+     "text": "I'm running! I'm not talking!"
+    },
+    {
+     "when": "need6",
+     "who": "bablu",
+     "face": 3,
+     "text": "Six! Come on! ... I'm still angry!"
+    }
+   ]
+  },
+  {
+   "id": "e10",
+   "name": "Like a small bird",
+   "vs": "girl",
+   "need": 43,
+   "balls": 18,
+   "outs": 4,
+   "flight": 905,
+   "level": 0.29,
+   "kinds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "goal": [
+    "perfect",
+    4
+   ],
+   "coins": 150,
+   "hour": "dusk",
+   "guest": "father",
+   "tease": "Will Rana read the letters?",
+   "beats": [
+    {
+     "when": "start",
+     "who": "father",
+     "face": 0,
+     "text": "The top hand."
+    },
+    {
+     "when": "perfect",
+     "who": "father",
+     "face": 1,
+     "text": "Yes. Like that."
+    },
+    {
+     "when": "out",
+     "who": "father",
+     "face": 0,
+     "text": "It happens. Look up."
+    },
+    {
+     "when": "need6",
+     "who": "father",
+     "face": 3,
+     "text": "Come on. Come ON!"
+    }
+   ]
+  },
+  {
+   "id": "e11",
+   "name": "Eleven letters",
+   "vs": "neel",
+   "need": 46,
+   "balls": 18,
+   "outs": 4,
+   "flight": 880,
+   "level": 0.31,
+   "kinds": [
+    0,
+    1,
+    2,
+    4,
+    5
+   ],
+   "goal": [
+    "sixes",
+    3
+   ],
+   "coins": 170,
+   "hour": "morning",
+   "guest": "coach",
+   "tease": "Only one place. Who gets it?",
+   "beats": [
+    {
+     "when": "start",
+     "who": "bablu",
+     "face": 3,
+     "text": "He's opening the first one."
+    },
+    {
+     "when": "ball6",
+     "who": "bablu",
+     "face": 3,
+     "text": "He's on the fifth letter. He isn't watching!"
+    },
+    {
+     "when": "six",
+     "who": "neel",
+     "face": 5,
+     "text": "Again! Give me the ball again!"
+    },
+    {
+     "when": "ball12",
+     "who": "bablu",
+     "face": 0,
+     "text": "He stopped reading. He's just sitting there."
+    }
+   ],
+   "mid": {
+    "ball": 9,
+    "scene": "e11_mid"
+   }
+  },
+  {
+   "id": "e12",
+   "name": "One of us",
+   "vs": "rafi",
+   "need": 48,
+   "balls": 18,
+   "outs": 4,
+   "flight": 865,
+   "level": 0.33,
+   "kinds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "goal": [
+    "perfect",
+    5
+   ],
+   "coins": 250,
+   "hour": "gold",
+   "guest": "all",
+   "tease": "Who sits in seat 15?",
+   "beats": [
+    {
+     "when": "start",
+     "who": "rafi",
+     "face": 5,
+     "text": "As fast as I can."
+    },
+    {
+     "when": "four",
+     "who": "rafi",
+     "face": 0,
+     "text": "Good. Now the next one."
+    },
+    {
+     "when": "out",
+     "who": "rafi",
+     "face": 3,
+     "text": "Get up. It isn't over."
+    },
+    {
+     "when": "six",
+     "who": "sister",
+     "face": 4,
+     "text": "I need a bigger BOOK!"
+    },
+    {
+     "when": "need12",
+     "who": "father",
+     "face": 0,
+     "text": "Breathe. The ball will come to you."
+    },
+    {
+     "when": "last",
+     "who": "rafi",
+     "face": 5,
+     "text": "This is it, new kid."
+    }
+   ],
+   "mid": {
+    "ball": 9,
+    "scene": "e12_mid"
+   }
+  }
+ ],
+ "book": [
+  {
+   "id": "intro",
+   "title": "May 31",
+   "text": "We live in a new street. My brother hit a ball with a bat that isn't ours. There are letters on it. Nobody wants to talk about them, so I started this book.",
+   "you": "We live in a new street."
+  },
+  {
+   "id": "e1",
+   "title": "The new kid",
+   "text": "He told me about the letters. M and R. Father's name begins with M. I'm good at this.",
+   "alt": "told_asha",
+   "other": "He says the letters are scratches. I asked Bablu. They are not scratches."
+  },
+  {
+   "id": "e2",
+   "title": "Tea with much sugar",
+   "text": "A window broke. He stayed and said it was him. Uncle Das said Father's name by accident.",
+   "alt": "owned",
+   "other": "A window broke. Uncle Das thinks it was Rafi. It wasn't Rafi. I haven't said anything. Yet."
+  },
+  {
+   "id": "e3",
+   "title": "Under Uncle's window",
+   "text": "Father saw the bat. He was quiet for so long that the soup got cold. He locked it away, but he held it first."
+  },
+  {
+   "id": "e4",
+   "title": "A piece of a door",
+   "text": "They won with a door. Tara has a photo of Father. In it he is laughing. I had to look twice."
+  },
+  {
+   "id": "e5",
+   "title": "The man at the wall",
+   "text": "The man with one eye knows Father. He has a ticket. I want to know about the ticket more than about anything."
+  },
+  {
+   "id": "e6",
+   "title": "White shoes",
+   "text": "Only one can go to the school. My brother came home late and looked at the ceiling. It's about Rafi. He won't say more."
+  },
+  {
+   "id": "e7",
+   "title": "Onions",
+   "text": "Father showed him how to hold a bat. FATHER. Then he bought onions for forty minutes. We have eleven onions."
+  },
+  {
+   "id": "e8",
+   "title": "After the rain",
+   "text": "Two tickets. One train. One friend who didn't come. That isn't the whole story. I can feel it."
+  },
+  {
+   "id": "e9",
+   "title": "Don't talk to me",
+   "text": "Bablu was angry and still ran every run. I think that's what a friend is. I underlined it."
+  },
+  {
+   "id": "e10",
+   "title": "Like a small bird",
+   "text": "He carried Grandfather four kilometers. That's why. He never told anybody, because nobody asked. We asked."
+  },
+  {
+   "id": "e11",
+   "title": "Eleven letters",
+   "text": "The coach read them all in one morning. Twenty-two years in one morning."
+  },
+  {
+   "id": "e12",
+   "title": "One of us",
+   "text": "Seat 14 is my brother. Seat 15 is Bablu. Rafi will write. I told him how to spell our street.",
+   "alt": "took_bablu",
+   "other": "Seat 14 is my brother. Seat 15 is Rafi. Bablu says he's fine. I gave him my best pencil."
+  },
+  {
+   "id": "end",
+   "title": "The twelfth letter",
+   "text": "Father wrote eleven. There are twelve. I haven't slept."
+  }
+ ],
+ "people": {
+  "you": "You",
+  "bablu": "Bablu",
+  "rafi": "Rafi",
+  "sunny": "Golu",
+  "neel": "Neel",
+  "girl": "Tara",
+  "small": "Chotu",
+  "boy": "Imran",
+  "sister": "Asha",
+  "mother": "Mother",
+  "father": "Father",
+  "coach": "Coach Rana",
+  "uncle": "Uncle Das"
+ },
+ "bats": [
+  {
+   "id": "tape",
+   "name": "The taped bat",
+   "line": "Old, but it is yours.",
+   "cost": 0,
+   "wood": "#F0D2A0",
+   "tape": "#3E3557",
+   "tape2": "#D9CDBE",
+   "timing": 0.0,
+   "power": 0.0
+  },
+  {
+   "id": "light",
+   "name": "Light willow",
+   "line": "Quick in the hand. Better timing.",
+   "cost": 350,
+   "wood": "#F8E6C4",
+   "tape": "#1F8A86",
+   "tape2": "#F2EFE6",
+   "timing": 0.1,
+   "power": -0.02
+  },
+  {
+   "id": "heavy",
+   "name": "Heavy hitter",
+   "line": "Hits far, but needs an early start.",
+   "cost": 700,
+   "wood": "#D9A868",
+   "tape": "#A82E24",
+   "tape2": "#2A2228",
+   "timing": -0.05,
+   "power": 0.2
+  },
+  {
+   "id": "club",
+   "name": "Club bat",
+   "line": "A real one. A little better at everything.",
+   "cost": 1400,
+   "wood": "#FBEACB",
+   "tape": "#1C2C52",
+   "tape2": "#E0B24A",
+   "timing": 0.1,
+   "power": 0.12
+  }
+ ]
 }

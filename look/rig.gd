@@ -10,6 +10,8 @@ const PARENT := [-1, 0, 1, 2, 3, 17, 5, 6, 18, 8, 9, 0, 11, 12, 0, 14, 15, 2, 2,
 const FINGERS := ["thumb", "index", "middle", "ring", "pinky"]
 ## All people are made at their natural size, then drawn a little larger, so that legs and poses fit.
 const GROW := 1.03
+## Hair that is not black, in linear light.
+const HAIR := {"coach": Vector3(0.150, 0.145, 0.140), "father": Vector3(0.030, 0.027, 0.025), "mother": Vector3(0.022, 0.016, 0.014), "uncle": Vector3(0.024, 0.021, 0.019)}
 ## How far each part of a finger closes: around a bat, around a ball, at rest, flat.
 const CLOSED := [[0.35, 0.55, 0.60], [0.95, 1.25, 0.75]]
 const REST := [[0.10, 0.15, 0.15], [0.22, 0.30, 0.20]]
@@ -97,6 +99,7 @@ func setup(name_: String, with_shadow := true, near := true) -> Rig:
 	_part("eyes", load(path + "eyes.res"), eye)
 	var hair := Looks.shader("hair")
 	hair.set_shader_parameter("strands", load("res://look/people/hair_c.png"))
+	hair.set_shader_parameter("colour", HAIR.get(who, Vector3(0.012, 0.009, 0.008)))
 	_part("hair", load(far + "hair.res"), hair)
 	if near:
 		_lashes(path)

@@ -4,6 +4,7 @@ extends Control
 
 signal play_match(index: int)
 signal practice
+signal talk(id: String)
 signal settings
 
 var stage: Stage
@@ -55,7 +56,7 @@ func _ready() -> void:
 	back.name = "navback"
 	add_child(back)
 	add_child(_nav)
-	for t: Array in [["home", "home"], ["map", "map"], ["train", "train"], ["bat", "bat"], ["goals", "goals"]]:
+	for t: Array in [["home", "home"], ["map", "map"], ["book", "book"], ["train", "bat"], ["goals", "goals"]]:
 		_nav.add_child(_tab(t[0], t[1]))
 	resized.connect(_layout)
 
@@ -88,7 +89,8 @@ func _tab(name_: String, icon: String) -> Button:
 
 func open(which := "home") -> void:
 	visible = true
-	stage.portrait()
+	stage.portrait(Career.matches()[Career.next()].hour)
+	sounds.song("warm" if Career.next() < 8 else "hope", -15.0)
 	page = which
 	_layout()
 
@@ -124,7 +126,7 @@ func show_page(which: String) -> void:
 		"home": _home()
 		"map": _map()
 		"train": _train()
-		"bat": _bats()
+		"book": _book()
 		"goals": _goals()
 	_body.modulate.a = 0.0
 	create_tween().tween_property(_body, "modulate:a", 1.0, 0.16)
@@ -208,11 +210,13 @@ func _home() -> void:
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = SIZE_EXPAND_FILL
 	v.add_theme_constant_override("separation", 1)
-	c[1].add_child(Ui.face(m.vs, 66, Ui.GOLD))
+	c[1].add_child(Ui.face("sister" if over_ else m.vs, 66, Ui.GOLD))
 	v.custom_minimum_size.x = size.x - 28 - 28 - 66 - 14
-	v.add_child(Ui.label(Words.say("street_done") if over_ else Words.say("match_no") % (i + 1), 15, true, Ui.GOLD))
-	v.add_child(Ui.label(m.name, 22, true, Color.WHITE))
-	v.add_child(Ui.label(Words.say("need_line") % [m.need, m.balls], 17, false, Ui.SOFT))
+	v.add_child(Ui.label(Words.say("story_end") if over_ else Words.say("episode") % (i + 1), 15, true, Ui.GOLD))
+	v.add_child(Ui.label(Words.say("next_part") if over_ else m.name, 23, true, Color.WHITE))
+	# The question that is still open. It was asked at the end of the last scene.
+	var open_: String = Career.matches()[i - 1].tease if i > 0 and not over_ else (Words.say("end_question") if over_ else Words.say("first_question"))
+	v.add_child(Ui.label(open_, 17, false, Ui.SOFT))
 	for l: Label in v.get_children():
 		l.custom_minimum_size.x = v.custom_minimum_size.x
 	c[1].add_child(v)
@@ -221,7 +225,30 @@ func _home() -> void:
 	var lay := func() -> void: card.position = Vector2(14, _body.size.y - 92 - card.size.y)
 	card.resized.connect(lay)
 	lay.call()
-	var go := Ui.big(Words.say("play"), 0, 27)
+	var fresh := Career.talks(true)
+	if not fresh.is_empty():
+		var t: Dictionary = fresh[-1]
+		var b := Button.new()
+		for s in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			b.add_theme_stylebox_override(s, Ui.box(Color(Ui.DEEP, 0.80), 30))
+		b.size = Vector2(minf(size.x - 28, 300), 60)
+		b.position = Vector2(14, 8)
+		b.accessibility_name = Career.name_of(t.who) + ": " + t.title
+		var f := Ui.face(t.who, 50, Ui.GOLD)
+		f.position = Vector2(5, 5)
+		f.mouse_filter = MOUSE_FILTER_IGNORE
+		b.add_child(f)
+		var a := Ui.label(Words.say("wants_to_talk") % Career.name_of(t.who), 14, true, Ui.GOLD)
+		a.position = Vector2(66, 6)
+		a.autowrap_mode = TextServer.AUTOWRAP_OFF
+		b.add_child(a)
+		var w := Ui.label(t.title, 18, true, Color.WHITE)
+		w.position = Vector2(66, 25)
+		w.autowrap_mode = TextServer.AUTOWRAP_OFF
+		b.add_child(w)
+		b.pressed.connect(func() -> void: talk.emit(t.id))
+		_body.add_child(b)
+	var go := Ui.big(Words.say("go_story" if not over_ else "play"), 0, 25)
 	go.size = Vector2(size.x - 28 - 116, 68)
 	go.position = Vector2(14, _body.size.y - 80)
 	go.pressed.connect(func() -> void: play_match.emit(i))
@@ -233,7 +260,7 @@ func _home() -> void:
 	_body.add_child(pr)
 	if Career.waiting_goals() > 0:
 		var b := Ui.big(Words.say("goal_ready"), 1, 17)
-		b.position = Vector2(14, 6)
+		b.position = Vector2(14, 8 if fresh.is_empty() else 78)
 		b.pressed.connect(show_page.bind("goals"))
 		_body.add_child(b)
 
@@ -241,19 +268,19 @@ func _home() -> void:
 # ---- the road
 
 func _map() -> void:
-	var v := _column(Words.say("the_street"), Words.say("the_street_line"))
+	var v := _column(Career.book().title, Words.say("the_street_line"))
 	for i in Career.matches().size():
 		var m: Dictionary = Career.matches()[i]
 		var free := Career.open_to(i)
 		var now := free and Career.stars(m.id) == 0
 		var c := _card(Ui.PANEL2 if now else Ui.PANEL)
 		var h: HBoxContainer = c[1]
-		h.add_child(Ui.face(m.vs, 58, Ui.GOLD if now else Ui.EDGE))
+		h.add_child(Ui.face(m.vs if free else "nobody", 58, Ui.GOLD if now else Ui.EDGE))
 		var t := VBoxContainer.new()
 		t.size_flags_horizontal = SIZE_EXPAND_FILL
 		t.add_theme_constant_override("separation", 0)
-		t.add_child(Ui.label("%d. %s" % [i + 1, m.name], 19, true, Color.WHITE))
-		t.add_child(Ui.label(Words.say("need_line") % [m.need, m.balls], 16, false, Ui.SOFT))
+		t.add_child(Ui.label(("%d. %s" % [i + 1, m.name]) if free else "%d. ..." % (i + 1), 19, true, Color.WHITE))
+		t.add_child(Ui.label(Words.say("need_line") % [m.need, m.balls] if free else Career.matches()[i - 1].tease, 16, false, Ui.SOFT))
 		if Career.stars(m.id) > 0:
 			t.add_child(_stars(Career.stars(m.id), 22))
 		h.add_child(t)
@@ -269,12 +296,38 @@ func _map() -> void:
 			h.add_child(l)
 			c[0].modulate.a = 0.62
 		v.add_child(c[0])
+		for k: Dictionary in Career.talks():
+			if int(k.after) == i + 1:
+				v.add_child(_talk_row(k))
 	var next_ := _card(Color(Ui.PANEL, 0.6))
 	next_[1].add_child(Ui.face("coach", 58))
 	var w := Ui.label(Words.say("school_soon"), 17, false, Ui.SOFT)
 	w.size_flags_horizontal = SIZE_EXPAND_FILL
 	next_[1].add_child(w)
 	v.add_child(next_[0])
+
+
+## A talk stands a little to the right under the match after which it opened.
+func _talk_row(t: Dictionary) -> Control:
+	var new_ := not Career.seen(t.id)
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 34)
+	var b := Button.new()
+	for s in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		b.add_theme_stylebox_override(s, Ui.box(Ui.PANEL2 if new_ else Color(Ui.PANEL, 0.75), 26))
+	b.custom_minimum_size = Vector2(0, 54)
+	b.accessibility_name = Career.name_of(t.who) + ": " + t.title
+	b.mouse_filter = MOUSE_FILTER_PASS
+	var f := Ui.face(t.who, 42, Ui.GOLD if new_ else Ui.EDGE)
+	f.position = Vector2(6, 6)
+	b.add_child(f)
+	var l := Ui.label(t.title, 17, true, Color.WHITE if new_ else Ui.SOFT)
+	l.position = Vector2(60, 14)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	b.add_child(l)
+	b.pressed.connect(func() -> void: talk.emit(t.id))
+	m.add_child(b)
+	return m
 
 
 # ---- training
@@ -308,6 +361,7 @@ func _train() -> void:
 			if Career.train(s):
 				_bought()))
 		v.add_child(c[0])
+	_bats(v)
 
 
 func _price(cost: int, full: bool, text: String, act: Callable) -> Button:
@@ -341,8 +395,8 @@ func _bought() -> void:
 
 # ---- bats
 
-func _bats() -> void:
-	var v := _column(Words.say("tab_bat"), Words.say("bat_line"))
+func _bats(v: VBoxContainer) -> void:
+	v.add_child(Ui.label(Words.say("tab_bat"), 26, true, Color.WHITE))
 	for b: Dictionary in Career.book().bats:
 		var mine: bool = Career.bat().id == b.id
 		var c := _card(Ui.PANEL2 if mine else Ui.PANEL)
@@ -422,5 +476,137 @@ func _goals() -> void:
 				if Career.collect(i) > 0:
 					_bought())
 			b.disabled = not full
+			if not full:
+				for l: Label in b.find_children("*", "Label", true, false):
+					l.add_theme_color_override("font_color", Ui.SOFT)
 			c[1].add_child(b)
 		v.add_child(c[0])
+
+
+# ---- the book: what Asha wrote, and every shot you have played
+
+var _side := 0
+
+
+func _book() -> void:
+	var v := _column(Words.say("tab_book"))
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 10)
+	tabs.add_theme_constant_override("separation", 8)
+	for i in 3:
+		var b := Ui.big(Words.say(["book_story", "book_people", "book_shots"][i]) + (" %d/%d" % [Career.shots().size(), Shots.ALL.size()] if i == 2 else ""), 0 if i == _side else 1, 16)
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 52)
+		b.pressed.connect(func() -> void:
+			_side = i
+			sounds.play("page", -6.0)
+			show_page("book"))
+		tabs.add_child(b)
+	v.add_child(tabs)
+	if _side == 0:
+		var all := Career.pages()
+		all.reverse()
+		for p: Dictionary in all:
+			v.add_child(_page(p))
+		if all.is_empty():
+			v.add_child(Ui.label(Words.say("book_empty"), 18, false, Ui.SOFT))
+		return
+	if _side == 1:
+		for w: Dictionary in Career.book().who:
+			var facts := Career.known_of(w.who)
+			if not facts.is_empty():
+				v.add_child(_person(w.who, facts, w.lines.size()))
+		return
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	v.add_child(grid)
+	for name_: String in Shots.ALL:
+		grid.add_child(_shot_card(name_, Career.shots().has(name_)))
+
+
+func _person(who: String, facts: Array, all: int) -> Control:
+	var c := _card(Ui.PANEL)
+	var f := Ui.face(who, 72, Ui.GOLD)
+	f.size_flags_vertical = SIZE_SHRINK_BEGIN
+	c[1].add_child(f)
+	var t := VBoxContainer.new()
+	t.size_flags_horizontal = SIZE_EXPAND_FILL
+	t.add_theme_constant_override("separation", 3)
+	var top := HBoxContainer.new()
+	var n := Ui.label(Career.name_of(who), 20, true, Color.WHITE)
+	n.size_flags_horizontal = SIZE_EXPAND_FILL
+	top.add_child(n)
+	var have := Career.hearts(who)
+	var hearts := Control.new()
+	hearts.custom_minimum_size = Vector2(Career.HEARTS * 19, 22)
+	hearts.mouse_filter = MOUSE_FILTER_IGNORE
+	hearts.draw.connect(func() -> void:
+		for i in Career.HEARTS:
+			Draw.paint(hearts, "heart", Vector2(9 + i * 19, 13), 7.5, Color("#F0605A") if i < have else Color(Ui.SOFT, 0.25)))
+	top.add_child(hearts)
+	t.add_child(top)
+	for l: String in facts:
+		t.add_child(Ui.label(l, 16, false, Ui.INK))
+	if facts.size() < all:
+		t.add_child(Ui.label(Words.say("more_to_know"), 15, false, Color(Ui.SOFT, 0.7)))
+	c[1].add_child(t)
+	return c[0]
+
+
+## A sheet of a school book, with blue lines and a red edge.
+func _page(p: Dictionary) -> Control:
+	var c := PanelContainer.new()
+	var paper := Ui.box(Color("#F3ECD8"), 6, Vector4(48, 14, 18, 18))
+	c.add_theme_stylebox_override("panel", paper)
+	c.mouse_filter = MOUSE_FILTER_PASS
+	c.draw.connect(func() -> void:
+		var y := 48.0
+		while y < c.size.y - 4.0:
+			c.draw_line(Vector2(8, y), Vector2(c.size.x - 8, y), Color(0.35, 0.50, 0.75, 0.30), 1.0, true)
+			y += 27.0
+		c.draw_line(Vector2(38, 0), Vector2(38, c.size.y), Color(0.80, 0.25, 0.25, 0.45), 1.4, true)
+		for k in 3:
+			c.draw_circle(Vector2(19, c.size.y * (0.2 + 0.3 * k)), 6.0, Ui.DEEP, true, -1.0, true))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	v.add_child(Ui.label(p.title, 20, true, Color("#8A2F23")))
+	v.add_child(Ui.label(p.text, 18, false, Color("#2B3557")))
+	c.add_child(v)
+	return c
+
+
+func _shot_card(name_: String, known: bool) -> Control:
+	var c := PanelContainer.new()
+	c.add_theme_stylebox_override("panel", Ui.panel(Ui.PANEL2 if known else Color(Ui.PANEL, 0.7), 16, Vector4(10, 10, 10, 10)))
+	c.size_flags_horizontal = SIZE_EXPAND_FILL
+	c.mouse_filter = MOUSE_FILTER_PASS
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	var pic := Control.new()
+	pic.custom_minimum_size = Vector2(0, 62)
+	pic.mouse_filter = MOUSE_FILTER_IGNORE
+	pic.draw.connect(func() -> void:
+		var o := pic.size * 0.5
+		var tint := Ui.GOLD if known else Color(Ui.SOFT, 0.35)
+		pic.draw_arc(o, 28, 0, TAU, 44, Color(Color.WHITE, 0.5 if known else 0.18), 1.6, true)
+		var a := deg_to_rad(Shots.way(name_))
+		var d := Vector2(sin(a), -cos(a))
+		var fan := PackedVector2Array([o])
+		for k in 9:
+			var q := a + (k - 4) * 0.055
+			fan.append(o + Vector2(sin(q), -cos(q)) * 28.0)
+		pic.draw_colored_polygon(fan, Color(tint, 0.35))
+		pic.draw_line(o, o + d * 24.0, tint, 2.6, true)
+		pic.draw_circle(o + d * 24.0, 4.2, tint, true, -1.0, true)
+		pic.draw_line(o + Vector2(0, -4), o + Vector2(0, 4), Color(Color.WHITE, 0.8 if known else 0.3), 3.0, true))
+	v.add_child(pic)
+	var n := Ui.label(Words.say("shot_" + name_), 17, true, Color.WHITE if known else Ui.SOFT)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(n)
+	var l := Ui.label(Words.say("shot_%s_how" % name_), 14, false, Ui.SOFT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(l)
+	c.add_child(v)
+	return c

@@ -11,7 +11,7 @@ enum Kind { STRAIGHT, IN, AWAY, SLOWER, YORKER, SHORT, OFF_SPIN, LEG_SPIN, WRONG
 enum Length { FULL, GOOD, SHORT }
 enum Contact { PERFECT, GOOD, EDGE, MISSED, LEFT, BLOCKED }
 enum Stroke { NONE, BLOCK, PUSH, NORMAL, BIG }
-enum Out { NO, BOWLED, CAUGHT, CAUGHT_BEHIND }
+enum Out { NO, BOWLED, CAUGHT, CAUGHT_BEHIND, RUN_OUT, OVER_ROOF }
 
 const STEP := 1.0 / 240.0
 const GRAVITY := 9.8
@@ -30,6 +30,11 @@ const BIG_FROM_DP := 110.0
 const WRONG_BELOW := 0.62
 const WRONG_COST := 0.58
 const EDGE_COST := 0.34
+
+## The batter may stand up to this far (in lines of the ball) to one side. The ball then suits other shots,
+## but the stumps are open and the swing is a little harder.
+const MOVE_LINE := 1.15
+const MOVE_COST := 0.12
 
 const REACH := 1.0
 const FIELDER_SPEED := 6.2
@@ -164,16 +169,17 @@ static func hits_stumps(b: Dictionary) -> bool:
 
 
 ## The directions this ball likes to go. A short ball has two.
-static func natural_sides(b: Dictionary) -> Array:
+## `move`: where the batter stands, 1 is a full step to the off side, minus 1 to the leg side.
+static func natural_sides(b: Dictionary, move := 0.0) -> Array:
 	if b["length"] == Length.SHORT:
-		return [70.0, -95.0]
-	return [45.0 * b["line"]]
+		return [70.0 - 22.0 * move, -95.0 - 14.0 * move]
+	return [45.0 * (b["line"] - MOVE_LINE * move)]
 
 
-static func suit_of(b: Dictionary, angle: float, tune: Dictionary) -> float:
+static func suit_of(b: Dictionary, angle: float, tune: Dictionary, move := 0.0) -> float:
 	var best := 0.0
 	var width: float = tune.suit_width
-	for side: float in natural_sides(b):
+	for side: float in natural_sides(b, move):
 		var off := DMath.angle_between(angle, side)
 		best = maxf(best, DMath.exp_(-(off * off) / (2.0 * width * width)))
 	return best
@@ -223,8 +229,9 @@ static func strike(b: Dictionary, touch: Dictionary, player: Dictionary, ground:
 			r.contact = Contact.EDGE
 			r.out = Out.CAUGHT_BEHIND
 		return r
-	var suit := suit_of(b, touch.angle, tune)
-	var w := window(b, stroke, suit, player, level, tune)
+	var move: float = touch.get("move", 0.0)
+	var suit := suit_of(b, touch.angle, tune, move)
+	var w := window(b, stroke, suit, player, level, tune) * (1.0 - MOVE_COST * absf(move))
 	r.suit = suit
 	r.window = w
 	var late := absf(t)
@@ -416,4 +423,31 @@ static func flight(b: Dictionary, r: Dictionary, field: Array, ground: Dictionar
 static func play(b: Dictionary, touch: Dictionary, player: Dictionary, ground: Dictionary, field: Array, tune: Dictionary = TUNING) -> Dictionary:
 	var r := strike(b, touch, player, ground, tune)
 	r.merge(flight(b, r, field, ground, tune), true)
+	r.shot = Shots.name_of(b, r.stroke, touch.angle)
+	if r.six and ground.get("rule", "") == "roof":
+		# The house rule of the street: over a roof is out.
+		r.six = false
+		r.runs = 0
+		r.out = Out.OVER_ROOF
 	return r
+
+
+## Can one more run be tried, and how good is the chance? Below zero: no.
+static func chance_of_one_more(r: Dictionary, ground: Dictionary) -> float:
+	if r.out != Out.NO or r.four or r.six or not r.has("back_at") or r.runs >= 3 or r.gather_at < 0.0:
+		return -1.0
+	var short_: float = (r.runs + 1) * float(ground.run_s) + 0.25 - r.back_at
+	return clampf((1.45 - short_) / 1.75, 0.05, 0.97)
+
+
+## The batter calls for one more. The throw is good or not, and that was decided with the ball.
+static func one_more(b: Dictionary, r: Dictionary, ground: Dictionary) -> bool:
+	var c := chance_of_one_more(r, ground)
+	if c < 0.0:
+		return false
+	var d := Dice.new(Dice.mix(b["seed"], 41 + int(r.runs)))
+	if d.chance(c):
+		r.runs += 1
+		return true
+	r.out = Out.RUN_OUT
+	return false

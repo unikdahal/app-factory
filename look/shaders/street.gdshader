@@ -23,7 +23,7 @@ void fragment() {
 	vec3 c = linear(COLOR.rgb);
 	vec3 n = normalize(facing);
 	if (kind == 9) {
-		ALBEDO = to_screen(mix(vec3(dot(c, vec3(0.33))) * vec3(1.15, 1.35, 1.65), HAZE, smoothstep(14.0, -4.0, world.y) * 0.65));
+		ALBEDO = to_screen(mix(vec3(dot(c, vec3(0.33))) * hour_side * vec3(1.35, 1.65, 2.0), HAZE, smoothstep(14.0, -4.0, world.y) * 0.65));
 	} else {
 		vec3 t = abs(n.y) > 0.95 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), n));
 		vec3 b = cross(n, t);
@@ -57,6 +57,7 @@ void fragment() {
 		} else {
 			light = SUN_LIGHT * max(d, 0.0) * baked.a + baked.rgb * (0.80 + 0.40 * dot(m, n) + 0.30 * (m.y - n.y));
 		}
+		light += lamp(world, m, 0.0) * 0.9;
 		vec3 o = c * light;
 		vec3 h = normalize(v + SUN);
 		o += SUN_LIGHT * baked.a * pow(max(dot(m, h), 0.0), 18.0) * gloss;
@@ -65,6 +66,9 @@ void fragment() {
 			vec3 r = reflect(-v, normalize(n + vec3(0.02, 0.03, 0.0)));
 			vec3 sky = mix(SKY_SIDE, SKY_UP, smoothstep(0.0, 0.6, r.y));
 			o = vec3(0.018, 0.014, 0.020) + sky * (0.05 + 0.75 * pow(1.0 - max(dot(n, v), 0.0), 4.0)) * step(0.0, r.y + 0.2);
+			// In the evening somebody turns the light on, not in every room.
+			float room = fract(sin(floor(dot(world, t) / 2.1) * 12.9 + floor(world.y / 3.0) * 78.2 + floor(dot(world, n) / 3.0) * 37.7) * 43758.5);
+			o += vec3(1.9, 1.02, 0.36) * step(room, 0.62) * smoothstep(0.15, 0.75, hour_air.y) * (0.45 + 0.55 * room) * (0.7 + 0.3 * smoothstep(1.0, 2.4, mod(world.y, 3.0)));
 		}
 		ALBEDO = to_screen(air(o, far));
 	}

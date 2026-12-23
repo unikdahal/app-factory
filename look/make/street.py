@@ -108,7 +108,7 @@ def window(h, x, y, z, w, t, col, shut):
             h.quad([(q - .02, y, z + .085), (q + .02, y, z + .085), (q + .02, y + t, z + .085), (q - .02, y + t, z + .085)], TIN * .55, lit=False, cast=False, mat=METAL)
 
 
-def house(m, x, z, yaw, w, d, floors, col, trim, door=True, tank=True, awning=False, bare=False, seed=0):
+def house(m, x, z, yaw, w, d, floors, col, trim, door=True, tank=True, awning=False, bare=False, seed=0, door_at=None):
     r = np.random.default_rng(seed)
     h = Place(m, x, z, yaw)
     fh = 3.0
@@ -125,6 +125,8 @@ def house(m, x, z, yaw, w, d, floors, col, trim, door=True, tank=True, awning=Fa
     n = max(2, int(w / 2.6))
     at = [(-w / 2 + w * (i + .5) / n) for i in range(n)]
     door_i = r.integers(0, n) if door else -1
+    if door_at is not None:
+        door_i = door_at
     for f in range(floors):
         for i, q in enumerate(at):
             if f == 0 and i == door_i:
@@ -140,6 +142,7 @@ def house(m, x, z, yaw, w, d, floors, col, trim, door=True, tank=True, awning=Fa
         for k in np.linspace(-1.3, 1.3, 9):
             h.box((q + k - .025, fh + .14, .98), (q + k + .025, fh + 1.0, 1.03), DARK, cast=False)
         h.box((q - 1.35, fh + .98, .95), (q + 1.35, fh + 1.05, 1.05), DARK)
+    details(h, w, d, floors, fh, at, door_i, trim, col, seed)
     if awning:
         for i in range(8):
             a, b = -w / 2 + .3 + i * (w - .6) / 8, -w / 2 + .3 + (i + 1) * (w - .6) / 8
@@ -165,6 +168,177 @@ def house(m, x, z, yaw, w, d, floors, col, trim, door=True, tank=True, awning=Fa
         h.tube((q, H, -.8), (q, H + 2.2, -.8), .03, DARK, 4)
         h.tube((q, H + 2.0, -.8), (q + .5, H + 2.0, -.8), .02, DARK, 4)
     return h, H
+
+
+def details(h, w, d, floors, fh, at, door_i, trim, col, seed):
+    """What people add to a house in thirty years: pipes, tin roofs over windows, plants, coolers, wires."""
+    r = np.random.default_rng(seed + 500)
+    H = floors * fh + .3
+    for x in (-w / 2 + .22, w / 2 - .22)[:1 + int(r.random() < .5)]:                                  # rain pipe
+        h.tube((x, .1, .10), (x, H - .1, .10), .05, [TIN * .7, col * .8, SLATE * .8][r.integers(0, 3)], 6, cast=False, mat=METAL)
+        for y in np.arange(.8, H, 1.5):
+            h.box((x - .09, y, 0), (x + .09, y + .07, .16), TIN * .5, cast=False, mat=METAL)
+    for f in range(floors):
+        for i, q in enumerate(at):
+            if f == 0 and i == door_i:
+                h.box((q + .82, 1.35, 0), (q + 1.04, 1.68, .09), TIN * .8, cast=False, mat=METAL)              # the meter
+                h.tube((q + .93, 1.68, .05), (q + .93, H - .3, .05), .015, DARK, 4, cast=False)
+                continue
+            y = f * fh + 1.05
+            k = r.random()
+            if k < .34:                                                                                        # a tin sheet against sun and rain
+                c = [TIN, ROSE * .8, SLATE, OCHRE * .85][r.integers(0, 4)]
+                for u in range(7):
+                    a, b = q - .85 + u * 1.7 / 7, q - .85 + (u + 1) * 1.7 / 7
+                    m0 = (a + b) / 2
+                    h.quad([(a, y + 1.38, .62), (m0, y + 1.42, .62), (m0, y + 1.66, .02), (a, y + 1.62, .02)], c, two=True, mat=METAL)
+                    h.quad([(m0, y + 1.42, .62), (b, y + 1.38, .62), (b, y + 1.62, .02), (m0, y + 1.66, .02)], c * .92, two=True, mat=METAL)
+            elif k < .50 and f > 0:                                                                            # a cooler in the window
+                h.box((q - .36, y - .04, .05), (q + .36, y + .66, .58), WHITE * .85, mat=METAL)
+                for u in range(5):
+                    h.box((q - .30, y + .06 + u * .11, .58), (q + .30, y + .10 + u * .11, .60), TIN * .45, cast=False, mat=METAL)
+            elif k < .72 and f > 0:                                                                            # flower pots on the sill
+                for u in (-.32, 0, .30):
+                    h.tube((q + u, y - .08, .15), (q + u, y + .10, .15), (.07, .09), BRICK, 7, cast=False)
+                    plant(h, q + u, y + .12, .17, .20, LEAF if u else LEAF2, seed * 7 + int(q * 10) + f, 12)
+    if r.random() < .55:                                                                                       # a strip of older paint
+        a = r.uniform(-w / 2 + .3, w / 2 - 2.6)
+        h.quad([(a, .56, .012), (a + 2.2, .56, .012), (a + 2.2, 1.0 + r.uniform(0, .7), .012), (a, .95 + r.uniform(0, .7), .012)], col * .84, cast=False)
+
+
+def pot(h, x, y, z, seed, size=1.0, tin=TIN):
+    h.tube((x, y, z), (x, y + .24 * size, z), (.12 * size, .15 * size), tin, 9, mat=METAL)
+    plant(h, x, y + .22 * size, z, .34 * size, LEAF if seed % 2 else LEAF2, 900 + seed)
+
+
+def plant(h, x, y, z, r, col, seed, n=26):
+    """Leaves that come out of the earth one by one, bend over and end in a point."""
+    q = np.random.default_rng(seed)
+    for i in range(n):
+        a = i * 2.39996 + q.uniform(-.3, .3)
+        up = q.uniform(.45, 1.25) if i % 4 else q.uniform(1.25, 1.5)
+        d = np.array([np.cos(a), 0, np.sin(a)])
+        s = np.array([-d[2], 0, d[0]]) * r * q.uniform(.16, .24)
+        k = r * q.uniform(.85, 1.25)
+        o = np.array([x, y, z]) + d * r * .10
+        p1 = o + d * k * .32 * np.cos(up) + np.array([0, k * .55 * np.sin(up), 0])
+        p2 = o + d * k * .80 * np.cos(up) + np.array([0, k * .92 * np.sin(up), 0])
+        p3 = o + d * k * (1.15 * np.cos(up) + .10) + np.array([0, k * (.92 * np.sin(up) - .10), 0])
+        c = col * q.uniform(.75, 1.25)
+        for pts in ([o, p1 - s, p2 - s * .8], [o, p2 - s * .8, p2 + s * .8], [o, p2 + s * .8, p1 + s], [p2 - s * .8, p3, p2 + s * .8]):
+            h.m.poly(h.w(pts), c, sway=[.02] * 3, two=True, mat=PLASTER)
+
+
+def bulb(h, x, y, z, up=.35):
+    h.tube((x, y + .16, z), (x, y + up, z), .008, DARK, 4, cast=False, lit=False)
+    h.tube((x, y + .06, z), (x, y + .16, z), (.13, .03), TIN * .6, 10, cast=False, mat=METAL)
+    h.tube((x, y - .02, z), (x, y + .07, z), (.028, .035), np.array([1., .93, .70]), 8, cast=False, lit=False)
+
+
+def bench(h, x0, x1, z, y=.45):
+    for q in (x0 + .1, x1 - .1):
+        for u in (-.13, .13):
+            h.box((q - .03, 0, z + u - .03), (q + .03, y - .05, z + u + .03), WOOD * .8, mat=WOODEN)
+    h.box((x0, y - .05, z - .18), (x1, y, z + .18), WOOD * 1.15, mat=WOODEN)
+
+
+def roof(m, s):
+    """Home. The flat roof of the house with the tea shop, where the evenings happen."""
+    h, y = Place(m, -8.6, -37.5, .18), 6.3
+    g = Place(s, -8.6, -37.5, .18)
+    for a in (-.8, .8):                                                          # the rope bed
+        for b in (-.36, .36):
+            h.tube((.9 + a * 1.12, y, -3.0 + b), (.9 + a * 1.12, y + .50, -3.0 + b), .035, WOOD, 7, mat=WOODEN)
+    for b in (-.40, .40):
+        h.tube((-.02, y + .40, -3.0 + b), (1.82, y + .40, -3.0 + b), .032, WOOD, 7, mat=WOODEN)
+    for a in (-.02, 1.82):
+        h.tube((a, y + .40, -3.40), (a, y + .40, -2.60), .032, WOOD, 7, mat=WOODEN)
+    for i in range(16):
+        q = .04 + i * .11
+        h.box((q, y + .385, -3.39), (q + .075, y + .40, -2.61), CREAM * (.94 if i % 2 else .80), cast=i % 2 == 0, mat=CLOTH)
+    h.box((1.28, y + .40, -3.34), (1.76, y + .54, -2.68), ROSE * .8, mat=CLOTH)
+    h.box((1.30, y + .54, -3.30), (1.72, y + .60, -2.72), OCHRE * .9, mat=CLOTH)
+    # Father's trunk
+    h.box((2.55, y, -4.35), (3.55, y + .46, -3.80), np.array([.17, .25, .27]), mat=METAL)
+    for q in (2.62, 3.02, 3.42):
+        h.box((q, y - .01, -4.37), (q + .07, y + .48, -3.78), TIN * .55, mat=METAL)
+    h.box((3.00, y + .30, -3.79), (3.11, y + .42, -3.75), OCHRE * .9, cast=False, mat=METAL)
+    # stairs up from the house
+    h.box((-4.4, y, -7.6), (-2.2, y + 2.25, -5.6), CREAM * .95, top=SAND)
+    h.box((-4.55, y + 2.25, -7.75), (-2.05, y + 2.37, -5.40), ROSE)
+    h.quad([(-3.75, y + .02, -5.59), (-2.85, y + .02, -5.59), (-2.85, y + 1.95, -5.59), (-3.75, y + 1.95, -5.59)], DARK, lit=False, cast=False)
+    # water tank
+    for a in (-.5, .5):
+        for b in (-.5, .5):
+            h.box((3.4 + a - .06, y, -6.6 + b - .06), (3.4 + a + .06, y + .9, -6.6 + b + .06), DARK)
+    h.box((2.7, y + .9, -7.3), (4.1, y + 1.0, -5.9), STONE)
+    h.tube((3.4, y + 1.0, -6.6), (3.4, y + 2.1, -6.6), (.66, .61), TANK, 18, mat=METAL)
+    h.tube((3.4, y + 2.1, -6.6), (3.4, y + 2.3, -6.6), (.48, .20), TANK, 18, mat=METAL)
+    for i, (a, b) in enumerate([(-3.9, -.55), (-3.4, -.52), (-2.95, -.58), (3.0, -.55), (3.5, -.52), (4.0, -.6), (-1.7, -7.4), (-1.1, -7.45), (.2, -7.4)]):
+        pot(h, a, y, b, i, .9 + .25 * (i % 3) / 2, [TIN, BRICK, OCHRE][i % 3])
+    # the pole with the lamp
+    h.tube((-.75, y, -3.75), (-.75, y + 2.35, -3.75), .035, WOOD, 6, mat=WOODEN)
+    h.tube((-.75, y + 2.3, -3.75), (-.20, y + 2.3, -3.45), .020, WOOD, 5, mat=WOODEN)
+    bulb(h, -.20, y + 1.95, -3.45)
+    h.quad([(-1.9, y + .012, -2.7), (-.5, y + .012, -2.7), (-.5, y + .012, -1.8), (-1.9, y + .012, -1.8)], PLUM, cast=False, mat=CLOTH)
+    h.quad([(-1.8, y + .016, -2.6), (-.6, y + .016, -2.6), (-.6, y + .016, -1.9), (-1.8, y + .016, -1.9)], ROSE, cast=False, mat=CLOTH)
+    for a, b, c, k in [(-1.6, -2.4, BRICK, 0), (-1.58, -2.38, SLATE, 1), (-1.1, -2.15, OCHRE, 0)]:
+        h.box((a, y + .02 + k * .045, b), (a + .22, y + .06 + k * .045, b + .30), c, cast=False, mat=CLOTH)
+    washing(s, h.w([(-4.3, y + 2.0, -4.9)])[0], h.w([(2.2, y + 2.05, -5.9)])[0], 17)
+
+
+def shop(m):
+    """Uncle Das's tea shop, under the striped cloth."""
+    h = Place(m, -8.6, -37.5, .18)
+    h.box((-2.3, 0, .55), (-.2, .90, 1.05), OCHRE * .75, mat=WOODEN)
+    h.box((-2.4, .90, .48), (-.1, .95, 1.12), WOOD * 1.1, mat=WOODEN)
+    h.box((-2.1, .95, .62), (-1.6, 1.10, .98), DARK, mat=METAL)
+    h.tube((-1.85, 1.10, .80), (-1.85, 1.30, .80), (.15, .11), TIN * 1.1, 12, mat=METAL)
+    h.tube((-1.85, 1.30, .80), (-1.85, 1.35, .80), (.07, .02), TIN * .8, 10, mat=METAL)
+    h.tube((-1.72, 1.18, .80), (-1.56, 1.30, .80), (.030, .016), TIN * 1.1, 6, mat=METAL)
+    for i in range(5):
+        h.tube((-1.30 + i * .11, .95, .92), (-1.30 + i * .11, 1.05, .92), (.026, .034), np.array([.78, .55, .36]) if i < 3 else WHITE, 8, cast=False, mat=METAL)
+    h.box((-2.4, 1.50, .02), (-.2, 1.54, .34), WOOD, mat=WOODEN)
+    for i, c in enumerate([ROSE, OCHRE, BRICK * 1.1, LEAF2, CREAM]):
+        x = -2.15 + i * .42
+        h.tube((x, 1.54, .18), (x, 1.80, .18), .115, c, 12, mat=METAL)
+        h.tube((x, 1.80, .18), (x, 1.86, .18), .10, BRICK, 12, cast=False, mat=METAL)
+    h.box((.15, 1.45, .02), (.95, 2.02, .42), DARK * .8, mat=WOODEN)                                         # the one television of the street
+    h.quad([(.21, 1.52, .425), (.76, 1.52, .425), (.76, 1.96, .425), (.21, 1.96, .425)], DARK, lit=False, cast=False)
+    h.box((.05, 1.40, .02), (1.05, 1.45, .46), WOOD, mat=WOODEN)
+    bench(h, .75, 2.65, 1.75)
+    bench(h, -2.4, -.6, 2.35)
+    h.tube((2.95, 0, .55), (2.95, .62, .55), .19, BRICK, 12, mat=METAL)
+    h.tube((2.95, .62, .55), (2.95, .74, .55), (.10, .06), BRICK * .8, 10, mat=METAL)
+    for a, b, k in [(3.45, .5, .50), (3.75, .75, .42)]:
+        h.tube((a, 0, b), (a, k, b), (.24, .19), CREAM * .8, 9, mat=CLOTH)
+    bulb(h, .15, 2.0, 1.15, .75)
+    for i in range(9):                                                                                         # a string of small flags
+        a = -4.2 + i * 1.0
+        h.quad([(a, 2.05, 1.52), (a + .34, 2.05, 1.52), (a + .17, 1.78, 1.52)], [ROSE, OCHRE, WHITE, SLATE][i % 4], two=True, cast=False, mat=CLOTH)
+
+
+def doorstep(m):
+    """In front of the home of the player: mother's sewing machine, pots, a bench."""
+    h = Place(m, 9.2, -38.5, -.22)
+    for a in (1.25, 2.20):
+        for b in (.45, .85):
+            h.box((a - .02, 0, b - .02), (a + .02, .70, b + .02), DARK, mat=METAL)
+    h.box((1.15, .70, .36), (2.35, .74, .94), WOOD * 1.15, mat=WOODEN)
+    h.box((1.45, .74, .56), (1.95, .80, .74), DARK * .9, mat=METAL)
+    h.box((1.86, .80, .58), (1.95, 1.04, .72), DARK * .9, mat=METAL)
+    h.box((1.50, .98, .59), (1.90, 1.07, .71), DARK * .9, mat=METAL)
+    h.box((1.50, .82, .61), (1.56, .98, .69), DARK * .9, mat=METAL)
+    h.tube((1.97, .98, .65), (2.00, .98, .65), .085, TIN, 14, mat=METAL)
+    h.quad([(1.18, .745, .40), (1.62, .745, .40), (1.62, .745, .92), (1.18, .745, .92)], WHITE, cast=False, mat=CLOTH)
+    h.quad([(1.18, .30, .945), (1.62, .24, .955), (1.62, .745, .945), (1.18, .745, .945)], WHITE, two=True, mat=CLOTH)
+    bench(h, -2.75, -1.15, .55)
+    for i, (a, b) in enumerate([(-.98, .30), (.98, .30), (-3.2, .35), (3.0, .35), (3.45, .4)]):
+        pot(h, a, 0, b, 20 + i, 1.0 + .3 * (i % 2), [BRICK, TIN, OCHRE][i % 3])
+    for a in (-.34, -.18):
+        h.box((a, .16, .52), (a + .10, .22, .74), WHITE * .9, cast=False, mat=CLOTH)
+    h.tube((0, 2.72, 0), (0, 2.72, .34), .015, DARK, 5, cast=False)
+    bulb(h, 0, 2.48, .34, .24)
 
 
 def blob(m, c, r, col, seed, flat=.8, sway=0.0, n=2, dark=None):
@@ -264,7 +438,7 @@ def crate(m, x, z, yaw, s=.36, y=0, col=OCHRE):
 def cow(m, x, z, yaw):
     from skimage.measure import marching_cubes
     import fast_simplification
-    import figure as F
+    import solid as F
     def f(p):
         q = F.mir(p)
         d = F.cone(p, (0, 1.02, -.62), (0, 1.0, .52), .30, .29, (1, 1.1, 1))
@@ -291,8 +465,8 @@ def build():
     s = Mesh()
     cols = [CREAM, ROSE, BRICK, SAND, CREAM * .96, OCHRE * 1.02, ROSE * 1.05]
     # The view behind the bowler: a narrow street that runs away, houses on both sides.
-    house(m, -8.6, -37.5, .18, 9.5, 8, 2, CREAM, ROSE, seed=3, awning=True)
-    house(m, 9.2, -38.5, -.22, 9.0, 8, 3, BRICK, CREAM, seed=5)
+    house(m, -8.6, -37.5, .18, 9.5, 8, 2, CREAM, ROSE, seed=3, awning=True, tank=False, door_at=2)
+    house(m, 9.2, -38.5, -.22, 9.0, 8, 3, BRICK, CREAM, seed=5, door_at=1)
     house(m, -7.6, -52, .55, 9, 8, 3, ROSE, CREAM, seed=8, tank=True)
     house(m, 7.0, -54, -.55, 9, 8, 2, SAND, BRICK, seed=9)
     house(m, .5, -72, 0, 11, 7, 1, CREAM, BRICK, seed=12)
@@ -305,6 +479,9 @@ def build():
         house(m, x, z, np.arctan2(-x, -z) + .06 * np.sin(deg * 3), 9 + 2 * np.sin(deg * 7), 8, 1 + (k * 7 + 1) % 3, cols[k % len(cols)],
               [BRICK, CREAM, ROSE][k % 3], seed=20 + k, awning=k % 4 == 1, bare=cols[k % len(cols)][2] > .5 and k % 3 == 0, tank=k % 2 == 0)
         k += 1
+    roof(m, s)
+    shop(m)
+    doorstep(m)
     # A low brick wall, left and right of the street mouth.
     for x0, x1, z0 in [(-16.5, -12.4, -35.0), (13.0, 17.4, -34.6)]:
         h = Place(m, 0, z0, 0)
@@ -431,7 +608,8 @@ def fine(m, step=.8):
     """Cuts large pieces into small ones, so that soft light has points to live on. Drops what nobody can see."""
     P, N, C, M, S, T = [], [], [], [], [], []
     k = 0
-    ring = np.array([(14 * np.cos(a), y, 14 * np.sin(a)) for a in np.linspace(0, 6.28, 9) for y in (0, 9)])
+    # Seen from the pitch, and from the places where scenes play.
+    ring = np.array([(14 * np.cos(a), y, 14 * np.sin(a)) for a in np.linspace(0, 6.28, 9) for y in (0, 9)] + [(-8, 8.2, -34), (-11, 8.0, -41), (-5, 8.6, -43), (-8, 9.5, -45)])
     for pts, c, mat, sw, cast, nn, n, keep in m.f:
         if not keep and ((ring - pts[0]) @ n).max() < 0:
             continue

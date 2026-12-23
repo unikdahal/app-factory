@@ -21,7 +21,8 @@ func _initialize() -> void:
 	Store.put("control", int(a.mode))
 	Store.put("hand", float(a.hand))
 	Store.folder = "user://pictures_%s_" % a.kind
-	Store.put("seen", [] if a.kind in ["intro", "tour"] else ["intro"])
+	Store.put("story", Career.STORY)
+	Store.put("seen", [] if a.kind in ["intro", "tour"] else ["intro", "intro_won"])
 	Store.save()
 	run.call_deferred()
 
@@ -63,6 +64,10 @@ func run() -> void:
 			await strip(o)
 		"life":
 			await life(o)
+		"scene":
+			await scene(o)
+		"poses":
+			await poses(o)
 		"faces":
 			await faces(o)
 		"near":
@@ -216,7 +221,7 @@ func life(o: OverPlay) -> void:
 		Store.data.erase("stars")
 	Store.put("coins", 860)
 	if a.kind != "tour":
-		Store.put("stars", {"m1": 3, "m2": 2, "m3": 1})
+		Store.put("stars", {"e1": 3, "e2": 2, "e3": 1})
 	Store.put("skills", {"timing": 3, "power": 1})
 	match a.kind:
 		"intro":
@@ -242,16 +247,58 @@ func life(o: OverPlay) -> void:
 			await _wait(200)
 			await grab("0")
 		"match":
-			main.play_match(3, true)
+			main.play_match(int(a.length) if a.length != "0" else 3, true)
 			for q in [4, 0, 1]:
 				o.results.append({"runs": q, "out": 1 if q == 0 else 0, "contact": 1, "four": q == 4, "six": false})
 			main.hud.board(o)
 			await _wait(40)
 			await grab("0")
+		"book":
+			for id in ["t_bablu", "t_golu", "intro_won"]:
+				Career.saw(id)
+			Career.leave_marks({"rafi": 2, "bablu": 3, "asha": 1})
+			for q in ["pull", "cover_drive", "block", "helicopter", "push", "sweep"]:
+				Career.learn_shot(q)
+			for i in 3:
+				main.home._side = i
+				main._go_home("book")
+				await _wait(40)
+				await grab(str(i))
 		_:
 			main._go_home(a.kind)
 			await _wait(50)
 			await grab("0")
+
+
+## Every way to stand in a scene, from the knees up. line = who.
+func poses(o: OverPlay) -> void:
+	main.hud.visible = false
+	var st: Stage = main.stage
+	var who: String = a.line if a.line != "0.5" else "you"
+	for act: String in ["", "crossed", "hips", "point", "book", "bat", "show", "tea", "letters", "sit", "away", "cheer"]:
+		st.set_scene("roof" if act == "sit" else "pitch", "day", [who])
+		st.speak(who, 0, act)
+		st._pos += Vector3(0.45, 0.1, 1.6) * (Vector3(1, 1, -1) if act == "sit" else Vector3.ONE)
+		await _wait(8)
+		await grab(act if act != "" else "none")
+
+
+## Whole scenes, one picture for each line. line = ids with commas, kind = which option is chosen.
+func scene(_o: OverPlay) -> void:
+	for id: String in String(a.line).split(","):
+		main.tell(id, func() -> void: pass)
+		var k := 0
+		while main.story.visible and k < 60:
+			await _wait(16)
+			main.story._shown = 1000.0
+			await _wait(2)
+			await grab("%s_%02d" % [id, k])
+			k += 1
+			if main.story._wait_choice:
+				var l: Dictionary = main.story._lines[main.story._at]
+				main.story._choose(l.options[mini(int(a.kind), l.options.size() - 1)])
+			else:
+				main.story._next()
 
 
 func _wait(n: int) -> void:

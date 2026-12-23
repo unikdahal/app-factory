@@ -13,6 +13,10 @@ const KHAKI := Color("#A98A66")
 var batter: Rig
 var bat: MeshInstance3D
 var bowler: Rig
+var partner: Rig                       # stands at the other end and runs
+var partner_bat: MeshInstance3D
+var guests: Array[Rig] = []
+var _pool := {}
 var fielders: Array[Rig] = []
 var watchers: Array[Rig] = []
 var ball: MeshInstance3D
@@ -59,9 +63,12 @@ func build() -> void:
 	bat.mesh = Things.bat()
 	bat.material_override = Things.material()
 	batter.add_child(bat)
-	bowler = _person("bablu", true)
-	for who: String in ["rafi", "girl", "small", "sunny", "neel"]:
-		fielders.append(_person(who))
+	partner_bat = MeshInstance3D.new()
+	partner_bat.mesh = Things.bat(Color("#E3C08C"), Color("#7A2F2A"), Color("#D9CDBE"))
+	partner_bat.material_override = Things.material()
+	for who: String in ["rafi", "girl", "small", "sunny", "boy"]:
+		fielders.append(_from_pool(who, false))
+	cast_match("bablu", "sunny", "")
 	for c: Array in [["boy", Vector3(-4.7, 0, -33.4)], ["small", Vector3(-3.7, 0, -33.9)], ["girl", Vector3(4.4, 0, -33.6)], ["uncle", Vector3(26.0, 0, -21.4)],
 			["boy", Vector3(27.0, 0, -20.0)], ["rafi", Vector3(-25.2, 0, -22.4)], ["uncle", Vector3(-31.0, 0, 13.0)], ["sunny", Vector3(33.4, 0, 5.0)]]:
 		var w := _person(c[0])
@@ -146,6 +153,44 @@ func _still(mesh: Mesh, mat: Material) -> MeshInstance3D:
 	return m
 
 
+## The same person is made once and used again: "rafi" may bowl today and stand in the field tomorrow.
+func _from_pool(who: String, near: bool) -> Rig:
+	var key := who + ("+" if near else "")
+	if not _pool.has(key):
+		_pool[key] = _person(who, near)
+	return _pool[key]
+
+
+const GUEST_AT := {"coach": Vector3(-10.4, 0, -32.4), "father": Vector3(7.4, 0, -33.0), "mother": Vector3(8.3, 0, -33.3), "sister": Vector3(6.6, 0, -32.6), "uncle": Vector3(-8.7, 0, -33.6)}
+
+
+## Who bowls, who runs with you, and who has come to watch.
+func cast_match(vs: String, runs: String, guest: String) -> void:
+	for r: Rig in _pool.values():
+		r.visible = false
+	bowler = _from_pool(vs, true)
+	partner = _from_pool(runs, true)
+	if partner_bat.get_parent() != null:
+		partner_bat.get_parent().remove_child(partner_bat)
+	partner.add_child(partner_bat)
+	fielders.clear()
+	for who: String in ["rafi", "girl", "small", "sunny", "boy", "neel"]:
+		if who != vs and who != runs and fielders.size() < 5:
+			fielders.append(_from_pool(who, false))
+	guests.clear()
+	var here: Array = GUEST_AT.keys() if guest == "all" else [guest]
+	for who: String in here:
+		if GUEST_AT.has(who):
+			var g := _from_pool(who, false)
+			g.position = GUEST_AT[who]
+			guests.append(g)
+	for r: Rig in fielders + guests + [bowler, partner]:
+		r.visible = true
+	# Nobody stands twice on the street.
+	for w in watchers:
+		w.visible = not (w.who == vs or w.who == runs)
+
+
 func _person(who: String, near := false) -> Rig:
 	var r := Cast.make(who, true, near)
 	add_child(r)
@@ -212,6 +257,18 @@ func pose_batter(p: Pose, fix := Vector3.ZERO) -> void:
 		z = Vector3(0.3, 0.1, 1) - y * y.dot(Vector3(0.3, 0.1, 1))
 	z = z.normalized()
 	bat.transform = Transform3D(Basis(y.cross(z), y, z), q.bat_at + y * 0.055)
+
+
+## A batter between the wickets: a runner with the bat in one hand. `side` 0 is you, 1 the partner.
+func pose_runner(r: Rig, stick: MeshInstance3D, p: Pose) -> void:
+	var down := p.bat_down.normalized()
+	p.grip_r = -down
+	p.point_r = Vector3(0.1, -0.4, 0.6)
+	p.hand_r = Rig.wrist_for(p.bat_at, p.point_r.normalized(), -down, 1)
+	r.apply(p)
+	var y := -down
+	var z := (p.bat_face - y * p.bat_face.dot(y)).normalized()
+	stick.transform = Transform3D(Basis(y.cross(z), y, z), p.bat_at + y * 0.055)
 
 
 func place_ball(at: Vector3, seen := true) -> void:

@@ -1,24 +1,41 @@
 class_name Story
 extends Control
-## A scene: people of the street talk. One tap shows the whole line, the next goes on.
+## A scene plays like a film: places, faces, a thing shown from near, a question that has to be answered.
+## A line is ["who", mood, "text", {"act", "if"}], {"note"}, {"show", "text"} or {"ask", "options"}.
 
 signal done
 
 var stage: Stage
 var sounds: Sounds
+var insert: Insert
 var _lines: Array = []
 var _at := -1
 var _shown := 0.0
+var _speed := 40.0
 var _box: PanelContainer
 var _name: Label
 var _text: RichTextLabel
+var _note: Label
 var _more: Draw
+var _choices: VBoxContainer
+var _bars: Control
+var _bar := 0.0
+var _black := 1.0
+var _black_to := 0.0
+var _title := {}
+var _title_t := 0.0
+var _wait_choice := false
+var _skipping := false
+var _scene := ""
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	visible = false
 	mouse_filter = MOUSE_FILTER_STOP
+	insert = Insert.new()
+	insert.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(insert)
 	var fade := TextureRect.new()
 	var g := GradientTexture2D.new()
 	g.fill_to = Vector2(0, 1)
@@ -32,7 +49,7 @@ func _ready() -> void:
 	fade.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(fade)
 	_box = PanelContainer.new()
-	_box.add_theme_stylebox_override("panel", Ui.panel(Color(Ui.PANEL, 0.96), 22, Vector4(20, 26, 20, 20)))
+	_box.add_theme_stylebox_override("panel", Ui.panel(Color(Ui.PANEL, 0.94), 22, Vector4(20, 26, 20, 20)))
 	_box.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_box)
 	_text = RichTextLabel.new()
@@ -47,13 +64,27 @@ func _ready() -> void:
 	_name.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_name.add_theme_stylebox_override("normal", Ui.box(Ui.GOLD, 14, Vector4(16, 2, 16, 2)))
 	add_child(_name)
+	_note = Ui.label("", 22, false, Color("#F4EBD4"))
+	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_note.add_theme_constant_override("outline_size", 8)
+	_note.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.08, 0.75))
+	add_child(_note)
+	_choices = VBoxContainer.new()
+	_choices.add_theme_constant_override("separation", 10)
+	add_child(_choices)
 	_more = Draw.icon("back", 22, Ui.GOLD)
 	_more.rotation = PI
 	_more.pivot_offset = Vector2(11, 11)
 	add_child(_more)
+	_bars = Control.new()
+	_bars.mouse_filter = MOUSE_FILTER_IGNORE
+	_bars.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_bars.draw.connect(_draw_bars)
+	add_child(_bars)
 	var skip := Ui.big(Words.say("skip"), 2, 17)
 	skip.custom_minimum_size = Vector2(84, 48)
-	skip.pressed.connect(_finish)
+	skip.pressed.connect(_skip)
 	skip.name = "skip"
 	add_child(skip)
 	resized.connect(_layout)
@@ -61,31 +92,79 @@ func _ready() -> void:
 
 
 func _layout() -> void:
-	var h := 146.0
-	_box.position = Vector2(14, size.y - h - 34)
+	# Four lines of text make the box taller.
+	var f := Ui.font()
+	var tall := f.get_multiline_string_size(_text.text, HORIZONTAL_ALIGNMENT_LEFT, size.x - 28 - 42, 21).y
+	var h := maxf(146.0, tall + 56.0)
+	_text.custom_minimum_size.y = h - 54.0
+	_box.position = Vector2(14, size.y - h - 40)
 	_box.size = Vector2(size.x - 28, h)
 	_name.position = _box.position + Vector2(18, -17)
-	_more.position = _box.position + _box.size - Vector2(38, 34)
+	_note.position = Vector2(30, size.y - 206)
+	_note.size = Vector2(size.x - 60, 150)
+	_more.position = Vector2(size.x - 52, size.y - 74)
 	var s: Button = get_node("skip")
-	s.position = Vector2(size.x - 98, Ui.top_notch(self) + 6)
+	s.position = Vector2(size.x - 98, Ui.top_notch(self) + 34)
 
 
-func play(scene: String) -> void:
-	_lines = Career.book().scenes.get(scene, [])
+## title: {"small", "big"} is shown on black before the first picture.
+func play(scene: String, title := {}) -> void:
+	var s: Dictionary = Career.book().scenes.get(scene, {})
+	_scene = scene
 	Career.saw(scene)
-	if _lines.is_empty():
+	if s.is_empty():
 		done.emit.call_deferred()
 		return
-	var who: Array = []
-	for l: Array in _lines:
-		if not who.has(l[0]):
-			who.append(l[0])
-	if who.size() == 1:
-		who.append("you" if who[0] != "you" else "bablu")
+	_lines = s.lines.filter(func(l: Variant) -> bool: return _fits(l))
 	visible = true
-	stage.ring(who)
+	_title = title
+	_title_t = 0.0
+	_black = 1.0
+	_black_to = 1.0 if not title.is_empty() else 0.0
+	_skipping = false
+	_wait_choice = false
+	_clear()
+	stage.set_scene(s.place, s.hour, _people(s.lines), s.get("acts", {}))
+	sounds.song(s.get("music", "soft"))
 	_at = -1
-	_next()
+	if title.is_empty():
+		_next()
+
+
+func _fits(l: Variant) -> bool:
+	var c := ""
+	if l is Array:
+		c = l[3].get("if", "") if l.size() > 3 else ""
+	else:
+		c = l.get("if", "")
+	return Career.holds(c)
+
+
+## Everybody who says something in these lines, also after a choice.
+func _people(lines: Array) -> Array:
+	var who: Array = []
+	for l: Variant in lines:
+		if l is Array:
+			if _fits(l) and not who.has(l[0]):
+				who.append(l[0])
+		elif l.has("options"):
+			if not who.has("you"):
+				who.append("you")
+			for o: Dictionary in l.options:
+				for w: String in _people(o.then):
+					if not who.has(w):
+						who.append(w)
+	return who.slice(0, 5)
+
+
+func _clear() -> void:
+	_box.visible = false
+	_name.visible = false
+	_note.visible = false
+	_more.visible = false
+	insert.visible = false
+	for c in _choices.get_children():
+		c.queue_free()
 
 
 func _next() -> void:
@@ -93,39 +172,167 @@ func _next() -> void:
 	if _at >= _lines.size():
 		_finish()
 		return
-	var l: Array = _lines[_at]
-	stage.speak(l[0], int(l[1]))
-	_name.text = Career.name_of(l[0])
-	_name.reset_size()
-	_text.text = l[2]
-	_text.visible_characters = 0
+	var l: Variant = _lines[_at]
+	_clear()
 	_shown = 0.0
-	sounds.play("tap", -10.0)
+	if l is Array:
+		if _skipping:
+			_next()
+			return
+		var more: Dictionary = l[3] if l.size() > 3 else {}
+		stage.speak(l[0], int(l[1]), more.get("act", ""))
+		_name.text = Career.name_of(l[0])
+		_name.reset_size()
+		_text.text = l[2]
+		_text.visible_characters = 0
+		_layout()
+		_box.visible = true
+		_name.visible = true
+		sounds.play("tap", -14.0)
+	elif l.has("ask"):
+		_ask(l)
+	elif _skipping:
+		_next()
+	elif l.has("show"):
+		stage.talker = ""
+		insert.open(l.show)
+		_say_note(l.text)
+		sounds.play({"window": "glass", "letters": "page", "letter12": "page", "photo": "page", "ticket": "page"}.get(l.show, "lift"), -6.0)
+	else:
+		stage.talker = ""
+		if _at > 0:
+			stage.wide()
+		_say_note(l.note)
+
+
+func _say_note(t: String) -> void:
+	_note.text = t
+	_note.visible_ratio = 0.0
+	_note.visible = true
+
+
+func _ask(l: Dictionary) -> void:
+	_wait_choice = true
+	stage.talker = ""
+	_note.visible = false
+	var q := Ui.label(l.ask, 20, true, Ui.GOLD)
+	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	q.add_theme_constant_override("outline_size", 8)
+	q.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.08, 0.8))
+	_choices.add_child(q)
+	for o: Dictionary in l.options:
+		var b := Ui.big(o.say, 1, 20)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size = Vector2(size.x - 44, 68)
+		b.pressed.connect(_choose.bind(o))
+		_choices.add_child(b)
+	_choices.size = Vector2(size.x - 44, 0)
+	_choices.reset_size()
+	_choices.position = Vector2(22, size.y - 60 - 190)
+	_choices.modulate.a = 0.0
+	create_tween().tween_property(_choices, "modulate:a", 1.0, 0.25)
+	sounds.play("lift", -10.0)
+
+
+func _choose(o: Dictionary) -> void:
+	if not _wait_choice:
+		return
+	_wait_choice = false
+	_skipping = false
+	sounds.play("drum_four", -12.0)
+	Career.leave_marks(o.does)
+	Store.save()
+	# What follows depends on what was just decided.
+	var rest: Array = _lines.slice(_at + 1)
+	var all: Array = Career.book().scenes[_scene].lines
+	for i in all.size():
+		if all[i] is Dictionary and all[i].get("options", []).has(o):
+			rest = all.slice(i + 1)
+	_lines = (o.then + rest).filter(func(l: Variant) -> bool: return _fits(l))
+	_at = -1
+	_next()
+
+
+## Goes to the next question, or to the end. A question can't be skipped, because the story needs the answer.
+func _skip() -> void:
+	if _wait_choice:
+		return
+	_title = {}
+	_black_to = 0.0
+	_skipping = true
+	_next()
 
 
 func _finish() -> void:
 	if not visible:
 		return
+	_clear()
 	visible = false
 	stage.talker = ""
+	sounds.song("")
 	done.emit()
 
 
 func _process(dt: float) -> void:
 	if not visible:
 		return
-	_shown += dt * 42.0
-	_text.visible_characters = int(_shown)
-	var full := _shown >= _text.text.length()
-	stage.quiet_mouth = full
-	_more.visible = full
+	_black = move_toward(_black, _black_to, dt / 0.45)
+	_bar = move_toward(_bar, 1.0, dt / 0.5)
+	_bars.queue_redraw()
+	if not _title.is_empty():
+		_title_t += dt
+		if _title_t > 2.5:
+			_title = {}
+			_black_to = 0.0
+			_next()
+		return
+	_shown += dt * _speed
+	if _box.visible:
+		_text.visible_characters = int(_shown)
+		var full := _shown >= _text.text.length()
+		stage.quiet_mouth = full
+		_more.visible = full
+	elif _note.visible:
+		_note.visible_ratio = clampf(_shown / maxf(1.0, _note.text.length()), 0.0, 1.0)
+		_more.visible = _shown > _note.text.length()
 	_more.modulate.a = 0.6 + 0.4 * sin(Time.get_ticks_msec() / 180.0)
+
+
+func _draw_bars() -> void:
+	var h := 26.0 * _bar + Ui.top_notch(self) * 0.0
+	_bars.draw_rect(Rect2(0, 0, size.x, h), Color.BLACK)
+	_bars.draw_rect(Rect2(0, size.y - h, size.x, h), Color.BLACK)
+	if _black > 0.0:
+		_bars.draw_rect(Rect2(Vector2(), size), Color(0.02, 0.03, 0.06, _black))
+	if not _title.is_empty():
+		var a := clampf(_title_t / 0.5, 0.0, 1.0) * clampf((2.5 - _title_t) / 0.4, 0.0, 1.0)
+		var f := Ui.font(true)
+		var y := size.y * 0.46
+		for q: Array in [[_title.small, 19, Ui.GOLD, y - 34.0], [_title.big, 34, Color.WHITE, y + 8.0]]:
+			var px: int = q[1]
+			var w := f.get_string_size(q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+			if w > size.x - 40.0:
+				px = int(px * (size.x - 40.0) / w)
+				w = f.get_string_size(q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+			_bars.draw_string(f, Vector2((size.x - w) * 0.5, q[3]), q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(q[2], a))
+		var l := 60.0 * clampf(_title_t / 1.2, 0.0, 1.0)
+		_bars.draw_line(Vector2(size.x * 0.5 - l, y + 34), Vector2(size.x * 0.5 + l, y + 34), Color(Ui.GOLD, a * 0.7), 2.0, true)
 
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
-		if _shown < _text.text.length():
-			_shown = 1000.0
-		else:
-			_next()
+		tap()
+
+
+func tap() -> void:
+	if not _title.is_empty():
+		_title_t = maxf(_title_t, 2.1)
+		return
+	if _wait_choice:
+		return
+	var long_: int = _text.text.length() if _box.visible else _note.text.length()
+	if _shown < long_:
+		_shown = 1000.0
+	else:
+		_next()

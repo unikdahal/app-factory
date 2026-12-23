@@ -1,14 +1,22 @@
-// One evening for everything. The sun is low and warm, the sky gives soft light from all sides,
-// the ground throws some of it back. All sums are done in linear light, and shown like a film would.
+// The sun always stands at the same place, so shade can be worked out once. Its colour and strength, the sky,
+// the air and the lamps change with the hour (see look/hours.gd). All sums are done in linear light.
 const vec3 SUN = vec3(-0.7747, 0.4067, -0.4842);
-const vec3 SUN_LIGHT = vec3(3.15, 2.52, 1.78);
-const vec3 SKY_UP = vec3(0.50, 0.64, 0.96);
-const vec3 SKY_SIDE = vec3(0.80, 0.78, 0.80);
-const vec3 GROUND_BACK = vec3(0.62, 0.47, 0.32);
-const vec3 HAZE = vec3(0.72, 0.70, 0.70);
-
-// The light from all sides was worked out for an orange evening. This makes it the light of a clear afternoon.
-const vec3 CLEAR = vec3(0.90, 1.16, 1.60);
+global uniform vec3 hour_sun;
+global uniform vec3 hour_up;
+global uniform vec3 hour_side;
+global uniform vec3 hour_back;
+global uniform vec3 hour_haze;
+global uniform vec3 hour_clear;
+global uniform vec4 hour_air;      // x how thick the air is, y night, z wet ground, w exposure
+global uniform vec3 lamp_at;
+global uniform vec3 lamp_light;
+global uniform vec3 film_light;    // a soft light next to the eye, for people in scenes
+#define SUN_LIGHT hour_sun
+#define SKY_UP hour_up
+#define SKY_SIDE hour_side
+#define GROUND_BACK hour_back
+#define HAZE hour_haze
+#define CLEAR hour_clear
 
 uniform highp sampler2D ground_far : hint_default_black, filter_linear, repeat_disable;
 uniform mediump sampler2DArray surfaces : filter_linear_mipmap, repeat_enable;
@@ -19,13 +27,13 @@ vec3 linear(vec3 c) {
 
 // From light to the colours of a screen: soft shoulder, deep but open shadows.
 vec3 to_screen(vec3 c) {
-	c = max(c, 0.0) * 0.70;
+	c = max(c, 0.0) * 0.70 * hour_air.w;
 	c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);
 	return pow(clamp(c, 0.0, 1.0), vec3(0.4545));
 }
 
 vec3 air(vec3 c, float distance_m) {
-	return mix(c, HAZE, 1.0 - exp(-max(distance_m - 16.0, 0.0) * 0.0036));
+	return mix(c, HAZE, 1.0 - exp(-max(distance_m - 16.0, 0.0) * 0.0036 * hour_air.x));
 }
 
 // Soft light for people and things that move.
@@ -44,4 +52,17 @@ float open_sky(vec3 world) {
 vec3 lean(vec3 n, vec3 t, vec3 b, vec2 slope, float strength) {
 	vec2 s = (slope - 0.502) * 2.0 * strength;
 	return normalize(n + t * s.x + b * s.y);
+}
+
+// The light of the film crew: from the side of the eye, a little above.
+vec3 film(vec3 n, mat4 inv_view, float wrap) {
+	vec3 from = normalize(inv_view[2].xyz * 0.62 + inv_view[0].xyz * 0.66 + vec3(0.0, 0.42, 0.0));
+	return film_light * max((dot(n, from) + wrap) / (1.0 + wrap), 0.0);
+}
+
+// One warm lamp near the people. Light falls off, and wraps a little around soft things.
+vec3 lamp(vec3 world, vec3 n, float wrap) {
+	vec3 d = lamp_at - world;
+	float q = dot(d, d);
+	return lamp_light * max((dot(n, d) / sqrt(q + 0.01) + wrap) / (1.0 + wrap), 0.0) / (0.6 + q);
 }

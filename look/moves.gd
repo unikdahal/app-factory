@@ -85,8 +85,16 @@ static func family(angle: float, length: int, stroke: int, height: float) -> int
 
 ## The whole shot. `from` is the pose at the start of the flick, time 0 is the moment the bat meets the ball.
 ## `ball` is the place of the ball at that moment, in batting space.
-static func shot(from: Pose, lead: float, ball: Vector3, angle: float, length: int, stroke: int, missed := false) -> Strip:
+static func shot(from: Pose, lead: float, ball: Vector3, angle: float, length: int, stroke: int, missed := false, name_ := "") -> Strip:
 	var fam := family(angle, length, stroke, ball.y)
+	if name_ == "reverse_sweep":
+		fam = Family.SWEEP
+	elif name_ in ["upper_cut", "slash"]:
+		fam = Family.CUT
+	elif name_ == "helicopter":
+		fam = Family.DRIVE
+	elif name_ == "glance":
+		fam = Family.FLICK
 	var a := deg_to_rad(angle)
 	var d := Vector3(cos(a), 0, sin(a))                 # where the ball should go
 	var flat := Vector3(-d.z, 0, d.x)                    # along a level bat that hits there
@@ -154,6 +162,43 @@ static func shot(from: Pose, lead: float, ball: Vector3, angle: float, length: i
 			hit.hips_turn = Vector3(0.32, 0.42, 0.05)
 			hit.chest_turn = Vector3(0.62, 0.30, 0.14)
 			hit.foot_l = Vector3(0.56, 0.075, clampf(ball.z - 0.24, -0.55, -0.10))
+	match name_:
+		"hook":                                           # tall on the back foot, eyes at the ball beside the face
+			hit.hips += Vector3(-0.08, 0.06, 0.0)
+			hit.chest_turn += Vector3(-0.16, 0.10, 0.05)
+			hit.foot_l = Vector3(0.10, 0.30, -0.92)
+			hit.toe_l = Vector3(0.9, -0.5, 0.2)
+		"slog_sweep":                                     # the front leg clears, the back knee is on the ground
+			hit.hips = Vector3(0.02, 0.46, -0.50)
+			hit.foot_l = Vector3(0.46, 0.075, -0.78)
+			hit.toe_l = Vector3(1, 0, -0.2)
+			hit.chest_turn = Vector3(0.36, 0.70, 0.14)
+		"reverse_sweep":
+			hit.hips = Vector3(0.10, 0.50, -0.42)
+			hit.hips_turn = Vector3(0.20, 0.35, 0.0)
+			hit.chest_turn = Vector3(0.56, 0.10, -0.12)
+			hit.foot_l = Vector3(0.60, 0.075, -0.22)
+		"upper_cut":                                      # leaning away, the bat goes under the ball
+			hit.hips += Vector3(-0.06, 0.05, -0.05)
+			hit.chest_turn = Vector3(0.12, -0.05, -0.24)
+		"slash":
+			hit.hips += Vector3(0.04, 0.02, 0.0)
+			hit.foot_l = Vector3(0.34, 0.09, -0.40)
+		"inside_out":                                     # a step to the legs makes room, the chest opens
+			hit.foot_l = Vector3(0.44, 0.075, -0.72)
+			hit.foot_r += Vector3(0, 0, -0.16)
+			hit.hips += Vector3(0.0, 0.0, -0.14)
+			hit.chest_turn += Vector3(-0.08, 0.16, 0.10)
+		"helicopter":                                     # deep in the crease, all wrists
+			hit.hips = Vector3(-0.10, 0.70, -0.48)
+			hit.chest_turn = Vector3(0.62, 0.40, 0.10)
+			hit.foot_l = Vector3(0.30, 0.075, -0.62)
+			hit.foot_r = Vector3(-0.36, 0.075, -0.50)
+		"back_punch":
+			hit.hips += Vector3(-0.30, 0.06, 0.0)
+			hit.foot_r = Vector3(-0.52, 0.12, -0.46)
+			hit.toe_r = Vector3(0.1, -0.4, 1)
+			hit.foot_l = Vector3(-0.12, 0.075, -0.52)
 	# A ball at the legs: the batter makes room for his arms.
 	var room := minf(0.0, ball.z - 0.05) * 0.85
 	hit.hips.z += room
@@ -173,6 +218,10 @@ static func shot(from: Pose, lead: float, ball: Vector3, angle: float, length: i
 		face = Vector3(1, -0.3, 0)
 	elif big:
 		face = d + Vector3(0, 0.45, 0)
+	if name_ == "upper_cut":
+		face = Vector3(0.1, 0.95, 0.5)
+	elif name_ == "slog_sweep":
+		face = d + Vector3(0, 0.55, 0)
 	hit.bat_down = down
 	hit.bat_face = face
 	hit.bat_at = ball - down * SWEET - face.normalized() * 0.045
@@ -252,6 +301,37 @@ static func shot(from: Pose, lead: float, ball: Vector3, angle: float, length: i
 			finish.chest_turn += Vector3(-0.06, 0.70 * carry2, 0)
 			finish.foot_r += Vector3(0.05, 0.04, -0.06)
 			finish.toe_r = Vector3(0.9, -0.5, 0.2)
+	match name_:
+		"helicopter":
+			# The bat goes on in a circle over the head.
+			after.bat_at = hit.hips + Vector3(0.30, 0.42, 0.22)
+			after.bat_down = Vector3(0.62, 0.70, 0.30).normalized()
+			finish.hips = Vector3(0.0, 0.84, -0.50)
+			finish.chest_turn = Vector3(-0.05, 1.05, 0.0)
+			finish.hips_turn = Vector3(0.0, 0.85, 0.0)
+			finish.bat_at = finish.hips + Vector3(0.10, 0.92, -0.02)
+			finish.bat_down = Vector3(-0.42, 0.42, -0.80).normalized()
+		"slog_sweep", "hook", "pick_up":
+			finish.bat_at = finish.hips + Vector3(0.10, 0.80 if name_ != "slog_sweep" else 0.72, -0.18)
+			finish.bat_down = Vector3(-0.55, 0.32, -0.76).normalized()
+		"reverse_sweep":
+			after.bat_down = Vector3(0.10, -0.10, 0.98).normalized()
+			after.bat_at = hit.bat_at + Vector3(-0.02, 0.04, 0.12)
+			finish.bat_at = finish.hips + Vector3(0.16, 0.50, 0.30)
+			finish.bat_down = Vector3(-0.55, 0.30, 0.78).normalized()
+			finish.chest_turn += Vector3(-0.10, -0.75, 0.0)
+			finish.hips_turn.y = 0.2
+		"upper_cut":
+			after.bat_down = Vector3(-0.10, 0.55, 0.82).normalized()
+			after.bat_at = hit.bat_at + Vector3(-0.02, 0.16, 0.06)
+			finish.bat_at = finish.hips + Vector3(0.06, 0.74, 0.26)
+			finish.bat_down = Vector3(-0.35, 0.90, 0.25).normalized()
+			finish.hips += Vector3(-0.04, 0.04, 0.0)
+		"glance":
+			after.bat_down = (down + Vector3(-0.35, 0.30, -0.35)).normalized()
+			finish.bat_down = Vector3(-0.35, -0.35, -0.86).normalized()
+			finish.bat_at = hit.bat_at + Vector3(-0.02, 0.10, 0.0)
+			finish.chest_turn = hit.chest_turn + Vector3(-0.05, 0.20, 0.0)
 	after.look = far if not missed else ball + Vector3(-1.5, 0, 0)
 	finish.look = far * 1.5 if not missed else Vector3(-3.0, 0.4, 0.4)
 	var rest := finish.copy()
@@ -271,6 +351,11 @@ static func shot(from: Pose, lead: float, ball: Vector3, angle: float, length: i
 	s.key(-lead * 0.42, mid)
 	s.key(0.0, hit)
 	s.key(0.065, after)
+	if name_ == "helicopter":
+		var top := finish.copy()
+		top.bat_at = finish.hips + Vector3(0.16, 0.96, 0.10)
+		top.bat_down = Vector3(0.25, 0.80, -0.50).normalized()
+		s.key(0.16, top)
 	s.key(0.27, finish)
 	s.key(0.62, finish.copy())
 	s.key(1.05, rest)
@@ -593,4 +678,142 @@ static func sit(sway := 0.0) -> Pose:
 	p.knee_r = Vector3(-0.1, 1, 1)
 	p.hand_l = Vector3(0.20, 0.22, 0.28)
 	p.hand_r = Vector3(-0.20, 0.22, 0.28)
+	return p
+
+
+# ---------------------------------------------------------------- how people stand when they talk
+
+static func crossed(sway := 0.0) -> Pose:
+	var p := stand(sway)
+	p.chest_turn = Vector3(-0.03, sway * 0.03, -sway * 0.02)
+	# The left forearm lies over the right one; the hands disappear at the upper arms.
+	p.hand_l = Vector3(-0.085, 1.175, 0.215)
+	p.point_l = Vector3(-0.72, 0.16, -0.68)
+	p.hand_r = Vector3(0.075, 1.120, 0.180)
+	p.point_r = Vector3(0.70, 0.26, -0.66)
+	p.elbow_l = Vector3(0.75, -0.9, -0.05)
+	p.elbow_r = Vector3(-0.75, -0.9, -0.05)
+	return p
+
+
+static func on_hips(sway := 0.0) -> Pose:
+	var p := stand(sway)
+	p.hand_l = Vector3(0.185, 0.99, 0.06)
+	p.hand_r = Vector3(-0.185, 0.99, 0.06)
+	p.elbow_l = Vector3(1, 0, -0.35)
+	p.elbow_r = Vector3(-1, 0, -0.35)
+	p.foot_l.x = 0.17
+	p.foot_r.x = -0.17
+	return p
+
+
+static func point(sway := 0.0, down := 0.0) -> Pose:
+	var p := stand(sway)
+	p.chest_turn = Vector3(0.10, 0.28 * (1.0 - down), 0)
+	p.hand_r = Vector3(-0.10, 1.36, 0.50).lerp(Vector3(-0.18, 1.08, 0.32), down)
+	p.elbow_r = Vector3(-0.7, -0.6, 0.0)
+	p.reach_r = 0.7 * (1.0 - down)
+	p.hand_l = Vector3(0.20, 0.99, 0.05)
+	p.elbow_l = Vector3(1, 0, -0.4)
+	return p
+
+
+## Reading and writing in a book that lies on the left hand.
+static func book(sway := 0.0) -> Pose:
+	var p := stand(sway)
+	p.chest_turn = Vector3(0.08, 0, 0)
+	p.hand_l = Vector3(0.105, 1.085, 0.265)
+	p.point_l = Vector3(-0.55, 0.05, 0.80)
+	p.elbow_l = Vector3(0.6, -0.9, -0.2)
+	p.hand_r = Vector3(-0.125 + 0.012 * sway, 1.170, 0.245)
+	p.point_r = Vector3(0.62, -0.42, 0.62)
+	p.elbow_r = Vector3(-0.8, -0.6, -0.3)
+	return p
+
+
+## The bat lies across both hands, for somebody to look at.
+static func show_bat(sway := 0.0) -> Pose:
+	var p := stand(sway)
+	p.chest_turn = Vector3(0.06, 0, 0)
+	p.bat_at = Vector3(-0.235, 1.135 + 0.004 * sway, 0.330)
+	p.bat_down = Vector3(0.90, -0.10, 0.10).normalized()
+	p.bat_face = Vector3(-0.05, 0.55, 0.85)
+	p.point_r = Vector3(0.15, 0.10, 1.0).normalized()
+	p.grip_r = -p.bat_down
+	p.hand_r = Rig.wrist_for(p.bat_at + p.bat_down * 0.06, p.point_r, -p.bat_down, 1)
+	p.elbow_r = Vector3(-0.6, -0.9, -0.2)
+	var at := p.bat_at + p.bat_down * 0.46
+	p.point_l = Vector3(-0.25, 0.12, 0.95).normalized()
+	p.hand_l = at - p.point_l * 0.085 + Vector3(0, -0.085, 0)
+	p.elbow_l = Vector3(0.6, -0.9, -0.2)
+	return p
+
+
+## Both hands around the handle, the bat hangs in front of the body. So one shows how to hold it.
+static func hold_bat(sway := 0.0) -> Pose:
+	var p := stand(sway)
+	p.chest_turn = Vector3(0.05, 0, 0)
+	p.bat_at = Vector3(0.0, 1.16 + 0.004 * sway, 0.330)
+	p.bat_down = Vector3(0.05, -0.97, 0.22).normalized()
+	p.bat_face = Vector3(0, 0.2, 1)
+	for i in 2:
+		var side := 1.0 if i == 0 else -1.0
+		var way := Vector3(-0.55 * side, -0.05, 0.80).normalized()
+		var at := p.bat_at + p.bat_down * (0.02 if i == 0 else 0.13)
+		var wrist := Rig.wrist_for(at, way, -p.bat_down, i)
+		if i == 0:
+			p.point_l = way
+			p.grip_l = -p.bat_down
+			p.hand_l = wrist
+			p.elbow_l = Vector3(0.9, -0.5, -0.2)
+		else:
+			p.point_r = way
+			p.grip_r = -p.bat_down
+			p.hand_r = wrist
+			p.elbow_r = Vector3(-0.9, -0.5, -0.2)
+	return p
+
+
+## A glass of tea in one hand.
+static func tea(sway := 0.0) -> Pose:
+	var p := stand(sway)
+	p.point_r = Vector3(0.45, 0.05, 0.85).normalized()
+	p.grip_r = Vector3.UP
+	p.hand_r = Vector3(-0.185, 1.135 + 0.006 * sway, 0.235)
+	p.elbow_r = Vector3(-0.7, -0.8, -0.2)
+	return p
+
+
+## Holds something out with both hands.
+static func offer(sway := 0.0) -> Pose:
+	var p := stand(sway)
+	p.chest_turn = Vector3(0.12, 0, 0)
+	p.hand_l = Vector3(0.135, 1.070, 0.300)
+	p.hand_r = Vector3(-0.135, 1.070, 0.300)
+	p.point_l = Vector3(-0.62, 0.10, 0.78)
+	p.point_r = Vector3(0.62, 0.10, 0.78)
+	p.elbow_l = Vector3(0.6, -0.8, -0.2)
+	p.elbow_r = Vector3(-0.6, -0.8, -0.2)
+	return p
+
+
+## Running with a bat in one hand. Returns the pose; the bat lies along `bat_down` from `bat_at`.
+static func run_with_bat(phase: float, speed: float) -> Pose:
+	var p := run(phase, speed, 0.08)
+	var swing := sin(phase * TAU) * 0.10
+	p.bat_at = Vector3(-0.27, 1.02 + 0.03 * absf(swing), 0.26 + swing)
+	p.bat_down = Vector3(-0.10, -0.28 - swing, 0.95).normalized()
+	p.bat_face = Vector3(1, 0, 0)
+	p.elbow_r = Vector3(-0.5, -0.5, -1)
+	return p
+
+
+## The last stretch: low, arm and bat along the ground.
+static func slide_in(phase: float) -> Pose:
+	var p := run(phase, 5.0, 0.4)
+	p.hips.y = 0.62
+	p.chest_turn = Vector3(0.95, 0.35, 0)
+	p.bat_at = Vector3(-0.16, 0.42, 0.62)
+	p.bat_down = Vector3(0.0, -0.30, 0.95).normalized()
+	p.bat_face = Vector3(1, 0, 0)
 	return p

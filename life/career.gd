@@ -3,6 +3,8 @@ class_name Career
 
 const SKILLS := ["timing", "power", "placing"]
 const SKILL_TOP := 10
+## Goes up when the story starts over. Coins, skills and bats stay.
+const STORY := 2
 static var _book := {}
 
 
@@ -10,6 +12,94 @@ static func book() -> Dictionary:
 	if _book.is_empty():
 		_book = JSON.parse_string(FileAccess.get_file_as_string("res://content/street.json"))
 	return _book
+
+
+## A game saved with an older story begins the new one. Nothing that was earned is lost.
+static func renew() -> void:
+	if int(Store.fetch("story", 0)) == STORY:
+		return
+	Store.put("story", STORY)
+	for k in ["seen", "stars", "marks"]:
+		Store.data.erase(k)
+
+
+# ---- what the player decided. A mark is a number: 1 for "it happened", more for how close somebody is.
+
+static func mark(name_: String) -> int:
+	return int(Store.fetch("marks", {}).get(name_, 0))
+
+
+static func leave_marks(d: Dictionary) -> void:
+	var m: Dictionary = Store.fetch("marks", {})
+	for k: String in d:
+		m[k] = int(m.get(k, 0)) + int(d[k]) if d[k] is float or d[k] is int else d[k]
+	Store.put("marks", m)
+
+
+## "owned" or "!owned"
+static func holds(condition: String) -> bool:
+	if condition.begins_with("!"):
+		return mark(condition.substr(1)) <= 0
+	return condition == "" or mark(condition) > 0
+
+
+## The pages Asha has written so far.
+static func pages() -> Array:
+	var out := []
+	for b: Dictionary in book().book:
+		var told: bool = seen("intro_won") or seen("intro_lost") if b.id == "intro" else seen("end") if b.id == "end" else stars(b.id) > 0
+		if told:
+			out.append({"title": b.title, "text": b.text if holds(b.get("alt", "")) else b.other})
+	return out
+
+
+# ---- people. Listening and good choices bring them closer. Nobody ever gets less than nothing.
+
+const HEARTS := 5
+const ALSO := {"sister": "asha", "girl": "tara", "small": "chotu", "sunny": "golu", "uncle": "das", "boy": "imran"}
+
+
+static func hearts(who: String) -> int:
+	var n := mark(ALSO.get(who, who))
+	for t: Dictionary in book().talks:
+		n += int(t.who == who and seen(t.id))
+	return clampi(n, 0, HEARTS)
+
+
+## What the player knows about somebody by now.
+static func known_of(who: String) -> Array:
+	var out := []
+	for w: Dictionary in book().who:
+		if w.who == who:
+			for l: Array in w.lines:
+				if done_to(int(l[0])):
+					out.append(l[1])
+	return out
+
+
+## The first n parts of the story are won.
+static func done_to(n: int) -> bool:
+	return n <= 0 or stars(matches()[n - 1].id) > 0
+
+
+## Talks that are open. Fresh ones only, if asked so.
+static func talks(fresh := false) -> Array:
+	return book().talks.filter(func(t: Dictionary) -> bool: return done_to(int(t.after)) and (not fresh or not seen(t.id)))
+
+
+# ---- the shot book
+
+static func shots() -> Array:
+	return Store.fetch("shots", [])
+
+
+static func learn_shot(name_: String) -> bool:
+	var s := shots()
+	if s.has(name_):
+		return false
+	s.append(name_)
+	Store.put("shots", s)
+	return true
 
 
 static func matches() -> Array:
@@ -99,6 +189,13 @@ static func bat() -> Dictionary:
 	return book().bats[0]
 
 
+## Some matches of the story are played with something else than your own bat.
+static func bat_for(plan: Dictionary) -> Dictionary:
+	if plan.get("bat", "") == "door":
+		return {"id": "door", "wood": "#8E9B8A", "tape": "#5B4636", "tape2": "#8E9B8A", "timing": 0.0, "power": -0.04}
+	return bat()
+
+
 static func owns(id: String) -> bool:
 	return id == "tape" or Store.fetch("bats", []).has(id)
 
@@ -116,8 +213,8 @@ static func take_bat(b: Dictionary) -> bool:
 
 
 ## What skills and bat give, on the scale of the rules: 0 a beginner, 1 the best in the country.
-static func player() -> Dictionary:
-	var b := bat()
+static func player(plan := {}) -> Dictionary:
+	var b := bat_for(plan)
 	return {"timing": maxf(0.0, skill("timing") * 0.05 + b.timing), "power": maxf(0.0, skill("power") * 0.05 + b.power), "placing": skill("placing") * 0.05}
 
 
@@ -178,8 +275,8 @@ static func judge(m: Dictionary, results: Array) -> Dictionary:
 	var d := measure(results)
 	var won: bool = d.runs >= int(m.need)
 	d.won = won
-	d.clean = won and d.outs == 0
-	d.goal = won and d[m.goal[0]] >= int(m.goal[1])
+	d.clean = won and d.outs == 0 if m.goal[0] != "clean" else won and d.balls <= int(m.balls) - 2
+	d.goal = won and (d.outs == 0 if m.goal[0] == "clean" else d[m.goal[0]] >= int(m.goal[1]))
 	d.stars = int(won) + int(d.clean) + int(d.goal)
 	d.new_stars = maxi(0, d.stars - stars(m.id))
 	var first := won and stars(m.id) == 0

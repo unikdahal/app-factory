@@ -19,7 +19,7 @@ void fragment() {
 	vec3 c = colour * (0.45 + 1.3 * strand) * COLOR.r * 1.6;
 	float sun = open_sky(world);
 	float d = dot(n, SUN);
-	vec3 o = c * (SUN_LIGHT * clamp(d * 0.6 + 0.4, 0.0, 1.0) * sun + around(n)) * root;
+	vec3 o = c * (SUN_LIGHT * clamp(d * 0.6 + 0.4, 0.0, 1.0) * sun + around(n) + lamp(world, n, 0.5) * 0.8 + film(n, INV_VIEW_MATRIX, 0.5) * 1.4) * root;
 	// Two lines of light run across the hair, one white, one in its own colour.
 	vec3 h = normalize(v + SUN);
 	float a = dot(normalize(way + n * (0.10 + 0.22 * (strand - 0.5))), h);

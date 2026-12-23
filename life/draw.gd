@@ -67,6 +67,19 @@ static func paint(on: CanvasItem, what: String, c: Vector2, r: float, col: Color
 			on.draw_polyline(PackedVector2Array([c + Vector2(-r * 0.7, r * 0.75), c + Vector2(-r * 0.1, r * 0.35), c + Vector2(-r * 0.4, -r * 0.1), c + Vector2(r * 0.5, -r * 0.45)]), Color(col, 0.7), w, true)
 			for q in [Vector2(-0.7, 0.75), Vector2(-0.4, -0.1), Vector2(0.5, -0.45)]:
 				on.draw_circle(c + q * r, r * 0.24, col, true, -1.0, true)
+		"book":
+			on.draw_style_box(Ui.box(col, r * 0.12), Rect2(c + Vector2(-r * 0.78, -r * 0.86), Vector2(r * 1.56, r * 1.72)))
+			for i in 3:
+				on.draw_line(c + Vector2(-r * 0.30, (-0.42 + i * 0.38) * r), c + Vector2(r * 0.52, (-0.42 + i * 0.38) * r), Color(Ui.DEEP, 0.85), w * 0.8, true)
+			on.draw_line(c + Vector2(-r * 0.52, -r * 0.86), c + Vector2(-r * 0.52, r * 0.86), Color(Ui.DEEP, 0.85), w * 0.7, true)
+		"heart":
+			var p := PackedVector2Array()
+			for i in 28:
+				var t := TAU * i / 28.0
+				p.append(c + Vector2(pow(sin(t), 3.0) * 1.05, -(13.0 * cos(t) - 5.0 * cos(2.0 * t) - 2.0 * cos(3.0 * t) - cos(4.0 * t)) / 15.5) * r)
+			on.draw_colored_polygon(p, col)
+			p.append(p[0])
+			on.draw_polyline(p, col, 1.0, true)
 		"lock":
 			on.draw_arc(c + Vector2(0, -r * 0.22), r * 0.42, PI, TAU, 20, col, w * 1.2, true)
 			on.draw_style_box(Ui.box(col, r * 0.18), Rect2(c + Vector2(-r * 0.68, -r * 0.18), Vector2(r * 1.36, r * 1.02)))

@@ -43,3 +43,50 @@ textures/vram_compression/import_etc2_astc=true
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/phone_bridge/plugin.cfg")
+
+[shader_globals]
+
+hour_sun={
+"type": "vec3",
+"value": Vector3(3.15, 2.52, 1.78)
+}
+hour_up={
+"type": "vec3",
+"value": Vector3(0.5, 0.64, 0.96)
+}
+hour_side={
+"type": "vec3",
+"value": Vector3(0.8, 0.78, 0.8)
+}
+hour_back={
+"type": "vec3",
+"value": Vector3(0.62, 0.47, 0.32)
+}
+hour_haze={
+"type": "vec3",
+"value": Vector3(0.72, 0.7, 0.7)
+}
+hour_clear={
+"type": "vec3",
+"value": Vector3(0.9, 1.16, 1.6)
+}
+sky_tint={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+lamp_at={
+"type": "vec3",
+"value": Vector3(0, 3, 0)
+}
+lamp_light={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+film_light={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+hour_air={
+"type": "vec4",
+"value": Vector4(1, 0, 0, 1)
+}

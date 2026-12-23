@@ -48,6 +48,7 @@ func _ready() -> void:
 	done.sounds = sounds
 	done.theme = hud.theme
 	_layer.add_child(done)
+	home.talk.connect(talk)
 	home.play_match.connect(play_match)
 	home.practice.connect(practice)
 	home.settings.connect(func() -> void: sheet.open())
@@ -58,6 +59,12 @@ func _ready() -> void:
 			f.call())
 	done.again.connect(func() -> void: play_match(_match, true))
 	done.go_on.connect(_after_match)
+	over.said.connect(func(b: Dictionary) -> void:
+		hud.talk(b)
+		sounds.play("hey", -17.0, 1.05))
+	over.shot_played.connect(_shot_played)
+	if not _direct():
+		Career.renew()
 	_take_player()
 	sheet = Sheet.new()
 	sheet.main = self
@@ -103,23 +110,25 @@ func _direct() -> bool:
 	return false
 
 
-func tell(scene: String, then: Callable) -> void:
+func tell(scene: String, then: Callable, title := {}) -> void:
 	_after = then
 	hud.visible = false
 	home.close()
-	story.play(scene)
+	story.play(scene, title)
 
 
 ## A new game: the people first, then the one ball that starts it all.
 func _first_time() -> void:
 	over.start_over(_new_seed())
 	tell("intro", func() -> void:
+		over.view.cast_match("rafi", "bablu", "")
 		stage.leave()
+		Hours.set_to("gold")
 		hud.visible = true
 		_match = -1
 		over.opening = true
 		over.plan = {}
-		over.start_over(_new_seed()))
+		over.start_over(_new_seed()), {"small": Words.say("title_small"), "big": Career.book().title})
 
 
 func _go_home(page := "home") -> void:
@@ -128,9 +137,18 @@ func _go_home(page := "home") -> void:
 	home.open(page)
 
 
+func _shot_played(name_: String) -> void:
+	var first := not _direct() and Career.learn_shot(name_)
+	var coins := Shots.worth(name_) if first else 0
+	if first:
+		Career.earn(coins)
+		sounds.play("drum_four", -10.0, 1.2)
+	hud.shot(name_, coins)
+
+
 func _take_player() -> void:
-	over.player = Career.player()
-	var b := Career.bat()
+	over.player = Career.player(over.plan)
+	var b := Career.bat_for(over.plan)
 	over.view.bat.mesh = Things.bat(Color(b.wood), Color(b.tape), Color(b.tape2))
 
 
@@ -138,26 +156,44 @@ func play_match(i: int, again := false) -> void:
 	var m: Dictionary = Career.matches()[i]
 	_match = i
 	var start := func() -> void:
+		over.view.cast_match(m.vs, "bablu", m.get("guest", ""))
 		stage.leave()
 		home.close()
+		sounds.song("")
+		Hours.set_to(m.hour)
 		hud.visible = true
-		_take_player()
 		over.opening = false
-		over.plan = m
+		over.plan = m.duplicate()
+		over.plan.beats = m.beats.filter(func(b: Dictionary) -> bool: return Career.holds(b.get("if", "")))
+		_take_player()
 		over.start_over(_new_seed())
 	if not again and not Career.seen(m.id):
-		tell(m.id, start)
+		tell(m.id, start, {"small": Words.say("episode") % (i + 1), "big": m.name})
 	else:
 		start.call()
 
 
+## Somebody on the street has something to say.
+func talk(id: String) -> void:
+	var first := not Career.seen(id)
+	for t: Dictionary in Career.book().talks:
+		if t.id == id:
+			tell(id, func() -> void:
+				if first:
+					Career.earn(20)
+				_go_home("home" if first else "map"), {"small": Career.name_of(t.who), "big": t.title})
+
+
 func practice() -> void:
 	_match = -1
+	over.view.cast_match("bablu", "sunny", "")
 	stage.leave()
 	home.close()
+	sounds.song("")
+	Hours.set_to(Hours.now if Hours.now != "night" else "gold")
 	hud.visible = true
-	_take_player()
 	over.plan = {}
+	_take_player()
 	over.opening = false
 	over.start_over(_new_seed())
 
@@ -179,17 +215,24 @@ func _match_over() -> void:
 var _last_won := false
 
 
+## What the people say to it. The first win and the first defeat of each match have their own scene.
 func _after_match() -> void:
 	var m: Dictionary = Career.matches()[_match]
-	var scene: String = m.id + "_won"
-	if _last_won and Career.book().scenes.has(scene) and not Career.seen(scene):
-		tell(scene, _go_home)
+	var scene: String = m.id + ("_won" if _last_won else "_lost")
+	var last: bool = _last_won and _match == Career.matches().size() - 1
+	if Career.book().scenes.has(scene) and not Career.seen(scene):
+		tell(scene, func() -> void:
+			if last:
+				tell("end", _go_home.bind("book"), {"small": Words.say("that_night"), "big": Career.book().book[-1].title})
+			else:
+				_go_home())
 	else:
 		_go_home()
 
 
 ## From the settings: leave a match or practice.
 func leave_pitch() -> void:
+	hud.replay("")
 	over.plan = {}
 	over.opening = false
 	over.start_over(_new_seed())
@@ -208,7 +251,12 @@ func take_settings() -> void:
 
 
 func _show_hint() -> void:
-	hud.hint(Words.say(["how_flick", "how_hold", "how_easy"][over.thumb.mode]) if over.balls_ever < 5 else "")
+	var text := ""
+	if over.balls_ever < 5:
+		text = Words.say(["how_flick", "how_hold", "how_easy"][over.thumb.mode])
+	elif over.balls_ever < 14 and over.thumb.mode != Thumb.Mode.EASY:
+		text = Words.say("how_move")
+	hud.hint(text)
 
 
 func _new_seed() -> int:
@@ -223,6 +271,7 @@ func _ball_done(r: Dictionary) -> void:
 		print("CC: ball %d stroke %d t %.0f contact %d runs %d out %d" % [over.balls_ever, r.touch.stroke, r.t, r.contact, r.runs, r.out])
 	if walker != null and over.balls_ever in [1, 3, 5]:
 		_look_at_myself()
+	Career.count("runs", int(r.runs))
 	Career.count("fours", int(r.four))
 	Career.count("perfect", int(r.contact == BallRule.Contact.PERFECT))
 	Store.put("log", over.log_)
@@ -236,6 +285,13 @@ func _ball_done(r: Dictionary) -> void:
 			_opening_over()
 		else:
 			_end_of_over()
+	elif not over.plan.is_empty() and over.plan.has("mid") and over.results.size() == int(over.plan.mid.ball) and not Career.seen(over.plan.mid.scene):
+		var hour: String = over.plan.hour
+		tell(over.plan.mid.scene, func() -> void:
+			stage.leave()
+			Hours.set_to(hour)
+			hud.visible = true
+			over.go_on())
 	Store.save()
 
 

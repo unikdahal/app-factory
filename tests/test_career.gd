@@ -9,16 +9,159 @@ func _fresh() -> void:
 	Store.data = {}
 
 
+const HOURS := ["day", "morning", "gold", "dusk", "night", "rain"]
+const MUSIC := ["warm", "soft", "tense", "sad", "hope", ""]
+const THINGS := ["bat", "photo", "ticket", "letters", "letter12", "window", "shirt"]
+
+
+## Every mark a choice can leave.
+func _marks() -> Dictionary:
+	var out := {}
+	for s: String in Career.book().scenes:
+		for l: Variant in Career.book().scenes[s].lines:
+			if l is Dictionary and l.has("options"):
+				for o: Dictionary in l.options:
+					for k: String in o.does:
+						out[k] = true
+	return out
+
+
+func _check_lines(s: String, lines: Array, marks: Dictionary) -> void:
+	var known: Dictionary = Career.book().people
+	for l: Variant in lines:
+		var c := ""
+		if l is Array:
+			t.ok(known.has(l[0]) and Cast.PEOPLE.has(l[0]), "%s speaks in %s" % [l[0], s])
+			t.ok(int(l[1]) >= 0 and int(l[1]) <= 5, "a face in " + s)
+			t.ok(String(l[2]).length() <= 118, "a line that fits: " + String(l[2]))
+			c = l[3].get("if", "") if l.size() > 3 else ""
+		else:
+			c = l.get("if", "")
+			if l.has("show"):
+				t.ok(THINGS.has(l.show), "a thing to show: " + String(l.show))
+				t.ok(String(l.text).length() <= 150, "a note that fits: " + String(l.text))
+			elif l.has("note"):
+				t.ok(String(l.note).length() <= 150, "a note that fits: " + String(l.note))
+			elif l.has("ask"):
+				t.ok(l.options.size() in [2, 3], "two or three ways in " + s)
+				for o: Dictionary in l.options:
+					t.ok(not o.does.is_empty(), "a choice that counts: " + String(o.say))
+					t.ok(String(o.say).length() <= 60, "a short choice: " + String(o.say))
+					_check_lines(s, o.then, marks)
+			else:
+				t.ok(false, "an unknown line in " + s)
+		if c != "":
+			t.ok(marks.has(c.trim_prefix("!")), "%s asks for %s and nobody ever decides it" % [s, c])
+
+
 func test_every_match_can_be_told_and_played() -> void:
 	var known: Dictionary = Career.book().people
+	var marks := _marks()
+	var scenes: Dictionary = Career.book().scenes
 	for m: Dictionary in Career.matches():
-		t.ok(Career.book().scenes.has(m.id), "a scene before " + m.id)
+		for s: String in [m.id, m.id + "_won", m.id + "_lost"]:
+			t.ok(scenes.has(s), "a scene " + s)
 		t.ok(known.has(m.vs), "a name for " + m.vs)
+		t.ok(HOURS.has(m.hour) and m.tease != "", "an hour and an open question for " + m.id)
 		t.ok(int(m.need) > 0 and int(m.balls) >= 6 and int(m.need) <= int(m.balls) * 3, "a fair target in " + m.id)
-	for s: String in Career.book().scenes:
-		for l: Array in Career.book().scenes[s]:
-			t.ok(known.has(l[0]) and Cast.PEOPLE.has(l[0]), "%s speaks in %s" % [l[0], s])
-			t.ok(String(l[2]).length() < 110, "a line that fits: " + String(l[2]))
+		t.ok(m.goal[0] in ["clean", "fours", "sixes", "perfect", "runs"], "a known goal in " + m.id)
+		for b: Dictionary in m.beats:
+			t.ok(known.has(b.who) and String(b.text).length() <= 48, "a short call in %s: %s" % [m.id, b.text])
+			t.ok(b.get("if", "") == "" or marks.has(String(b["if"]).trim_prefix("!")), "a mark that exists in " + m.id)
+	for s: String in scenes:
+		t.ok(HOURS.has(scenes[s].hour) and Stage.PLACES.has(scenes[s].place) and MUSIC.has(scenes[s].get("music", "")), "place, hour and music of " + s)
+		_check_lines(s, scenes[s].lines, marks)
+
+
+## Every talk can be opened, every break in a match has its scene, and closeness never goes below nothing.
+func test_talks_and_people() -> void:
+	_fresh()
+	t.same(Career.talks().size(), 0, "nobody talks before the first win")
+	t.same(Career.hearts("rafi"), 0)
+	Career.leave_marks({"rafi": -1})
+	t.same(Career.hearts("rafi"), 0, "never less than nothing")
+	for m: Dictionary in Career.matches():
+		Career.set_stars(m.id, 1)
+		if m.has("mid"):
+			t.ok(Career.book().scenes.has(m.mid.scene) and int(m.mid.ball) < int(m.balls), "a break in " + m.id)
+	t.same(Career.talks(true).size(), Career.book().talks.size(), "all talks are open at the end")
+	for k: Dictionary in Career.book().talks:
+		t.ok(Career.book().scenes.has(k.id) and Career.book().people.has(k.who), "a scene for " + k.id)
+		Career.saw(k.id)
+	t.same(Career.talks(true).size(), 0)
+	t.ok(Career.hearts("rafi") >= 0 and Career.hearts("sister") == 2, "a talk brings people closer")
+	for w: Dictionary in Career.book().who:
+		t.same(Career.known_of(w.who).size(), w.lines.size(), "everything is known at the end")
+
+
+## The notebook has a page for each part, and knows both ways where the player decided.
+func test_the_notebook_is_whole() -> void:
+	_fresh()
+	t.same(Career.pages().size(), 0, "nothing is written before anything happened")
+	Career.saw("intro_won")
+	Career.saw("end")
+	for m: Dictionary in Career.matches():
+		Career.set_stars(m.id, 1)
+	t.same(Career.pages().size(), Career.book().book.size(), "every page can be reached")
+	var marks := _marks()
+	for b: Dictionary in Career.book().book:
+		if b.has("alt"):
+			t.ok(marks.has(String(b.alt).trim_prefix("!")) and b.has("other"), "both sides of the page " + b.title)
+
+
+## An old game starts the new story and loses nothing it has earned.
+func test_a_new_story_keeps_the_coins() -> void:
+	_fresh()
+	Store.data = {"coins": 777, "stars": {"m1": 3}, "seen": ["intro"], "skills": {"power": 4}, "bat": "tape"}
+	Career.renew()
+	t.same(Career.coins(), 777)
+	t.same(Career.skill("power"), 4)
+	t.same(Career.next(), 0)
+	t.ok(not Career.seen("intro"), "the new story begins at the start")
+	Career.set_stars(Career.matches()[0].id, 2)
+	Career.renew()
+	t.same(Career.next(), 1, "and it only starts over once")
+
+
+func test_choices_are_remembered() -> void:
+	_fresh()
+	t.ok(Career.holds("") and Career.holds("!told") and not Career.holds("told"), "nothing decided yet")
+	Career.leave_marks({"told": 1, "rafi": 1})
+	Career.leave_marks({"rafi": 1})
+	t.ok(Career.holds("told") and not Career.holds("!told"), "decided")
+	t.same(Career.mark("rafi"), 2)
+
+
+func test_the_shot_book() -> void:
+	_fresh()
+	var words: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/en.json"))
+	for s: String in Shots.ALL:
+		t.ok(words.has("shot_" + s) and words.has("shot_%s_how" % s), "words for " + s)
+		t.ok(Shots.worth(s) > 0, "a price for " + s)
+	t.ok(Career.learn_shot("pull") and not Career.learn_shot("pull"), "each shot is new once")
+
+
+## One more run: either it is safe or somebody is out, and the runs always add up.
+func test_one_more_run() -> void:
+	var g: Dictionary = BallRule.GROUNDS.street.duplicate()
+	var d := Dice.new(3)
+	var tried := 0
+	var fine := 0
+	for i in 3000:
+		var b := BallRule.bowl(g, 2, [0, 1, 2], Dice.mix(77, i))
+		var r := BallRule.play(b, Hands.touch(Hands.KINDS["First over ever, in the street"], b, d), {"timing": 0.0, "power": 0.0, "placing": 0.0}, g, BallRule.FIELD_STREET)
+		var c := BallRule.chance_of_one_more(r, g)
+		if c < 0.15:
+			continue
+		var before: int = r.runs
+		BallRule.one_more(b, r, g)
+		tried += 1
+		if r.out == BallRule.Out.NO:
+			fine += 1
+			t.same(r.runs, before + 1, "one more")
+		else:
+			t.ok(r.out == BallRule.Out.RUN_OUT and r.runs == before, "run out keeps the runs before")
+	t.ok(tried > 200 and fine > tried / 4 and fine < tried * 9 / 10, "worth a thought: %d of %d" % [fine, tried])
 
 
 func test_stars_and_coins() -> void:

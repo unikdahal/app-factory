@@ -17,7 +17,7 @@ void fragment() {
 	float open_ = FRONT_FACING ? t.a : 0.25;
 	float sun = open_sky(world) * smoothstep(0.08, 0.55, open_);
 	float d = dot(n, SUN);
-	vec3 o = c * (SUN_LIGHT * max(d + 0.06, 0.0) / 1.06 * sun + around(n) * mix(0.10, 1.0, open_));
+	vec3 o = c * (SUN_LIGHT * max(d + 0.06, 0.0) / 1.06 * sun + around(n) * mix(0.10, 1.0, open_) + (lamp(world, n, 0.15) + film(n, INV_VIEW_MATRIX, 0.25)) * mix(0.35, 1.0, open_));
 	// Fine hairs of the cotton catch the light at the edge.
 	float edge = pow(1.0 - abs(dot(n, v)), 3.5);
 	o += (c * 0.6 + 0.04) * edge * (around(n) * 0.9 * open_ + SUN_LIGHT * sun * smoothstep(-0.4, 0.4, d) * 0.22);

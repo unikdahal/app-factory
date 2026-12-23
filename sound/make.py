@@ -197,6 +197,119 @@ def praise():
     whistle("whistle", [(0, 1500), (.18, 2700), (.42, 2850), (.50, 1700), (.72, 3050), (1, 1900)], .95, .34)
 
 
+# ---- music of the story: a bamboo flute, plucked strings, a low drone. Every note is worked out here.
+
+MR = 22050
+SCALES = {"major": [0, 2, 4, 5, 7, 9, 11], "minor": [0, 2, 3, 5, 7, 8, 10], "open": [0, 2, 4, 7, 9]}
+
+
+def hz(scale, step, root):
+    s = SCALES[scale]
+    return root * 2 ** ((s[step % len(s)] + 12 * (step // len(s))) / 12)
+
+
+def string(f, sec, bright, q):
+    """A plucked string: a burst that runs round and loses its high tones."""
+    n = int(MR / f)
+    k = int(sec * MR)
+    b = q.uniform(-1, 1, n)
+    b = np.convolve(np.concatenate([b, b]), np.ones(3) / 3, "same")[:n] * bright + np.convolve(np.concatenate([b, b]), np.ones(9) / 9, "same")[:n] * (1 - bright)
+    out = np.empty(k)
+    keep = .4985 if f > 200 else .4992
+    for i in range(0, k, n):
+        m = min(n, k - i)
+        out[i:i + m] = b[:m]
+        b = keep * (b + np.roll(b, 1))
+    x = np.arange(k) / MR
+    return out * np.exp(-x / (sec * .45)) * np.minimum(1, (sec - x) / .05) * np.minimum(1, x / .0015)
+
+
+def flute(notes, q):
+    """[(hertz, start, length, loudness)] on one breath each, sliding a little into the tone."""
+    end = max(a + l for _, a, l, _ in notes) + .4
+    out = np.zeros(int(end * MR))
+    last = None
+    for f, a, l, v in notes:
+        k = int((l + .12) * MR)
+        x = np.arange(k) / MR
+        slide = (last / f if last else .94) if last is None or abs(np.log2(last / f)) < .5 else .97
+        g = f * (1 + (slide - 1) * np.exp(-x / .045)) * (1 + .0055 * np.sin(2 * np.pi * 5.1 * x) * np.clip((x - .25) / .4, 0, 1))
+        ph = 2 * np.pi * np.cumsum(g) / MR
+        env = np.minimum(1, x / .07) * np.minimum(1, np.maximum(0, (l + .12 - x)) / .12) * (.86 + .14 * np.sin(np.pi * x / (l + .12)))
+        air = sosfilt(butter(2, [min(f * 1.6, 7000), min(f * 4, 9800)], "band", fs=MR, output="sos"), q.normal(size=k))
+        y = (np.sin(ph) + .22 * np.sin(2 * ph) + .07 * np.sin(3 * ph) + .05 * air) * env * v
+        i = int(a * MR)
+        out[i:i + k] += y[: len(out) - i]
+        last = f
+    return out
+
+
+def theme(name, beat, bars, root, scale, tune, chords, pluck, drum=None, level=.62, fl=.30, seed=1):
+    """tune: (step, beats, loudness), None is a rest. chords: one lowest step for each bar of four."""
+    q = np.random.default_rng(seed)
+    L = int(bars * 4 * beat * MR)
+    out = np.zeros(L * 2 + MR * 6)
+    def add(x, sec, v):
+        for z in (0, L):
+            i = max(0, int(sec * MR)) + z
+            out[i:i + len(x)] += x * v
+    for i in range(int(bars * 4 * beat / 2.6) + 1):                              # the drone breathes
+        for u, m in enumerate((1, 1.5, 2, 2)):
+            add(string(root / 2 * m * (1 + q.normal(0, .0008)), 4.2, .25, q), i * bars * 4 * beat / (int(bars * 4 * beat / 2.6) + 1) + u * .32, .16)
+    for b in range(bars):
+        c = chords[b % len(chords)]
+        for u, (st, at, v) in enumerate(pluck):
+            add(string(hz(scale, c + st, root), 2.6, .7, q), (b * 4 + at) * beat + q.normal(0, .006), .30 * v)
+        if drum:
+            for at, v in drum:
+                x = np.arange(int(.5 * MR)) / MR
+                add((np.sin(2 * np.pi * (62 * x + 9 * np.exp(-x / .03) * -.03)) * np.exp(-x / .14) * np.minimum(1, x / .005) + .10 * q.normal(size=len(x)) * np.exp(-x / .012)), (b * 4 + at) * beat, .5 * v)
+    notes, at = [], 0
+    for st, ln, v in tune:
+        if st is not None:
+            notes.append((hz(scale, st, root * 2), at * beat, ln * beat * .97, v))
+        at += ln
+    add(flute(notes, q), 0, fl)
+    wet = out.copy()
+    for k, d in enumerate((.061, .097, .149, .211, .307, .421)):                 # a large soft room
+        n = int(d * MR)
+        wet[n:] += .34 * .72 ** k * sosfilt(butter(1, 2600 - 280 * k, "low", fs=MR, output="sos"), out)[:-n]
+    x = wet[L:2 * L]
+    x = np.tanh(1.1 * x / np.abs(x).max()) / np.tanh(1.1) * level
+    with wave.open(str(OUT / f"music_{name}.wav"), "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(MR)
+        w.writeframes((x * 32767).astype("<i2").tobytes())
+
+
+def music():
+    R = None
+    theme("warm", .46, 16, 146.8, "open", [(5, 1.5, .9), (6, .5, .7), (7, 2, .9), (6, 1, .8), (5, 1, .8), (3, 2, .7), (R, 2, 0), (4, 1, .8), (5, 1, .8), (6, 1.5, .9), (5, .5, .7), (4, 3, .8), (R, 1, 0),
+          (5, 1.5, .9), (6, .5, .7), (8, 2, 1), (7, 1, .9), (6, 1, .8), (5, 2, .8), (R, 2, 0), (6, 1, .8), (5, 1, .7), (3, 4, .7), (R, 2, 0)], [0, 0, 3, 0, 1, 1, 3, 0],
+          [(0, 0, 1), (3, .5, .6), (5, 1, .7), (3, 1.5, .5), (0, 2, .8), (4, 2.5, .6), (5, 3, .6), (3, 3.5, .5)], [(0, .8), (1.5, .4), (2, .6), (3.5, .35)], seed=3)
+    theme("soft", .66, 16, 130.8, "major", [(4, 2, .8), (5, 1, .7), (7, 3, .9), (R, 2, 0), (6, 1, .7), (5, 1, .7), (4, 2, .8), (2, 3, .7), (R, 1, 0), (4, 2, .8), (5, 1, .7), (8, 3, .9), (7, 2, .8), (5, 1, .7), (4, 4, .7), (R, 3, 0)],
+          [0, 0, 3, 3, 4, 4, 0, 0], [(0, 0, .9), (4, 1, .5), (7, 2, .6), (9, 3, .45)], fl=.26, level=.52, seed=5)
+    theme("tense", .52, 16, 123.5, "minor", [(R, 4, 0), (7, 3, .7), (6, 1, .6), (7, 4, .7), (R, 4, 0), (5, 2, .7), (4, 2, .7), (2, 3, .7), (R, 5, 0), (1, 4, .6)], [0, 0, 0, 0, 5, 5, 4, 4],
+          [(0, 0, .9), (0, 1.5, .5), (4, 2, .6), (0, 2.5, .4), (2, 3.5, .5)], [(0, .9), (.75, .3), (2, .7), (3, .35)], fl=.17, level=.56, seed=7)
+    theme("sad", .74, 16, 116.5, "minor", [(7, 3, .8), (6, 1, .6), (4, 4, .8), (5, 2, .7), (4, 1, .6), (2, 5, .7), (4, 3, .8), (5, 1, .7), (7, 2, .8), (9, 2, .9), (8, 1, .7), (7, 4, .8), (R, 3, 0)], [0, 0, 5, 5, 3, 3, 4, 0],
+          [(0, 0, .8), (4, 1.5, .45), (7, 2.5, .45)], fl=.30, level=.54, seed=9)
+    theme("hope", .50, 16, 146.8, "major", [(4, 1, .8), (5, 1, .8), (7, 2, .9), (8, 1, .8), (9, 3, 1), (R, 1, 0), (9, 1, .9), (8, 1, .8), (7, 1, .8), (5, 4, .8), (4, 1, .8), (5, 1, .8), (7, 2, .9), (9, 1, .9), (11, 3, 1), (9, 2, .9), (8, 1, .8), (7, 5, .9), (R, 1, 0)],
+          [0, 4, 5, 3, 0, 4, 3, 0], [(0, 0, 1), (4, .5, .6), (7, 1, .7), (9, 1.5, .6), (7, 2, .7), (4, 2.5, .6), (9, 3, .6), (7, 3.5, .5)], [(0, .9), (1, .35), (2, .7), (3, .35), (3.5, .3)], level=.62, seed=11)
+
+
+def things_of_the_story():
+    x = np.zeros(int(1.5 * SR))
+    for i in range(26):                                                         # a pane, then the pieces
+        at = 0 if i < 5 else int(SR * r.uniform(.05, .85) ** 1.4)
+        f = r.uniform(1900, 7200)
+        k = hit(.34, .0006, r.uniform(.02, .09)) * (np.sin(2 * np.pi * f * t(.34)) + .6 * np.sin(2 * np.pi * f * 1.51 * t(.34))) * (1.4 if i < 5 else r.uniform(.15, .6))
+        x[at:at + len(k)] += k[: len(x) - at]
+    n = noise(.16) * hit(.16, .0005, .03)
+    x[: len(n)] += 1.6 * band(n, 900, 9000)
+    save("glass", room(x, .16), .72)
+    k = t(.42)
+    save("page", band(noise(.42), 1400, 8200) * np.exp(-((k - .15) / .075) ** 2) * (1 + .7 * np.sin(2 * np.pi * 31 * k)) + .5 * band(noise(.42), 2600, 9000) * np.exp(-((k - .30) / .02) ** 2), .30)
+
+
 def evening():
     """Twelve seconds that go round: warm air, swallows, a scooter far away, a pot in a kitchen."""
     n = 12 * SR
@@ -244,5 +357,7 @@ def small():
 OUT.mkdir(exist_ok=True)
 bat_perfect(); [bat_good(i) for i in (1, 2)]; bat_edge(); bat_block(); miss(); gloves(); [ground(i) for i in range(3)]; stumps(); tin(); crowds(); evening(); small()
 praise()
+things_of_the_story()
+music()
 for f in sorted(OUT.glob("*.wav")):
     print(f.name, f.stat().st_size // 1024, "KB")
