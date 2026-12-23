@@ -119,7 +119,9 @@ tap Awards
 wait 1
 check awards
 back
-swipe 50% 30% 50% 85%
+tap Empire
+tap Family
+wait 1
 tap Meet the heirs
 wait 1
 tap 50% 50%
