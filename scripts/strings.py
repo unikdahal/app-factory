@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CODE = ROOT / "app/src/main/kotlin"
 FILE = ROOT / "app/src/main/res/values/strings.xml"
-RESERVED = set("break case catch class continue default do else enum final for if import int new package private public return short static switch this throw try void while true false null".split())
+RESERVED = set("in is as fun val var when object interface break case catch class continue default do else enum final for if import int new package private public return short static switch this throw try void while true false null".split())
 TEXT = r'"((?:[^"\\]|\\.)*)"'
 
 

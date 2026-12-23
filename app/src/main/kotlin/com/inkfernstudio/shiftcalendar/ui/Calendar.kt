@@ -319,7 +319,7 @@ fun NextCard(data: AppData, jobs: List<Long>) {
             if (shown != null) Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val running = next.current != null
                 val left = Duration.between(now, if (running) shown.end else shown.start)
-                Text(if (running) stringResource(R.string.left, away(context, left)) else stringResource(R.string.in, away(context, left)), style = Type.head, color = ink)
+                Text(if (running) stringResource(R.string.left, away(context, left)) else stringResource(R.string.in_time, away(context, left)), style = Type.head, color = ink)
                 val wake = shown.alarm.wake?.let { shown.start.minusMinutes(it.toLong()) }
                 if (wake != null && !running) Row(
                     Modifier.clip(CircleShape).background(ink.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 5.dp),

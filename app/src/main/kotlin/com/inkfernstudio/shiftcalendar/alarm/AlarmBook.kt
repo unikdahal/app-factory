@@ -29,13 +29,14 @@ object AlarmBook {
         Log.w(TAG, "${file.name}: ${e.message}"); null
     }
 
-    private fun write(file: File, text: String) = try {
-        val temp = File(file.path + ".tmp")
-        temp.writeText(text)
-        if (!temp.renameTo(file)) file.writeText(text)
-    } catch (e: IOException) {
-        Log.e(TAG, "${file.name}: ${e.message}")
-        Unit
+    private fun write(file: File, text: String) {
+        try {
+            val temp = File(file.path + ".tmp")
+            temp.writeText(text)
+            if (!temp.renameTo(file)) file.writeText(text)
+        } catch (e: IOException) {
+            Log.e(TAG, "${file.name}: ${e.message}")
+        }
     }
 
     @Synchronized

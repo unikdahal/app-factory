@@ -165,7 +165,7 @@ fun alarmProblems(c: Context): List<Problem> = listOfNotNull(
 private fun batteryFree(c: Context) = c.getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName)
 
 private fun Context.openSetting(vararg options: Intent) {
-    for (i in options + Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) {
+    for (i in options.toList() + Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) {
         try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (_: android.content.ActivityNotFoundException) { } catch (_: SecurityException) { }
     }
 }
