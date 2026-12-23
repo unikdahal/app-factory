@@ -21,6 +21,7 @@ const STEP_ASIDE := 0.40
 const LEG := 1.12
 const GO := 0.40
 const WET := 8.0
+const LATEST := 0.035                     # s behind the bat at which a ball can still be met
 
 var view: StreetView
 var cam: Camera3D
@@ -326,12 +327,14 @@ func _ball_place(t: float) -> Vector3:
 	var u := t
 	if t > flight and not (_decided and _result.contact == BallRule.Contact.MISSED):
 		u = flight + (t - flight) * 0.55              # the eye forgives this, the bat gets its time
+		if _swing:
+			u = minf(u, flight + LATEST)              # a phone that stumbles must not send him after the ball
 	var p := BallRule.at(_ball, u)
 	return view.world(p[0], p[1], p[2])
 
 
 func _build_shot(stroke: int, angle: float, missed: bool) -> void:
-	var p := BallRule.at(_ball, _contact if _contact < _ball["flight"] else _ball["flight"] + (_contact - _ball["flight"]) * 0.55)
+	var p := BallRule.at(_ball, _contact if _contact < _ball["flight"] else _ball["flight"] + minf((_contact - _ball["flight"]) * 0.55, LATEST))
 	var at := Vector3(-p[2], p[1], p[0] - _move_to * STEP_ASIDE)   # batting space
 	if missed:
 		at += Vector3(0.05, 0.10 if p[1] < 0.7 else -0.16, -0.10)
@@ -438,19 +441,35 @@ func _keep_smooth(dt: float) -> void:
 	_slow = clampf(_slow + (dt if dt > 0.020 else -dt * 0.5), 0.0, 3.0)
 	# Smooth edges are extra. They come only when the phone has shown for four seconds that it has time to spare.
 	_fast = _fast + dt if dt < 0.0178 else 0.0
-	if _fast > 4.0 and step_down == 0 and get_viewport().msaa_3d == Viewport.MSAA_DISABLED:
-		get_viewport().msaa_3d = Viewport.MSAA_2X
-	if _slow >= 2.0 and step_down < 3:
+	if _fast > 4.0 and step_down == 0 and state != State.FLIGHT and get_viewport().msaa_3d == Viewport.MSAA_DISABLED:
+		_resize(1.0, Viewport.MSAA_2X)
+	if _slow >= 2.0 and step_down < 3 and state != State.FLIGHT:
 		step_down += 1
 		_slow = 0.0
-		get_viewport().scaling_3d_scale = [1.0, 1.0, 0.8, 0.66][step_down]
-		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
+		_resize([1.0, 1.0, 0.8, 0.66][step_down])
 		if step_down == 2:
 			for w in view.watchers:
 				w.visible = false
 			for f in view.fielders:
 				f.shadow.visible = false
 		print("CC: lighter picture ", step_down)
+
+
+## The engine shows one broken picture whenever the size changes. The last good one covers it.
+func _resize(size: float, smooth := Viewport.MSAA_DISABLED) -> void:
+	var cover := CanvasLayer.new()
+	cover.layer = 100
+	var r := TextureRect.new()
+	r.texture = ImageTexture.create_from_image(get_viewport().get_texture().get_image())
+	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cover.add_child(r)
+	add_child(cover)
+	get_viewport().scaling_3d_scale = size
+	get_viewport().msaa_3d = smooth
+	for i in 3:
+		await get_tree().process_frame
+	cover.queue_free()
 
 
 var _hold_t := 0.0

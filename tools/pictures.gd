@@ -74,6 +74,14 @@ func run() -> void:
 			await shots_(o)
 		"photo":
 			await photo()
+		"scale":
+			# Does the sky survive when the picture gets lighter?
+			for i in 30:
+				await process_frame
+			for q: float in ([0.8, 1.0, 0.8] if a.kind == "0" else [0.99, 0.8, 0.66]):
+				main.over._resize(q)
+				for i in 6:
+					await grab("%04d_%d" % [Engine.get_process_frames(), int(q * 100)])
 		"faces":
 			await faces(o)
 		"near":
@@ -405,6 +413,18 @@ func play(o: OverPlay) -> void:
 			next += every
 		if next > to or main.done.visible:
 			break
+	if a.has("after"):
+		# And what comes after it: the walk back to the next ball.
+		var had := o.results.size()
+		var k := 0
+		while k < int(a.after):
+			Clock.now += 1000.0 / 60.0
+			await process_frame
+			if o.results.size() > had or k > 0:
+				k += 1
+				if k % 5 == 1:
+					await RenderingServer.frame_post_draw
+					root.get_texture().get_image().save_jpg("res://%s_x%03d.jpg" % [a.out, k], 0.92)
 	print("PLAY runs ", o._result.get("runs"), " out ", o._result.get("out"), " shot ", o._result.get("shot"), " offered ", o._offered)
 
 
