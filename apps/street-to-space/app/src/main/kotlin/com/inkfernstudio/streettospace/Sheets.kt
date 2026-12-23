@@ -48,6 +48,8 @@ fun Sheets(game: Game) = AnimatedContent(
         is Sheet.Shop -> ShopSheet(game, Catalog.businesses[s.business], close)
         is Sheet.Thought -> Thought(game, Ideas.all[s.idea], close)
         Sheet.News -> News(game, close)
+        is Sheet.Unbox -> Unbox(game, s.big)
+        is Sheet.Fought -> Fought(game, s.won, close)
         Sheet.Heirs -> Heirs(game, close)
         Sheet.Setup -> Setup(game, close)
         Sheet.Medals -> Medals(game, close)
@@ -140,6 +142,57 @@ private fun Answered(game: Game, s: Sheet.Answered, close: () -> Unit) = Drawer(
     Press("Carry on", Modifier.fillMaxWidth(), onClick = close)
 }
 
+// ---- Crates and races
+
+/** One tap opens it, then the cards turn over one by one. */
+@Composable
+private fun Unbox(game: Game, first: Boolean) {
+    var big by remember { mutableStateOf(first) }
+    var finds by remember { mutableStateOf<List<Crates.Find>>(emptyList()) }
+    val lid = remember { Animatable(0f) }
+    val shake = rememberInfiniteTransition(label = "shake").animateFloat(-1f, 1f, infiniteRepeatable(tween(110), RepeatMode.Reverse), label = "shake")
+    var shown by remember { mutableIntStateOf(0) }
+    fun open() { finds = game.unbox(big); shown = 0; game.feel.step() }
+    LaunchedEffect(finds) {
+        if (finds.isEmpty()) return@LaunchedEffect
+        lid.snapTo(0f)
+        lid.animateTo(1f, spring(dampingRatio = .5f, stiffness = 260f))
+        for (f in finds) { shown += 1; if (f.ranked) game.feel.yes() else game.feel.tap(); delay(if (f.ranked) 330 else 190) }
+    }
+    val more = game.e.crates + game.e.bigCrates
+    val next: () -> Unit = { if (finds.isEmpty()) open() else if (shown < finds.size) shown = finds.size else if (more > 0) { big = game.e.bigCrates > 0; open() } else game.sheet = null }
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1B1450), Color(0xFF5A2F9E), Color(0xFFC85A8E)))).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, onClick = next), Alignment.Center) {
+        Column(Modifier.widthIn(max = 560.dp).fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+            Head(if (big) "A chest of cards" else "A crate of cards", size = 26.sp, color = Color.White)
+            Drawn(Modifier.weight(1f).fillMaxWidth().heightIn(min = 90.dp).graphicsLayer { rotationZ = if (finds.isEmpty() && !game.e.manner.calm) shake.value * 2.2f else 0f }) { World.crate(it, size.width / 2, size.height * .66f, minOf(size.width, size.height) * .20f, big, if (finds.isEmpty()) 0f else lid.value.coerceIn(0f, 1.2f)) }
+            if (finds.isEmpty()) Say("Cards make a business stronger for good. They even stay when an heir takes over.", size = 16.sp, color = Color.White, align = TextAlign.Center)
+            else Dense(1.2f) {
+                for (line in finds.withIndex().toList().chunked(3)) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
+                    for ((n, f) in line) {
+                        val turn by animateFloatAsState(if (n < shown) 1f else 0f, spring(dampingRatio = .6f, stiffness = 300f), label = "card")
+                        Column(Modifier.width(108.dp).graphicsLayer { rotationY = (1 - turn) * 90f; alpha = turn.coerceIn(0f, 1f); cameraDistance = 12f * density }.clip(RoundedCornerShape(18.dp)).background(if (f.ranked) Color(0xFFFFE9B0) else Color.White).padding(8.dp), Arrangement.spacedBy(3.dp), Alignment.CenterHorizontally) {
+                            Thumb(f.business, 40, 78.dp)
+                            Bold(Catalog.businesses[f.business].name, size = 13.sp, color = Color(0xFF2A2350), align = TextAlign.Center, lines = 1)
+                            if (f.ranked) Tag("Rank ${Crates.rank(game.e, f.business)}: ×1.5", Color(0xFF5B3CC4), size = 11.sp) else Bold("+${f.copies}", size = 14.sp, color = Color(0xFF6A6392))
+                        }
+                    }
+                }
+            }
+            Press(if (finds.isEmpty()) "Open it" else if (more > 0) "Open the next one ($more)" else "Lovely", Modifier.fillMaxWidth(), skin.gold, size = 19.sp, onClick = next)
+        }
+    }
+}
+
+@Composable
+private fun Fought(game: Game, won: Boolean, close: () -> Unit) = Drawer(close) {
+    Portrait(5, 116.dp, if (won) -.8f else .7f)
+    Head(if (won) "You beat Crane!" else "Crane was faster", size = 27.sp)
+    Say(if (won) listOf("\"Hm. Enjoy it. It won't happen again.\"", "\"I wasn't really trying.\"", "\"You've got fast hands. I had fast hands once.\"")[game.e.counts.duels % 3] else "\"Rushes, powers, taps. Use all of them next time.\"", size = 18.sp, align = TextAlign.Center)
+    Drawn(Modifier.size(92.dp)) { World.crate(it, size.width / 2, size.height * .56f, size.width * .27f, won) }
+    Say(if (won) "He leaves a chest of cards behind." else "You keep a crate for the effort. He'll be back in a few minutes.", color = skin.soft, align = TextAlign.Center)
+    Press("Open it", Modifier.fillMaxWidth(), skin.gold, size = 18.sp) { game.sheet = Sheet.Unbox(won) }
+}
+
 // ---- Haggling
 
 @Composable
@@ -177,7 +230,7 @@ private fun Haggle(game: Game) {
                 Say("You have ${game.m(game.cash)}", size = 14.sp, color = Color.White.copy(alpha = .8f))
             }
             if (!deal.done) {
-                Bold("How do they feel? Pick what fits.", size = 14.sp, color = Color.White.copy(alpha = .9f))
+                Bold("How do they feel? Pick the match.", size = 14.sp, color = Color.White.copy(alpha = .9f))
                 for (pair in Move.entries.chunked(2)) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp)) {
                     for (m in pair) Block(m.title, Modifier.weight(1f).fillMaxHeight(), Color(0xFF4A2F9E), min = 66.dp, onClick = { game.haggle(m) }) {
                         Bold(m.title, size = 17.sp, color = Color.White, align = TextAlign.Center)
@@ -187,7 +240,7 @@ private fun Haggle(game: Game) {
             }
             val can = game.cash >= deal.price
             Press(if (can) "Shake hands" else "You need ${game.m(deal.price - game.cash)} more", Modifier.fillMaxWidth(), skin.gold, can, 19.sp) { game.shake() }
-            Say("Each right answer takes 12% off. A wrong one costs a heart and adds 4%.", size = 13.sp, color = Color.White.copy(alpha = .75f), align = TextAlign.Center)
+            Say("Right answer: 12% cheaper. Wrong: lose a heart.", size = 13.sp, color = Color.White.copy(alpha = .75f), align = TextAlign.Center)
         }
     }
 }
@@ -223,7 +276,7 @@ private fun Bought(game: Game, s: Sheet.Bought) {
         Column(Modifier.widthIn(max = 520.dp).fillMaxHeight().navigationBarsPadding().padding(20.dp), Arrangement.spacedBy(8.dp, Alignment.Bottom), Alignment.CenterHorizontally) {
             Head(if (s.place == PLACES - 1) "The Sun is yours!" else "${place.landmark.let { if (it.startsWith("The ")) it else "The $it" }} is yours!", size = 32.sp, color = Color.White, align = TextAlign.Center)
             Say(if (s.part < .995) "You paid ${Math.round((1 - s.part) * 100)}% less than they asked." else "You paid what they asked.", size = 17.sp, color = Color.White, align = TextAlign.Center)
-            Tag("All earnings +50%, for good", Color(0xFF2A2350), size = 16.sp)
+            Tag("+50% money forever", Color(0xFF2A2350), size = 16.sp)
             if (s.place < PLACES - 1) Tag("New: ${Catalog.places[s.place + 1].name}", Color(0xFF2A2350), size = 16.sp)
             Spacer(Modifier.height(6.dp))
             Press("Wonderful", Modifier.fillMaxWidth(), size = 19.sp) { game.sheet = null; if (activity != null && s.place > 0) Ads.onTaskFinished(activity) }
@@ -244,6 +297,7 @@ private fun Away(game: Game, back: Return, close: () -> Unit) {
         Head("Welcome back", size = 25.sp)
         Say("You were away for ${Format.time(back.away)}. The empire kept going${if (back.counted < back.away) " for ${Format.time(back.counted)}, as long as your home allows" else ""}.", align = TextAlign.Center, color = skin.soft, size = 16.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { Coin(44.dp); Head(game.m(back.earned * count.value * if (twice) 2 else 1), size = 38.sp, lines = 1) }
+        if (back.away >= 3_600_000) Tag("And a chest of cards is waiting", skin.violet, size = 15.sp)
         if (Rewards.ready && !twice && activity != null) Press("Watch a video for as much again", Modifier.fillMaxWidth(), skin.violet) { Rewards.show(activity) { twice = true; game.gift(back.earned) } }
         Press("Thank you", Modifier.fillMaxWidth(), size = 18.sp) { game.feel.yes(); close() }
     }
@@ -261,6 +315,8 @@ private fun ShopSheet(game: Game, b: Business, close: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Head(b.name, size = 24.sp)
                 Say(if (level == 0) "Not open yet" else "Level $level. Earns ${game.m(Rules.rateOf(e, b.id))} a second", size = 15.sp, color = skin.soft)
+                val rank = Crates.rank(e, b.id)
+                if (rank > 0) Say("Card rank $rank: ×${game.m(Math.pow(Crates.PER_RANK, rank.toDouble()))}", size = 14.sp, color = skin.soft)
                 val all = Rules.rate(e)
                 if (level > 0 && all > 0) Say("${Math.round(Rules.rateOf(e, b.id) / all * 100)}% of everything you earn", size = 14.sp, color = skin.soft)
             }
@@ -276,7 +332,7 @@ private fun ShopSheet(game: Game, b: Business, close: () -> Unit) {
         val now = e.managers[b.id]
         Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
             Head(if (now == null) "Pick a manager" else "The manager", size = 19.sp)
-            Say(if (level < Rules.MANAGER_AT) "From level ${Rules.MANAGER_AT}. You choose one of three, and each changes how this business works." else if (now == null) "One of three, for ${game.m(price)}. You can change your mind later, but it costs more." else "Someone new costs ${game.m(price)}.", size = 14.sp, color = skin.soft)
+            Say(if (level < Rules.MANAGER_AT) "Opens at level ${Rules.MANAGER_AT}." else if (now == null) "Choose one for ${game.m(price)}." else "Changing costs ${game.m(price)}.", size = 14.sp, color = skin.soft)
             for (s in Skill.entries) {
                 val on = now == s
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (on) skin.violet.copy(alpha = .22f) else skin.card).then(if (on) Modifier.border(2.dp, skin.violet, RoundedCornerShape(18.dp)) else Modifier).padding(9.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
@@ -305,7 +361,7 @@ private fun Thought(game: Game, idea: Idea, close: () -> Unit) {
                 if (idea.business != null) { if (idea.kind == IdeaKind.SECOND && idea.id - 1 !in e.ideas) "First comes \"${idea.business!!.firstIdea}\"" else "Opens at level ${idea.needs} of the ${idea.business!!.name}" } else "Opens with ${idea.owned} businesses in ${Catalog.places[idea.place].name}",
                 color = skin.soft, align = TextAlign.Center,
             )
-            else -> Press("Do it for ${game.m(price)}", Modifier.fillMaxWidth(), enabled = game.cash >= price, size = 18.sp) { if (game.think(idea)) close() }
+            else -> Press("Buy for ${game.m(price)}", Modifier.fillMaxWidth(), enabled = game.cash >= price, size = 18.sp) { if (game.think(idea)) close() }
         }
     }
 }
@@ -362,7 +418,7 @@ private fun Heirs(game: Game, close: () -> Unit) {
     var chosen by remember { mutableIntStateOf(-1) }
     val heirs = remember { Rules.heirs(e) }
     Drawer(close) {
-        Head("Who takes over?", size = 26.sp)
+        Head("Who is next?", size = 26.sp)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { Say("They start with", size = 16.sp, color = skin.soft); StarMark(20.dp); Bold("${Rules.starsFor(e.earned)} new stars", size = 16.sp) }
         heirs.forEachIndexed { n, (name, gift) ->
             val on = chosen == n
@@ -378,8 +434,8 @@ private fun Heirs(game: Game, close: () -> Unit) {
                 }
             }
         }
-        Say("You can't go back after this. Businesses, money, home, managers and ideas start again. Stars, treasures and awards stay.", size = 13.sp, color = skin.soft, align = TextAlign.Center)
-        Press(if (chosen < 0) "Choose an heir" else "Hand over to ${heirs[chosen].first}", Modifier.fillMaxWidth(), skin.gold, chosen >= 0, 18.sp) { game.handOver(chosen); if (activity != null) Ads.onTaskFinished(activity) }
+        Say("You can't go back after this. You keep stars, cards, treasures and awards.", size = 13.sp, color = skin.soft, align = TextAlign.Center)
+        Press(if (chosen < 0) "Choose an heir" else "Start as ${heirs[chosen].first}", Modifier.fillMaxWidth(), skin.gold, chosen >= 0, 18.sp) { game.handOver(chosen); if (activity != null) Ads.onTaskFinished(activity) }
         Press("Not yet", Modifier.fillMaxWidth(), Color(0xFF6A6392)) { close() }
     }
 }

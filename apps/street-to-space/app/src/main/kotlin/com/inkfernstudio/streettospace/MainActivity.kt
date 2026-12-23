@@ -9,7 +9,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -180,7 +179,7 @@ private fun BoxScope.Notices(game: Game) {
         var gold by remember { mutableStateOf(false) }
         if (word != null) { text = word; gold = false } else if (medal != null) { text = "Award: ${medal.name}. Earnings +2%"; gold = true }
         Row(
-            Modifier.widthIn(max = 460.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFF2A2350)).clickable { game.word = null; game.medals.clear() }.padding(horizontal = 16.dp, vertical = 11.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            Modifier.widthIn(max = 460.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFF2A2350)).padding(horizontal = 16.dp, vertical = 11.dp).semantics { liveRegion = LiveRegionMode.Polite },
             Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
         ) {
             Sign(if (gold) Mark.MEDAL else Mark.BOLT, 22.dp, skin.gold)

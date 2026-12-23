@@ -86,7 +86,7 @@ object Deals {
         if (d.price > e.money) return e
         val p = Catalog.places[d.place]
         return e.copy(
-            money = e.money - d.price, deal = null, landmarks = e.landmarks + 1,
+            money = e.money - d.price, deal = null, landmarks = e.landmarks + 1, bigCrates = e.bigCrates + 1, duelDue = maxOf(e.duelDue, e.clock + 120_000),
             counts = e.counts.copy(deals = e.counts.deals + 1, bestDeal = min(e.counts.bestDeal, d.part)),
         ).note("Bought the ${p.landmark.removePrefix("The ")} from ${PEOPLE[p.owner]}")
     }

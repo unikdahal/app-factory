@@ -13,13 +13,13 @@ object Goals {
         add(count("Tap the street 10 times", 10) { it.counts.taps })
         add(level(0, 5))
         add(level(0, 10))
-        add(count("Have your first idea", 1) { it.ideas.size.coerceAtLeast(if (it.generation > 1) 1 else 0) })
+        add(count("Buy your first upgrade", 1) { it.ideas.size.coerceAtLeast(if (it.generation > 1) 1 else 0) })
         add(level(1, 1))
         add(count("Fill the rush bar", 1) { it.counts.rushes })
         add(level(1, 10))
         add(count("Hire a manager", 1) { it.managers.size })
         add(level(2, 5))
-        add(count("Answer a knock at the door", 1) { it.counts.cards })
+        add(count("Talk to a visitor", 1) { it.counts.cards })
         add(level(3, 1))
         add(level(0, 50))
         add(level(4, 1))
@@ -28,16 +28,16 @@ object Goals {
         add(count("Move out of the tent", 1) { it.home })
         add(count("Catch 3 parcels", 3) { it.counts.parcels })
         add(level(7, 10))
-        add(count("Buy some shares", 1) { it.counts.trades })
+        add(count("Buy a stock", 1) { it.counts.trades })
         add(level(9, 1))
-        add(count("Have 12 ideas", 12) { it.ideas.size })
+        add(count("Buy 12 upgrades", 12) { it.ideas.size })
         add(landmark(1))
         add(level(10, 10))
         add(count("Buy a treasure", 1) { it.treasures.size })
         add(count("Hire 8 managers", 8) { it.managers.size })
         add(level(14, 10))
         add(landmark(2))
-        add(count("Hand over to an heir", 2) { it.generation })
+        add(count("Pass it on to an heir", 2) { it.generation })
         for (p in 3 until PLACES) {
             val b = p * PER_PLACE
             add(level(b, 10))
@@ -54,7 +54,7 @@ object Goals {
     }
     fun done(e: Empire): Boolean = current(e)?.let { it.now(e) >= it.need } ?: false
     fun reward(e: Empire): Double = if (e.goal == 0) 15.0 else Rules.minutes(e, 2.0)
-    fun claim(e: Empire): Empire = if (!done(e)) e else Rules.pay(e, reward(e)).copy(goal = e.goal + 1)
+    fun claim(e: Empire): Empire = if (!done(e)) e else Rules.pay(e, reward(e)).copy(goal = e.goal + 1, crates = e.crates + 1)
 }
 
 class Award(val id: Int, val name: String, val line: String, val done: (Empire) -> Boolean)
@@ -80,8 +80,8 @@ object Awards {
         put("Half a hundred", "Bring one business to level 50") { e -> e.levels.any { it >= 50 } }
         put("Landmark business", "Bring one business to level 200") { e -> e.levels.any { it >= 200 } }
         put("Legend", "Bring one business to level 500") { e -> e.levels.any { it >= 500 } }
-        put("Good door", "Answer 10 knocks") { it.counts.cards >= 10 }
-        put("Open house", "Answer 100 knocks") { it.counts.cards >= 100 }
+        put("Good door", "Talk to 10 visitors") { it.counts.cards >= 10 }
+        put("Open house", "Talk to 100 visitors") { it.counts.cards >= 100 }
         put("Heart of gold", "Be adored") { it.counts.kindest >= 35 }
         put("Heart of coal", "Be dreaded") { it.counts.coldest <= -35 }
         put("Fair price", "Buy a landmark for 30% less") { it.counts.bestDeal <= .70 }
@@ -90,14 +90,14 @@ object Awards {
         put("Post office", "Catch 200 parcels") { it.counts.parcels >= 200 }
         put("Rush hour", "Start 25 rushes") { it.counts.rushes >= 25 }
         put("Full speed", "Start 250 rushes") { it.counts.rushes >= 250 }
-        put("Buy low", "Trade shares 10 times") { it.counts.trades >= 10 }
-        put("Sell high", "Make a profit on shares") { it.counts.shareProfit > 0 }
+        put("Buy low", "Trade stocks 10 times") { it.counts.trades >= 10 }
+        put("Sell high", "Make a profit on stocks") { it.counts.shareProfit > 0 }
         put("A roof", "Move out of the tent") { it.home >= 1 }
         put("Castle in the air", "Live in the palace in the sky") { it.home >= 7 }
         put("Collector", "Own 5 treasures") { it.treasures.size >= 5 }
         put("Museum", "Own every treasure") { it.treasures.size >= Catalog.treasures.size }
         put("Good boss", "Have 20 managers at once") { it.managers.size >= 20 }
-        put("Good head", "Have 40 ideas at once") { it.ideas.size >= 40 }
+        put("Good head", "Have 40 upgrades at once") { it.ideas.size >= 40 }
         put("Slept well", "Stay away for 8 hours") { it.counts.longestAway >= 8 * 3_600_000L }
         put("In the family", "Hand over to an heir") { it.generation >= 2 }
         put("Old family", "Reach generation 5") { it.generation >= 5 }

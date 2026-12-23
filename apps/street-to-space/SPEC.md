@@ -28,7 +28,7 @@ Says what happens. A web search on 23 Dec 2026 showed no game of this name, only
 ## The whole experience
 - First minute: three short lines of story (they can be skipped), ten taps, the first goal pays for the cart, the cart starts to earn.
 - First week: haggling, managers, ideas, knocks, the home, shares, the first heir.
-- Third month: the last two places. `art/pace.kt` plays the rules like a perfect, tireless player in six short sittings a day. It needs about 76 days and six generations. Real players will be slower.
+- Third month: the last two places. `art/pace.kt` plays the rules like a perfect, tireless player in six short sittings a day. `art/human.kt` plays like an ordinary person: Big City after about 7 minutes of play, The World after about an hour and a quarter, The Sun after six to eight hours, and then the heirs.
 - What people will show a friend: the camera pulling back.
 
 ## Rules
@@ -44,6 +44,16 @@ All in `logic/`, all tested. Money is a double.
 - Shares: prices depend only on a seed and the time. At most 12 minutes of earnings fit in one company.
 - An heir can take over once Big City is yours. Stars grow with what this generation earned. Each adds 3%.
 - A clock that is set back earns nothing. One that is set forward does, up to the hours of the home. It's a game for one person, so nobody else loses by it.
+
+### Play while you wait (added after the owner found the first version slow and boring after a while)
+`art/human.kt` plays like an ordinary person. In the first version it had nothing to do 60 to 80% of the time from Big City on, and waited up to five minutes for anything new in Market Town. Now that is close to 0% in the first hours, and something new happens about every ten to fifteen seconds of play.
+- **Rush:** golden customers pop up for 20 seconds. Each one in a row is worth 15% more, up to 20. A bill breaks the row.
+- **Crates and cards:** every goal, small job, race, landmark and second parcel gives a crate. Cards raise a business's rank, 1.5 times each, for good, heirs included. Crates can't be bought and no video gives one.
+- **Powers:** one for each place, from three businesses on. They rest for 2 to 10 minutes.
+- **Races against Crane:** one minute, from Market Town on, only when you say yes. The target grows with each win. Losing gives a crate too.
+- **Small jobs:** one is always there beside the goal.
+- **Upgrade everything:** one button for places that need no more thought.
+- The economy is quicker: the wait for a business to pay for itself grows 1.70 times for each business, not 1.95.
 
 ## Look and sound
 - **World:** isometric, toy-bright, drawn in code from boxes, drums and domes (`logic/.../art`). Light from the left, long soft shadows, windows that light up at night.

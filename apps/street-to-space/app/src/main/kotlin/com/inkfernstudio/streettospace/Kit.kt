@@ -173,7 +173,7 @@ fun Meter(part: Float, modifier: Modifier = Modifier, color: Color = skin.gold, 
 fun Tag(text: String, color: Color, ink: Color = Color.White, modifier: Modifier = Modifier, size: TextUnit = 12.sp) =
     Bold(text, modifier.clip(CircleShape).background(color).padding(horizontal = 9.dp, vertical = 3.dp), size, ink, lines = 1)
 
-enum class Mark { SHOP, BULB, CHART, HOUSE, PEOPLE, PAPER, GEAR, LEFT, RIGHT, TICK, LOCK, HEART, BOLT, CLOSE, HAND, CLOCK, UP, DOWN, MEDAL, BOOK }
+enum class Mark { SHOP, BULB, CHART, HOUSE, PEOPLE, PAPER, GEAR, LEFT, RIGHT, TICK, LOCK, HEART, BOLT, CLOSE, HAND, CLOCK, UP, DOWN, MEDAL, BOOK, GIFT, SUN }
 
 /** Small filled signs on a grid of 24. */
 @Composable
@@ -204,6 +204,8 @@ fun Sign(mark: Mark, size: Dp = 24.dp, tint: Color = skin.ink, modifier: Modifie
         Mark.UP -> poly(12f, 4f, 21f, 18f, 3f, 18f)
         Mark.DOWN -> poly(12f, 20f, 21f, 6f, 3f, 6f)
         Mark.MEDAL -> { poly(6f, 1.5f, 11f, 1.5f, 14f, 9f, 9f, 9f); poly(13f, 1.5f, 18f, 1.5f, 15f, 9f, 10f, 9f); dot(12f, 15f, 7f) }
+        Mark.GIFT -> { box(3f, 8f, 21f, 12f, 1f); box(4.5f, 13f, 11f, 21.5f, 1f); box(13f, 13f, 19.5f, 21.5f, 1f); line(2.2f, 12f, 8f, 7.5f, 3.4f, 5.6f, 6f, 12f, 8f, 18.4f, 6f, 16.5f, 3.4f, 12f, 8f) }
+        Mark.SUN -> { dot(12f, 12f, 5f); for (n in 0..7) { val a = Math.PI * n / 4; p.line(c, 2.2f * u, (12 + Math.cos(a) * 7.6).toFloat() * u, (12 + Math.sin(a) * 7.6).toFloat() * u, (12 + Math.cos(a) * 10).toFloat() * u, (12 + Math.sin(a) * 10).toFloat() * u) } }
         Mark.BOOK -> { poly(2f, 4f, 11.2f, 6f, 11.2f, 21f, 2f, 19f); poly(22f, 4f, 12.8f, 6f, 12.8f, 21f, 22f, 19f) }
     }
 }

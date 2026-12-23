@@ -94,6 +94,10 @@ class Feel(private val view: View) {
     fun knock() { play(Tone.KNOCK, .7f); buzz(HapticFeedbackConstants.VIRTUAL_KEY) }
     fun page() = play(Tone.PAGE, .4f)
 
+    /** The tune hurries along with a rush. */
+    fun tempo(fast: Boolean) { try { track?.playbackRate = if (fast) (Synth.RATE * 1.26f).toInt() else Synth.RATE } catch (_: IllegalStateException) { } }
+    fun gold(row: Int) { play(Tone.COIN, .6f, (.8f + row * .05f).coerceAtMost(2f)); buzz(HapticFeedbackConstants.VIRTUAL_KEY) }
+
     fun wake() { awake = true; play() }
     fun sleep() { awake = false; hush() }
 

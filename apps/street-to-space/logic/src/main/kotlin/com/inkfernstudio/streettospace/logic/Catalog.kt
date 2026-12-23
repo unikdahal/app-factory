@@ -10,8 +10,8 @@ const val BUSINESSES = PLACES * PER_PLACE
 const val GROWTH = 1.13
 
 /** Seconds until the very first level has paid for itself, and how much longer each business takes than the one before. */
-private const val PAY = 24.0
-private const val SLOW = 1.95
+private const val PAY = 40.0
+private const val SLOW = 1.70
 
 class Business(val id: Int, val name: String, val firstIdea: String, val secondIdea: String) {
     val place get() = id / PER_PLACE
@@ -108,30 +108,30 @@ object Catalog {
 enum class Skill(val title: String, val line: String) {
     SELLER("Seller", "Earns 2 times more"),
     NIGHT("Night owl", "Earns 4 times more while you are away"),
-    SAVER("Saver", "Every level costs 20% less"),
+    SAVER("Saver", "Levels cost 20% less"),
 }
 
 /** The gift an heir is born with. */
 enum class Gift(val title: String, val line: String) {
-    TALKER("Smooth talker", "Owners are one step more patient, and drop further"),
-    BUILDER("Builder", "Every level costs 15% less"),
+    TALKER("Smooth talker", "Gets better prices in every deal"),
+    BUILDER("Builder", "Levels cost 15% less"),
     CHARMER("Charmer", "Your taps earn 5 times more"),
     DREAMER("Dreamer", "Earns 2 times more while you are away"),
-    SPARK("Bright spark", "Ideas cost 40% less"),
+    SPARK("Bright spark", "Upgrades cost 40% less"),
 }
 
 /** What stars buy. They last for every generation after. */
 enum class Perk(val title: String, val line: String, val price: Int, val max: Int) {
-    BLOOD("Good blood", "All earnings +50%", 3, 25),
-    START("Head start", "Begin with 10 more levels of every street business", 4, 5),
-    HANDS("Quick hands", "Taps earn 2 times more", 2, 8),
-    SLEEP("Deep sleep", "2 more hours of earnings while away", 5, 6),
-    TONGUE("Silver tongue", "Owners are one step more patient", 12, 2),
-    BULK("Bulk price", "Every level costs 4% less", 6, 5),
-    STREAK("Hot streak", "Rush lasts 5 seconds longer", 4, 4),
-    THINK("Quick thinking", "Ideas cost 10% less", 6, 5),
-    FRIENDS("Old friends", "Managers ask for half as much", 8, 3),
-    PARCEL("Lucky parcels", "Parcels hold 2 times more", 5, 4),
+    BLOOD("More income", "Earn 50% more", 3, 25),
+    START("Head start", "Start with 10 levels of every street business", 4, 5),
+    HANDS("Stronger taps", "Taps earn 2 times more", 2, 8),
+    SLEEP("Longer away time", "Earn for 2 more hours while away", 5, 6),
+    TONGUE("Better deals", "One more heart when you make a deal", 12, 2),
+    BULK("Cheaper levels", "Levels cost 4% less", 6, 5),
+    STREAK("Longer rush", "Rush lasts 5 seconds longer", 4, 4),
+    THINK("Cheaper upgrades", "Upgrades cost 10% less", 6, 5),
+    FRIENDS("Cheaper managers", "Managers cost 20% less", 8, 3),
+    PARCEL("Bigger parcels", "Parcels hold 2 times more", 5, 4),
     ;
 
     fun cost(level: Int): Int = (price * 1.7.pow(level)).toInt()

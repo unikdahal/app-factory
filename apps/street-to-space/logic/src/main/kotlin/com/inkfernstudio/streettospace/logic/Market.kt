@@ -67,8 +67,8 @@ enum class Task(val need: Int, val line: String) {
     LEVELS(60, "Buy 60 levels"),
     RUSH(3, "Start a rush 3 times"),
     PARCELS(2, "Catch 2 parcels"),
-    CARDS(3, "Answer 3 knocks at the door"),
-    PROFIT(1, "Sell shares at a profit"),
+    CARDS(3, "Talk to 3 visitors"),
+    PROFIT(1, "Sell stocks at a profit"),
 }
 
 /** The morning paper: one business that does well all day, a word about shares, and three small jobs. */
@@ -96,7 +96,7 @@ object Paper {
         if (e.day.claimed[slot] || e.day.done[slot] < task.need) return e
         val claimed = e.day.claimed.toMutableList().also { it[slot] = true }
         val all = claimed.all { it }
-        return Rules.pay(e, Rules.minutes(e, if (all) JOB_MINUTES + 60 else JOB_MINUTES)).copy(day = e.day.copy(claimed = claimed))
+        return Rules.pay(e, Rules.minutes(e, if (all) JOB_MINUTES + 60 else JOB_MINUTES)).copy(day = e.day.copy(claimed = claimed), bigCrates = e.bigCrates + if (all) 1 else 0)
     }
 
     private val openings = listOf("%s opens at dawn, queue goes round the block", "Everybody wants a piece of %s", "Talk of the town: %s", "%s: is there anything it can't do?", "Crowds outside %s again")

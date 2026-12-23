@@ -19,6 +19,7 @@ data class Day(val number: Long = -1, val done: List<Int> = listOf(0, 0, 0), val
 data class Counts(
     val taps: Long = 0, val levels: Long = 0, val cards: Int = 0, val parcels: Int = 0, val deals: Int = 0, val rushes: Int = 0,
     val bestDeal: Double = 1.0, val shareProfit: Double = 0.0, val trades: Int = 0, val longestAway: Long = 0, val kindest: Int = 0, val coldest: Int = 0, val starts: Int = 0,
+    val gold: Int = 0, val bestRow: Int = 0, val doubles: Int = 0, val powers: Int = 0, val duels: Int = 0,
 )
 
 @Serializable
@@ -76,6 +77,16 @@ data class Empire(
     val family: List<Ancestor> = emptyList(),
     val counts: Counts = Counts(),
     val manner: Manner = Manner(),
+    /** Copies of each business card. */
+    val cards: List<Int> = List(BUSINESSES) { 0 },
+    val crates: Int = 0,
+    val bigCrates: Int = 0,
+    val opened: Int = 0,
+    val powers: Map<Power, Long> = emptyMap(),
+    val duel: Duel? = null,
+    val duelDue: Long = 0,
+    val quest: Quest? = null,
+    val quests: Int = 0,
 ) {
     /** The furthest place that is open. */
     val place: Int get() = landmarks.coerceAtMost(PLACES - 1)
