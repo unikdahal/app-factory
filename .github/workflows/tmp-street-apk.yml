@@ -1,0 +1,29 @@
+name: Street to Space test APK
+on:
+  push:
+    branches: [tmp/street-apk]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build, sign with a test key and put it on its own branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          scripts/g.sh :apps:street-to-space:app:assembleRelease
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          mkdir -p out
+          "$tools/zipalign" -f 4 apps/street-to-space/app/build/outputs/apk/release/*-unsigned.apk out/unsigned.apk
+          cp "$tools/lib/apksigner.jar" out/
+          cd out && git init -q -b apk/street-to-space && git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Unsigned test APK"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" apk/street-to-space
