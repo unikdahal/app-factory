@@ -35,7 +35,7 @@ fun Sheets(game: Game) = AnimatedContent(
     contentKey = { it?.javaClass },
     label = "sheet",
 ) { s ->
-    val close = { game.sheet = null }
+    val close: () -> Unit = { game.sheet = null }
     if (s != null) BackHandler { if (s is Sheet.Tale) game.told(s.scene) else close() }
     when (s) {
         null -> Spacer(Modifier.size(0.dp))
@@ -69,9 +69,9 @@ private fun Tale(game: Game, scene: Scene) {
     val line = scene.lines[at]
     var shown by remember(scene.id, at) { mutableIntStateOf(0) }
     LaunchedEffect(scene.id, at) { while (shown < line.text.length) { delay(17); shown += 1 } }
-    val next = {
+    val next: () -> Unit = {
         if (shown < line.text.length) shown = line.text.length
-        else if (at < scene.lines.lastIndex) { game.feel.page(); at++ } else game.told(scene)
+        else if (at < scene.lines.lastIndex) { game.feel.page(); at += 1 } else game.told(scene)
     }
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x00120B33), Color(0x99120B33), Color(0xEE120B33)))).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, onClickLabel = "Next", onClick = next), Alignment.BottomCenter) {
         Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
