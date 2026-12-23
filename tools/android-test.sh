@@ -42,6 +42,12 @@ picture() {
  adb exec-out screencap -p >"out/$3.png"
 }
 adb shell monkey -p "$app" -c android.intent.category.LAUNCHER 1
+# Android 15 shows a first-launch "Viewing full screen" panel over the
+# menu on a fresh emulator. Its Got it button is above the roof at 720x1600.
+find_button rain_0 pot >/dev/null
+sleep 2
+adb shell input tap 600 380
+sleep 1
 picture rain_0 pot night
 adb shell input swipe 508 976 232 768 670
 tap_control cloth_0 dye1
@@ -61,6 +67,8 @@ adb logcat -d >out/first.log
 grep -E 'ROOM_TEST|godot.*ERROR:' out/first.log |tail -20 || true
 adb logcat -c
 adb shell monkey -p "$app" -c android.intent.category.LAUNCHER 1
+find_button tea_1 auto >/dev/null
+sleep 2
 picture tea_1 auto return
 tap_control tea_1 auto
 tap_control coin_2 tin
@@ -78,11 +86,12 @@ grep 'TOTAL PSS' out/memory.txt || true
 adb logcat -d >out/emulator.log
 grep -q 'ROOM_TEST open tea 1' out/emulator.log
 grep -q 'ROOM_TEST next photo 3' out/emulator.log
-# Check the optional plugin build after the restore test. Don't depend on
-# a tap near the notification bar. Android Back opens the family panel.
-adb shell input keyevent 4
+# Check the optional plugin build after the restore test.
+tap_control photo_3 menu
 if ! find_button photo_3 settings 8 >/dev/null;then
- adb shell input swipe 637 96 637 96 210
+ adb shell input tap 600 380
+ sleep 1
+ adb shell input tap 637 96
 fi
 open_panel() {
  local item="$1" next="$2" point

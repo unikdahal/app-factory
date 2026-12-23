@@ -301,9 +301,12 @@ func activate(id:String) -> void:
 		"watch":probe.show_test()
 		"clear":
 			var old := s
+			var storage:Variant=life.browser_save
 			life=Life.new()
+			life.browser_save=storage
 			life.transient=capture
 			s=life.s
+			if OS.has_feature("web"):s.revision=old.get("revision",0)
 			for key in ["large","taps","buzz","calm","sound","gentle"]: s[key]=old[key]
 			view=0
 			time=0

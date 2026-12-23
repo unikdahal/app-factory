@@ -50,6 +50,8 @@ tools/play.sh tools/states/opening.txt
 tools/play.sh tools/states/activities.txt
 ```
 
+For an optional long test, run `godot --headless --script tests/paths.gd` with the editor binary. It checks 10,000 seeded paths through this chapter, including interrupted orders, rejected bids, repeat attempts to bank coins, photo order and low scoring pours. The input harness uses a fixed 24 FPS clock so that emulated taps, holds and drags have the same timing on busy runners.
+
 For a small comparison, try `SIZES=360x640 tools/see.sh short rain,tea,choice,goat,rise,end,stars`. Images go to `out/short/360x640/`. The picture tour stages specific states for review. The touch tests use input events. Both bypass player saves. The recovery test uses an isolated folder.
 
 Read the [rules interface](rules/api.md) and [story format](stories/FORMAT.md) before extending the chapter. Translation keys live in `text/en.json`. The font licence is in `art/OFL.txt`. Godot, Godot Google Play Billing and Poing AdMob use the MIT licence.

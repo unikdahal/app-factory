@@ -16,4 +16,17 @@ style = """
 #status-notice{position:absolute;background:#29172a;color:#fff1ce}
 """
 data = data.replace("</style>", style + "</style>").replace('id="status-progress"', 'id="status-progress" aria-label="Loading the game"')
-page.write_text(data)
+# Keep a synchronous fallback where a quick reload can always find it.
+storage = """
+<script>
+window.roomStorage = {
+  read() {
+    try {return localStorage.getItem('room-to-rich.family.v1') || ''} catch {return ''}
+  },
+  write(record) {
+    try {localStorage.setItem('room-to-rich.family.v1', record)} catch {}
+  }
+}
+</script>
+"""
+page.write_text(data.replace("</head>",storage+"</head>"))

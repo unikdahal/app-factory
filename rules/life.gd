@@ -14,6 +14,7 @@ static var stories: Array = JSON.parse_string(FileAccess.get_file_as_string("res
 var s: Dictionary
 var transient := false
 var failed := false
+var browser_save:Variant=null
 
 func _init() -> void:
 	s = {"version":1,"step":"rain","age":6,"colour":0,"cash":0,"cups":0,"best":0,"decor":0,"rounds":0,
@@ -24,17 +25,35 @@ func _init() -> void:
 		"sound":true,"calm":false,"buzz":true,"large":1.0,"taps":false,"gentle":false,
 		"visits":0,"visitor_day":0,"short":false,"gifts":0,"record":0}
 
+func valid_record(data:Variant) -> bool:
+	return data is Dictionary and data.get("step") in STEPS and data.get("age") in AGES and typeof(data.get("cash")) == TYPE_INT and data.cash >= 0
+
 func load_game() -> void:
+	# The Web filesystem syncs asynchronously. The small local record also
+	# covers an immediate refresh during the last IndexedDB transaction.
+	var latest:Dictionary={}
+	if OS.has_feature("web"):
+		browser_save=JavaScriptBridge.get_interface("roomStorage")
+		if browser_save:
+			var encoded:String=browser_save.read()
+			if encoded.length()>0 and encoded.length()<524288:
+				var snapshot:Variant=Marshalls.base64_to_variant(encoded,false)
+				if valid_record(snapshot):latest=snapshot
 	for suffix in ["new","0","1","2"]:
 		var f := FileAccess.open(FILE+suffix,FileAccess.READ)
 		if f == null or f.get_length() < 8: continue
-		var data: Variant = f.get_var(false)
-		if data is Dictionary and data.get("step") in STEPS and data.get("age") in AGES and typeof(data.get("cash")) == TYPE_INT and data.cash >= 0:
-			s.merge(data,true)
-			return
+		var data:Variant=f.get_var(false)
+		if not valid_record(data):continue
+		if latest.is_empty() or data.get("revision",0)>latest.get("revision",0):
+			latest=data
+		if not OS.has_feature("web"):break
+	s.merge(latest,true)
 
 func save_game() -> void:
-	if transient: return
+	if transient:return
+	if OS.has_feature("web"):
+		s.revision=int(s.get("revision",0))+1
+		if browser_save:browser_save.write(Marshalls.variant_to_base64(s,false))
 	var f := FileAccess.open(FILE+"new",FileAccess.WRITE)
 	if not f:
 		failed = true
