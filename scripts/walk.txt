@@ -163,9 +163,10 @@ shell locksettings set-pin 1234
 reboot
 check locked
 alarms 8
-wait 200
-see Slide to stop
+screen off
+wait 260
 check ringing-locked
+see Slide to stop
 swipe 14% 91% 95% 91%
 wait 2
 shell locksettings clear --old 1234
