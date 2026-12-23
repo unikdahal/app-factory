@@ -461,6 +461,8 @@ func _resize(size: float, smooth := Viewport.MSAA_DISABLED) -> void:
 	cover.layer = 100
 	var r := TextureRect.new()
 	r.texture = ImageTexture.create_from_image(get_viewport().get_texture().get_image())
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_SCALE
 	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cover.add_child(r)
