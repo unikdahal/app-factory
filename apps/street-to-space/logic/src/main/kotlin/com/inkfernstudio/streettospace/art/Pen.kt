@@ -35,7 +35,9 @@ class Iso(val pen: Pen, val ox: Float, val oy: Float, val k: Float, val night: F
     fun sized(s: Float) = Iso(pen, ox, oy, k * s, night)
 
     /** Colour in the light of the hour. */
-    fun tone(c: Int): Int = if (night <= 0f) c else mix(c, mix(c, rgb(0x1C2470), .60f), night)
+    fun tone(c: Int): Int = if (night <= 0f) c else mix(c, moon(c), night)
+    /** Moonlight takes the red and green out and leaves the blue, so colours stay apart. */
+    private fun moon(c: Int): Int = (c and -0x1000000) or ((((c ushr 16) and 255) * .42f + 8).toInt() shl 16) or ((((c ushr 8) and 255) * .46f + 10).toInt() shl 8) or ((c and 255) * .62f + 34).toInt()
     fun raw(c: Int, vararg p: Float) {
         val out = FloatArray(p.size / 3 * 2)
         for (i in 0 until p.size / 3) { out[i * 2] = sx(p[i * 3], p[i * 3 + 1]); out[i * 2 + 1] = sy(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]) }

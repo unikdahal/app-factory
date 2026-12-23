@@ -28,7 +28,7 @@ check first-minutes
 # Closing the app loses nothing
 restart
 see Fruit Cart: level 5
-# Testers can jump to any place
+# The whole turn of the story: the last shop, the landlady, a handshake, and the camera pulls back
 tap Settings
 swipe 50% 80% 50% 20%
 wait 1
@@ -36,6 +36,30 @@ check settings
 tap Jump to Corner Street
 wait 1
 shot street
+tap Settings
+swipe 50% 80% 50% 20%
+tap a pile of money
+tap Open the Corner Shop
+wait 3
+tap Skip
+wait 1
+check offer
+tap Make an offer
+wait 1
+tap Shake hands
+wait 2
+shot bought
+tap Wonderful
+wait 2
+tap Skip
+wait 1
+check camera
+wait 4
+check arrival
+restart
+see Skip
+tap Skip
+# Testers can jump to any place
 tap Newspaper
 wait 1
 shot paper
@@ -95,6 +119,15 @@ tap Awards
 wait 1
 check awards
 back
+swipe 50% 30% 50% 85%
+tap Meet the heirs
+wait 1
+tap 50% 50%
+wait 1
+check heirs
+tap Hand over to
+wait 2
+check new-life
 tap Empire
 tap Settings
 swipe 50% 80% 50% 20%

@@ -101,7 +101,7 @@ private fun Lamp(game: Game, idea: Idea, modifier: Modifier) {
             else Sign(if (!open && !mine) Mark.LOCK else when (idea.kind) { IdeaKind.TAPS -> Mark.HAND; IdeaKind.AWAY -> Mark.CLOCK; else -> Mark.SHOP }, 24.dp, if (open || mine) Color(0xFF6A3FC0) else Color(0xFF7468B4))
             if (mine) Box(Modifier.align(Alignment.BottomEnd).padding(3.dp).size(19.dp).background(Color(0xFF14A860), CircleShape), Alignment.Center) { Sign(Mark.TICK, 12.dp, Color.White) }
         }
-        Bold(if (mine) "×3".takeIf { idea.business != null } ?: "On" else if (open) game.m(price) else if (idea.business != null) "Level ${idea.needs}" else "Own ${idea.owned}", size = 12.sp, color = if (can) Color(0xFF7CF5B8) else Color.White.copy(alpha = if (mine || open) .9f else .6f), align = TextAlign.Center, lines = 1)
+        Bold(if (mine) "×3".takeIf { idea.business != null } ?: "On" else if (open) game.m(price) else if (idea.business != null) "Level ${idea.needs}" else "Own ${idea.owned}", Modifier.background(Color(0xFF2B1C5E), CircleShape).padding(horizontal = 6.dp), 12.sp, color = if (can) Color(0xFF7CF5B8) else Color.White.copy(alpha = if (mine || open) .9f else .6f), align = TextAlign.Center, lines = 1)
     }
 }
 
@@ -242,7 +242,7 @@ fun HomePage(game: Game, wide: Boolean) {
             picture(Modifier.fillMaxWidth().aspectRatio(1f))
             Column(Modifier.offset(y = (-22).dp).clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).background(skin.panel).padding(horizontal = 16.dp).padding(top = 18.dp), Arrangement.spacedBy(12.dp), content = below)
         }
-        Box(Modifier.background(Brush.verticalGradient(listOf(Color(0x552A2350), Color.Transparent)))) { Purse(game, "", Color.White) }
+        Purse(game, "", Color.White)
     }
 }
 

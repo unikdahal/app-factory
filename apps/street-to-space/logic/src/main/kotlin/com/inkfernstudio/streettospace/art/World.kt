@@ -51,15 +51,15 @@ object World {
         }
         when {
             place == 5 -> { // the Earth over the Moon
-                val x = w * .80f; val y = h * .20f; val r = u * 9
+                val x = w * .85f; val y = h * .33f; val r = u * 8
                 pen.glow(rgb(0x6FC8FF).alpha(.5f), x, y, r * 1.7f); pen.oval(rgb(0x2F7FD8), x, y, r, r)
                 pen.blob(rgb(0x58B96B), x - r * .7f, y - r * .3f, x - r * .1f, y - r * .75f, x + r * .15f, y - r * .3f, x - r * .2f, y + r * .1f, x - r * .5f, y + r * .15f)
                 pen.blob(rgb(0x58B96B), x + r * .1f, y + r * .2f, x + r * .6f, y + r * .05f, x + r * .55f, y + r * .5f, x + r * .15f, y + r * .7f)
                 pen.line(rgb(0xFFFFFF).alpha(.75f), r * .14f, x - r * .6f, y + r * .42f, x - r * .1f, y + r * .36f); pen.line(rgb(0xFFFFFF).alpha(.75f), r * .12f, x + r * .1f, y - r * .55f, x + r * .55f, y - r * .42f)
             }
             place == 6 -> { pen.glow(rgb(0xFF7AA8).alpha(.35f), w * .2f, h * .3f, u * 38); pen.glow(rgb(0x6F7BFF).alpha(.4f), w * .9f, h * .15f, u * 34) }
-            night > .4f -> { pen.glow(rgb(0xFFF3C9).alpha(.4f * night), w * .82f, h * .16f, u * 13); pen.oval(rgb(0xFFF3C9).alpha(night), w * .82f, h * .16f, u * 4.6f, u * 4.6f); pen.oval(zenith(place, night).alpha(night), w * .82f + u * 2f, h * .16f - u * 1.2f, u * 4f, u * 4f) }
-            else -> { pen.glow(rgb(0xFFF6C8).alpha(.85f * (1 - night)), w * .84f, h * .14f, u * 20); pen.oval(rgb(0xFFF1B0).alpha(1 - night), w * .84f, h * .14f, u * 4.4f, u * 4.4f) }
+            night > .4f -> { pen.glow(rgb(0xFFF3C9).alpha(.4f * night), w * .84f, h * .30f, u * 13); pen.oval(rgb(0xFFF3C9).alpha(night), w * .84f, h * .30f, u * 4.6f, u * 4.6f); pen.oval(zenith(place, night).alpha(night), w * .84f + u * 2f, h * .30f - u * 1.2f, u * 4f, u * 4f) }
+            else -> { pen.glow(rgb(0xFFF6C8).alpha(.85f * (1 - night)), w * .85f, h * .29f, u * 20); pen.oval(rgb(0xFFF1B0).alpha(1 - night), w * .85f, h * .29f, u * 4.4f, u * 4.4f) }
         }
         if (place < 5) for (n in 0..4) {
             val s = u * (3.4f + n % 3 * 1.3f); val x = ((chance(5, n.toLong()).toFloat() * 1.3f + t * (.0035f + n * .0011f)) % 1.3f - .15f) * w; val y = h * (.10f + n * .085f)

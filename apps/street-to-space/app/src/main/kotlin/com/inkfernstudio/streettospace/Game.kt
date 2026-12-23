@@ -382,19 +382,23 @@ class Game(private val vault: Vault, val feel: Feel) {
         val base = Empire.new(now(), 77).copy(
             levels = levels, landmarks = place, home = place.coerceAtMost(7), treasures = (0 until (place * 2 + 1)).toSet(), name = 14, told = (0..place * 4 + 1).toSet(), manner = old.manner, day = Day(LocalDate.now().toEpochDay()),
             ideas = Ideas.all.filter { it.place < place || it.place == place && it.kind == IdeaKind.FIRST && it.business!!.slot < 2 }.map { it.id }.toSet(),
-            managers = (0 until place * PER_PLACE + 1).associateWith { Skill.entries[it % 3] }, awards = (0..12 + place * 4).toSet(), goal = listOf(8, 15, 22, 29, 33, 37, 41)[place],
+            managers = (0 until place * PER_PLACE + 1).associateWith { Skill.entries[it % 3] }, goal = listOf(8, 15, 22, 29, 33, 37, 41)[place],
             counts = Counts(taps = 4210, levels = 1800, cards = 24, parcels = 31, deals = place, rushes = 40, bestDeal = .61, trades = 6, longestAway = 9 * 3_600_000L), cardDue = now() + 20_000,
             generation = if (far) 3 else 1, leader = if (far) "Maya" else "You", face = 5, gift = if (far) Gift.TALKER else null, stars = if (far) 64 else 0, spent = if (far) 38 else 0,
             perks = if (far) mapOf(Perk.BLOOD to 2, Perk.HANDS to 2, Perk.SLEEP to 1) else emptyMap(),
             family = if (far) listOf(Ancestor("You", 0, null, 3, 4.2e16, 22, now(), now()), Ancestor("Hugo", 4, Gift.BUILDER, 4, 9.1e21, 42, now(), now())) else emptyList(),
         )
         val price = Rules.cost(base, place * PER_PLACE + 4, 1)
-        set(base.copy(money = price * 1.4, earned = price * 60, total = price * 80).note("Opened the first ${Catalog.businesses[place * PER_PLACE].name}"))
+        val full = base.copy(money = price * 1.4, earned = price * 60, total = price * 80)
+        val goal = Goals.all.indices.first { it >= full.goal && Goals.all[it].now(full) < Goals.all[it].need }
+        set(full.copy(goal = goal, awards = Awards.all.filter { it.done(full) }.map { it.id }.toSet()).note("Opened the first ${Catalog.businesses[place * PER_PLACE].name}"))
         view = place
         sheet = null
         go(Page.EMPIRE)
         save()
     }
+
+    fun pile() { act { Rules.pay(it, Catalog.places[it.place].price * 1.3) }; sheet = null }
 
     fun restart() {
         undo = e

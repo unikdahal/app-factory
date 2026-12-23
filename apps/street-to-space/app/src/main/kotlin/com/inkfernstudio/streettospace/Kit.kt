@@ -101,9 +101,10 @@ fun Thumb(business: Int, level: Int, size: Dp, modifier: Modifier = Modifier, di
     val place = business / PER_PLACE
     Drawn(modifier.size(size).clip(RoundedCornerShape(size * .24f)).background(Color(World.zenith(place, 0f))).alpha(if (dim) .45f else 1f)) {
         val tall = business in setOf(9, 14, 25, 26) && stage > 1
-        val k = this.size.width / if (tall) 24f else 18.5f
-        val i = Iso(it, this.size.width / 2, this.size.height * (if (tall) .60f else .44f), k)
-        i.flat(Models.ground(place), -14f, -14f, 24f, 24f)
+        val tiny = business == 0 && stage < 2
+        val k = this.size.width / if (tall) 24f else if (tiny) 11.5f else 18.5f
+        val i = Iso(it, this.size.width / 2, this.size.height * (if (tall) .60f else if (tiny) .20f else .44f), k)
+        i.flat(Models.ground(place), -30f, -30f, 40f, 40f)
         Models.business(i, business, stage)
     }
 }

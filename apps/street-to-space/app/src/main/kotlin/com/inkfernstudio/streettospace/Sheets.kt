@@ -159,7 +159,7 @@ private fun Haggle(game: Game) {
                 Column(Modifier.weight(1f)) { Head(place.landmark, size = 24.sp, color = Color.White); Say("${PEOPLE[place.owner]} is the owner", size = 14.sp, color = Color.White.copy(alpha = .8f)) }
                 RoundButton(Mark.CLOSE, "Leave the table") { game.act(Deals::leave); game.feel.page(); game.sheet = null }
             }
-            Portrait(place.owner, 150.dp, mood, Modifier.graphicsLayer { translationX = sin(shake.value * 30f) * 14f * shake.value })
+            Portrait(place.owner, 116.dp, mood, Modifier.graphicsLayer { translationX = sin(shake.value * 30f) * 14f * shake.value })
             Row(Modifier.semantics(mergeDescendants = true) { contentDescription = "Patience: ${deal.patience} of ${deal.most}" }, Arrangement.spacedBy(5.dp)) { for (n in 0 until deal.most) Sign(Mark.HEART, 24.dp, if (n < deal.patience) Color(0xFFFF6F8E) else Color.White.copy(alpha = .22f)) }
             AnimatedContent(if (deal.done) "I've heard enough. That's my price." else deal.words, transitionSpec = { (scaleIn(initialScale = .8f) + fadeIn()) togetherWith fadeOut(tween(90)) }, label = "words") { words ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -450,6 +450,7 @@ private fun Setup(game: Game, close: () -> Unit) {
             Bold("For testers: jump to")
             for (row in Catalog.places.chunked(2)) Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(8.dp)) { for (p in row) Press(p.name, Modifier.weight(1f), skin.violet, size = 14.sp, label = "Jump to ${p.name}") { game.jump(p.id) } }
         }
+        if (BuildConfig.TESTING) Press("For testers: a pile of money", Modifier.fillMaxWidth(), skin.violet) { game.pile() }
         Say("Everything is saved on this phone only. The game works without internet.", size = 13.sp, color = skin.soft, align = TextAlign.Center)
     }
 }

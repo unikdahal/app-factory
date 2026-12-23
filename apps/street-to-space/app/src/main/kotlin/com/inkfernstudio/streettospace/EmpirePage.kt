@@ -21,10 +21,10 @@ import com.inkfernstudio.streettospace.logic.*
 @Composable
 fun EmpirePage(game: Game, wide: Boolean) {
     if (wide) Row(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1.1f).fillMaxHeight()) { Outlook(game) }
-        Column(Modifier.weight(1f).fillMaxHeight().background(skin.panel).statusBarsPadding().navigationBarsPadding()) { Counter(game) }
+        Box(Modifier.weight(1f).fillMaxHeight()) { Outlook(game) }
+        Column(Modifier.weight(1.2f).fillMaxHeight().background(skin.panel).statusBarsPadding().navigationBarsPadding()) { Counter(game) }
     } else BoxWithConstraints(Modifier.fillMaxSize()) {
-        val scene = (maxHeight * .56f).coerceAtMost(maxWidth * 1.16f)
+        val scene = (maxHeight * if (maxHeight < 700.dp) .49f else .54f).coerceAtMost(maxWidth * 1.16f)
         Box(Modifier.fillMaxWidth().height(scene + 26.dp)) { Outlook(game, 26.dp) }
         Column(Modifier.padding(top = scene).fillMaxSize().clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).background(skin.panel)) { Counter(game) }
     }
@@ -90,7 +90,7 @@ private fun Counter(game: Game) = Dense(1.3f) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Head(place.name, size = 20.sp, lines = 1)
-            Say(if (e.landmarks > game.view) "All yours" else "${e.owned(game.view)} of 5 businesses", size = 13.sp, color = skin.soft, lines = 1)
+            Say(if (e.landmarks > game.view) "All yours" else if (e.owned(game.view) == PER_PLACE) "Only the landmark is left" else "${e.owned(game.view)} of 5, then the ${place.landmark.removePrefix("The ")}", size = 13.sp, color = skin.soft, lines = 2)
         }
         Row(Modifier.clip(CircleShape).background(skin.sunk).padding(3.dp)) {
             for (a in Amount.entries) {
@@ -113,7 +113,7 @@ private fun GoalRow(game: Game) {
     val done = Goals.done(e)
     val glow by animateColorAsState(if (done) skin.gold else skin.card, label = "goal")
     Row(
-        Modifier.padding(start = 12.dp, end = 12.dp, top = 11.dp, bottom = 5.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(glow)
+        Modifier.padding(start = 12.dp, end = 12.dp, top = 9.dp, bottom = 3.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(glow)
             .then(if (done) Modifier.clickable(role = Role.Button, onClick = game::claim).semantics { contentDescription = "Collect the reward: ${goal.text}" } else Modifier).heightIn(min = 46.dp).padding(horizontal = 12.dp, vertical = 6.dp),
         Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
     ) {
@@ -133,10 +133,7 @@ private fun Landmark(game: Game, place: Place) {
     if (e.landmarks > place.id) return
     val ready = Deals.ready(e)
     val rest = e.dealRest - game.clock
-    if (!ready) return Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        Sign(Mark.LOCK, 16.dp, skin.soft)
-        Say("Own all 5 businesses to make an offer for ${place.landmark.let { if (it.startsWith("The ")) it.replaceFirstChar(Char::lowercase) else "the $it" }}", size = 13.sp, color = skin.soft)
-    }
+    if (!ready) return
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF5B3CC4), Color(0xFF9A4BD0)))).padding(10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         Portrait(place.owner, 56.dp, if (rest > 0) -.6f else .5f)
         Column(Modifier.weight(1f)) {

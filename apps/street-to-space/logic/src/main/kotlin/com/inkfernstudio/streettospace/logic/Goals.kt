@@ -123,7 +123,8 @@ object Format {
         val d = if (x >= 100) 0 else if (x >= 10) 1 else 2
         val p = Math.pow(10.0, d.toDouble())
         val n = "%.${d}f".format(java.util.Locale.ROOT, kotlin.math.floor(x * p + 1e-9) / p)
-        return if (words) "$n ${long[i]}" else n + short[i]
+        // Two letters get a small gap: 116Oc would read like 1160c.
+        return if (words) "$n ${long[i]}" else if (short[i].length > 1) "$n\u00A0${short[i]}" else n + short[i]
     }
 
     fun time(ms: Long): String {

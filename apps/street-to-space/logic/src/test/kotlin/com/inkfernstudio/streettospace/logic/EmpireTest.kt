@@ -281,6 +281,7 @@ class EmpireTest {
         assertEquals("1.23M", Format.money(1_234_567.0))
         assertEquals("1.23 million", Format.money(1_234_567.0, true))
         assertEquals("1.00B", Format.money(1e9))
+        assertEquals("116\u00A0Oc", Format.money(1.16e29))
         assertEquals("1.00e70", Format.money(1e70))
         assertEquals("2h 5m", Format.time(7_500_000))
         assertEquals("1m 05s", Format.time(65_000))
