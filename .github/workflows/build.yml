@@ -40,6 +40,11 @@ jobs:
         run: scripts/g.sh :app:compileDebugKotlin
       - name: Lint, debug APK and shrunk release build
         run: scripts/g.sh :app:lintRelease :app:assembleDebug :app:assembleRelease :app:bundleRelease
+      # One test key for all builds, so that a newer test APK installs over an older one. Never used for the store.
+      - uses: actions/cache@v5
+        with:
+          path: ~/.android/debug.keystore
+          key: test-key-v1
       - name: Sign the shrunk build for the emulator
         run: |
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)

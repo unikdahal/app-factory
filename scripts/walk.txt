@@ -166,8 +166,14 @@ alarms 8
 screen off
 wait 260
 check ringing-locked
-see Slide to stop
+front RingActivity
 swipe 14% 91% 95% 91%
-wait 2
+wait 3
+shell input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; sleep 2; input text 1234; input keyevent 66
+wait 6
 shell locksettings clear --old 1234
-shell wm dismiss-keyguard
+restart
+tap Alarms
+tap Alarm log
+see rang, stopped
+check log-after-restart

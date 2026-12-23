@@ -22,6 +22,7 @@ CI starts the emulator and installs the app first. The walk is scripts/walk.txt,
   alarms 5              fail unless Android holds at least this many alarms of ours
   reboot                restart the whole phone, to prove that alarms come back
   allow                 allow notifications, as a tap on Allow would
+  front RingActivity    fail unless this screen of ours is in front
   shell <command>       run a command on the phone
   # comment
 
@@ -37,7 +38,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WIDTH, HEIGHT = 1080, 1920
-STEPS = {"tap", "hold", "swipe", "type", "back", "wait", "see", "gate", "restart", "shot", "turn", "look", "check", "screen", "alarms", "reboot", "allow", "shell"}
+STEPS = {"tap", "hold", "swipe", "type", "back", "wait", "see", "gate", "restart", "shot", "turn", "look", "check", "screen", "alarms", "reboot", "allow", "shell", "front"}
 LOOKS = {
     "dark": "cmd uimode night yes",
     "light": "cmd uimode night no",
@@ -264,6 +265,11 @@ class Phone:
             print(f"Android holds {held} alarms")
             if held < int(rest):
                 raise RuntimeError(f"Android holds {held} alarms of ours, expected at least {rest}")
+        elif verb == "front":
+            # Works on a phone that is still locked, where the words on the screen can't be read.
+            top = [line for line in self.shell("dumpsys activity activities", check=False).splitlines() if "ResumedActivity" in line]
+            if not any(rest in line for line in top):
+                raise RuntimeError(f"{rest} isn't in front: {top}")
         elif verb == "shell":
             print(self.shell(rest, check=False).strip()[:500])
             time.sleep(1)
