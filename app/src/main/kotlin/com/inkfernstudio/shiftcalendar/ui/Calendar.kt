@@ -342,7 +342,7 @@ fun SkyPicture(modifier: Modifier, minute: Int, top: Color, low: Color, night: B
         val day = minute in 360 until 1080
         val part = (Math.floorMod(minute - 360, 720)) / 720f
         val angle = PI * (1 - part)
-        val at = Offset(size.width * (0.52f + 0.13f * cos(angle).toFloat()), size.height * (1.02f - 0.74f * sin(angle).toFloat()))
+        val at = Offset(size.width * (0.58f + 0.07f * cos(angle).toFloat()), size.height * (1.02f - 0.74f * sin(angle).toFloat()))
         val r = 17.dp.toPx()
         if (!body) Unit else if (day) {
             drawCircle(Brush.radialGradient(listOf(Color(0x88FFF6DF), Color(0x00FFF6DF)), at, r * 3.2f), r * 3.2f, at)
