@@ -1,0 +1,27 @@
+package: name='com.inkfernstudio.shiftcalendar' versionCode='1' versionName='1.0.1' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
+uses-permission: name='android.permission.USE_EXACT_ALARM'
+uses-permission: name='android.permission.SCHEDULE_EXACT_ALARM' maxSdkVersion='32'
+uses-permission: name='android.permission.USE_FULL_SCREEN_INTENT'
+uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'
+uses-permission: name='android.permission.FOREGROUND_SERVICE'
+uses-permission: name='android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED'
+uses-permission: name='android.permission.VIBRATE'
+uses-permission: name='android.permission.WAKE_LOCK'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+uses-permission: name='com.google.android.gms.permission.AD_ID'
+uses-permission: name='android.permission.ACCESS_ADSERVICES_AD_ID'
+uses-permission: name='android.permission.ACCESS_ADSERVICES_ATTRIBUTION'
+uses-permission: name='android.permission.ACCESS_ADSERVICES_TOPICS'
+uses-permission: name='com.inkfernstudio.shiftcalendar.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+app/build/outputs/bundle/release:
+total 9244
+-rw-r--r-- 1 runner runner 9464500 Dec 23 20:31 app-release.aab
+
+ready:
+total 4520
+-rw-r--r-- 1 runner runner    1285 Dec 23 20:31 facts.txt
+-rw-r--r-- 1 runner runner 4575692 Dec 23 20:31 shift-calendar.apk
+-rw-r--r-- 1 runner runner   42371 Dec 23 20:31 shift-calendar.apk.idsig
