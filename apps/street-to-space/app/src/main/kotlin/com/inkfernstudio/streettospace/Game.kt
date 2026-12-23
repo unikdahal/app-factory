@@ -55,7 +55,7 @@ class Vault(private val file: File) {
 }
 
 enum class Page(val title: String) { EMPIRE("Build"), IDEAS("Upgrades"), SHARES("Stocks"), HOME("Home"), FAMILY("Family") }
-enum class Amount(val title: String) { ONE("×1"), TEN("×10"), NEXT("Next"), MOST("Max") }
+enum class Amount(val title: String) { ONE("×1"), TEN("×10"), NEXT("to ×2"), MOST("max") }
 
 /** What lies over the game. */
 sealed interface Sheet {

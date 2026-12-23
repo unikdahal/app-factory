@@ -81,11 +81,13 @@ check crate-two
 back
 wait 1
 tap Race Sterling Crane
-wait 1
-check race
+wait 2
+shot race
 tap Rush now
 wait 3
 shot rush
+tap Buy amount
+wait 1
 tap 4×
 wait 1
 check powers

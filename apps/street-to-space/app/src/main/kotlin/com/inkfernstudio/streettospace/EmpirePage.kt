@@ -4,7 +4,6 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -54,28 +53,25 @@ private fun Outlook(game: Game, below: Dp = 0.dp) {
                 RoundButton(Mark.PAPER, "Newspaper", dot = !e.day.read || (0..2).any { !e.day.claimed[it] && e.day.done[it] >= Paper.tasks(e, e.day.number)[it].need }) { game.feel.page(); game.sheet = Sheet.News }
                 RoundButton(Mark.GEAR, "Settings") { game.feel.page(); game.sheet = Sheet.Setup }
             }
-            // Somebody at the door
-            AnimatedVisibility(e.card != null, Modifier.align(Alignment.CenterStart).padding(start = 8.dp), enter = slideInHorizontally(spring(dampingRatio = .6f, stiffness = 300f)) { -it * 2 }, exit = slideOutHorizontally { -it * 2 }) {
-                val who = remember { mutableIntStateOf(0) }
-                e.card?.let(Cards::of)?.let { who.intValue = it.who }
-                val swing = rememberInfiniteTransition(label = "knock").animateFloat(-5f, 5f, infiniteRepeatable(tween(240), RepeatMode.Reverse), label = "swing")
-                Box(Modifier.size(66.dp).graphicsLayer { rotationZ = if (game.e.manner.calm) 0f else swing.value }.clip(CircleShape).background(Color.White).clickable(role = Role.Button) { game.feel.page(); game.sheet = Sheet.Knock }.semantics { contentDescription = "Someone wants to talk" }, Alignment.Center) { Portrait(who.intValue, 58.dp, .8f) }
-                Box(Modifier.offset(50.dp, (-2).dp).size(22.dp).background(skin.coral, CircleShape), Alignment.Center) { Head("!", size = 14.sp, color = Color.White) }
-            }
-            Column(Modifier.align(Alignment.CenterStart).padding(start = 10.dp, top = if (e.card != null) 146.dp else 40.dp), Arrangement.spacedBy(8.dp)) {
+            // Everything that waits for you, in one column
+            Column(Modifier.padding(start = 10.dp, top = bar + 84.dp), Arrangement.spacedBy(7.dp), Alignment.CenterHorizontally) {
+                AnimatedVisibility(e.card != null, enter = slideInHorizontally(spring(dampingRatio = .6f, stiffness = 300f)) { -it * 2 } + expandVertically(), exit = slideOutHorizontally { -it * 2 } + shrinkVertically()) {
+                    val who = remember { mutableIntStateOf(0) }
+                    e.card?.let(Cards::of)?.let { who.intValue = it.who }
+                    val swing = rememberInfiniteTransition(label = "knock").animateFloat(-5f, 5f, infiniteRepeatable(tween(240), RepeatMode.Reverse), label = "swing")
+                    Box(Modifier.size(58.dp).clickable(role = Role.Button) { game.feel.page(); game.sheet = Sheet.Knock }.semantics { contentDescription = "Someone wants to talk" }) {
+                        Box(Modifier.size(54.dp).graphicsLayer { rotationZ = if (game.e.manner.calm) 0f else swing.value }.background(Color.White, CircleShape), Alignment.Center) { Portrait(who.intValue, 48.dp, .8f) }
+                        Box(Modifier.align(Alignment.TopEnd).size(21.dp).background(skin.coral, CircleShape), Alignment.Center) { Head("!", size = 13.sp, color = Color.White) }
+                    }
+                }
                 CrateButton(game)
-                val fight = Duels.ready(e, game.clock) && e.allLevels > 0
-                if (fight) Box(Modifier.size(58.dp).clickable(role = Role.Button) { game.fight() }.semantics { contentDescription = "Race Sterling Crane" }) {
-                    Box(Modifier.size(54.dp).background(skin.coral, CircleShape).padding(3.dp)) { Portrait(5, 48.dp, -.6f) }
+                if (Duels.ready(e, game.clock) && e.allLevels > 0) Box(Modifier.size(58.dp).clickable(role = Role.Button) { game.fight() }.semantics { contentDescription = "Race Sterling Crane" }) {
+                    Box(Modifier.align(Alignment.TopCenter).size(50.dp).background(skin.coral, CircleShape), Alignment.Center) { Portrait(5, 44.dp, -.6f) }
                     Tag("Race", skin.coral, modifier = Modifier.align(Alignment.BottomCenter), size = 11.sp)
                 }
             }
-            PowerColumn(game, Modifier.align(Alignment.CenterEnd).padding(end = 6.dp, top = 58.dp))
-            Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = below + 6.dp, start = 4.dp, end = 4.dp), Arrangement.SpaceBetween, Alignment.Bottom) {
-                if (game.view > 0) RoundButton(Mark.LEFT, "Go to ${Catalog.places[game.view - 1].name}") { game.view-- } else Spacer(Modifier.size(48.dp))
-                Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) { Rush(game) }
-                if (game.view < e.place) RoundButton(Mark.RIGHT, "Go to ${Catalog.places[game.view + 1].name}") { game.view++ } else Spacer(Modifier.size(48.dp))
-            }
+            PowerColumn(game, Modifier.align(Alignment.TopEnd).padding(end = 6.dp, top = bar + 62.dp))
+            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = below + 6.dp)) { Rush(game) }
         }
     }
 }
@@ -97,17 +93,16 @@ private fun Counter(game: Game) = Dense(1.3f) {
     val e = game.e
     val place = Catalog.places[game.view]
     if (e.duel != null) DuelRow(game) else GoalRow(game)
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+        if (e.place > 0) Step(Mark.LEFT, if (game.view > 0) "Go to ${Catalog.places[game.view - 1].name}" else null) { game.view-- }
+        Column(Modifier.weight(1f), horizontalAlignment = if (e.place > 0) Alignment.CenterHorizontally else Alignment.Start) {
             Head(place.name, size = 20.sp, lines = 1)
-            Say(if (e.landmarks > game.view) "All yours!" else if (e.owned(game.view) == PER_PLACE) "Now buy the ${place.landmark.removePrefix("The ")}!" else "${e.owned(game.view)} of 5 shops", size = 13.sp, color = skin.soft, lines = 2)
+            Say(if (e.landmarks > game.view) "All yours!" else if (e.owned(game.view) == PER_PLACE) "Now buy the ${place.landmark.removePrefix("The ")}!" else "${e.owned(game.view)} of 5 shops", size = 13.sp, color = skin.soft, lines = 1)
         }
-        Row(Modifier.clip(CircleShape).background(skin.sunk).padding(3.dp)) {
-            for (a in Amount.entries) {
-                val on = game.amount == a
-                Box(Modifier.clip(CircleShape).background(if (on) skin.violet else Color.Transparent).selectable(on, role = Role.RadioButton) { game.feel.tap(); game.amount = a }.defaultMinSize(minWidth = 44.dp, minHeight = 40.dp).padding(horizontal = 6.dp), Alignment.Center) { Bold(a.title, size = 13.sp, color = if (on) Color.White else skin.soft, lines = 1) }
-            }
-        }
+        if (e.place > 0) Step(Mark.RIGHT, if (game.view < e.place) "Go to ${Catalog.places[game.view + 1].name}" else null) { game.view++ }
+        Spacer(Modifier.width(4.dp))
+        // One button that goes round: 1, 10, up to the next doubling, as many as possible.
+        Block("Buy amount: ${game.amount.title}", Modifier.width(98.dp), skin.violet, min = 48.dp, onClick = { game.feel.tap(); game.amount = Amount.entries[(game.amount.ordinal + 1) % Amount.entries.size] }) { Bold("Buy ${game.amount.title}", size = 15.sp, color = Color.White, lines = 1) }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp)) {
         Landmark(game, place)
@@ -115,6 +110,9 @@ private fun Counter(game: Game) = Dense(1.3f) {
         if (e.landmarks > 0) Press("Upgrade everything", Modifier.fillMaxWidth(), skin.violet, label = "Upgrade everything I can afford") { game.spread() }
     }
 }
+
+@Composable
+private fun Step(mark: Mark, label: String?, go: () -> Unit) = Box(Modifier.size(44.dp).clip(CircleShape).background(if (label != null) skin.card else Color.Transparent).then(if (label != null) Modifier.clickable(role = Role.Button, onClick = go).semantics { contentDescription = label } else Modifier), Alignment.Center) { Sign(mark, 20.dp, if (label != null) skin.violet else skin.off) }
 
 @Composable
 private fun GoalRow(game: Game) {
@@ -164,7 +162,7 @@ private fun CrateButton(game: Game) {
     if (n == 0) return
     val big = game.e.bigCrates > 0
     val hop = rememberInfiniteTransition(label = "crate").animateFloat(0f, 1f, infiniteRepeatable(tween(520, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "hop")
-    Box(Modifier.size(60.dp).clickable(role = Role.Button) { game.feel.page(); game.sheet = Sheet.Unbox(big) }.semantics { contentDescription = "Open a crate, $n waiting" }) {
+    Box(Modifier.size(56.dp).clickable(role = Role.Button) { game.feel.page(); game.sheet = Sheet.Unbox(big) }.semantics { contentDescription = "Open a crate, $n waiting" }) {
         Drawn(Modifier.fillMaxSize()) { World.crate(it, size.width / 2, size.height * (.60f - if (game.e.manner.calm) 0f else hop.value * .1f), size.width * .30f, big) }
         Tag("$n", skin.coral, modifier = Modifier.align(Alignment.TopEnd))
     }
@@ -197,7 +195,7 @@ val POWER_COLORS = listOf(Color(0xFFD9441F), Color(0xFF0E8A50), Color(0xFF3D6FD8
 val POWER_MARKS = listOf(Mark.BOLT, Mark.SHOP, Mark.CLOCK, Mark.DOWN, Mark.GIFT, Mark.HAND, Mark.SUN)
 
 @Composable
-fun RankMark(rank: Int, modifier: Modifier = Modifier) = Box(modifier.size(24.dp), Alignment.Center) { StarMark(24.dp, color = rgb(0x5B3CC4)); Bold("$rank", size = 11.sp, color = Color.White, lines = 1) }
+fun RankMark(rank: Int, modifier: Modifier = Modifier) = Box(modifier.size(22.dp).background(Color.White, CircleShape).padding(2.dp).background(Color(0xFF5B3CC4), CircleShape), Alignment.Center) { Bold("$rank", size = 11.sp, color = Color.White, lines = 1) }
 
 @Composable
 private fun Landmark(game: Game, place: Place) {
@@ -235,7 +233,7 @@ private fun Shop(game: Game, b: Business) {
             Box {
                 Thumb(b.id, level, 60.dp)
                 val rank = Crates.rank(e, b.id)
-                if (rank > 0) RankMark(rank, Modifier.align(Alignment.TopStart).offset((-4).dp, (-4).dp))
+                if (rank > 0) RankMark(rank, Modifier.align(Alignment.TopStart))
                 e.managers[b.id]?.let { Box(Modifier.align(Alignment.BottomEnd).offset(4.dp, 4.dp).size(26.dp).background(skin.card, CircleShape), Alignment.Center) { Portrait(0, 23.dp, .6f, other = managerFace(b.id, it)) } }
             }
             Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {

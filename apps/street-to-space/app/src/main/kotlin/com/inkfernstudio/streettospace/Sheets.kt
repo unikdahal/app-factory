@@ -164,7 +164,7 @@ private fun Unbox(game: Game, first: Boolean) {
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1B1450), Color(0xFF5A2F9E), Color(0xFFC85A8E)))).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, onClick = next), Alignment.Center) {
         Column(Modifier.widthIn(max = 560.dp).fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
             Head(if (big) "A chest of cards" else "A crate of cards", size = 26.sp, color = Color.White)
-            Drawn(Modifier.weight(1f).fillMaxWidth().heightIn(min = 90.dp).graphicsLayer { rotationZ = if (finds.isEmpty() && !game.e.manner.calm) shake.value * 2.2f else 0f }) { World.crate(it, size.width / 2, size.height * .56f, minOf(size.width, size.height) * .22f, big, if (finds.isEmpty()) 0f else lid.value.coerceIn(0f, 1.2f)) }
+            Drawn(Modifier.weight(1f).fillMaxWidth().heightIn(min = 90.dp).graphicsLayer { rotationZ = if (finds.isEmpty() && !game.e.manner.calm) shake.value * 2.2f else 0f }) { World.crate(it, size.width / 2, size.height * .66f, minOf(size.width, size.height) * .20f, big, if (finds.isEmpty()) 0f else lid.value.coerceIn(0f, 1.2f)) }
             if (finds.isEmpty()) Say("Cards make a business stronger for good. They even stay when an heir takes over.", size = 16.sp, color = Color.White, align = TextAlign.Center)
             else Dense(1.2f) {
                 for (line in finds.withIndex().toList().chunked(3)) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
