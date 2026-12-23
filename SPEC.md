@@ -141,7 +141,7 @@ Known weak spots: hems of the long shirts bunch up; the far houses are plain; cl
 
 He asked for more story, and for this one story to stay and grow. **"One bat, two names"** is the standard: these people, this street, this secret. New chapters continue it. No second story next to it.
 
-- Source of truth: `content/make/street.py`. It writes `content/street.json`: 58 scenes, 459 lines, 22 choices, 48 calls during matches. Run it after every change of the text.
+- Source of truth: `content/make/street.py`. It writes `content/street.json`: 58 scenes, 514 lines, 23 choices, 62 calls during matches. Run it after every change of the text.
 - A part is: a scene, a match, a scene after winning or losing. Three matches have a break in the middle. Fifteen talks open one after the other; nobody has to hear them.
 - Choices leave marks (`Career.leave_marks`). A line with `"if"` is only said if the mark is there. No choice is the right one. The diary remembers what was chosen.
 - Every part ends with an open question. It stands on the home page until the next part answers it.
@@ -158,21 +158,41 @@ He asked for more story, and for this one story to stay and grow. **"One bat, tw
 | A soft light next to the eye in scenes (`film_light`) | Faces were black against the evening sky |
 | The eye: near, nearer, over the shoulder, and never through somebody (`life/stage.gd`) | A long talk must not look at one picture |
 
-How often computer players win (`tests/matches.gd`; they call a run when it is likely):
-
-| Match | Target | New player | Weak hands | Regular | Strong | Regular, trained |
-|---|---|---|---|---|---|---|
-| The new kid | 7 from 6 | 69% | 39% | 86% | 96% | 92% |
-| Tea with much sugar | 11 from 9 | 58% | 26% | 80% | 93% | 83% |
-| Under Uncle's window | 15 from 12 | 62% | 18% | 91% | 95% | 92% |
-| A piece of a door | 17 from 12 | 52% | 14% | 85% | 96% | 89% |
-| The man at the wall | 20 from 12 | 34% | 7% | 73% | 96% | 85% |
-| White shoes | 21 from 12 | 24% | 3% | 66% | 96% | 79% |
-| Onions | 26 from 15 | 19% | 1% | 63% | 91% | 77% |
-| After the rain | 23 from 15 | 24% | 2% | 67% | 92% | 76% |
-| Don't talk to me | 25 from 15 | 21% | 2% | 70% | 91% | 77% |
-| Like a small bird | 32 from 18 | 12% | 0% | 58% | 94% | 78% |
-| Eleven letters | 33 from 18 | 12% | 0% | 62% | 95% | 77% |
-| One of us | 34 from 18 | 8% | 0% | 56% | 94% | 72% |
+The table of wins is in the next chapter, because the street became easier there.
 
 Not built: the school. Not tested by a person: the balance, the pace of the story, the sound of the music.
+
+## 23 December 2026: the base first
+
+He played it and said: running and run-outs are broken, the street is too hard, it doesn't flow, the story sounds written. Nothing new was built. What was there was made again.
+
+| Decision | Why |
+|---|---|
+| One list of times for a run (`_result.legs`, `_leg()`, `_arrive`). Rules, runners, throw, stumps and camera all read it | Before, the rules took 2.0 s for a run and the picture 1.12 s. "Run out" was shown while the ball was still in somebody's hand |
+| Every body has weight (`Rig.soften`), the camera is a spring, a short dark moment lies between two balls and between two places | Poses and pictures changed within one frame |
+| `tests/flow.gd` plays balls and looks for jumps and for people inside each other | An eye on films finds one in ten. At most one ball in 150 may twitch |
+| `ease`, `hands`, `nasty` for each match (`Career.ground_of`), and more help after each defeat | A slow climb over twelve parts instead of a wall at the start. The third star is the challenge for those who are good |
+| Matches got more balls instead of tiny targets | Four from six is over after one hit |
+| A ring closes on the ball, an arrow lies at the thumb. Both can be switched off | Nobody could know when and where |
+| The first ball of the game waits in the air until you flick, the next three slow down | One learns it by doing it, and the story begins with a hit |
+| The street comes with you: good balls fill a bar, people clap to the run-up, a full bar gives wider timing for four balls | Something grows from ball to ball |
+| The story has the same plot, but people interrupt, tease, get embarrassed and talk about food. The new boy is called Tuesday | "Doesn't have that human touch" |
+
+How often computer players win (`tests/matches.gd`; they only call runs that are safe):
+
+| Match | Target | First time ever | The same after two defeats | New player | Regular | Strong |
+|---|---|---|---|---|---|---|
+| The new kid | 8 from 9 | 92% | 97% | 100% | 100% | 100% |
+| Tea with a lot of sugar | 11 from 12 | 93% | 98% | 99% | 100% | 100% |
+| Under Uncle's window | 13 from 15 | 98% | 98% | 99% | 100% | 99% |
+| A piece of a door | 15 from 15 | 89% | 96% | 99% | 100% | 100% |
+| The man at the wall | 17 from 18 | 92% | 97% | 99% | 100% | 100% |
+| White shoes | 18 from 18 | 84% | 95% | 99% | 100% | 100% |
+| Onions | 20 from 18 | 70% | 88% | 98% | 100% | 100% |
+| After the rain | 19 from 18 | 68% | 84% | 99% | 100% | 100% |
+| Don't talk to me | 21 from 18 | 54% | 75% | 97% | 100% | 100% |
+| Like a sparrow | 24 from 21 | 50% | 73% | 97% | 100% | 100% |
+| Eleven letters | 26 from 21 | 29% | 52% | 89% | 99% | 100% |
+| One of us | 30 from 24 | 26% | 44% | 89% | 100% | 100% |
+
+The computer players were too good before: "New player" won 69% of the first match, and a real person still found it too hard. "First time ever" is a much worse hand. Whether it is bad enough, only people can tell. The table doesn't know the ring, the arrow and the clapping, which all help.

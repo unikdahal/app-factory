@@ -337,7 +337,7 @@ func _gap() -> float:
 
 func _begin_swing(at_ms: float) -> void:
 	_swing = true
-	_swing_ms = _rel(at_ms)
+	_swing_ms = _rel(at_ms) if not waits else _ball["flight"] * 1000.0 - BallRule.LEAD_MS + fit.used()
 	_decide_at = at_ms + BallRule.READ_MS
 	_shot_from = view.batter.shown()
 	var s := _swing_ms / 1000.0
@@ -1289,13 +1289,13 @@ func _follow(ball: Vector3, s: float, dt: float) -> void:
 	var soft := lerpf(0.75, 0.34, smoothstep(0.0, 0.7, s))
 	if in_field:
 		# High behind the near stumps, on the other side of the ball. The runners come toward the eye.
-		var turn := clampf(a, -1.05, 1.05) * 0.62
+		var turn := clampf(a, -0.80, 0.80) * 0.42
 		var way := Vector3(sin(turn), 0, -cos(turn))
 		var near := Vector3(0, 0, 0.6)
-		var at := near - way * 6.9 + Vector3(0, 4.9, 0)
+		var at := near - way * 8.0 + Vector3(0, 5.8, 0)
 		var reach := clampf(Vector2(ball.x, ball.z).length(), 4.0, 22.0)
-		var look := near + way * (2.2 + reach * 0.24) + Vector3(ball.x, 0, ball.z) * 0.18 + Vector3(0, 0.5, 0)
-		var fov := 50.0
+		var look := near + way * (2.2 + reach * 0.24) + Vector3(ball.x, 0, ball.z) * 0.10 + Vector3(0, 0.5, 0)
+		var fov := 52.0
 		if _called and _arrive > 0.0 and s > _arrive - 0.85:
 			# Will he make it? Down to the crease.
 			var side := -signf(_near_x())

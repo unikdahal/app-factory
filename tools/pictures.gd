@@ -371,6 +371,8 @@ func play(o: OverPlay) -> void:
 		o.results.append({"runs": 1, "out": 0, "contact": 1, "four": false, "six": false})
 	if a.has("need"):
 		o.plan.need = o.total() + int(a.need)
+	if a.has("heat"):
+		o.heat = float(a.heat)
 	o.next_ball()
 	var want: PackedStringArray = String(a.times).split(",")
 	var from := float(want[0])

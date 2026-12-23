@@ -250,6 +250,7 @@ func _draw_story() -> void:
 		var k := 1.0 - pow(1.0 - clampf(_beat_t / 0.22, 0.0, 1.0), 3.0)
 		var a := k * clampf((3.8 - _beat_t) / 0.3, 0.0, 1.0)
 		var tw := f.get_string_size(_beat.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
+		tw = maxf(tw, h.get_string_size(Career.name_of(_beat.who), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
 		var wide := minf(size.x - 74.0, tw + 92.0)
 		var tall := 58.0 if tw + 92.0 <= wide + 0.5 else 81.0
 		var y := top + WALL + (100.0 if not _big.is_empty() else 6.0)
@@ -341,6 +342,8 @@ func _process(real_dt: float) -> void:
 			game.sounds.play("tap", -9.0, 1.3)
 			_board.queue_redraw()
 	_over.queue_redraw()
+	if game != null and game.state == OverPlay.State.AFTER:
+		_board.queue_redraw()
 
 
 func _draw_board() -> void:
@@ -367,7 +370,7 @@ func _draw_board() -> void:
 		line = ""
 		if need > 0:
 			var left := game.needed() - game.results.size()
-			var lt: String = Words.say("balls_left_one" if left == 1 else "balls_left") % left
+			var lt: String = Words.say("balls_left_one") if left == 1 else Words.say("balls_left") % left
 			_board.draw_string(f, Vector2(x0 + h.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 9, 36), lt, HORIZONTAL_ALIGNMENT_LEFT, w - 100 - x0, 18, Color.WHITE)
 	_board.draw_string(h, Vector2(x0, 36), head, HORIZONTAL_ALIGNMENT_LEFT, w - 88 - x0, 22, Ui.GOLD)
 	if match_:
@@ -408,8 +411,13 @@ func _draw_board() -> void:
 	_board.draw_circle(o, 25, Color(Ui.DEEP, 0.80), true, -1.0, true)
 	_board.draw_arc(o, 22, 0, TAU, 40, Color(Color.WHITE, 0.55), 1.4, true)
 	_board.draw_line(o + Vector2(0, -5), o + Vector2(0, 1), Ui.GOLD, 2.6, true)
-	for a: Vector3 in game._fielder_at:
-		_board.draw_circle(o + Vector2(a.x, a.z) / 32.0 * 20.0, 2.6, Ui.RED, true, -1.0, true)
+	var live: bool = game.state == OverPlay.State.AFTER
+	for i in game._fielder_at.size():
+		var a: Vector3 = game.view.fielders[i].position if live else game._fielder_at[i]
+		_board.draw_circle(o + (Vector2(a.x, a.z) / 32.0 * 20.0).limit_length(22.0), 2.6, Ui.RED, true, -1.0, true)
+	if live and game.view.ball.visible:
+		var b := game.view.ball.position
+		_board.draw_circle(o + (Vector2(b.x, b.z) / 32.0 * 20.0).limit_length(22.0), 3.2, Color.WHITE, true, -1.0, true)
 
 
 func _draw_gear() -> void:
@@ -471,7 +479,7 @@ func _draw_over() -> void:
 		if game == null or not game.aid or not game.state in [OverPlay.State.FLIGHT, OverPlay.State.AFTER]:
 			_draw_thumb(Vector2(size.x * 0.5, size.y - 128), _hint_a)
 	if game != null and game.waits:
-		_text(Words.say("now"), Vector2(size.x * 0.5, size.y * 0.60), int(54.0 + 6.0 * sin(Time.get_ticks_msec() * 0.012)), GOLD, 0.8)
+		_text(Words.say("now"), Vector2(size.x * 0.5, size.y * 0.30), int(54.0 + 6.0 * sin(Time.get_ticks_msec() * 0.012)), GOLD, 0.8)
 	if _say != "" and _say_t < 2.2:
 		_bubble(_say, clampf(_say_t / 0.12, 0.0, 1.0) * clampf((2.2 - _say_t) / 0.25, 0.0, 1.0))
 	if not _summary.is_empty():

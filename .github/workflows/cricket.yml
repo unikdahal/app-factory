@@ -34,6 +34,8 @@ jobs:
           if grep -E "SCRIPT ERROR|Parse Error" import.log; then echo "::error title=Import::$(grep -m3 -E 'SCRIPT ERROR|Parse Error' import.log | tr '\n' ' ')"; exit 1; fi
       - run: godot --headless --path . -s tests/run.gd
       - run: godot --headless --fixed-fps 30 --path . -s tests/hitch.gd -- what=life 2>&1 | grep -E 'BAT|::error|SCRIPT' ; exit ${PIPESTATUS[0]}
+      - name: Nobody jumps, nobody stands inside somebody
+        run: timeout 600 godot --headless --fixed-fps 60 --path . -s tests/flow.gd -- what=life balls=150 2>&1 | grep -E 'JUMP|INSIDE|FLOW|BALLS|::error|SCRIPT' ; exit ${PIPESTATUS[0]}
       - name: The whole story, played to its last page with both kinds of answers
         run: |
           for o in 0 1; do timeout 600 godot --headless --fixed-fps 30 --path . -s tests/story.gd -- what=life option=$o > story.log 2>&1 || { tail -40 story.log; echo "::error title=Story::$(grep -m3 -E 'NEVER|STUCK|ERRORS|NOBODY|  ' story.log | tr '\n' ' ' | head -c 600)"; exit 1; }; grep -E '^(MATCHES|BALLS|STORY)' story.log; done
