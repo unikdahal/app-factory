@@ -332,19 +332,19 @@ fun NextCard(data: AppData, jobs: List<Long>) {
 }
 
 @Composable
-fun SkyPicture(modifier: Modifier, minute: Int, top: Color, low: Color, night: Boolean) {
+fun SkyPicture(modifier: Modifier, minute: Int, top: Color, low: Color, night: Boolean, body: Boolean = true) {
     Canvas(modifier) {
         drawRect(Brush.verticalGradient(listOf(top, low)))
         if (night) listOf(0.12f to 0.2f, 0.3f to 0.12f, 0.46f to 0.34f, 0.58f to 0.15f, 0.72f to 0.5f, 0.9f to 0.2f, 0.94f to 0.62f, 0.38f to 0.7f).forEachIndexed { i, (x, y) ->
             drawCircle(Color.White.copy(alpha = 0.35f + 0.1f * (i % 3)), (1.2f + i % 2).dp.toPx() / 1.6f, Offset(size.width * x, size.height * y))
         }
-        // The sun rises at 6 and sets at 18, the moon takes the other half.
+        // The sun rises at 6 and sets at 18, the moon takes the other half. Both keep to the gap between the words.
         val day = minute in 360 until 1080
         val part = (Math.floorMod(minute - 360, 720)) / 720f
         val angle = PI * (1 - part)
-        val at = Offset(size.width * (0.5f + 0.42f * cos(angle).toFloat()), size.height * (1.02f - 0.74f * sin(angle).toFloat()))
+        val at = Offset(size.width * (0.52f + 0.13f * cos(angle).toFloat()), size.height * (1.02f - 0.74f * sin(angle).toFloat()))
         val r = 17.dp.toPx()
-        if (day) {
+        if (!body) Unit else if (day) {
             drawCircle(Brush.radialGradient(listOf(Color(0x88FFF6DF), Color(0x00FFF6DF)), at, r * 3.2f), r * 3.2f, at)
             drawCircle(Color(0xFFFFF6DF), r, at)
         } else {
@@ -384,7 +384,7 @@ private fun MonthPager(
     Column(modifier) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
             weekdays(start).forEach { d ->
-                Text(weekdayLetter(context, d), Modifier.weight(1f), style = Type.tiny, color = tones.soft, textAlign = TextAlign.Center, maxLines = 1)
+                Text(weekdayLetter(context, d), Modifier.weight(1f), style = Type.tiny.capped(1.4f), color = tones.soft, textAlign = TextAlign.Center, maxLines = 1)
             }
         }
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), userScrollEnabled = !state.painting, beyondViewportPageCount = 1) { page ->
@@ -425,7 +425,8 @@ private fun MonthGrid(
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val gap = 4.dp
-        val cell = ((maxHeight - 8.dp - gap * (rows - 1)) / rows).coerceIn(48.dp, 92.dp)
+        val large = LocalDensity.current.fontScale.coerceIn(1f, 1.7f)
+        val cell = ((maxHeight - 8.dp - gap * (rows - 1)) / rows).coerceIn(48.dp * large, 92.dp)
         val scroll = rememberScrollState()
         val density = LocalDensity.current
         val paintDrag = if (!state.painting) Modifier else Modifier.pointerInput(month, rows, cell) {
@@ -514,7 +515,7 @@ private fun DayCell(
                 .background(Palette.of(night.type.color, dark).copy(alpha = fade)),
         )
         Row(Modifier.fillMaxWidth().padding(start = 7.dp, top = 4.dp, end = 5.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Text(date.dayOfMonth.toString(), style = Type.tiny, color = ink.copy(alpha = if (inMonth) 1f else 0.7f), maxLines = 1)
+            Text(date.dayOfMonth.toString(), style = Type.tiny.capped(1.35f), color = ink.copy(alpha = if (inMonth) 1f else 0.7f), maxLines = 1)
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (roster.holiday(date) != null) Glyph(Icon.Star, 9.dp, ink)
                 if (roster.note(date) != null) Box(Modifier.size(5.dp).clip(CircleShape).background(ink))
@@ -522,12 +523,12 @@ private fun DayCell(
             }
         }
         val letter = when { reason != null -> null; main == null -> ""; main.type.kind == Kind.OFF && height < 40.dp -> ""; else -> main.type.letter }
-        Box(Modifier.fillMaxSize().padding(top = 14.dp), Alignment.Center) {
+        Box(Modifier.fillMaxSize().padding(top = 14.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.35f)), Alignment.Center) {
             when {
                 reason == Reason.LEAVE -> Glyph(Icon.Leaf, 22.dp, ink)
                 reason == Reason.SICK -> Glyph(Icon.Sick, 22.dp, ink)
-                second != null -> Text("$letter·${second.type.letter}", style = Type.smallStrong, color = ink, maxLines = 1)
-                else -> Text(letter.orEmpty(), style = if ((letter?.length ?: 0) > 2 || main?.works == false) Type.smallStrong else Type.head, color = if (main?.works == false) ink.copy(alpha = 0.55f) else ink, maxLines = 1)
+                second != null -> Text("$letter·${second.type.letter}", style = Type.smallStrong.capped(1.3f), color = ink, maxLines = 1)
+                else -> Text(letter.orEmpty(), style = if ((letter?.length ?: 0) > 2 || main?.works == false) Type.smallStrong.capped(1.5f) else Type.head.capped(1.5f), color = if (main?.works == false) ink.copy(alpha = 0.7f) else ink, maxLines = 1)
             }
         }
     }
@@ -611,7 +612,7 @@ private fun WeekView(data: AppData, jobs: List<Long>, today: LocalDate, onDay: (
         val density = LocalDensity.current
         LaunchedEffect(Unit) { scroll.scrollTo(with(density) { (hour * 5).roundToPx() }) }
         Row(Modifier.weight(1f).verticalScroll(scroll).padding(bottom = 12.dp)) {
-            Column(Modifier.width(40.dp)) { repeat(24) { h -> Box(Modifier.height(hour)) { Text(clock(context, h * 60).substringBefore(":00"), style = Type.tiny, color = tones.soft) } } }
+            Column(Modifier.width(40.dp)) { repeat(24) { h -> Box(Modifier.height(hour)) { Text(clock(context, h * 60).let { if (is24(context)) it else it.replace(":00", "") }, style = Type.tiny, color = tones.soft) } } }
             repeat(7) { i ->
                 val d = first.plusDays(i.toLong())
                 Box(Modifier.weight(1f).height(hour * 24).padding(horizontal = 1.5.dp).clip(RoundedCornerShape(10.dp)).background(tones.card).clickable { onDay(d) }) {
@@ -740,6 +741,13 @@ fun Strip(letters: List<Pair<String, Int>>, modifier: Modifier = Modifier, marke
             }
         }
     }
+}
+
+/** For signs in a small box: they grow with the text size, but only this far. The day sheet shows everything in full size. */
+@Composable
+fun androidx.compose.ui.text.TextStyle.capped(most: Float): androidx.compose.ui.text.TextStyle {
+    val scale = LocalDensity.current.fontScale
+    return if (scale <= most) this else copy(fontSize = fontSize * (most / scale), lineHeight = lineHeight * (most / scale))
 }
 
 fun ZonedDateTime.minuteOfDay() = hour * 60 + minute

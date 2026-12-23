@@ -46,12 +46,15 @@ object Widgets {
 
     fun dark(context: Context) = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
+    /** The jobs the user wants to see on the home screen. */
+    fun jobs(roster: Roster): List<Long> = roster.myJobs.map { it.id }.let { all -> Store.now.settings.widgetJob?.takeIf { it in all }?.let(::listOf) ?: all }
+
     /** The day's shift for a small cell: what works comes first. */
     fun main(list: List<Occurrence>): Occurrence? = list.firstOrNull { it.works } ?: list.firstOrNull()
 
     fun cell(context: Context, roster: Roster, date: LocalDate, list: List<Occurrence>, layout: Int, today: LocalDate, inMonth: Boolean = true): RemoteViews {
         val dark = dark(context)
-        val jobs = roster.myJobs.map { it.id }
+        val jobs = jobs(roster)
         val reason = jobs.firstNotNullOfOrNull { roster.change(it, date)?.reason?.takeIf { r -> r == Reason.LEAVE || r == Reason.SICK } }
         val main = main(list)
         val color = if (reason == Reason.LEAVE) Palette.LEAVE else if (reason == Reason.SICK) 7 else main?.type?.color
@@ -72,7 +75,7 @@ object Widgets {
     /** The next moment a widget has something new to say: midnight, or a shift that starts or ends. */
     fun wakeLater(context: Context) {
         val now = ZonedDateTime.now()
-        val next = Store.now.roster.nextShift(now)
+        val next = Store.now.roster.nextShift(now, jobs(Store.now.roster))
         val at = listOfNotNull(now.toLocalDate().plusDays(1).atStartOfDay(now.zone), next.current?.end, next.next?.start).filter { it.isAfter(now) }.min()
         val intent = PendingIntent.getBroadcast(
             context, 0, Intent(context, NextShiftWidget::class.java).setAction(TICK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
@@ -105,7 +108,7 @@ abstract class ShiftWidget : AppWidgetProvider() {
 class NextShiftWidget : ShiftWidget() {
     override fun draw(context: Context, options: Bundle): RemoteViews {
         val now = ZonedDateTime.now()
-        val next = Store.now.roster.nextShift(now)
+        val next = Store.now.roster.nextShift(now, Widgets.jobs(Store.now.roster))
         val o = next.current ?: next.next
         val dark = Widgets.dark(context)
         return RemoteViews(context.packageName, R.layout.widget_next).apply {
@@ -136,7 +139,7 @@ class WeekWidget : ShiftWidget() {
     override fun draw(context: Context, options: Bundle): RemoteViews {
         val roster = Store.now.roster
         val today = LocalDate.now()
-        val shifts = roster.occurrences(roster.myJobs.map { it.id }, today, today.plusDays(6), phoneZone()).groupBy { it.date }
+        val shifts = roster.occurrences(Widgets.jobs(roster), today, today.plusDays(6), phoneZone()).groupBy { it.date }
         return RemoteViews(context.packageName, R.layout.widget_week).apply {
             removeAllViews(R.id.week_row)
             repeat(7) { i ->
@@ -165,7 +168,7 @@ class MonthWidget : ShiftWidget() {
         val today = LocalDate.now()
         val month = YearMonth.from(today).plusMonths(context.getSharedPreferences("widget", Context.MODE_PRIVATE).getInt("month", 0).toLong())
         val first = weekOf(month.atDay(1), data.settings.weekStart)
-        val shifts = roster.occurrences(roster.myJobs.map { it.id }, first, first.plusDays(41), phoneZone()).groupBy { it.date }
+        val shifts = roster.occurrences(Widgets.jobs(roster), first, first.plusDays(41), phoneZone()).groupBy { it.date }
         fun move(by: Int) = PendingIntent.getBroadcast(context, 10 + by, Intent(context, MonthWidget::class.java).setAction(MOVE).putExtra("by", by), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return RemoteViews(context.packageName, R.layout.widget_month).apply {
             setTextViewText(R.id.month_title, monthYear(context, month.atDay(1)).replaceFirstChar { it.uppercase() })

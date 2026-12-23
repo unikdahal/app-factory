@@ -22,6 +22,7 @@ CI starts the emulator and installs the app first. The walk is scripts/walk.txt,
   alarms 5              fail unless Android holds at least this many alarms of ours
   reboot                restart the whole phone, to prove that alarms come back
   allow                 allow notifications, as a tap on Allow would
+  shell <command>       run a command on the phone
   # comment
 
 The phone is offline, so no ad or consent form is in the pictures. The size is 1080x1920.
@@ -36,7 +37,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WIDTH, HEIGHT = 1080, 1920
-STEPS = {"tap", "hold", "swipe", "type", "back", "wait", "see", "gate", "restart", "shot", "turn", "look", "check", "screen", "alarms", "reboot", "allow"}
+STEPS = {"tap", "hold", "swipe", "type", "back", "wait", "see", "gate", "restart", "shot", "turn", "look", "check", "screen", "alarms", "reboot", "allow", "shell"}
 LOOKS = {
     "dark": "cmd uimode night yes",
     "light": "cmd uimode night no",
@@ -263,6 +264,9 @@ class Phone:
             print(f"Android holds {held} alarms")
             if held < int(rest):
                 raise RuntimeError(f"Android holds {held} alarms of ours, expected at least {rest}")
+        elif verb == "shell":
+            print(self.shell(rest, check=False).strip()[:500])
+            time.sleep(1)
         elif verb == "allow":
             self.shell(f"pm grant {self.package} android.permission.POST_NOTIFICATIONS")
         elif verb == "reboot":

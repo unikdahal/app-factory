@@ -82,6 +82,7 @@ sealed interface Route {
     data class Share(val report: Boolean) : Route
     data object Backup : Route
     data object Settings : Route
+    data object Widgets : Route
 }
 
 enum class Tab(val icon: Icon) { CALENDAR(Icon.Calendar), PAY(Icon.Pay), ALARMS(Icon.Alarm), MORE(Icon.More) }
@@ -178,6 +179,7 @@ private fun Main(nav: Nav, data: AppData) {
             is Route.Share -> SharePage(data)
             Route.Backup -> BackupPage(data)
             Route.Settings -> SettingsPage(data)
+            Route.Widgets -> WidgetsPage(data)
         }
     }
     LaunchedEffect(nav.stack.size) { activity?.let(Ads::backFromExport) }
@@ -222,7 +224,7 @@ private fun TabItem(nav: Nav, tab: Tab, modifier: Modifier) {
         Arrangement.spacedBy(2.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
     ) {
         Glyph(tab.icon, 24.dp, ink)
-        Text(name(tab), style = Type.tiny, color = ink, maxLines = 1, textAlign = TextAlign.Center)
+        Text(name(tab), style = Type.tiny.capped(1.4f), color = ink, maxLines = 1, textAlign = TextAlign.Center)
     }
 }
 

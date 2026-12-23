@@ -528,4 +528,9 @@
     <string name="search">Search</string>
     <string name="tap_to_fill_in_your_days">Tap to fill in your days</string>
     <string name="alarm_2">Alarm %1$s</string>
+    <string name="home_screen_widgets">Home screen widgets</string>
+    <string name="next_shift_week_month">Next shift, week, month</string>
+    <string name="show">Show</string>
+    <string name="some_home_screens_dont_take_widgets">Some home screens don\'t take widgets from an app. Then press and hold the home screen, and look for Shift Calendar under widgets.</string>
+    <string name="add_to_home_screen">Add to home screen</string>
 </resources>

@@ -26,6 +26,8 @@ data class Settings(
     val vibrate: Boolean = true,
     val snoozeMinutes: Int = 10,
     val backupReminder: Boolean = false,
+    /** The job that the widgets show. Null shows all. */
+    val widgetJob: Long? = null,
     val alarmsReady: Boolean = false,
     val alarmCardDone: Boolean = false,
     val setUp: Boolean = false,

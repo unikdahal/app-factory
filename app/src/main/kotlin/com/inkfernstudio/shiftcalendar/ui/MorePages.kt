@@ -110,6 +110,8 @@ fun MorePage(data: AppData) {
         Card {
             ListRow(stringResource(R.string.backup), sub = data.lastBackup?.let { stringResource(R.string.saved_on, dayYear(c, Instant.ofEpochMilli(it).atZone(phoneZone()).toLocalDate())) } ?: stringResource(R.string.keep_a_copy_for_a_new), icon = Icon.Shield) { nav.go(Route.Backup) }
             Line()
+            ListRow(stringResource(R.string.home_screen_widgets), sub = stringResource(R.string.next_shift_week_month), icon = Icon.Grid) { nav.go(Route.Widgets) }
+            Line()
             ListRow(stringResource(R.string.settings), icon = Icon.Gear) { nav.go(Route.Settings) }
         }
         Spacer(Modifier.height(16.dp))

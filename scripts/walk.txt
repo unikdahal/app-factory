@@ -48,6 +48,11 @@ check pay-line
 back
 tap Reports
 check reports
+tap PDF
+wait 4
+check pdf-sheet
+back
+wait 1
 back
 # The calendar with a changed day, a note and leave.
 tap Calendar
@@ -100,6 +105,11 @@ back
 tap Share my roster
 wait 2
 shot share
+tap 50% 91%
+wait 4
+check share-sheet
+back
+wait 1
 back
 tap Leave
 check leave
@@ -112,6 +122,12 @@ back
 back
 tap Backup
 check backup
+back
+tap Home screen widgets
+wait 1
+check widgets
+swipe 50% 80% 50% 25%
+shot widgets
 back
 tap Settings
 check settings
@@ -135,3 +151,22 @@ check sideways
 turn upright
 reboot
 alarms 8
+# The hardest case: a snoozed alarm, a phone with a PIN, a restart, and nobody unlocks it.
+restart
+tap Alarms
+tap Alarms are ready
+tap Start the test
+screen off
+wait 24
+tap 5 min
+shell locksettings set-pin 1234
+reboot
+check locked
+alarms 8
+wait 200
+see Slide to stop
+check ringing-locked
+swipe 14% 91% 95% 91%
+wait 2
+shell locksettings clear --old 1234
+shell wm dismiss-keyguard

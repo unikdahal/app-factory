@@ -29,7 +29,8 @@ enum class Preset(val sequence: List<Slot>) {
     TWO_FOUR(run(2 to Slot.FULL, 4 to Slot.OFF)),
     ;
 
-    val slots: List<Slot> get() = sequence.distinct()
+    /** Each slot once, with the day off at the end. */
+    val slots: List<Slot> get() = sequence.distinct().sortedBy { it.kind == Kind.OFF }
 }
 
 private fun run(vararg parts: Pair<Int, Slot>): List<Slot> = parts.flatMap { (n, slot) -> List(n) { slot } }

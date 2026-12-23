@@ -108,7 +108,7 @@ private fun Ringing(alarm: PlannedAlarm, onSnooze: (Int) -> Unit, onStop: () -> 
     val (top, low) = Sky.at(now.minuteOfDay())
     val usual = remember { AlarmBook.settings(c).snoozeMinutes }
     Box(Modifier.fillMaxSize()) {
-        SkyPicture(Modifier.fillMaxSize(), now.minuteOfDay(), top, low, night = (top.luminance() + low.luminance()) / 2 <= 0.42f)
+        SkyPicture(Modifier.fillMaxSize(), now.minuteOfDay(), top, low, night = (top.luminance() + low.luminance()) / 2 <= 0.42f, body = false)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xA610163A), Color(0x7310163A)))))
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
