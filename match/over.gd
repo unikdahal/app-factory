@@ -364,6 +364,7 @@ func _process(real_dt: float) -> void:
 
 
 var _slow := 0.0
+var _fast := 0.0
 var step_down := 0                       # 0 full picture, 1 to 3 less of it
 
 
@@ -372,10 +373,15 @@ func _keep_smooth(dt: float) -> void:
 	if Clock.fixed or Engine.get_process_frames() < 90 or DisplayServer.get_name() == "headless":
 		return
 	_slow = clampf(_slow + (dt if dt > 0.020 else -dt * 0.5), 0.0, 3.0)
+	# Smooth edges are extra. They come only when the phone has shown for four seconds that it has time to spare.
+	_fast = _fast + dt if dt < 0.0178 else 0.0
+	if _fast > 4.0 and step_down == 0 and get_viewport().msaa_3d == Viewport.MSAA_DISABLED:
+		get_viewport().msaa_3d = Viewport.MSAA_2X
 	if _slow >= 2.0 and step_down < 3:
 		step_down += 1
 		_slow = 0.0
-		get_viewport().scaling_3d_scale = [1.0, 0.8, 0.8, 0.66][step_down]
+		get_viewport().scaling_3d_scale = [1.0, 1.0, 0.8, 0.66][step_down]
+		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 		if step_down == 2:
 			for w in view.watchers:
 				w.visible = false

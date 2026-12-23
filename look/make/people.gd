@@ -80,6 +80,8 @@ func _one(path: String, who: String) -> void:
 			m.set_meta("sole", head.sole)
 			m.set_meta("top", head.top)
 		ResourceSaver.save(m, "res://look/people/%s_%s.res" % [who, part.name], ResourceSaver.FLAG_COMPRESS)
+		if not lods.is_empty() and part.name != "eyes":
+			_far(a, lods.values()[{"skin": 1, "cloth": 0, "hair": 1}[part.name]], who, part.name)
 	print("%s: %d parts, %d bytes left" % [who, head.parts.size(), b.size() - at[0]])
 
 
@@ -89,3 +91,33 @@ func _v3(f: PackedFloat32Array) -> PackedVector3Array:
 	for i in r.size():
 		r[i] = Vector3(f[i * 3], f[i * 3 + 1], f[i * 3 + 2])
 	return r
+
+
+## The body for people in the distance: only the points that its lighter version needs, and a face that doesn't move.
+func _far(a: Array, index: PackedInt32Array, who: String, part: String) -> void:
+	var place := {}
+	var order := PackedInt32Array()
+	var idx := PackedInt32Array()
+	for i in index:
+		if not place.has(i):
+			place[i] = order.size()
+			order.append(i)
+		idx.append(place[i])
+	var b := []
+	b.resize(Mesh.ARRAY_MAX)
+	for k in Mesh.ARRAY_MAX:
+		if a[k] == null or k == Mesh.ARRAY_INDEX:
+			continue
+		var each: int = a[k].size() / a[Mesh.ARRAY_VERTEX].size()
+		var out: Variant = a[k].duplicate()
+		out.resize(order.size() * each)
+		for i in order.size():
+			for q in each:
+				out[i * each + q] = a[k][order[i] * each + q]
+		b[k] = out
+	b[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
+	ResourceSaver.save(m, "res://look/people/%s_far_%s.res" % [who, part], ResourceSaver.FLAG_COMPRESS)
+	if who == "you":
+		print("  far %s: %d points, %d triangles" % [part, order.size(), idx.size() / 3])

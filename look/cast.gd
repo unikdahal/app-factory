@@ -7,8 +7,8 @@ const PEOPLE := {
 }
 
 
-static func make(who: String, with_shadow := true) -> Rig:
+static func make(who: String, with_shadow := true, near := true) -> Rig:
 	var model := who if ResourceLoader.exists("res://look/people/%s_skin.res" % who) else "you"
-	var r := Rig.new().setup(model, with_shadow)
+	var r := Rig.new().setup(model, with_shadow, near)
 	r.scale = Vector3.ONE * float(PEOPLE[who])
 	return r

@@ -54,12 +54,12 @@ func build() -> void:
 	var sway := _still(load("res://look/baked/street_sway_0.res"), walls)
 	sway.extra_cull_margin = 1.0
 
-	batter = _person("you")
+	batter = _person("you", true)
 	bat = MeshInstance3D.new()
 	bat.mesh = Things.bat()
 	bat.material_override = Things.material()
 	batter.add_child(bat)
-	bowler = _person("bablu")
+	bowler = _person("bablu", true)
 	for who: String in ["rafi", "girl", "small", "sunny", "neel"]:
 		fielders.append(_person(who))
 	for c: Array in [["boy", Vector3(-4.7, 0, -33.4)], ["small", Vector3(-3.7, 0, -33.9)], ["girl", Vector3(4.4, 0, -33.6)], ["uncle", Vector3(26.0, 0, -21.4)],
@@ -146,8 +146,8 @@ func _still(mesh: Mesh, mat: Material) -> MeshInstance3D:
 	return m
 
 
-func _person(who: String) -> Rig:
-	var r := Cast.make(who)
+func _person(who: String, near := false) -> Rig:
+	var r := Cast.make(who, true, near)
 	add_child(r)
 	return r
 

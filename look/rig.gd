@@ -49,7 +49,8 @@ var _say := 0.0
 var _shoulder: Array[Vector3] = [Vector3(), Vector3()]
 
 
-func setup(name_: String, with_shadow := true) -> Rig:
+## near: the full body with a face that moves. Otherwise a light one for people in the distance.
+func setup(name_: String, with_shadow := true, near := true) -> Rig:
 	who = name_
 	var path := "res://look/people/%s_" % who
 	var skin_mesh: ArrayMesh = load(path + "skin.res")
@@ -84,25 +85,32 @@ func setup(name_: String, with_shadow := true) -> Rig:
 	material = Looks.shader("skin")
 	material.set_shader_parameter("colours", tex.call("skin_c"))
 	material.set_shader_parameter("bumps", load("res://look/people/skin_n.png"))
-	_part("skin", skin_mesh, material)
+	var far := path + ("" if near else "far_")
+	set_process(near)
+	_part("skin", skin_mesh if near else load(far + "skin.res"), material)
 	var cloth := Looks.shader("cloth")
 	cloth.set_shader_parameter("colours", tex.call("cloth_c"))
 	cloth.set_shader_parameter("bumps", tex.call("cloth_n"))
-	_part("cloth", load(path + "cloth.res"), cloth)
+	_part("cloth", load(far + "cloth.res"), cloth)
 	var eye := Looks.shader("eye")
 	eye.set_shader_parameter("colours", tex.call("eye_c"))
 	_part("eyes", load(path + "eyes.res"), eye)
 	var hair := Looks.shader("hair")
 	hair.set_shader_parameter("strands", load("res://look/people/hair_c.png"))
-	_part("hair", load(path + "hair.res"), hair)
+	_part("hair", load(far + "hair.res"), hair)
+	if near:
+		_lashes(path)
+	if with_shadow:
+		shadow = _part("shade", load(path + "shade.res"), Looks.shadow_material())
+	return self
+
+
+func _lashes(path: String) -> void:
 	var lash := Looks.shader("hair")
 	lash.set_shader_parameter("strands", load("res://look/people/lash_c.png"))
 	lash.set_shader_parameter("cut", 0.42)
 	lash.set_shader_parameter("colour", Vector3(0.030, 0.020, 0.016))
 	_part("lashes", load(path + "lashes.res"), lash)
-	if with_shadow:
-		shadow = _part("shade", load(path + "shade.res"), Looks.shadow_material())
-	return self
 
 
 static func parent_of(i: int) -> int:
@@ -164,6 +172,9 @@ func face(which: int) -> void:
 
 ## Faces change softly, and everybody blinks.
 func _process(dt: float) -> void:
+	if not parts.has("lashes"):
+		set_process(false)                    # people in the distance keep one face
+		return
 	if not is_visible_in_tree():
 		return
 	_blink -= dt

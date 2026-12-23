@@ -220,7 +220,7 @@ func _ball_done(r: Dictionary) -> void:
 		return
 	if OS.is_debug_build():
 		print("CC: ball %d stroke %d t %.0f contact %d runs %d out %d" % [over.balls_ever, r.touch.stroke, r.t, r.contact, r.runs, r.out])
-	if walker != null and over.balls_ever in [2, 5]:
+	if walker != null and over.balls_ever in [1, 3, 5]:
 		_look_at_myself()
 	Career.count("fours", int(r.four))
 	Career.count("perfect", int(r.contact == BallRule.Contact.PERFECT))

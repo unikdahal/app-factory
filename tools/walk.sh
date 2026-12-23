@@ -19,7 +19,7 @@ shot() { adb exec-out screencap -p > "out/walk/$1.png"; }
 sleep 12; shot 1-start
 sleep 20; shot 2-played
 sleep 6; shot 3-later
-for i in $(seq 1 30); do sleep 5; adb logcat -d | grep -q 'CC: ball 9' && break; done; shot 3-over
+for i in $(seq 1 60); do sleep 5; adb logcat -d | grep -q 'CC: ball 9' && break; done; shot 3-over
 adb shell input tap 985 215; sleep 3; shot 4-settings; adb shell input tap 830 1080; sleep 2; shot 4-settings-changed
 adb shell settings put system screen_off_timeout 600000; adb shell input keyevent HOME; sleep 2
 adb shell monkey -p $app -c android.intent.category.LAUNCHER 1; sleep 4; shot 5-back
