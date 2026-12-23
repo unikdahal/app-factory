@@ -1,6 +1,6 @@
 # The walk that CI plays on an emulator. Steps are explained in scripts/phone_run.py
 # Things float, so the walk pops with sweeps of a finger. The first sticker comes after eight pops.
-wait 10
+wait 15
 see Balloons
 wait 2
 check home-first
