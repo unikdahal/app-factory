@@ -167,12 +167,17 @@ class Phone:
             time.sleep(0.7)
 
     def wave_away(self, tree):
-        """The emulator's own launcher sometimes hangs and puts a dialog over the app. That says nothing about the app."""
+        """What the phone itself puts over the app: a launcher that hangs, or a note about full screen. Neither says anything about the app."""
         hung = next((n.get("text") for n in tree.iter("node") if "isn't responding" in (n.get("text") or "")), None)
         button = find(tree, "Wait") if hung else None
         if button and not self.crash():
             print(f"Dismissed: {hung}")
             self.shell(f"input tap {(button[0] + button[2]) // 2} {(button[1] + button[3]) // 2}")
+        # Android explains full screen once, but not on every run. A walk may still tap "Got it" itself.
+        note = find(tree, "Got it") if find(tree, "Viewing full screen") else None
+        if note:
+            print("Dismissed: Android's note about full screen")
+            self.shell(f"input tap {(note[0] + note[2]) // 2} {(note[1] + note[3]) // 2}")
             time.sleep(1)
 
     def crash(self):
