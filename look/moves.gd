@@ -967,6 +967,48 @@ static func run_with_bat(phase: float, speed: float) -> Pose:
 	return p
 
 
+## Four or six: he shows the bat to the street. kind 0 raises it high, 1 beats the air with his fist, 2 lays it on his shoulder and grins.
+static func salute(kind: int, t: float) -> Pose:
+	var up := smoothstep(0.0, 0.34, t)
+	var beat := sin(clampf((t - 0.30) / 0.42, 0.0, 1.0) * TAU) * (1.0 - smoothstep(0.55, 1.2, t))
+	var p := stand(0.0)
+	p.hips = Vector3(0.02, 0.87 + 0.012 * beat, 0)
+	p.hips_turn = Vector3(0, 0.10, -0.03)
+	p.chest_turn = Vector3(-0.09 * up, 0.06, 0.03)
+	p.foot_l = Vector3(0.17, 0.075, 0.05)
+	p.foot_r = Vector3(-0.16, 0.075, -0.05)
+	p.toe_l = Vector3(0.30, 0, 1)
+	p.toe_r = Vector3(-0.30, 0, 1)
+	p.look = Vector3(0.10, 1.62, 6)
+	p.fist = 0.9
+	p.bat_face = Vector3(0.2, 0.0, 1)
+	var low := Vector3(-0.30, 0.98, 0.20)
+	var low_way := Vector3(-0.10, -0.75, 0.55)
+	match kind:
+		0:
+			p.bat_at = low.lerp(Vector3(-0.33, 1.72 + 0.05 * beat, 0.12), up)
+			p.bat_down = low_way.lerp(Vector3(-0.12, 1.0, 0.10), up).normalized()
+			p.elbow_r = Vector3(-0.9, -0.5, 0.1)
+			p.reach_r = up
+			p.hand_l = Vector3(0.25, 0.86, 0.10)
+			p.elbow_l = Vector3(0.6, -0.1, -1)
+		1:
+			p.bat_at = low
+			p.bat_down = low_way.normalized()
+			p.hand_l = Vector3(0.26, 0.90, 0.16).lerp(Vector3(0.33, 2.12 + 0.12 * beat, 0.10), up)
+			p.reach_l = up
+			p.elbow_l = Vector3(0.9, -0.5, 0.1)
+			p.chest_turn += Vector3(0.08 * beat, 0.14 * up, 0)
+			p.hips.y -= 0.03 * maxf(0.0, -beat)
+		2:
+			p.bat_at = low.lerp(Vector3(-0.24, 1.18, 0.26), up)
+			p.bat_down = low_way.lerp(Vector3(-0.06, 0.72, -0.70), up).normalized()
+			p.elbow_r = Vector3(-0.8, -0.6, -0.1)
+			p.hand_l = Vector3(0.27, 0.84, 0.05)
+			p.elbow_l = Vector3(0.8, 0.0, -0.8)
+	return p
+
+
 ## The last stretch: low, arm and bat along the ground.
 static func slide_in(phase: float) -> Pose:
 	var p := run(phase, 5.0, 0.4)

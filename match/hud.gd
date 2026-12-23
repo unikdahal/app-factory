@@ -252,7 +252,8 @@ func _draw_story() -> void:
 		var tw := f.get_string_size(_beat.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
 		tw = maxf(tw, h.get_string_size(Career.name_of(_beat.who), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
 		var wide := minf(size.x - 74.0, tw + 92.0)
-		var tall := 58.0 if tw + 92.0 <= wide + 0.5 else 90.0
+		var said := Ui.lines(f, _beat.text, wide - 76, 19)
+		var tall := maxf(58.0, 35.0 + 23.0 * said.size())
 		var y := top + WALL + (100.0 if not _big.is_empty() else 6.0)
 		var x := 12.0 - (1.0 - k) * 40.0
 		_over.draw_style_box(Ui.box(Color(Ui.DEEP, 0.84 * a), 26), Rect2(x, y, wide, tall))
@@ -263,13 +264,14 @@ func _draw_story() -> void:
 		if _faces[_beat.who] != null:
 			_over.draw_texture_rect(_faces[_beat.who], Rect2(x + 7, y + 6, 46, 46), false, Color(1, 1, 1, a))
 		_over.draw_string(h, Vector2(x + 64, y + 22), Career.name_of(_beat.who), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(Ui.GOLD, a))
-		_over.draw_multiline_string(f, Vector2(x + 64, y + 44), _beat.text, HORIZONTAL_ALIGNMENT_LEFT, wide - 76, 19, 2, Color(Color.WHITE, a))
+		for i in said.size():
+			_over.draw_string(f, Vector2(x + 64, y + 43 + i * 23), said[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(Color.WHITE, a))
 	# The name of the shot.
 	if _shot_t < 2.0 and _shot != "":
 		var k := 1.0 - pow(1.0 - clampf(_shot_t / 0.25, 0.0, 1.0), 3.0)
 		var a := k * clampf((2.0 - _shot_t) / 0.3, 0.0, 1.0)
 		var t := Words.say("shot_" + _shot)
-		var y := size.y * 0.64
+		var y := size.y * (0.64 if game == null or not game.on_him else 0.80)
 		var w := h.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 		if _shot_new > 0:
 			var l := Words.say("new_shot") % _shot_new
@@ -371,8 +373,8 @@ func _draw_board() -> void:
 		if need > 0:
 			var left := game.needed() - game.results.size()
 			var lt: String = Words.say("balls_left_one") if left == 1 else Words.say("balls_left") % left
-			_board.draw_string(f, Vector2(x0 + h.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 9, 36), lt, HORIZONTAL_ALIGNMENT_LEFT, w - 100 - x0, 18, Color.WHITE)
-	_board.draw_string(h, Vector2(x0, 36), head, HORIZONTAL_ALIGNMENT_LEFT, w - 88 - x0, 22, Ui.GOLD)
+			_board.draw_string(f, Vector2(x0 + h.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 9, 36), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(f, lt, w - 88 - x0 - h.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x, 18), Color.WHITE)
+	_board.draw_string(h, Vector2(x0, 36), head, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(h, head, w - 88 - x0, 22), Ui.GOLD)
 	if match_:
 		# Sticks that still stand: how often you may still be out.
 		for i in int(game.plan.outs):
@@ -380,7 +382,9 @@ func _draw_board() -> void:
 			var at := Vector2(x0 + 10 + i * 22, 54)
 			Draw.paint(_board, "stumps", at, 9, Color.WHITE if up else Color(Ui.SOFT, 0.28))
 	if match_ and game.plan.get("rule", "") != "":
-		_board.draw_string(f, Vector2(x0 + 6 + int(game.plan.outs) * 22, 60), Words.say("rule_" + game.plan.rule), HORIZONTAL_ALIGNMENT_LEFT, w - 100 - x0 - int(game.plan.outs) * 22, 15, Ui.RED if game.plan.rule == "roof" else Ui.SOFT)
+		var rt: String = Words.say("rule_" + game.plan.rule)
+		var rx := x0 + 8 + int(game.plan.outs) * 22
+		_board.draw_string(f, Vector2(rx, 60), rt, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(f, rt, w - 84 - rx, 16), Ui.RED if game.plan.rule == "roof" else Ui.SOFT)
 	elif line != "":
 		_board.draw_string(f, Vector2(x0, 60), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Ui.SOFT)
 	# One mark for each ball.
@@ -622,8 +626,8 @@ func _draw_summary() -> void:
 	var y := lerpf(size.y, size.y - h, k)
 	_over.draw_style_box(Ui.panel(Color(Ui.PANEL, 0.97), 28), Rect2(0, y, size.x, h + 40))
 	var f := Ui.font(true)
-	_over.draw_string(f, Vector2(24, y + 50), _summary.title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 48, 34, Color.WHITE)
-	_over.draw_string(Ui.font(), Vector2(24, y + 80), _summary.line, HORIZONTAL_ALIGNMENT_LEFT, size.x - 48, 18, Ui.SOFT)
+	_over.draw_string(f, Vector2(24, y + 50), _summary.title, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(f, _summary.title, size.x - 48, 34), Color.WHITE)
+	_over.draw_string(Ui.font(), Vector2(24, y + 80), _summary.line, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(Ui.font(), _summary.line, size.x - 48, 18), Ui.SOFT)
 	var by := y + 110
 	_over.draw_style_box(Ui.solid(Ui.GOLD, Color("#C27F0E"), 20), Rect2(20, by, size.x - 40, 66))
 	var t: String = _summary.button

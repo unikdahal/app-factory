@@ -217,6 +217,21 @@ func test_the_numbers_of_a_career_only_grow() -> void:
 	t.same(Career.number("sixes"), 1)
 
 
+func test_milestones_pay_once() -> void:
+	_fresh()
+	var ball := func(runs: int) -> Dictionary: return {"runs": runs, "out": 0, "contact": 1, "four": runs == 4, "six": runs == 6}
+	var d := Career.judge(Career.matches()[0], [ball.call(6), ball.call(4)])
+	var coins: int = d.coins
+	var new_ := Career.add_and_reach(d)
+	t.same(new_.size(), 2, "the first six and the first win")
+	t.same(d.coins, coins + 40, "each pays 20")
+	t.same(Career.add_and_reach(Career.judge(Career.matches()[0], [ball.call(6)])).size(), 0, "not again")
+	t.same(Career.miles("sixes"), 1)
+	for k: String in Career.MILES:
+		for goal: int in Career.MILES[k]:
+			t.ok(Career.mile_text(k, goal) != "", "a text for %s %d" % [k, goal])
+
+
 func test_the_road_goes_from_the_street_to_the_cup() -> void:
 	_fresh()
 	t.same(Road.STEPS.size(), 7)

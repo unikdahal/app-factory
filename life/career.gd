@@ -300,6 +300,42 @@ static func add_match(d: Dictionary) -> void:
 	Store.put("career", c)
 
 
+## Milestones of a whole life with the bat. They have no last day and nothing is ever taken away.
+const MILES := {
+	"runs": [25, 75, 200, 500, 1200, 3000, 8000, 20000],
+	"fours": [3, 12, 40, 100, 300, 1000],
+	"sixes": [1, 6, 20, 60, 200, 600],
+	"perfect": [5, 20, 60, 200, 600, 2000],
+	"wins": [1, 4, 12, 30, 80, 200],
+}
+
+
+static func mile_text(which: String, goal: int) -> String:
+	return Words.say("mile_one_" + which) if goal == 1 else Words.say("mile_" + which) % goal
+
+
+## How many milestones of one kind are behind you.
+static func miles(which: String) -> int:
+	var n := 0
+	for goal: int in MILES[which]:
+		n += int(number(which) >= goal)
+	return n
+
+
+## Adds a match and says which milestones it reached: [[kind, goal, coins], ...]. The coins are in `d.coins` already.
+static func add_and_reach(d: Dictionary) -> Array:
+	var had := {}
+	for k: String in MILES:
+		had[k] = miles(k)
+	add_match(d)
+	var new_ := []
+	for k: String in MILES:
+		for i in range(had[k], miles(k)):
+			new_.append([k, MILES[k][i], 20 + 20 * i])
+			d.coins += 20 + 20 * i
+	return new_
+
+
 static func number(which: String) -> int:
 	var c: Dictionary = Store.fetch("career", {})
 	if which == "rate":

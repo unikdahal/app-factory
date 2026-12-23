@@ -11,6 +11,27 @@ const BRICK := Color("#FFC936")
 static var _fonts := {}
 
 
+## The largest size up to `px` at which a text fits into its place. No word is ever cut off, in no language.
+static func fit(f: Font, text: String, width: float, px: int) -> int:
+	while px > 10 and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
+		px -= 1
+	return px
+
+
+## A text in lines that are not wider than `width`.
+static func lines(f: Font, text: String, width: float, px: int) -> PackedStringArray:
+	var all := PackedStringArray()
+	var now := ""
+	for word in text.split(" ", false):
+		var more := word if now == "" else now + " " + word
+		if now != "" and f.get_string_size(more, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
+			all.append(now)
+			more = word
+		now = more
+	all.append(now)
+	return all
+
+
 static func font(heavy := false) -> Font:
 	var w := 800 if heavy else 600
 	if not _fonts.has(w):
@@ -25,7 +46,7 @@ static func theme() -> Theme:
 	t.default_font = font()
 	t.default_font_size = 17
 	t.set_color("font_color", "Label", INK)
-	t.set_constant("line_spacing", "Label", -5)
+	t.set_constant("line_spacing", "Label", -7)
 	# A thin line shows how long a page is. Nobody has to hit it.
 	var thin := box(Color(INK, 0.28), 3, Vector4(2, 2, 2, 2))
 	for s in ["grabber", "grabber_highlight", "grabber_pressed"]:

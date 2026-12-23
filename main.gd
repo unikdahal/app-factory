@@ -278,9 +278,9 @@ func _match_over() -> void:
 	var m: Dictionary = Career.matches()[_match]
 	var d := Career.judge(m, over.results)
 	d.before = Career.step_part()
+	d.miles = Career.add_and_reach(d)
 	Career.earn(d.coins)
 	Career.set_stars(m.id, d.stars)
-	Career.add_match(d)
 	if d.won:
 		Career.count("wins")
 	_last_won = d.won

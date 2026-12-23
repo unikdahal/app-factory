@@ -49,7 +49,7 @@ func _ready() -> void:
 	_hint = Ui.label(Words.say("tap_start"), 23, true, Color.WHITE)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_hint.add_theme_stylebox_override("normal", Ui.box(Color(Ui.DEEP, 0.82), 24))
+	_hint.add_theme_stylebox_override("normal", Ui.box(Color(Ui.DEEP, 0.82), 24, Vector4(10, 2, 10, 2)))
 	add_child(_hint)
 	_button = Ui.big(Words.say("start_career"), 0, 25)
 	_button.visible = false
@@ -78,8 +78,8 @@ func _layout() -> void:
 	_head.size = Vector2(size.x - 8, 0)
 	_line.position = Vector2(4, notch + 98)
 	_line.size = Vector2(size.x - 8, 0)
-	_hint.position = Vector2(size.x * 0.5 - 100, size.y - 74)
-	_hint.size = Vector2(200, 50)
+	_hint.position = Vector2(size.x * 0.5 - 100, size.y - 66)
+	_hint.size = Vector2(200, 46)
 	_button.size = Vector2(size.x - 40, 70)
 	_button.position = Vector2(20, size.y - 104)
 	var top := notch + 142.0

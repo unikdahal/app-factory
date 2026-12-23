@@ -342,7 +342,9 @@ func life(o: OverPlay) -> void:
 			for q in [4, 0, 6, 1, 4, 4, 6]:
 				o.results.append({"runs": q, "out": 0, "contact": 0, "four": q == 4, "six": q == 6})
 			main.hud.visible = false
-			main.done.show_result(o.plan, Career.judge(o.plan, o.results))
+			var d := Career.judge(o.plan, o.results)
+			d.miles = Career.add_and_reach(d)
+			main.done.show_result(o.plan, d)
 			await _wait(200)
 			await grab("0")
 		"match":

@@ -329,11 +329,45 @@ func _player_card() -> Control:
 	return c[0]
 
 
+## The milestones: what is done, what comes next, and how far it still is.
+func _miles_card() -> Control:
+	var c := _card(Ui.PANEL)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 4)
+	for k: String in Career.MILES:
+		var done_ := Career.miles(k)
+		var all: Array = Career.MILES[k]
+		var row := Control.new()
+		row.custom_minimum_size = Vector2(0, 54)
+		row.mouse_filter = MOUSE_FILTER_IGNORE
+		row.draw.connect(func() -> void:
+			var f := Ui.font(true)
+			# Wood, copper, silver, gold: the metal says how far you have come.
+			var metal: Color = [Color("#5D6C93"), Color("#C98A54"), Color("#C98A54"), Color("#C9D3E6"), Color("#C9D3E6"), Ui.GOLD][mini(done_, 5)]
+			Draw.paint(row, "medal", Vector2(22, 26), 19, metal)
+			var goal: int = all[mini(done_, all.size() - 1)]
+			var have := mini(Career.number(k), goal)
+			row.draw_string(f, Vector2(52, 22), Career.mile_text(k, goal), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
+			var t := "%d / %d" % [have, goal]
+			row.draw_string(f, Vector2(row.size.x - f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x, 22), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Ui.SOFT)
+			var wide := row.size.x - 52.0
+			row.draw_style_box(Ui.box(Color(0, 0, 0, 0.35), 5, Vector4()), Rect2(52, 32, wide, 10))
+			var part := clampf(float(have) / goal, 0.0, 1.0)
+			if part > 0.0:
+				row.draw_style_box(Ui.box(Ui.GOLD if part >= 1.0 else Ui.TEAL, 5, Vector4()), Rect2(52, 32, maxf(10.0, wide * part), 10)))
+		v.add_child(row)
+	c[1].add_child(v)
+	return c[0]
+
+
 # ---- the road
 
 func _map() -> void:
 	var v := _column(Words.say("my_numbers"))
 	v.add_child(_player_card())
+	v.add_child(Ui.label(Words.say("miles"), 25, true, Color.WHITE))
+	v.add_child(_miles_card())
 	v.add_child(Ui.label(Words.say("road_goal"), 25, true, Color.WHITE))
 	var r := Road.new()
 	r.at = Career.step()

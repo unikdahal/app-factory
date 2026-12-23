@@ -81,9 +81,12 @@ func _process(dt: float) -> void:
 	_help.size = Vector2(size.x - 40, 56)
 	_help.modulate.a = _row.modulate.a
 	_row.modulate.a = clampf((_t - 0.5) / 0.3, 0.0, 1.0)
+	if not _d.get("miles", []).is_empty() and _t > 1.0 and _heard < 10:
+		_heard += 10
+		sounds.play("drum_six", -8.0)
 	for i in int(_d.stars):
-		if _t > 0.55 + i * 0.32 and _heard <= i:
-			_heard = i + 1
+		if _t > 0.55 + i * 0.32 and _heard % 10 <= i:
+			_heard = _heard / 10 * 10 + i + 1
 			sounds.play("drum_four", -9.0, 1.0 + i * 0.14)
 	var to := int(float(_d.coins) * clampf((_t - 1.5) / 0.7, 0.0, 1.0))
 	if to != _shown:
@@ -121,6 +124,19 @@ func _draw_all() -> void:
 	_paint.draw_string(Ui.font(true), way.position + Vector2(16, 26), Words.say("road_step") % [Career.step() + 1, Road.text(Career.step())], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
 	var won_ := Words.say("n_wins") + " %d/%d" % [roundi(part * Career.matches().size()), Career.matches().size()]
 	_paint.draw_string(Ui.font(true), Vector2(way.end.x - 16 - Ui.font(true).get_string_size(won_, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, way.position.y + 26), won_, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Ui.GOLD)
+	# A milestone of the whole career, when this match has reached one.
+	var reached: Array = _d.get("miles", [])
+	if not reached.is_empty() and _t > 1.0:
+		var q := 1.0 - pow(1.0 - clampf((_t - 1.0) / 0.35, 0.0, 1.0), 3.0)
+		var f_ := Ui.font(true)
+		var i := mini(int((_t - 1.0) / 1.6), reached.size() - 1)
+		var text: String = Words.say("mile_new") % Career.mile_text(reached[i][0], reached[i][1])
+		var px := Ui.fit(f_, text, size.x - 120, 19)
+		var w_ := f_.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 62
+		var at := Rect2((size.x - w_) * 0.5, way.position.y - 54 - (1.0 - q) * 30.0, w_, 42)
+		_paint.draw_style_box(Ui.box(Color(Ui.GOLD, q), 21), at)
+		Draw.paint(_paint, "medal", at.position + Vector2(25, 19), 14, Color("#A65B12", q))
+		_paint.draw_string(f_, at.position + Vector2(46, 28), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(0.22, 0.13, 0.0, q))
 	Road.strip(_paint, Rect2(way.position + Vector2(10, 36), Vector2(way.size.x - 20, 34)), Career.step(), part)
 	_mid(Words.say("won" if _d.won else "lost"), y + 58, 40, Ui.GOLD if _d.won else Color.WHITE)
 	_mid(Words.say("made_line") % [_d.runs, _m.need, _d.balls], y + 86, 17, Ui.SOFT, false)
@@ -141,7 +157,7 @@ func _draw_all() -> void:
 			Draw.paint(_paint, "tick", Vector2(56, yy - 6), 9, Ui.TEAL)
 		else:
 			_paint.draw_circle(Vector2(56, yy - 6), 3.5, Color(Ui.SOFT, 0.6), true, -1.0, true)
-		_paint.draw_string(f, Vector2(76, yy), rows[i][1], HORIZONTAL_ALIGNMENT_LEFT, size.x - 130, 18, Color.WHITE if got else Ui.SOFT)
+		_paint.draw_string(f, Vector2(76, yy), rows[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(f, rows[i][1], size.x - 130, 18), Color.WHITE if got else Ui.SOFT)
 	_paint.draw_style_box(Ui.box(Color(0, 0, 0, 0.30), 18), Rect2(40, y + h - 78, size.x - 80, 56))
 	Draw.paint(_paint, "coin", Vector2(size.x * 0.5 - 40, y + h - 50), 18, Color.WHITE)
 	_paint.draw_string(Ui.font(true), Vector2(size.x * 0.5 - 12, y + h - 40), "+%d" % _shown, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Ui.GOLD)

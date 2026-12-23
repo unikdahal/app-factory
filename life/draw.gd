@@ -92,6 +92,17 @@ static func paint(on: CanvasItem, what: String, c: Vector2, r: float, col: Color
 				on.draw_arc(c + Vector2(m * r * 0.62, -r * 0.48), r * 0.30, -PI * 0.5 if m > 0.0 else PI * 0.5, PI * 0.5 if m > 0.0 else PI * 1.5, 14, col, r * 0.15, true)
 			on.draw_line(c + Vector2(0, r * 0.12), c + Vector2(0, r * 0.62), col, r * 0.24, true)
 			on.draw_line(c + Vector2(-r * 0.48, r * 0.80), c + Vector2(r * 0.48, r * 0.80), col, r * 0.34, true)
+		"medal":
+			# A ribbon and a coin with a star.
+			for m in [-1.0, 1.0]:
+				on.draw_line(c + Vector2(m * r * 0.52, -r), c + Vector2(m * r * 0.12, -r * 0.05), col.darkened(0.35), r * 0.34, true)
+			on.draw_circle(c + Vector2(0, r * 0.32), r * 0.66, col, true, -1.0, true)
+			on.draw_arc(c + Vector2(0, r * 0.32), r * 0.50, 0, TAU, 28, col.darkened(0.28), r * 0.09, true)
+			var pts := PackedVector2Array()
+			for q in 10:
+				var a := -PI * 0.5 + q * PI / 5.0
+				pts.append(c + Vector2(0, r * 0.32) + Vector2(cos(a), sin(a)) * r * (0.34 if q % 2 == 0 else 0.15))
+			on.draw_colored_polygon(pts, col.lightened(0.55))
 		"flame":
 			var p := PackedVector2Array()
 			for q: Vector2 in [Vector2(0.06, -1.05), Vector2(0.20, -0.62), Vector2(0.58, -0.30), Vector2(0.74, 0.18), Vector2(0.60, 0.62), Vector2(0.26, 0.90), Vector2(-0.22, 0.92), Vector2(-0.60, 0.64), Vector2(-0.72, 0.20), Vector2(-0.56, -0.18), Vector2(-0.34, -0.44), Vector2(-0.26, -0.06), Vector2(-0.10, -0.34), Vector2(-0.12, -0.72)]:

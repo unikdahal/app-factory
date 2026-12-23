@@ -67,8 +67,9 @@ func _draw() -> void:
 		draw_string_outline(f, Vector2(x, p.y - 1), name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 22 if last or here else 19, 6, Color(0.01, 0.02, 0.06, 0.6 * a))
 		draw_string(f, Vector2(x, p.y - 1), name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 22 if last or here else 19, Color(Ui.GOLD if last or here else Color.WHITE, a))
 		var line: String = Words.say("road_%d_line" % (i + 1))
-		draw_string_outline(g, Vector2(x, p.y + 19), line, HORIZONTAL_ALIGNMENT_LEFT, size.x - x - 8, 15, 5, Color(0.01, 0.02, 0.06, 0.6 * a))
-		draw_string(g, Vector2(x, p.y + 19), line, HORIZONTAL_ALIGNMENT_LEFT, size.x - x - 8, 15, Color(Ui.SOFT.lightened(0.25), a))
+		var px := Ui.fit(g, line, size.x - x - 10, 15)
+		draw_string_outline(g, Vector2(x, p.y + 19), line, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 5, Color(0.01, 0.02, 0.06, 0.6 * a))
+		draw_string(g, Vector2(x, p.y + 19), line, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(Ui.SOFT.lightened(0.25), a))
 		if here:
 			var w := f.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 			var t: String = Words.say("you_are_here")

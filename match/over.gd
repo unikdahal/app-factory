@@ -213,6 +213,7 @@ func next_ball(first := false) -> void:
 	_trail.clear()
 	_path.clear()
 	_round.clear()
+	on_him = false
 	_pace.fill(0.0)
 	_feet = 0.0
 	_run_up = RUN_UP if first or not _early_tap else RUN_UP_QUICK
@@ -672,8 +673,8 @@ func _known_at() -> float:
 func _time_to_look() -> float:
 	if _result.out != BallRule.Out.NO:
 		return 1.35
-	if _result.six:
-		return 1.75
+	if _result.six or (_result.four and _last_perfect):
+		return 2.05 if not calm else 1.6
 	if _result.four:
 		return 1.45
 	return 0.85 if _called else (0.60 if _result.runs > 0 else 0.45)
@@ -804,7 +805,10 @@ func _after_bat(t: float, dt: float) -> void:
 		var wide := 0.05 * clampf(cam.global_position.distance_to(p) * tan(deg_to_rad(cam.fov * 0.5)) / 4.6, 1.0, 3.0)
 		view.draw_streak(_trail, cam.global_position, wide, Color(1.0, 0.97, 0.80, 0.9 if _last_perfect else 0.45))
 	_chase(s, p, dt)
-	_follow(p, s, dt)
+	if _his_moment(t):
+		_show_him(t - _said_at - 0.62, dt)
+	else:
+		_follow(p, s, dt)
 
 
 ## After the rope: the ball rolls against a house, or comes down on a roof.
@@ -1016,7 +1020,7 @@ func _after_cut() -> void:
 func _close_ball() -> void:
 	var r := _result
 	hud.replay("")
-	if _replay >= 0.0:
+	if _replay >= 0.0 or _heard.has("his_moment"):
 		Hours.film(false)
 	_replay = -1.0
 	ball_done.emit(r)
@@ -1152,6 +1156,8 @@ func _show_batter(t: float) -> void:
 			else:
 				_twist = null
 		_bat_pose = p
+		if _his_moment(t):
+			return
 		if s > 1.0 and _said and (_result.four or _result.six):
 			_joy(s)
 		else:
@@ -1193,6 +1199,40 @@ func _joy(s: float) -> void:
 	var p := Pose.new()
 	p.mix(a, b, k * k * (3.0 - 2.0 * k))
 	view.pose_batter(p)
+
+
+## After a six, or a four that was hit perfectly, one looks at him and no longer at the ball. For a second it is about the boy.
+func _his_moment(t: float) -> bool:
+	return state == State.AFTER and _said and not calm and not _early_tap and (_result.six or (_result.four and _last_perfect)) and t - _said_at > 0.62
+
+
+func _show_him(u: float, dt: float) -> void:
+	var r := view.batter
+	if _once("his_moment"):
+		cut_at = Engine.get_process_frames()
+		on_him = true
+		Rig.cut()
+		Hours.film(true)
+		r.position = Vector3(0.0, 0, -0.4)
+		r.rotation.y = atan2(2.45, -2.35) + 0.10
+		r.face(1 if _ball["seed"] % 3 == 2 else 4)
+		view.draw_streak(PackedVector3Array(), Vector3(), 0, Color.WHITE)
+		sounds.play("clap", -7.0)
+	view.pose_runner(r, view.bat, Moves.salute(int(_ball["seed"]) % 3, u))
+	# From below, slowly nearer: he looks tall.
+	var k := smoothstep(0.0, 1.5, u)
+	# The sun stands on his side, so his face has a light and a dark half.
+	_cam_pos = Vector3(2.45, 1.12 + 0.06 * k, -2.75) * Vector3(1.0 - 0.10 * k, 1, 1.0 - 0.10 * k)
+	_cam_look = Vector3(0.0, 1.58, -0.4)
+	_cam_fov = 37.0
+	_cam_v = Vector3()
+	_look_v = Vector3()
+	_fov_v = 0.0
+	_aim_camera()
+
+
+var on_him := false
+var cut_at := -1                          # the picture in which the eye went somewhere else on purpose
 
 
 func _idle_people(_dt: float) -> void:

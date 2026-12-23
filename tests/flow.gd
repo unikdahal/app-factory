@@ -88,7 +88,7 @@ func go() -> void:
 		if o._offered > 0.3 and d.chance(0.04):
 			o.call_run()
 			calls += 1
-		if main.hud.shade > 0.93 or o.state == OverPlay.State.REPLAY:
+		if main.hud.shade > 0.93 or o.state == OverPlay.State.REPLAY or o.cut_at >= Engine.get_process_frames() - 1:   # a cut is a cut
 			was.clear()
 			continue
 		o_s = o._t(Clock.ms()) - o._contact

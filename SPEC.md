@@ -224,6 +224,10 @@ The owner asked for a professional body and stance without equipment, a home for
 | Batting | `Moves.stance`, `Moves.shot` | Stance, backlift and all 25 shots were looked at again with the new body |
 | Light | `look/hours.gd`, `look/shaders/` | One colour grade for all pictures, dark spots under shoes, a real pitch with worn places |
 | Career | `Career.add_match`, `Career.step`, `life/road.gd` | Totals that every chapter adds to. Seven steps: street, school, district, state, big league, country, world final |
+| Milestones | `Career.MILES` | Runs, fours, sixes, perfect hits and wins of the whole career, each paid once. They have no date and can't be lost |
+| Blending | `Rig.soften` | A jump is a sudden change of speed, not speed. Fast movements stay fast, sudden new poses melt in. Before this, movements from a strip were never softened, because the strip gives the same pose object again and again |
+| The hero's moment | `OverPlay._show_him`, `Moves.salute` | After a six or a perfect four the eye goes to him for a second and a half. Off with calm pictures, ends with a tap |
+| Texts | `Ui.fit`, `Ui.lines` | No text on the board or in a bubble is cut any more. Two of them were: the third line of a bubble and the rule "over a roof is out" |
 | Screens | `life/title.gd`, `life/ui.gd`, `life/home.gd` | Splash and title are the same picture. New people see the road and the cup, then dream of the world final and wake up in the street. Whoever comes back is home after a moment |
 | Sound | `sound/stadium.py` | Music of a full stadium for title and dream |
 
