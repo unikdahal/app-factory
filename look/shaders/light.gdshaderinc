@@ -1,11 +1,14 @@
 // One evening for everything. The sun is low and warm, the sky gives soft light from all sides,
 // the ground throws some of it back. All sums are done in linear light, and shown like a film would.
 const vec3 SUN = vec3(-0.7747, 0.4067, -0.4842);
-const vec3 SUN_LIGHT = vec3(3.10, 2.02, 1.10);
-const vec3 SKY_UP = vec3(0.40, 0.42, 0.66);
-const vec3 SKY_SIDE = vec3(0.92, 0.62, 0.44);
-const vec3 GROUND_BACK = vec3(0.60, 0.36, 0.20);
-const vec3 HAZE = vec3(0.80, 0.45, 0.27);
+const vec3 SUN_LIGHT = vec3(3.15, 2.52, 1.78);
+const vec3 SKY_UP = vec3(0.50, 0.64, 0.96);
+const vec3 SKY_SIDE = vec3(0.80, 0.78, 0.80);
+const vec3 GROUND_BACK = vec3(0.62, 0.47, 0.32);
+const vec3 HAZE = vec3(0.72, 0.70, 0.70);
+
+// The light from all sides was worked out for an orange evening. This makes it the light of a clear afternoon.
+const vec3 CLEAR = vec3(0.90, 1.16, 1.60);
 
 uniform highp sampler2D ground_far : hint_default_black, filter_linear, repeat_disable;
 uniform mediump sampler2DArray surfaces : filter_linear_mipmap, repeat_enable;
@@ -28,7 +31,7 @@ vec3 air(vec3 c, float distance_m) {
 // Soft light for people and things that move.
 vec3 around(vec3 n) {
 	vec3 side = SKY_SIDE * (0.72 + 0.55 * dot(n, vec3(-0.848, 0.0, -0.530)));
-	return mix(mix(GROUND_BACK, side, smoothstep(-0.9, 0.15, n.y)), SKY_UP * 1.15, smoothstep(0.0, 1.1, n.y)) * 0.62;
+	return mix(mix(GROUND_BACK, side, smoothstep(-0.9, 0.15, n.y)), SKY_UP * 1.15, smoothstep(0.0, 1.1, n.y)) * 0.70;
 }
 
 // Is this place in the shade of a house? Follow the sunlight down to the ground and look there.

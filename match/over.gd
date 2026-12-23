@@ -29,6 +29,7 @@ var air_hit := false                     # Easy: the switch between ground and a
 var state := State.WAIT
 var paused := false
 
+var plan := {}                            # the match that is played. Empty: practice, one over after the other
 var opening := false                     # the very first ball of a new game
 var over_no := 1
 var best := 0
@@ -108,12 +109,26 @@ func start_over(seed_value: int) -> void:
 
 ## After a break the ball that was in the air is bowled again. Nothing is counted twice.
 func again() -> void:
-	if state != State.DONE and results.size() < needed():
+	if state != State.DONE and not finished():
 		next_ball(true)
 
 
 func needed() -> int:
-	return 1 if opening else 6
+	return 1 if opening else int(plan.balls) if not plan.is_empty() else 6
+
+
+func outs() -> int:
+	var n := 0
+	for r: Dictionary in results:
+		n += int(r.out != 0)
+	return n
+
+
+## A match ends early when the runs are there or nobody is left to bat.
+func finished() -> bool:
+	if results.size() >= needed():
+		return true
+	return not plan.is_empty() and not opening and (total() >= int(plan.need) or outs() >= int(plan.outs))
 
 
 # ---------------------------------------------------------------- one ball
@@ -129,6 +144,10 @@ func next_ball(first := false) -> void:
 	if tune.flight_ms > 0.0:
 		g.flight_ms = tune.flight_ms
 	_ground = g
+	if not plan.is_empty():
+		g.level = plan.level
+		g.flight_ms = plan.flight
+		kinds = plan.kinds.map(func(k: float) -> int: return int(k))
 	if opening:
 		g.flight_ms = 1300.0
 		_ball = BallRule.make(g, BallRule.Kind.STRAIGHT, BallRule.Length.FULL, 0.35, false, Dice.mix(_seed, n))
@@ -179,6 +198,8 @@ func touch(kind: int, at_ms: float, p: Vector2) -> void:
 		return
 	var what := thumb.feed(kind, at_ms, p)
 	if kind == 0:
+		if state == State.DONE and (not plan.is_empty() or opening):
+			return
 		if state == State.DONE and _since() > 0.7:
 			hud.leave_summary()
 			ball_done.emit({})
@@ -620,10 +641,13 @@ func _event(e: Array, p: Vector3) -> void:
 		"four":
 			sounds.play("drum_four", -4.0)
 			sounds.play("cheer", -4.0)
+			sounds.play("clap", -3.0, 0.97 + 0.02 * (_ball["seed"] % 4))
 			view.batter.face(1)
 		"six":
 			sounds.play("big_cheer", -2.0)
 			sounds.play("drum_six", -4.0)
+			sounds.play("clap_big", -2.0)
+			sounds.play("whistle", -7.0, 0.94 + 0.03 * (_ball["seed"] % 4))
 			view.batter.face(1)
 		"caught":
 			sounds.play("gloves", -2.0)
@@ -661,12 +685,14 @@ func _finish_ball() -> void:
 		log_.pop_front()
 	hud.board(self)
 	ball_done.emit(r)
-	if results.size() >= needed():
+	if finished():
 		_go(State.DONE)
 		view.draw_streak(PackedVector3Array(), Vector3(), 0, Color.WHITE)
 		view.ball.visible = false
 		view.ball_shadow.visible = false
 		sounds.play("cheer" if total() >= 8 or opening else "hey", -5.0)
+		if total() >= 8 or opening:
+			sounds.play("clap", -5.0)
 	else:
 		view.draw_streak(PackedVector3Array(), Vector3(), 0, Color.WHITE)
 		next_ball()

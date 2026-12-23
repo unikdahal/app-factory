@@ -12,7 +12,7 @@ void fragment() {
 	vec3 n = normalize(facing);
 	vec3 v = normalize(CAMERA_POSITION_WORLD - world);
 	float sun = open_sky(world);
-	vec3 o = c * (SUN_LIGHT * smoothstep(-0.2, 1.0, dot(n, SUN)) * sun * 0.5 + around(n) * 0.62);
+	vec3 o = c * (SUN_LIGHT * smoothstep(-0.2, 1.0, dot(n, SUN)) * sun * 0.5 + around(n) * 1.05);
 	// The wet eye mirrors the sky and the sun.
 	vec3 r = reflect(-v, n);
 	o += mix(SKY_SIDE, SKY_UP, smoothstep(0.0, 0.5, r.y)) * smoothstep(0.05, 0.35, r.y) * 0.075;

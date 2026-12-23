@@ -19,7 +19,6 @@ static func dress(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("ground_far", load("res://look/baked/ground_far.png"))
 	m.set_shader_parameter("ground_near", load("res://look/baked/ground_near.png"))
 	m.set_shader_parameter("surfaces", load("res://look/baked/surfaces.png"))
-	m.set_shader_parameter("faces", load("res://look/baked/faces.png"))
 
 
 static func shader(name: String) -> ShaderMaterial:

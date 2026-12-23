@@ -12,7 +12,7 @@ void fragment() {
 	vec4 t = texture(colours, UV);
 	vec3 c = linear(t.rgb);
 	vec2 s = texture(bumps, UV).rg;
-	vec3 n = bumped(vec3(s, 1.0), 1.25, FRONT_FACING);
+	vec3 n = bumped(vec3(s, sqrt(max(1.0 - dot(s * 2.0 - 1.0, s * 2.0 - 1.0), 0.0)) * 0.5 + 0.5), 1.0, FRONT_FACING);
 	vec3 v = normalize(CAMERA_POSITION_WORLD - world);
 	float open_ = FRONT_FACING ? t.a : 0.25;
 	float sun = open_sky(world) * smoothstep(0.08, 0.55, open_);

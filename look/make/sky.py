@@ -1,4 +1,4 @@
-"""The evening sky as one wide picture: the way around is x, the height is y. python3 look/make/sky.py"""
+"""The afternoon sky as one wide picture: the way around is x, the height is y. python3 look/make/sky.py"""
 import pathlib
 import cv2
 import numpy as np
@@ -33,9 +33,9 @@ def ramp(x, stops):
     return np.stack([np.interp(x, [s[0] for s in stops], [s[1][i] for s in stops]) for i in range(3)], -1)
 
 
-base = ramp(up, [(0, (.99, .60, .30)), (.07, (1.0, .63, .36)), (.20, (.93, .53, .40)), (.42, (.62, .40, .47)), (.70, (.34, .29, .47)), (1, (.22, .22, .42))])
+base = ramp(up, [(0, (.86, .82, .76)), (.07, (.80, .82, .82)), (.20, (.60, .72, .83)), (.42, (.39, .57, .77)), (.70, (.25, .43, .67)), (1, (.18, .34, .58))])
 s = np.clip(D @ SUN, 0, 1)
-base += (s ** 6)[..., None] * [.26, .17, .05] + (s ** 60)[..., None] * [.35, .28, .16]
+base += (s ** 6)[..., None] * [.20, .13, .02] + (s ** 60)[..., None] * [.35, .30, .20]
 # Clouds lie on a flat layer above, so they get smaller towards the horizon.
 q = D / (up[..., None] + .16)
 P = np.stack([q[..., 0] * 1.25, q[..., 2] * 1.7, up * 0], -1) + 40
@@ -46,11 +46,11 @@ d1 = fbm(P + way * 1.1 + toward, 1)
 cover = np.clip((d0 - .50) / .17, 0, 1) * np.clip(up / .05, 0, 1)
 cover = cover * cover * (3 - 2 * cover)
 light = np.clip(.52 + (d0 - d1) * 5.2, 0, 1)
-body = ramp(up, [(0, (.80, .43, .30)), (.3, (.52, .33, .38)), (1, (.32, .26, .40))])
-lit = ramp(up, [(0, (1.0, .74, .44)), (.3, (1.0, .72, .52)), (1, (.90, .66, .60))])
+body = ramp(up, [(0, (.74, .70, .68)), (.3, (.60, .62, .68)), (1, (.48, .53, .62))])
+lit = ramp(up, [(0, (1.0, .93, .80)), (.3, (1.0, .96, .88)), (1, (.97, .95, .92))])
 cloud = body * (1 - light[..., None]) + lit * light[..., None] + (s ** 5)[..., None] * .18
 thin = np.clip((fbm(np.stack([q[..., 0] * .6 + q[..., 2] * .3, q[..., 2] * 3.4, up * 0], -1) + 11, 30) - .50) / .3, 0, 1) * .42
-img = base * (1 - thin[..., None]) + (base * .55 + np.array([.46, .36, .30]) * .75) * thin[..., None]
+img = base * (1 - thin[..., None]) + (base * .55 + np.array([.55, .56, .56]) * .80) * thin[..., None]
 a = (cover * .86)[..., None]
 img = img * (1 - a) + cloud * a
 disc = np.clip((D @ SUN - .99935) / .0002, 0, 1)[..., None]

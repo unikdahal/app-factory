@@ -13,7 +13,7 @@ void vertex() {
 
 void fragment() {
 	vec4 t = texture(colours, UV);
-	vec3 c = linear(t.rgb) * tone;
+	vec3 c = linear(t.rgb) * tone * 1.12;
 	vec3 base = normalize(facing);
 	vec3 n = bumped(vec3(texture(bumps, UV).rg, 1.0), 0.55, true);
 	vec3 v = normalize(CAMERA_POSITION_WORLD - world);
@@ -22,18 +22,18 @@ void fragment() {
 	float d = dot(n, SUN);
 	float ds = dot(base, SUN);
 	// Red light travels farthest under the skin.
-	vec3 wrap = vec3(0.34, 0.12, 0.05);
+	vec3 wrap = vec3(0.30, 0.17, 0.12);
 	vec3 direct = clamp((vec3(mix(ds, d, 0.35), mix(ds, d, 0.75), d) + wrap) / (1.0 + wrap), 0.0, 1.0);
-	direct *= direct * (3.0 - 2.0 * direct) * 0.35 + 0.65;
+	direct *= 0.80 + 0.20 * direct;
 	float closed = smoothstep(0.10, 0.62, open_);
-	vec3 soft = around(normalize(mix(n, base, 0.4)));
+	vec3 soft = around(normalize(mix(n, base, 0.4))) * 1.55;
 	// Closed corners are not grey but deep red.
 	vec3 ao = pow(vec3(clamp(open_, 0.02, 1.0)), vec3(0.72, 1.05, 1.20));
 	vec3 o = c * (SUN_LIGHT * direct * sun * mix(vec3(0.42, 0.30, 0.27), vec3(1.0), closed) + soft * ao);
 	vec3 h = normalize(v + SUN);
 	float nh = max(dot(n, h), 0.0);
 	float fres = 0.028 + 0.55 * pow(1.0 - max(dot(v, h), 0.0), 5.0);
-	float shine = pow(nh, 26.0) * 3.4 + pow(nh, 90.0) * (4.0 + 34.0 * wet);
+	float shine = pow(nh, 22.0) * 0.55 + pow(nh, 70.0) * (0.8 + 14.0 * wet);
 	o += SUN_LIGHT * sun * shine * fres * step(0.0, d) * closed;
 	float edge = pow(1.0 - max(dot(n, v), 0.0), 4.0);
 	o += soft * edge * (0.24 + 0.4 * wet) * open_;

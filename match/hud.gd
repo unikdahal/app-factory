@@ -5,7 +5,7 @@ extends Control
 signal open_settings
 
 const WALL := 104.0
-const DARK := Color(0.20, 0.12, 0.26)
+const DARK := Color(0.04, 0.07, 0.15)
 const GOLD := Color("#FFD98A")
 
 var top := 0.0                       # the notch
@@ -35,6 +35,7 @@ func _ready() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://look/shaders/wall.gdshader")
 	_wall.material = m
+	_wall.visible = false
 	add_child(_wall)
 	_over = _layer(_draw_over)
 	_over.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -72,7 +73,7 @@ func _layout() -> void:
 	(_wall.material as ShaderMaterial).set_shader_parameter("size", _wall.size)
 	_board.position = Vector2(0, top)
 	_board.size = Vector2(size.x, WALL)
-	_gear.position = Vector2(size.x - 56, top + 4)
+	_gear.position = Vector2(size.x - 60, top - 4)
 	_gear.size = Vector2(52, 52)
 	_air.size = Vector2(190, 56)
 	_air.position = Vector2(size.x - 206, size.y - 96)
@@ -178,36 +179,64 @@ func _process(real_dt: float) -> void:
 func _draw_board() -> void:
 	if game == null:
 		return
-	var c := Looks.CHALK
 	var w := size.x
-	Chalk.write(_board, _shown_total, Vector2(20, 26), 60, c, _write, 3)
-	# Six places for six balls, as a child would write them.
-	var x0 := 128.0
-	var gap := minf(34.0, (w - 66.0 - x0) / 6.0)
 	var f := Ui.font()
-	var head: String = Words.say("last_ball") if game.opening else Words.say("over") % game.over_no
-	_board.draw_string(f, Vector2(x0, 34), head, HORIZONTAL_ALIGNMENT_LEFT, w - x0 - 58, 17, Color(c, 0.92))
-	for i in game.needed():
-		var p := Vector2(x0 + gap * i, 48)
-		if i < game.results.size():
-			var r: Dictionary = game.results[i]
-			var s := "W" if r.out != BallRule.Out.NO else ("." if r.runs == 0 else str(r.runs))
-			Chalk.write(_board, s, p, 25, GOLD if r.runs >= 4 else c, 1.0, i + 11)
-		else:
-			_board.draw_line(p + Vector2(1, 25), p + Vector2(17, 24.4), Color(c, 0.5 if i > game.results.size() else 1.0), 2.4, true)
-	if not game.opening and game.best > 0:
-		_board.draw_string(f, Vector2(x0, 97), Words.say("best") % game.best, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(c, 0.85))
+	var h := Ui.font(true)
+	var match_: bool = not game.plan.is_empty() and not game.opening
+	_board.draw_style_box(Ui.panel(Color(Ui.DEEP, 0.80), 20), Rect2(10, 6, w - 78, WALL - 14))
+	# The runs, large. They jump a little when they change.
+	var pop := 1.0 + 0.22 * sin(_write * PI) * float(_write < 1.0)
+	var px := int(50.0 * pop)
+	_board.draw_string(h, Vector2(24, 60 + (px - 50) * 0.3), _shown_total, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color.WHITE)
+	var x0 := 24.0 + maxf(h.get_string_size(_shown_total, HORIZONTAL_ALIGNMENT_LEFT, -1, 50).x, 30.0) + 14.0
+	var head: String = Words.say("over") % game.over_no
+	var line: String = Words.say("best") % game.best if game.best > 0 else ""
+	if game.opening:
+		head = Words.say("last_ball")
+		line = ""
+	elif match_:
+		var need := maxi(0, int(game.plan.need) - game.total())
+		head = Words.say("need_now") % [need, game.needed() - game.results.size()] if need > 0 else Words.say("won")
+		line = ""
+	_board.draw_string(h, Vector2(x0, 36), head, HORIZONTAL_ALIGNMENT_LEFT, w - 88 - x0, 20, Ui.GOLD)
+	if match_:
+		# Sticks that still stand: how often you may still be out.
+		for i in int(game.plan.outs):
+			var up: bool = i < int(game.plan.outs) - game.outs()
+			var at := Vector2(x0 + 10 + i * 22, 54)
+			Draw.paint(_board, "stumps", at, 9, Color.WHITE if up else Color(Ui.SOFT, 0.28))
+	elif line != "":
+		_board.draw_string(f, Vector2(x0, 60), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Ui.SOFT)
+	# One mark for each ball.
+	var n: int = game.needed()
+	var step := minf(24.0, (w - 112.0) / n)
+	var r_ := minf(9.5, step * 0.44)
+	for i in n:
+		var p := Vector2(32 + step * i, 80)
+		if i >= game.results.size():
+			_board.draw_arc(p, r_ - 1.5, 0, TAU, 20, Color.WHITE if i == game.results.size() else Color(Ui.SOFT, 0.45), 1.6, true)
+			continue
+		var r: Dictionary = game.results[i]
+		var out: bool = r.out != BallRule.Out.NO
+		var c := Ui.RED if out else (Ui.GOLD if r.runs >= 4 else (Ui.TEAL if r.runs > 0 else Ui.EDGE))
+		_board.draw_circle(p, r_, c, true, -1.0, true)
+		if r_ > 6.0:
+			var t := "W" if out else str(r.runs)
+			var tw := h.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+			_board.draw_string(h, p + Vector2(-tw * 0.5, 4.8), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#1A1204") if r.runs >= 1 and not out else Color.WHITE)
 	# The ring with the fielders: bat in the middle, up is the bowler.
-	var o := Vector2(w - 31, 80)
-	_board.draw_arc(o, 22, 0, TAU, 40, Color(c, 0.75), 1.6, true)
-	_board.draw_line(o + Vector2(0, -6), o + Vector2(0, 1), Color(c, 0.75), 2.4, true)
+	var o := Vector2(w - 34, 74)
+	_board.draw_circle(o, 25, Color(Ui.DEEP, 0.80), true, -1.0, true)
+	_board.draw_arc(o, 22, 0, TAU, 40, Color(Color.WHITE, 0.55), 1.4, true)
+	_board.draw_line(o + Vector2(0, -5), o + Vector2(0, 1), Ui.GOLD, 2.6, true)
 	for a: Vector3 in game._fielder_at:
-		_board.draw_circle(o + Vector2(a.x, a.z) / 32.0 * 21.0, 2.6, c)
+		_board.draw_circle(o + Vector2(a.x, a.z) / 32.0 * 20.0, 2.6, Ui.RED, true, -1.0, true)
 
 
 func _draw_gear() -> void:
 	var o := Vector2(26, 26)
-	var c := Color(Looks.CHALK, 0.9)
+	_gear.draw_circle(o, 21, Color(Ui.DEEP, 0.80), true, -1.0, true)
+	var c := Color(Looks.CHALK, 0.95)
 	for i in 3:
 		var y := -7.0 + i * 7.0
 		_gear.draw_line(o + Vector2(-10, y), o + Vector2(10, y), c, 2.2, true)
@@ -291,22 +320,22 @@ func _bubble(text: String, a: float) -> void:
 	var f := Ui.font(true)
 	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 34
 	var at := Vector2(size.x * 0.5 - w * 0.5, size.y * 0.30)
-	_over.draw_style_box(Ui.box(Color(Ui.PAPER, a), 18), Rect2(at, Vector2(w, 46)))
-	_over.draw_colored_polygon(PackedVector2Array([at + Vector2(w * 0.5 - 9, 45), at + Vector2(w * 0.5 + 9, 45), at + Vector2(w * 0.5 + 2, 58)]), Color(Ui.PAPER, a))
-	_over.draw_string(f, at + Vector2(17, 32), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(Ui.INK, a))
+	_over.draw_style_box(Ui.box(Color(Color.WHITE, a), 18), Rect2(at, Vector2(w, 46)))
+	_over.draw_colored_polygon(PackedVector2Array([at + Vector2(w * 0.5 - 9, 45), at + Vector2(w * 0.5 + 9, 45), at + Vector2(w * 0.5 + 2, 58)]), Color(Color.WHITE, a))
+	_over.draw_string(f, at + Vector2(17, 32), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(Ui.DEEP, a))
 
 
 func _draw_summary() -> void:
 	var k := clampf(_summary_t / 0.30, 0.0, 1.0)
 	k = 1.0 - (1.0 - k) * (1.0 - k)
-	var h := 214.0
+	var h := 226.0
 	var y := lerpf(size.y, size.y - h, k)
-	_over.draw_style_box(Ui.box(Ui.PAPER, 28), Rect2(0, y, size.x, h + 40))
+	_over.draw_style_box(Ui.panel(Color(Ui.PANEL, 0.97), 28), Rect2(0, y, size.x, h + 40))
 	var f := Ui.font(true)
-	_over.draw_string(f, Vector2(24, y + 48), _summary.title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 48, 32, Ui.INK)
-	_over.draw_string(Ui.font(), Vector2(24, y + 78), _summary.line, HORIZONTAL_ALIGNMENT_LEFT, size.x - 48, 18, Ui.MUTED)
-	var by := y + 108
-	_over.draw_style_box(Ui.box(Ui.INK, 22), Rect2(20, by, size.x - 40, 68))
+	_over.draw_string(f, Vector2(24, y + 50), _summary.title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 48, 34, Color.WHITE)
+	_over.draw_string(Ui.font(), Vector2(24, y + 80), _summary.line, HORIZONTAL_ALIGNMENT_LEFT, size.x - 48, 18, Ui.SOFT)
+	var by := y + 110
+	_over.draw_style_box(Ui.solid(Ui.GOLD, Color("#C27F0E"), 20), Rect2(20, by, size.x - 40, 66))
 	var t: String = _summary.button
 	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x
-	_over.draw_string(f, Vector2(size.x * 0.5 - w * 0.5, by + 43), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Ui.PAPER)
+	_over.draw_string(f, Vector2(size.x * 0.5 - w * 0.5, by + 41), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#3A2300"))

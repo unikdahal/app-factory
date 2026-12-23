@@ -26,6 +26,11 @@ const READ_MS := 70.0
 const PUSH_BELOW_DP := 48.0
 const BIG_FROM_DP := 110.0
 
+## A shot that suits the ball less than this is a wrong shot. The two costs are parts of the speed.
+const WRONG_BELOW := 0.62
+const WRONG_COST := 0.58
+const EDGE_COST := 0.34
+
 const REACH := 1.0
 const FIELDER_SPEED := 6.2
 const FIELDER_WAIT := 0.35
@@ -45,11 +50,11 @@ const TUNING := {
 }
 
 const GROUNDS := {
-	"street": {"rope": 32.0, "pitch": 15.0, "flight_ms": 1050.0, "run_s": 2.45, "level": 0.0},
-	"school": {"rope": 48.0, "pitch": 16.5, "flight_ms": 950.0, "run_s": 2.8, "level": 0.12},
-	"club": {"rope": 62.0, "pitch": 17.7, "flight_ms": 880.0, "run_s": 2.75, "level": 0.35},
-	"league": {"rope": 62.0, "pitch": 17.7, "flight_ms": 760.0, "run_s": 2.75, "level": 0.6},
-	"country": {"rope": 62.0, "pitch": 17.7, "flight_ms": 700.0, "run_s": 2.75, "level": 0.85},
+	"street": {"rope": 32.0, "pitch": 15.0, "flight_ms": 1050.0, "run_s": 2.45, "level": 0.0, "strict": 0.70, "rough": 3.9},
+	"school": {"rope": 48.0, "pitch": 16.5, "flight_ms": 950.0, "run_s": 2.8, "level": 0.12, "strict": 0.8},
+	"club": {"rope": 62.0, "pitch": 17.7, "flight_ms": 880.0, "run_s": 2.75, "level": 0.35, "strict": 1.0},
+	"league": {"rope": 62.0, "pitch": 17.7, "flight_ms": 760.0, "run_s": 2.75, "level": 0.6, "strict": 1.0},
+	"country": {"rope": 62.0, "pitch": 17.7, "flight_ms": 700.0, "run_s": 2.75, "level": 0.85, "strict": 1.0},
 }
 
 ## Fielders as [angle, distance]. The street has five friends, the others nine besides bowler and keeper.
@@ -197,7 +202,7 @@ static func strike(b: Dictionary, touch: Dictionary, player: Dictionary, ground:
 	var d := Dice.new(Dice.mix(b["seed"], 21))
 	var stroke: int = touch.stroke
 	var r := {"stroke": stroke, "t": 0.0, "suit": 0.0, "window": 1.0, "quality": 0.0, "out": Out.NO,
-		"angle": 0.0, "speed": 0.0, "rise": 0.0, "contact": Contact.LEFT}
+		"angle": 0.0, "speed": 0.0, "rise": 0.0, "wrong": 0.0, "contact": Contact.LEFT}
 	if stroke == Stroke.NONE:
 		if hits_stumps(b):
 			r.out = Out.BOWLED
@@ -250,11 +255,18 @@ static func strike(b: Dictionary, touch: Dictionary, player: Dictionary, ground:
 			r.speed = tune.big_v + tune.big_q * q + 3.5 * player.power
 			r.rise = 35.0
 			spread = 4.0 + 16.0 * (1.0 - q)
+	# The wrong shot for this ball, or a thick edge: little of the swing gets into the ball,
+	# and a big swing sends it up instead of far. Grounds are more and more strict about it.
+	var strict: float = ground.get("strict", 1.0)
+	var wrong := strict * clampf((WRONG_BELOW - suit) / WRONG_BELOW, 0.0, 1.0)
+	var thin := strict * (1.0 if r.contact == Contact.EDGE else 0.0)
+	r.wrong = wrong
+	r.speed *= (1.0 - WRONG_COST * wrong) * (1.0 - EDGE_COST * thin)
 	spread *= 1.0 - 0.45 * player.placing
 	# Early goes to the leg side, late to the off side.
 	r.angle = DMath.wrap_deg(touch.angle + tune.turn * t + 0.5 * spread * d.bell())
 	if stroke == Stroke.BIG:
-		r.rise = 35.0 + 5.0 * (1.0 - q) * d.bell()
+		r.rise = minf(35.0 + 5.0 * (1.0 - q) * d.bell() + 20.0 * maxf(wrong, thin), 68.0)
 	if r.contact == Contact.EDGE and d.chance(0.10 + 0.07 * minf(1.0, level + (0.5 if stroke == Stroke.BIG else 0.0))):
 		r.out = Out.CAUGHT_BEHIND
 	return r
@@ -286,6 +298,7 @@ static func flight(b: Dictionary, r: Dictionary, field: Array, ground: Dictionar
 	var flat: float = r.speed * DMath.cos_deg(r.rise)
 	var up: float = r.speed * DMath.sin_deg(r.rise)
 	var drag: float = tune.drag
+	var rough: float = ground.get("rough", GRASS)
 	var n := field.size()
 	var fx := PackedFloat64Array()
 	var fz := PackedFloat64Array()
@@ -364,7 +377,7 @@ static func flight(b: Dictionary, r: Dictionary, field: Array, ground: Dictionar
 			break
 		# Move.
 		if rolling:
-			flat = maxf(0.0, flat - GRASS * STEP)
+			flat = maxf(0.0, flat - rough * STEP)
 			if flat <= 0.0 and tick % 4 == 0 and t > busy_until and n == 0:
 				break
 		else:

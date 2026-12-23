@@ -24,7 +24,16 @@ func _one(path: String, who: String) -> void:
 		var r := b.slice(at[0], at[0] + count * 4).to_int32_array()
 		at[0] += count * 4
 		return r
+	var far := FileAccess.get_file_as_bytes(path.get_basename() + ".lod")
+	var fat := 0
 	for part: Dictionary in head.parts:
+		var lods := {}
+		var levels := far.decode_u32(fat)
+		fat += 4
+		for i in levels:
+			var size := far.decode_u32(fat + 4)
+			lods[far.decode_float(fat)] = far.slice(fat + 8, fat + 8 + size * 4).to_int32_array()
+			fat += 8 + size * 4
 		var c := int(part.points)
 		var a := []
 		a.resize(Mesh.ARRAY_MAX)
@@ -48,20 +57,20 @@ func _one(path: String, who: String) -> void:
 		var m := ArrayMesh.new()
 		var shapes: Array = []
 		if not part.shapes.is_empty():
-			m.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
+			m.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
 			for s: String in part.shapes:
 				m.add_blend_shape(s)
 				var d := []
 				d.resize(3)
-				d[0] = _v3(floats.call(c * 3))
-				var zn := PackedVector3Array()
-				zn.resize(c)
-				d[1] = zn
-				var zt := PackedFloat32Array()
-				zt.resize(c * 4)
-				d[2] = zt
+				# Whole places, not differences: directions are packed small, and a difference of zero cannot be packed.
+				var moved := _v3(floats.call(c * 3))
+				for i in c:
+					moved[i] += a[Mesh.ARRAY_VERTEX][i]
+				d[0] = moved
+				d[1] = a[Mesh.ARRAY_NORMAL]
+				d[2] = a[Mesh.ARRAY_TANGENT]
 				shapes.append(d)
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, shapes)
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, shapes, lods)
 		if part.name == "skin":
 			m.set_meta("bones", PackedStringArray(head.bones))
 			var rest := PackedVector3Array()

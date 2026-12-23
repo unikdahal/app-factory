@@ -1,12 +1,12 @@
 class_name Ui
 ## Sizes, letters and buttons for all pages. One place, so every page looks the same.
 
-const INK := Color("#33264A")
-const PAPER := Color("#FBF1DF")
-const PAPER2 := Color("#F1DDBF")
-const MUTED := Color("#6E5A6B")
-const LINE := Color("#DCC19D")
-const BRICK := Color("#A9472F")
+const INK := Color("#F4F7FF")
+const PAPER := Color("#14264A")
+const PAPER2 := Color("#22396B")
+const MUTED := Color("#B4C3E4")
+const LINE := Color("#34538F")
+const BRICK := Color("#FFC936")
 
 static var _fonts := {}
 
@@ -97,10 +97,10 @@ static func choice(names: Array, chosen: int, on_pick: Callable) -> HBoxContaine
 	var paint := func(which: int) -> void:
 		for i in all.size():
 			var yes := i == which
-			all[i].add_theme_stylebox_override("normal", box(INK if yes else PAPER2, 16, Vector4(8, 8, 8, 8)))
-			all[i].add_theme_stylebox_override("hover", box(INK if yes else PAPER2, 16, Vector4(8, 8, 8, 8)))
+			all[i].add_theme_stylebox_override("normal", box(GOLD if yes else PAPER2, 16, Vector4(8, 8, 8, 8)))
+			all[i].add_theme_stylebox_override("hover", box(GOLD if yes else PAPER2, 16, Vector4(8, 8, 8, 8)))
 			for c in ["font_color", "font_hover_color", "font_focus_color"]:
-				all[i].add_theme_color_override(c, PAPER if yes else INK)
+				all[i].add_theme_color_override(c, Color("#3A2300") if yes else INK)
 			all[i].text = ("✓ " if yes else "") + names[i]
 			all[i].accessibility_name = names[i]
 	paint.call(chosen)
@@ -109,3 +109,99 @@ static func choice(names: Array, chosen: int, on_pick: Callable) -> HBoxContaine
 			paint.call(i)
 			on_pick.call(i))
 	return row
+
+
+# ---------------------------------------------------------------- the pages of the career: night blue, gold, real faces
+
+const DEEP := Color("#0B1730")
+const PANEL := Color("#14264A")
+const PANEL2 := Color("#1E3564")
+const EDGE := Color("#34538F")
+const GOLD := Color("#FFC936")
+const TEAL := Color("#22C9B4")
+const RED := Color("#FF6B5E")
+const SOFT := Color("#B4C3E4")
+
+
+## A solid thing with a lower edge, so it looks like it can be pressed.
+static func solid(top: Color, low: Color, radius := 18, deep := 5, pad := Vector4(18, 10, 18, 12)) -> StyleBoxFlat:
+	var s := box(top, radius, pad)
+	s.border_color = low
+	s.border_width_bottom = deep
+	s.corner_detail = 8
+	return s
+
+
+static func panel(colour := PANEL, radius := 20, pad := Vector4(16, 14, 16, 14)) -> StyleBoxFlat:
+	var s := box(colour, radius, pad)
+	s.border_color = Color(EDGE, 0.55)
+	s.set_border_width_all(1)
+	s.shadow_color = Color(0, 0, 0, 0.30)
+	s.shadow_size = 10
+	s.shadow_offset = Vector2(0, 4)
+	return s
+
+
+## kind: 0 the one gold button of a page, 1 blue, 2 quiet
+static func big(text: String, kind := 0, px := 22) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(64, 62 if kind == 0 else 52)
+	b.add_theme_font_override("font", font(true))
+	b.add_theme_font_size_override("font_size", px)
+	var top: Color = [GOLD, PANEL2, Color(PANEL2, 0.55)][kind]
+	var low: Color = [Color("#C27F0E"), Color("#0F2146"), Color(0, 0, 0, 0)][kind]
+	var up := solid(top, low, 18, 5 if kind < 2 else 0)
+	var down := solid(top.darkened(0.10), low, 18, 2 if kind < 2 else 0)
+	down.expand_margin_top = -3 if kind < 2 else 0
+	var off := solid(Color(PANEL2, 0.6), Color(0, 0, 0, 0.2), 18, 5)
+	for n in ["normal", "hover"]:
+		b.add_theme_stylebox_override(n, up)
+	for n in ["pressed", "hover_pressed"]:
+		b.add_theme_stylebox_override(n, down)
+	b.add_theme_stylebox_override("disabled", off)
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(c, Color("#3A2300") if kind == 0 else Color.WHITE)
+	b.add_theme_color_override("font_disabled_color", Color(SOFT, 0.6))
+	return b
+
+
+static func face(who: String, px: float, ring := EDGE) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(px, px)
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var path := "res://look/people/%s_face.png" % who
+	var t: Texture2D = load(path) if ResourceLoader.exists(path) else null
+	c.draw.connect(func() -> void:
+		var m := c.size * 0.5
+		c.draw_circle(m, px * 0.5, ring, true, -1.0, true)
+		c.draw_circle(m, px * 0.5 - 2.5, PANEL2, true, -1.0, true)
+		if t != null:
+			c.draw_texture_rect(t, Rect2(m - Vector2(1, 1) * (px * 0.5 - 2.5), Vector2(1, 1) * (px - 5.0)), false))
+	return c
+
+
+static func coin_pill() -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", box(Color(DEEP, 0.78), 22, Vector4(8, 5, 16, 5)))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	h.add_child(Draw.icon("coin", 30))
+	var l := label(thousands(Career.coins()), 21, true, Color.WHITE)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.name = "n"
+	h.add_child(l)
+	p.add_child(h)
+	return p
+
+
+static func thousands(n: int) -> String:
+	var s := str(n)
+	return s if s.length() < 4 else s.substr(0, s.length() - 3) + "," + s.substr(s.length() - 3)
+
+
+static func top_notch(c: Control) -> float:
+	var px := c.get_viewport_rect().size.x / maxf(1.0, DisplayServer.window_get_size().x)
+	return maxf(10.0, DisplayServer.get_display_safe_area().position.y * px) if OS.has_feature("android") else 10.0

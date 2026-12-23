@@ -20,6 +20,8 @@ func _initialize() -> void:
 	Store.put("overs", 3)
 	Store.put("control", int(a.mode))
 	Store.put("hand", float(a.hand))
+	Store.folder = "user://pictures_%s_" % a.kind
+	Store.put("seen", [] if a.kind == "intro" else ["intro"])
 	Store.save()
 	run.call_deferred()
 
@@ -59,6 +61,12 @@ func run() -> void:
 			await grab("0")
 		"ball":
 			await strip(o)
+		"life":
+			await life(o)
+		"faces":
+			await faces(o)
+		"near":
+			await near(o)
 		"people":
 			await people(o)
 		"icon":
@@ -175,3 +183,110 @@ func people(o: OverPlay) -> void:
 			await grab("%d_%d" % [n, close])
 		r.queue_free()
 		n += 1
+
+
+## The batter from near, from four sides, to look at the hands and the clothes. err = the moment of the shot.
+func near(o: OverPlay) -> void:
+	main.hud.visible = false
+	o.paused = true
+	o.set_process(false)
+	o.view.ball.visible = false
+	for f in o.view.fielders + [o.view.bowler]:
+		f.visible = false
+	var s := Moves.shot(Moves.set_feet(0, 0.16), 0.09, Vector3(0.12, 0.5, 0.16), float(a.angle), 0, BallRule.Stroke.BIG)
+	o.view.pose_batter(s.at(float(a.err)))
+	var mid: Vector3 = o.view.batter.to_global(o.view.batter.head_at) * Vector3(1, 0, 1) + Vector3(0, 0.95, 0)
+	var hands: Vector3 = o.view.batter.to_global(o.view.batter.holds(0))
+	for i in 4:
+		var turn: float = [0.6, -0.9, 2.4, 0.9][i]
+		o.cam.fov = 30.0 if i < 3 else 14.0
+		var to := mid if i < 3 else hands
+		o.cam.position = to + Vector3(sin(turn), 0.12, -cos(turn)) * 3.6
+		o.cam.look_at(to)
+		for k in 2:
+			await process_frame
+		await grab(str(i))
+
+
+## The pages around the matches. kind = which one.
+func life(o: OverPlay) -> void:
+	main.story.visible = false
+	Store.put("coins", 860)
+	Store.put("stars", {"m1": 3, "m2": 2, "m3": 1})
+	Store.put("skills", {"timing": 3, "power": 1})
+	match a.kind:
+		"intro":
+			main.tell("intro", func() -> void: pass)
+			await _wait(50)
+			await grab("0")
+			main.story._next()
+			await _wait(90)
+			await grab("1")
+			main.story._next()
+			main.story._next()
+			await _wait(90)
+			await grab("2")
+		"done":
+			o.plan = Career.matches()[3]
+			main._match = 3
+			for q in [4, 0, 6, 1, 4, 4, 6]:
+				o.results.append({"runs": q, "out": 0, "contact": 0, "four": q == 4, "six": q == 6})
+			main.hud.visible = false
+			main.done.show_result(o.plan, Career.judge(o.plan, o.results))
+			await _wait(200)
+			await grab("0")
+		"match":
+			main.play_match(3, true)
+			for q in [4, 0, 1]:
+				o.results.append({"runs": q, "out": 1 if q == 0 else 0, "contact": 1, "four": q == 4, "six": false})
+			main.hud.board(o)
+			await _wait(40)
+			await grab("0")
+		_:
+			main._go_home(a.kind)
+			await _wait(50)
+			await grab("0")
+
+
+func _wait(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+## The small round pictures of everybody for the lists. Written into look/people.
+func faces(o: OverPlay) -> void:
+	main.hud.visible = false
+	o.paused = true
+	o.set_process(false)
+	for f in o.view.fielders + o.view.watchers + [o.view.bowler, o.view.batter]:
+		f.visible = false
+	for who: String in Cast.PEOPLE:
+		var r := Cast.make(who, false)
+		o.view.add_child(r)
+		r.position = Vector3(3, 0, -6)
+		r.rotation.y = 4.1
+		var p := Moves.stand(0.3)
+		p.look = Vector3(0.25, 1.55, 6)
+		r.apply(p)
+		r.face(1)
+		for i in 12:
+			await process_frame
+		var head := r.global_transform * r.head_at
+		o.cam.fov = 17.0
+		o.cam.position = head + Vector3(sin(4.3), 0.05, cos(4.3)) * 1.35
+		o.cam.look_at(head + Vector3(0, -0.02, 0))
+		for i in 2:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		var img := root.get_texture().get_image()
+		var n := mini(img.get_width(), img.get_height())
+		img = img.get_region(Rect2i((img.get_width() - n) / 2, (img.get_height() - n) / 2, n, n))
+		img.resize(192, 192, Image.INTERPOLATE_LANCZOS)
+		img.convert(Image.FORMAT_RGBA8)
+		for y in 192:
+			for x in 192:
+				var d := Vector2(x - 95.5, y - 95.5).length()
+				if d > 94.0:
+					img.set_pixel(x, y, Color(img.get_pixel(x, y), clampf(95.5 - d, 0.0, 1.0)))
+		img.save_png("res://look/people/%s_face.png" % who)
+		r.queue_free()

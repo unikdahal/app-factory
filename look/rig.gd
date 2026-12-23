@@ -43,6 +43,9 @@ var _curl := PackedVector3Array()
 var _shapes := {}
 var _blink := 2.0
 var _face := {}
+## Somebody who speaks moves the mouth.
+var talk := false
+var _say := 0.0
 var _shoulder: Array[Vector3] = [Vector3(), Vector3()]
 
 
@@ -80,7 +83,7 @@ func setup(name_: String, with_shadow := true) -> Rig:
 	var tex := func(n: String) -> Texture2D: return load(path + n + ".png")
 	material = Looks.shader("skin")
 	material.set_shader_parameter("colours", tex.call("skin_c"))
-	material.set_shader_parameter("bumps", tex.call("skin_n"))
+	material.set_shader_parameter("bumps", load("res://look/people/skin_n.png"))
 	_part("skin", skin_mesh, material)
 	var cloth := Looks.shader("cloth")
 	cloth.set_shader_parameter("colours", tex.call("cloth_c"))
@@ -90,11 +93,12 @@ func setup(name_: String, with_shadow := true) -> Rig:
 	eye.set_shader_parameter("colours", tex.call("eye_c"))
 	_part("eyes", load(path + "eyes.res"), eye)
 	var hair := Looks.shader("hair")
-	hair.set_shader_parameter("strands", tex.call("hair_c"))
+	hair.set_shader_parameter("strands", load("res://look/people/hair_c.png"))
 	_part("hair", load(path + "hair.res"), hair)
 	var lash := Looks.shader("hair")
-	lash.set_shader_parameter("strands", tex.call("lash_c"))
-	lash.set_shader_parameter("cut", 0.30)
+	lash.set_shader_parameter("strands", load("res://look/people/lash_c.png"))
+	lash.set_shader_parameter("cut", 0.42)
+	lash.set_shader_parameter("colour", Vector3(0.030, 0.020, 0.016))
 	_part("lashes", load(path + "lashes.res"), lash)
 	if with_shadow:
 		shadow = _part("shade", load(path + "shade.res"), Looks.shadow_material())
@@ -104,6 +108,8 @@ func setup(name_: String, with_shadow := true) -> Rig:
 static func parent_of(i: int) -> int:
 	if i < 23:
 		return PARENT[i]
+	if i >= 53:
+		return 17 + i - 53
 	var k := (i - 23) % 15
 	return (7 if i < 38 else 10) if k % 3 == 0 else i - 1
 
@@ -166,8 +172,11 @@ func _process(dt: float) -> void:
 	var shut := sin(clampf(-_blink / 0.16, 0.0, 1.0) * PI)
 	for k: String in ["smile", "open", "up", "down", "sad", "blink"]:
 		var to: float = shut if k == "blink" else _face.get(k, 0.0)
+		if k == "open" and talk:
+			_say += dt
+			to = maxf(to * 0.5, 0.06 + 0.42 * absf(sin(_say * 8.7) * sin(_say * 5.1 + 0.6)))
 		var now: float = _shapes.get(k, 0.0)
-		var next := to if k == "blink" else move_toward(now, to, dt * 5.0)
+		var next := to if k == "blink" else move_toward(now, to, dt * (9.0 if talk else 5.0))
 		if next != now or not _shapes.has(k):
 			_shapes[k] = next
 			for part: String in ["skin", "lashes"]:
@@ -211,7 +220,9 @@ func apply(p: Pose) -> void:
 	for s in 2:
 		var arm := 5 + s * 3
 		var a: Vector3 = chest_at + chest * (rest[17 + s] - rest[2])
-		skeleton.set_bone_pose_position(arm, _g[17 + s].inverse() * (_shoulder[s] - a))
+		var from_collar: Vector3 = _g[17 + s].inverse() * (_shoulder[s] - a)
+		skeleton.set_bone_pose_position(arm, from_collar)
+		skeleton.set_bone_pose_position(53 + s, from_collar)
 	for i in _g.size():
 		var parent := parent_of(i)
 		var q := _g[i] if parent < 0 else _g[parent].inverse() * _g[i]
@@ -292,6 +303,9 @@ func _arm(first: int, shoulder_: Vector3, target: Vector3, pole: Vector3, grip: 
 	var collar: Vector3 = _g[2] * (rest[first] - rest[17 + side])
 	var is_ := collar.normalized().lerp((elbow - shoulder_).normalized(), 0.16).normalized()
 	_g[17 + side] = Basis(Quaternion(collar.normalized(), is_)) * _g[2]
+	# Next to the shoulder the arm only swings. The turn about itself comes further down.
+	var way := (_g[17 + side].inverse() * (elbow - shoulder_)).normalized()
+	_g[53 + side] = _g[17 + side] * Basis(Quaternion((rest[first + 1] - rest[first]).normalized(), way))
 	return Transform3D(_g[first + 2], wrist)
 
 

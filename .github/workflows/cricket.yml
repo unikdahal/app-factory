@@ -91,7 +91,12 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-cricket-${{ hashFiles('tools/versions.txt') }}
       - run: tools/ci_godot.sh with-android
-      - run: keytool -genkeypair -keystore ~/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 9999 -dname "CN=Android Debug,O=Android,C=US"
+      # The same test key every time, so that a new test version goes over the old one. It signs nothing else.
+      - uses: actions/cache@v6
+        with:
+          path: ~/debug.keystore
+          key: cricket-test-key-1
+      - run: test -f ~/debug.keystore || keytool -genkeypair -keystore ~/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 9999 -dname "CN=Android Debug,O=Android,C=US"
       - run: godot --headless --path . --import > /dev/null 2>&1 || true
       - name: Build the test version and the emulator version
         env:

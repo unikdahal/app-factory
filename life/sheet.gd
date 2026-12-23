@@ -20,7 +20,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = Ui.theme()
 	var dim := ColorRect.new()
-	dim.color = Color(0.13, 0.08, 0.20, 0.55)
+	dim.color = Color(0.04, 0.07, 0.15, 0.65)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventScreenTouch and e.pressed:
@@ -78,8 +78,9 @@ func close() -> void:
 	visible = false
 	Store.save()
 	main.take_settings()
-	main.over.paused = false
-	main.over.again()
+	main.over.paused = main.stage.on
+	if not main.stage.on:
+		main.over.again()
 
 
 func _keep(key: String, value: Variant) -> void:
@@ -120,6 +121,12 @@ func _fill() -> void:
 	if _test:
 		_fill_test()
 		return
+	if not main.stage.on and not main.over.opening:
+		var out := Ui.big(Words.say("go_home"), 0, 19)
+		out.pressed.connect(func() -> void:
+			visible = false
+			main.leave_pitch())
+		_list.add_child(out)
 	var lines := ["control_flick_line", "control_hold_line", "control_easy_line"]
 	_head(Words.say("control"))
 	var about := Ui.label(Words.say(lines[over.thumb.mode]), 16, false, Ui.MUTED)

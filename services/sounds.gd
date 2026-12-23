@@ -3,7 +3,7 @@ extends Node
 ## Plays the sounds. All of them are loaded at the start, none during a ball.
 
 const NAMES := ["bat_perfect", "bat_good_1", "bat_good_2", "bat_edge", "bat_block", "air", "gloves", "ground_0", "ground_1", "ground_2",
-	"stumps", "roof", "cheer", "big_cheer", "ooh", "aww", "hey", "breath", "chalk", "tap", "lift", "step", "drum_four", "drum_six"]
+	"stumps", "roof", "cheer", "big_cheer", "ooh", "aww", "hey", "breath", "chalk", "tap", "lift", "step", "drum_four", "drum_six", "clap", "clap_big", "whistle"]
 
 var on := true:
 	set(v):
@@ -20,7 +20,7 @@ var _quiet := 0.0
 func _ready() -> void:
 	for n: String in NAMES:
 		_streams[n] = load("res://sound/made/%s.wav" % n)
-	for i in 10:
+	for i in 14:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_players.append(p)

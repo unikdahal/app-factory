@@ -169,6 +169,34 @@ def crowds():
     save("breath", band(noise(.55), 700, 4200) * np.clip(x / .40, 0, 1) ** 1.6 * np.clip((.55 - x) / .07, 0, 1), .30)
 
 
+def clapping(name, people, sec, level, seed):
+    """Hands of many people. Each has an own size of hand, an own pace, and gets tired."""
+    q = np.random.default_rng(seed)
+    out = np.zeros(int(SR * (sec + .4)))
+    for i in range(people):
+        f = q.uniform(850, 1900); far = q.uniform(.35, 1); pace = q.uniform(3.4, 5.6); at = q.uniform(.02, .45); stop = sec * q.uniform(.62, 1)
+        while at < stop:
+            n = int(.05 * SR); k = np.arange(n) / SR
+            c = band(q.normal(size=n), f * .62, min(f * 2.1, 7000)) * np.exp(-k / q.uniform(.005, .010)) + .5 * band(q.normal(size=n), 300, 900) * np.exp(-k / .012)
+            j = int(at * SR); g = far * q.uniform(.7, 1) * min(1, (stop - at) / (sec * .35) + .15); out[j:j + n] += (c * g)[: len(out) - j]
+            at += q.normal(1, .09) / pace
+    save(name, room(out, .30, .06), level, 1.5)
+
+
+def whistle(name, notes, sec, level):
+    """Two fingers in the mouth."""
+    k = t(sec); u = k / sec
+    f = np.interp(u, [a for a, _ in notes], [b for _, b in notes]) * (1 + .008 * np.sin(2 * np.pi * 23 * k))
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) + .22 * np.sin(4 * np.pi * np.cumsum(f) / SR) + .10 * band(noise(sec), 1800, 5200)
+    save(name, room(x * np.minimum(1, k / .03) * np.minimum(1, (sec - k) / .09) * (1 - .97 * np.exp(-((u - .46) / .035) ** 2)), .34, .07), level, 1.1)
+
+
+def praise():
+    clapping("clap", 11, 2.6, .62, 21)
+    clapping("clap_big", 26, 4.2, .85, 22)
+    whistle("whistle", [(0, 1500), (.18, 2700), (.42, 2850), (.50, 1700), (.72, 3050), (1, 1900)], .95, .34)
+
+
 def evening():
     """Twelve seconds that go round: warm air, swallows, a scooter far away, a pot in a kitchen."""
     n = 12 * SR
@@ -215,5 +243,6 @@ def small():
 
 OUT.mkdir(exist_ok=True)
 bat_perfect(); [bat_good(i) for i in (1, 2)]; bat_edge(); bat_block(); miss(); gloves(); [ground(i) for i in range(3)]; stumps(); tin(); crowds(); evening(); small()
+praise()
 for f in sorted(OUT.glob("*.wav")):
     print(f.name, f.stat().st_size // 1024, "KB")

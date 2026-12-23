@@ -1,0 +1,53 @@
+{
+  "scenes": {
+    "intro": [
+      ["bablu", 3, "Last ball! Four to win, and look who has the bat."],
+      ["rafi", 1, "Him? He just moved here. He will miss it by a mile."],
+      ["bablu", 0, "Rafi has won this street for two summers. Nobody beats him."],
+      ["you", 5, "Then bowl. I am ready."],
+      ["bablu", 1, "Ha! I like you. Watch the ball and hit it where it wants to go."]
+    ],
+    "intro_won": [
+      ["bablu", 4, "FOUR! Did you see that?! He did it!"],
+      ["rafi", 5, "Lucky. Come back tomorrow and do it again."],
+      ["bablu", 1, "I am Bablu. From today you bat in my team. Deal?"],
+      ["you", 1, "Deal."]
+    ],
+    "intro_lost": [
+      ["rafi", 1, "Told you. Go home, new kid."],
+      ["bablu", 0, "Forget him. Your swing is good, you were only a bit early or late."],
+      ["bablu", 1, "I am Bablu. Bat in my team. We will get him, you and me."],
+      ["you", 5, "Tomorrow. Same place."]
+    ],
+    "m1": [["bablu", 1, "First match. The small ones from the end of the lane. Easy balls."], ["small", 4, "We are not small!"]],
+    "m2": [["sunny", 1, "I hear you hit Rafi for four."], ["sunny", 0, "I bowl slower ones. Your hands will be too fast."], ["you", 1, "We will see."]],
+    "m3": [["sister", 1, "Mother says be home before dark."], ["sister", 0, "And I write down every run you make. Don't make me write zero."], ["you", 1, "Bring a new pencil."]],
+    "m3_won": [["sister", 4, "That is a whole page!"], ["mother", 0, "The exam is in three weeks. A ball does not write it for you."], ["you", 2, "I know."], ["mother", 1, "Eat first. Then both."]],
+    "m4": [["girl", 0, "My balls bend. Nobody here can read them."], ["bablu", 3, "Tara is good. Watch her line, then choose your side."]],
+    "m4_won": [["girl", 1, "You really looked at the ball. Most only swing."], ["you", 1, "It took me three tries."]],
+    "m5": [["bablu", 3, "Don't turn around. There is a man in a white shirt at the wall."], ["you", 3, "Who is he?"], ["bablu", 0, "He coaches the school team. He never comes to this street."]],
+    "m5_won": [["coach", 0, "Who taught you to wait for the ball?"], ["you", 0, "Nobody."], ["coach", 1, "Good. Then nobody taught you it wrong. I will be back."]],
+    "m6": [["neel", 1, "So this is the street? My shoes will be ruined."], ["neel", 0, "I am Neel. I open the batting for the school. Coach told me to look at you."], ["you", 5, "Then look."]],
+    "m6_won": [["neel", 5, "The ground is bad. That is all."], ["bablu", 4, "Ha! Did you see his face?"]],
+    "m7": [["father", 0, "I saw a crack in the bat. I put new tape on it."], ["you", 3, "You don't even like cricket."], ["father", 1, "I like that you get up early for something."]],
+    "m8": [["rafi", 0, "Summer is over today. Last match."], ["rafi", 5, "The coach is watching. He takes one of us. One."], ["you", 0, "Then the better one."], ["rafi", 1, "Finally we agree."]],
+    "m8_won": [["rafi", 2, "You earned it."], ["coach", 0, "Monday, seven o'clock. White shirt. Don't be late."], ["bablu", 2, "And me?"], ["coach", 0, "Can you bowl like that every day?"], ["bablu", 4, "Every day and twice on Sunday!"], ["you", 1, "We go together."]]
+  },
+  "matches": [
+    {"id": "m1", "name": "The end of the lane", "vs": "small", "need": 8, "balls": 6, "outs": 2, "flight": 1120, "level": 0.0, "kinds": [0], "goal": ["fours", 1], "coins": 40},
+    {"id": "m2", "name": "Sunny's slow ones", "vs": "sunny", "need": 15, "balls": 9, "outs": 2, "flight": 1060, "level": 0.04, "kinds": [0, 3], "goal": ["fours", 2], "coins": 50},
+    {"id": "m3", "name": "Before it gets dark", "vs": "boy", "need": 22, "balls": 12, "outs": 3, "flight": 1040, "level": 0.08, "kinds": [0, 1, 3], "goal": ["perfect", 2], "coins": 60},
+    {"id": "m4", "name": "The balls that bend", "vs": "girl", "need": 23, "balls": 12, "outs": 3, "flight": 1010, "level": 0.12, "kinds": [1, 2], "goal": ["fours", 3], "coins": 70},
+    {"id": "m5", "name": "The man at the wall", "vs": "sunny", "need": 25, "balls": 12, "outs": 3, "flight": 985, "level": 0.16, "kinds": [0, 1, 2, 3], "goal": ["sixes", 1], "coins": 80},
+    {"id": "m6", "name": "Neel comes to look", "vs": "neel", "need": 27, "balls": 12, "outs": 3, "flight": 950, "level": 0.21, "kinds": [0, 1, 2], "goal": ["perfect", 3], "coins": 100},
+    {"id": "m7", "name": "New tape on the bat", "vs": "girl", "need": 37, "balls": 18, "outs": 4, "flight": 925, "level": 0.25, "kinds": [1, 2, 3, 4], "goal": ["sixes", 2], "coins": 120},
+    {"id": "m8", "name": "One of us", "vs": "rafi", "need": 40, "balls": 18, "outs": 4, "flight": 890, "level": 0.30, "kinds": [0, 1, 2, 3, 4], "goal": ["perfect", 4], "coins": 200}
+  ],
+  "people": {"you": "You", "bablu": "Bablu", "rafi": "Rafi", "sunny": "Sunny", "neel": "Neel", "girl": "Tara", "small": "Chotu", "boy": "Imran", "sister": "Your sister", "mother": "Mother", "father": "Father", "coach": "The coach", "uncle": "Uncle"},
+  "bats": [
+    {"id": "tape", "name": "The taped bat", "line": "Old, but it is yours.", "cost": 0, "wood": "#F0D2A0", "tape": "#3E3557", "tape2": "#D9CDBE", "timing": 0.0, "power": 0.0},
+    {"id": "light", "name": "Light willow", "line": "Quick in the hand. Better timing.", "cost": 350, "wood": "#F8E6C4", "tape": "#1F8A86", "tape2": "#F2EFE6", "timing": 0.10, "power": -0.02},
+    {"id": "heavy", "name": "Heavy hitter", "line": "Hits far, but needs an early start.", "cost": 700, "wood": "#D9A868", "tape": "#A82E24", "tape2": "#2A2228", "timing": -0.05, "power": 0.20},
+    {"id": "club", "name": "Club bat", "line": "A real one. A little better at everything.", "cost": 1400, "wood": "#FBEACB", "tape": "#1C2C52", "tape2": "#E0B24A", "timing": 0.10, "power": 0.12}
+  ]
+}

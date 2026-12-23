@@ -134,3 +134,21 @@ func test_the_table_keeps_its_shape() -> void:
 	t.ok(m["Only big hits"].until_out < 0.4 * m["Never a big hit"].until_out, "big hits are a risk")
 	t.ok(m["Only big hits"].per100 > 1.4 * m["Never a big hit"].per100, "big hits are fast")
 	t.ok(m["Random taps"].per100 < 45, "random taps are hopeless")
+
+
+## A shot to the wrong side, even in time, must not be an easy four: rare in the street, very rare at a club.
+func test_wrong_shots_do_not_pay() -> void:
+	var player := {"timing": 0.0, "power": 0.0, "placing": 0.0}
+	for g: Array in [["street", 0.25], ["club", 0.12]]:
+		var ground: Dictionary = BallRule.GROUNDS[g[0]]
+		var field: Array = BallRule.FIELD_STREET if g[0] == "street" else BallRule.FIELD_NINE
+		var rope := [0, 0]
+		for wrong in 2:
+			for i in 1500:
+				var b := BallRule.bowl(ground, ground.level, [0], i)
+				var angle: float = BallRule.natural_sides(b)[0] + (0.0 if wrong == 0 else (150.0 if i % 2 else -150.0))
+				var start: float = b.flight * 1000.0 - BallRule.LEAD_MS + float(i % 13 - 6) * 6.0
+				var r := BallRule.play(b, {"stroke": BallRule.Stroke.BIG if i % 3 == 0 else BallRule.Stroke.NORMAL, "angle": angle, "start_ms": start}, player, ground, field)
+				rope[wrong] += int(r.four) + int(r.six)
+		t.ok(rope[1] < 1500 * g[1], "%s: %d of 1500 wrong shots reached the rope" % [g[0], rope[1]])
+		t.ok(rope[0] > rope[1] * 3, "%s: right shots pay at least three times more" % g[0])

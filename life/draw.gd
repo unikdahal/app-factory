@@ -1,0 +1,85 @@
+class_name Draw
+extends Control
+## Small pictures that are drawn, not loaded: sharp at every size.
+
+var what := ""
+var colour := Color.WHITE
+var part := 1.0
+
+
+static func icon(name_: String, px := 24.0, c := Color.WHITE) -> Draw:
+	var d := Draw.new()
+	d.what = name_
+	d.colour = c
+	d.custom_minimum_size = Vector2(px, px)
+	d.size = Vector2(px, px)
+	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return d
+
+
+func _draw() -> void:
+	paint(self, what, size * 0.5, minf(size.x, size.y) * 0.5, colour, part)
+
+
+static func star(c: Vector2, r: float) -> PackedVector2Array:
+	var p := PackedVector2Array()
+	for i in 10:
+		var a := -PI * 0.5 + i * PI / 5.0
+		p.append(c + Vector2(cos(a), sin(a)) * (r if i % 2 == 0 else r * 0.46))
+	return p
+
+
+static func paint(on: CanvasItem, what: String, c: Vector2, r: float, col: Color, part := 1.0) -> void:
+	var w := maxf(1.6, r * 0.17)
+	match what:
+		"coin":
+			on.draw_circle(c + Vector2(0, r * 0.09), r * 0.94, Color("#A9680C"), true, -1.0, true)
+			on.draw_circle(c, r * 0.92, Color("#FFC936"), true, -1.0, true)
+			on.draw_arc(c, r * 0.68, 0, TAU, 32, Color("#D98F12"), r * 0.13, true)
+			on.draw_arc(c, r * 0.80, PI * 1.05, PI * 1.55, 12, Color("#FFF0B0"), r * 0.10, true)
+			on.draw_line(c + Vector2(r * 0.20, -r * 0.34), c + Vector2(-r * 0.16, r * 0.36), Color("#B8740E"), r * 0.22, true)
+		"star", "star_off":
+			on.draw_colored_polygon(star(c + Vector2(0, r * 0.10), r), Color("#A9680C") if what == "star" else Color(0, 0, 0, 0.35))
+			on.draw_colored_polygon(star(c, r), Color("#FFC936") if what == "star" else Color("#3A4C74"))
+			if what == "star":
+				on.draw_colored_polygon(star(c + Vector2(-r * 0.05, -r * 0.08), r * 0.55), Color("#FFE48A"))
+		"bat":
+			on.draw_set_transform(c, PI * 0.22)
+			on.draw_line(Vector2(0, -r), Vector2(0, -r * 0.35), col, r * 0.24, true)
+			on.draw_style_box(Ui.box(col, r * 0.16), Rect2(-r * 0.27, -r * 0.42, r * 0.54, r * 1.42))
+			on.draw_set_transform(Vector2())
+			on.draw_circle(c + Vector2(r * 0.62, -r * 0.42), r * 0.24, col, true, -1.0, true)
+		"train", "power":
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.22, -r), c + Vector2(-r * 0.62, r * 0.14), c + Vector2(-r * 0.06, r * 0.14), c + Vector2(-r * 0.22, r), c + Vector2(r * 0.62, -r * 0.20), c + Vector2(r * 0.04, -r * 0.20)]), col)
+		"timing":
+			on.draw_arc(c, r * 0.82, 0, TAU, 40, col, w, true)
+			on.draw_polyline(PackedVector2Array([c + Vector2(0, -r * 0.50), c, c + Vector2(r * 0.36, r * 0.20)]), col, w, true)
+		"placing", "goals":
+			for k in [0.86, 0.48]:
+				on.draw_arc(c, r * k, 0, TAU, 40, col, w, true)
+			on.draw_circle(c, r * 0.18, col, true, -1.0, true)
+		"home":
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r * 0.92), c + Vector2(r * 0.96, -r * 0.06), c + Vector2(-r * 0.96, -r * 0.06)]), col)
+			on.draw_rect(Rect2(c + Vector2(-r * 0.64, -r * 0.06), Vector2(r * 0.46, r * 0.90)), col)
+			on.draw_rect(Rect2(c + Vector2(r * 0.18, -r * 0.06), Vector2(r * 0.46, r * 0.90)), col)
+			on.draw_rect(Rect2(c + Vector2(-r * 0.20, -r * 0.06), Vector2(r * 0.40, r * 0.30)), col)
+		"map":
+			on.draw_polyline(PackedVector2Array([c + Vector2(-r * 0.7, r * 0.75), c + Vector2(-r * 0.1, r * 0.35), c + Vector2(-r * 0.4, -r * 0.1), c + Vector2(r * 0.5, -r * 0.45)]), Color(col, 0.7), w, true)
+			for q in [Vector2(-0.7, 0.75), Vector2(-0.4, -0.1), Vector2(0.5, -0.45)]:
+				on.draw_circle(c + q * r, r * 0.24, col, true, -1.0, true)
+		"lock":
+			on.draw_arc(c + Vector2(0, -r * 0.22), r * 0.42, PI, TAU, 20, col, w * 1.2, true)
+			on.draw_style_box(Ui.box(col, r * 0.18), Rect2(c + Vector2(-r * 0.68, -r * 0.18), Vector2(r * 1.36, r * 1.02)))
+		"tick":
+			on.draw_polyline(PackedVector2Array([c + Vector2(-r * 0.62, r * 0.04), c + Vector2(-r * 0.16, r * 0.50), c + Vector2(r * 0.66, -r * 0.46)]), col, w * 1.7, true)
+		"gear":
+			for i in 3:
+				var y := (-0.55 + i * 0.55) * r
+				on.draw_line(c + Vector2(-r * 0.8, y), c + Vector2(r * 0.8, y), col, w * 0.9, true)
+				on.draw_circle(c + Vector2([0.35, -0.35, 0.2][i] * r, y), r * 0.24, col, true, -1.0, true)
+		"back":
+			on.draw_polyline(PackedVector2Array([c + Vector2(r * 0.28, -r * 0.62), c + Vector2(-r * 0.36, 0), c + Vector2(r * 0.28, r * 0.62)]), col, w * 1.5, true)
+		"stumps":
+			for i in 3:
+				on.draw_line(c + Vector2((i - 1) * r * 0.44, -r * 0.72), c + Vector2((i - 1) * r * 0.44, r * 0.82), col, w * 1.2, true)
+			on.draw_line(c + Vector2(-r * 0.62, -r * 0.80), c + Vector2(r * 0.62, -r * 0.80), col, w, true)

@@ -14,7 +14,7 @@ void vertex() {
 	VERTEX += vec3(sin(a) * 0.10, sin(a * 1.3) * 0.02, cos(a * 0.8) * 0.13) * s;
 	world = VERTEX;
 	facing = NORMAL;
-	baked = vec4(CUSTOM0.rgb * 2.0, COLOR.a);
+	baked = vec4(CUSTOM0.rgb * 2.0 * CLEAR, COLOR.a);
 	kind = int(CUSTOM0.a * 16.0 + 0.5);
 }
 
@@ -23,7 +23,7 @@ void fragment() {
 	vec3 c = linear(COLOR.rgb);
 	vec3 n = normalize(facing);
 	if (kind == 9) {
-		ALBEDO = to_screen(mix(c * 1.5, HAZE, smoothstep(10.0, -4.0, world.y) * 0.55));
+		ALBEDO = to_screen(mix(vec3(dot(c, vec3(0.33))) * vec3(1.15, 1.35, 1.65), HAZE, smoothstep(14.0, -4.0, world.y) * 0.65));
 	} else {
 		vec3 t = abs(n.y) > 0.95 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), n));
 		vec3 b = cross(n, t);
@@ -33,7 +33,11 @@ void fragment() {
 		vec3 m = lean(n, t, b, s.rg, kind == 1 ? 1.5 : 1.1);
 		float gloss = 0.02;
 		if (kind == 5) {
-			if (s.b < 0.235) {
+			// Leaves stay leaves far away: keep the picture sharp and open larger gaps.
+			float leaf = max(s.b, 0.0);
+			s = texture(surfaces, vec3(uv * 0.62, 5.0), -1.6);
+			float gap = 0.5 + 0.5 * sin(world.x * 3.1 + world.y * 4.3) * sin(world.z * 3.7 - world.y * 2.9);
+			if (min(s.b, leaf + 0.08) < mix(0.27, 0.40, smoothstep(12.0, 34.0, far)) * (0.86 + 0.42 * gap)) {
 				discard;
 			}
 			m = lean(n, t, b, s.rg, 1.0);
