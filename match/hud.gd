@@ -547,6 +547,9 @@ func _way(at: Vector2, angle: float, c: Color, wide := 1.0) -> void:
 
 
 ## A flame and a bar: how much the street is with you.
+var _glow: GradientTexture2D
+
+
 func _draw_street() -> void:
 	if game.opening or game.on_him or not _summary.is_empty() or _again != "":
 		return
@@ -565,14 +568,18 @@ func _draw_street() -> void:
 	Draw.paint(_over, "flame", at, 12.0, Color("#3A2300") if hot else Color.WHITE)
 	if hot and not game.calm:
 		# The edges of the picture glow, softly.
-		var c := Color(Ui.GOLD, 0.26 + 0.12 * beat)
-		var o := Color(Ui.GOLD, 0.0)
-		var d := 44.0 + 8.0 * beat
-		var ring := [Vector2(), Vector2(size.x, 0), size, Vector2(0, size.y)]
-		var inner := [Vector2(d, d), Vector2(size.x - d, d), size - Vector2(d, d), Vector2(d, size.y - d)]
-		for i in 4:
-			var j := (i + 1) % 4
-			_over.draw_polygon(PackedVector2Array([ring[i], ring[j], inner[j], inner[i]]), PackedColorArray([c, c, o, o]))
+		if _glow == null:
+			var g := Gradient.new()
+			g.offsets = PackedFloat32Array([0.0, 0.70, 0.84, 1.0])
+			g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 0.22), Color(1, 1, 1, 0.75)])
+			_glow = GradientTexture2D.new()
+			_glow.gradient = g
+			_glow.fill = GradientTexture2D.FILL_RADIAL
+			_glow.fill_from = Vector2(0.5, 0.5)
+			_glow.fill_to = Vector2(1.0, 1.0)
+			_glow.width = 128
+			_glow.height = 256
+		_over.draw_texture_rect(_glow, Rect2(Vector2(), size), false, Color(Ui.GOLD, (0.62 + 0.22 * beat) * (1.0 - shade)))
 	if _fire < 2.2:
 		var a := clampf(_fire / 0.12, 0.0, 1.0) * clampf((2.2 - _fire) / 0.4, 0.0, 1.0)
 		_text(Words.say("with_you"), Vector2(size.x * 0.5, size.y * 0.55), 32, Color(Ui.GOLD, a), 0.8)
