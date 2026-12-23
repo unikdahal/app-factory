@@ -88,6 +88,8 @@ func run() -> void:
 			await near(o)
 		"stance":
 			await stance_(o)
+		"close":
+			await close_(o)
 		"action":
 			await action_(o)
 		"poster":
@@ -384,6 +386,61 @@ func poses(o: OverPlay) -> void:
 		await grab(act if act != "" else "none")
 
 
+## From as near as a phone in the hand: line = which moments, angle = from where (degrees round him, 0 = the bowler), kind = body, hands, up.
+func close_(o: OverPlay) -> void:
+	main.hud.visible = false
+	o.paused = true
+	o.set_process(false)
+	Hours.set_to(a.get("hour", "gold"))
+	Hours.film(true)
+	o.view.ball.visible = false
+	o.view.ball_shadow.visible = false
+	o.view.show_mark(Vector3(), 0, 0)
+	for f in o.view.fielders + o.view.watchers + [o.view.bowler, o.view.partner]:
+		f.visible = false
+	o.set_hand(float(a.hand))
+	var ball := Vector3(0.22, 0.14, 0.16)
+	var heli := Moves.shot(Moves.set_feet(0, 0.16), 0.09, ball, -30.0, 0, BallRule.Stroke.BIG, false, "helicopter")
+	var drive := Moves.shot(Moves.set_feet(0, 0.16), 0.09, Vector3(0.22, 0.45, 0.16), 35.0, 0, BallRule.Stroke.NORMAL, false, "cover_drive")
+	var pull := Moves.shot(Moves.set_feet(2, 0.16), 0.09, Vector3(0.10, 1.0, 0.16), -80.0, 2, BallRule.Stroke.NORMAL, false, "pull")
+	var r := o.view.batter
+	for name_: String in a.line.split(","):
+		Rig.cut()
+		var at := Vector3(0, 0.9, 0.5)
+		if name_.begins_with("salute"):
+			r.position = Vector3(0, 0, -0.4)
+			r.rotation.y = PI
+			o.view.pose_runner(r, o.view.bat, Moves.salute(int(name_.right(1)), 1.3))
+		else:
+			o.set_hand(float(a.hand))
+			var q := name_.split("@")
+			var pose: Pose
+			match q[0]:
+				"stance": pose = Moves.stance()
+				"ready": pose = Moves.ready()
+				"full": pose = Moves.set_feet(0, 0.16)
+				"short": pose = Moves.set_feet(2, 0.16)
+				"heli": pose = heli.at(float(q[1]))
+				"drive": pose = drive.at(float(q[1]))
+				"pull": pose = pull.at(float(q[1]))
+				_: pose = (_a_shot(q[0])[0] as Strip).at(float(q[1]))
+			o.view.pose_batter(pose, false)
+		for i in 2:
+			await process_frame
+		var hands: Vector3 = (r.to_global(r.holds(0)) + r.to_global(r.holds(1))) * 0.5
+		var chest: Vector3 = r.skeleton.global_transform * r.skeleton.get_bone_global_pose(2).origin
+		var mid: Vector3 = {"hands": r.to_global(r.holds(1)) if name_.begins_with("salute") else hands, "up": chest + Vector3(0, 0.10, 0)}.get(a.kind, Vector3(chest.x, 0.95, chest.z))
+		var far: float = {"hands": 1.0, "up": 2.0}.get(a.kind, 4.6)
+		for w: String in a.angle.split(","):
+			var g := deg_to_rad(float(w))
+			o.cam.fov = 24.0
+			o.cam.position = mid + Vector3(sin(g), 0.10, -cos(g)) * far
+			o.cam.look_at(mid)
+			for i in 2:
+				await process_frame
+			await grab("%s_%s" % [name_, w])
+
+
 ## One movement as a row of pictures. line = bowl, run, jog, sprint_bat, throw, catch, low, field. kind = the kind of ball,
 ## angle = where the eye stands around the person (0 in front, 90 at his left side), times = from,to,step.
 func action_(o: OverPlay) -> void:
@@ -434,11 +491,9 @@ func shots_(o: OverPlay) -> void:
 	for f in o.view.fielders + o.view.watchers + [o.view.bowler, o.view.partner]:
 		f.visible = false
 	for name_: String in (Shots.ALL if a.line == "0.5" else a.line.split(",")):
-		var length: int = {"back_punch": 2, "cut": 2, "late_cut": 1, "slash": 1, "pull": 2, "hook": 2, "upper_cut": 2}.get(name_, 0)
-		var y: float = {"helicopter": 0.14, "sweep": 0.35, "slog_sweep": 0.35, "reverse_sweep": 0.35, "hook": 1.15, "pull": 1.0, "upper_cut": 1.15, "cut": 0.85, "back_punch": 0.85, "slash": 0.75}.get(name_, 0.45)
-		var stroke: int = BallRule.Stroke.BLOCK if name_ == "block" else BallRule.Stroke.PUSH if name_ in ["push", "glance"] else BallRule.Stroke.BIG if name_ in ["slash", "lofted_straight", "lofted_on", "inside_out", "pick_up", "hook", "upper_cut", "slog_sweep", "scoop", "helicopter"] else BallRule.Stroke.NORMAL
-		var ball := Vector3(0.10 if Shots.way(name_) < 0 else 0.22, y, 0.16)
-		var st := Moves.shot(Moves.set_feet(length, 0.16), 0.09, ball, Shots.way(name_), length, stroke, false, name_)
+		var made := _a_shot(name_)
+		var st: Strip = made[0]
+		var ball: Vector3 = made[1]
 		o.cam.fov = 34.0
 		o.cam.position = Vector3(3.1, 1.15, -2.3)
 		o.cam.look_at(Vector3(0.0, 0.92, -0.25))
@@ -512,6 +567,8 @@ func play(o: OverPlay) -> void:
 	var n := 0
 	var sent := false
 	var moved := false
+	# Only the pictures that are kept are drawn. That is many times faster without a graphics card.
+	RenderingServer.render_loop_enabled = false
 	while true:
 		Clock.now += 1000.0 / 60.0
 		await process_frame
@@ -539,12 +596,16 @@ func play(o: OverPlay) -> void:
 		if t >= next or (t >= 50.0 and next < 50.0 and to > 50.0):
 			if next < 50.0 and t >= 50.0:
 				next = 50.0
+			RenderingServer.render_loop_enabled = true
+			await process_frame
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_jpg("res://%s_%02d.jpg" % [a.out, n], 0.92)
+			RenderingServer.render_loop_enabled = false
 			n += 1
 			next += every
 		if next > to or main.done.visible:
 			break
+	RenderingServer.render_loop_enabled = true
 	if a.has("after"):
 		# And what comes after it: the walk back to the next ball.
 		var had := o.results.size()
@@ -685,3 +746,13 @@ func tour(o: OverPlay) -> void:
 							o.touch(2, at + k * 9.0, p + dir * lerpf(10.0, 90.0, k / 7.0))
 						o.touch(1, at + 80.0, p + dir * 90.0)
 	print("TOUR end after ", n, " pictures")
+
+
+## A shot as it is played to a ball that suits it, and where that ball is met.
+func _a_shot(name_: String) -> Array:
+	var length: int = {"back_punch": 2, "cut": 2, "late_cut": 1, "slash": 1, "pull": 2, "hook": 2, "upper_cut": 2}.get(name_, 0)
+	var y: float = {"helicopter": 0.14, "sweep": 0.35, "slog_sweep": 0.35, "reverse_sweep": 0.35, "hook": 1.15, "pull": 1.0, "upper_cut": 1.15, "cut": 0.85, "back_punch": 0.85, "slash": 0.75}.get(name_, 0.45)
+	var stroke: int = BallRule.Stroke.BLOCK if name_ == "block" else BallRule.Stroke.PUSH if name_ in ["push", "glance"] else BallRule.Stroke.BIG if name_ in ["slash", "lofted_straight", "lofted_on", "inside_out", "pick_up", "hook", "upper_cut", "slog_sweep", "scoop", "helicopter"] else BallRule.Stroke.NORMAL
+	var ball := Vector3(0.10 if Shots.way(name_) < 0 else 0.22, y, 0.16)
+	var st := Moves.shot(Moves.set_feet(length, 0.16), 0.09, ball, Shots.way(name_), length, stroke, false, name_)
+	return [st, ball]

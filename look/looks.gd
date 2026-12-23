@@ -25,6 +25,8 @@ static func shader(name: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://look/shaders/%s.gdshader" % name)
 	dress(m)
+	if name == "street":
+		m.set_shader_parameter("leaves", load("res://look/baked/leaves.png"))
 	return m
 
 

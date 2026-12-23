@@ -7,20 +7,19 @@ extends Node3D
 const NAMES := ["pelvis", "spine", "chest", "neck", "head", "arm_l", "fore_l", "hand_l", "arm_r", "fore_r", "hand_r",
 	"leg_l", "shin_l", "foot_l", "leg_r", "shin_r", "foot_r"]
 const PARENT := [-1, 0, 1, 2, 3, 17, 5, 6, 18, 8, 9, 0, 11, 12, 0, 14, 15, 2, 2, 5, 8, 13, 16]
+## Bones that stand half way inside a joint: shoulders, elbows, knees, hips. With them a joint bends round and keeps its size.
+const HALF := 55
+const HALF_PARENT := [17, 18, 5, 8, 11, 14, 0, 0]
+const HALF_OF := [[17, 53], [18, 54], [5, 6], [8, 9], [11, 12], [14, 15], [0, 11], [0, 14]]
 const FINGERS := ["thumb", "index", "middle", "ring", "pinky"]
 ## All people are made at their natural size, then drawn a little larger, so that legs and poses fit.
 const GROW := 1.03
 ## Hair that is not black, in linear light.
 const HAIR := {"coach": Vector3(0.150, 0.145, 0.140), "father": Vector3(0.030, 0.027, 0.025), "mother": Vector3(0.022, 0.016, 0.014), "uncle": Vector3(0.024, 0.021, 0.019)}
-## How far each part of a finger closes: around a bat, around a ball, at rest, flat.
-const CLOSED := [[0.35, 0.55, 0.60], [0.95, 1.25, 0.75]]
-## Around the handle of a bat: worked out for each finger, joint by joint, until it touches a handle of 37 mm.
-## The thumb comes over the fingers from the other side. Rows: thumb, index, middle, ring, small finger.
-const GRIP := [[0.13, -0.09, -0.10], [1.12, 0.05, 1.30], [1.05, 0.34, 1.35], [0.88, 0.30, 1.36], [0.48, 0.45, 0.95]]
-const GRIP_THUMB := 0.64
+## An open hand at rest: how far the thumb comes over, then three joints for thumb, index, middle, ring and small finger.
+const REST := [0.10, 0.05, 0.12, 0.12, 0.14, 0.24, 0.16, 0.19, 0.30, 0.20, 0.23, 0.34, 0.22, 0.27, 0.36, 0.24]
 ## Where the middle of the handle lies in the hand: from the wrist toward the fingers, and out of the palm.
 const HANDLE := Vector2(0.086, 0.034)
-const REST := [[0.10, 0.15, 0.15], [0.22, 0.30, 0.20]]
 
 static var _skins := {}
 
@@ -48,12 +47,14 @@ var _r0: Array[Basis] = []
 var _palm: Array[Vector3] = [Vector3(), Vector3()]
 var _way: Array[Vector3] = [Vector3(), Vector3()]
 var _curl := PackedVector3Array()
+var _grips := PackedFloat32Array()          # see look/make/grip.gd
 var _shapes := {}
 var _blink := 2.0
 var _face := {}
 ## Somebody who speaks moves the mouth.
 var talk := false
 var _say := 0.0
+var _collar: Array[Basis] = [Basis(), Basis()]
 var _shoulder: Array[Vector3] = [Vector3(), Vector3()]
 var _near := true
 var _level_head := Basis()
@@ -80,6 +81,7 @@ func setup(name_: String, with_shadow := true, near := true) -> Rig:
 	for p: Vector3 in skin_mesh.get_meta("rest"):
 		rest.append(p * GROW)
 	var sole: float = skin_mesh.get_meta("sole") * GROW
+	_grips = skin_mesh.get_meta("grip")
 	upper = rest[5].distance_to(rest[6])
 	fore = rest[6].distance_to(rest[7])
 	thigh = rest[11].distance_to(rest[12])
@@ -148,6 +150,8 @@ func _lashes(path: String) -> void:
 static func parent_of(i: int) -> int:
 	if i < 23:
 		return PARENT[i]
+	if i >= HALF:
+		return HALF_PARENT[i - HALF]
 	if i >= 53:
 		return 17 + i - 53
 	var k := (i - 23) % 15
@@ -156,6 +160,7 @@ static func parent_of(i: int) -> int:
 
 ## Directions of the limbs as they were made, so that every turn starts from there.
 func _measure() -> void:
+	_wide = absf(rest[5].x) * 0.85
 	_r0.resize(17)
 	for s in 2:
 		var a := 5 + s * 3
@@ -356,6 +361,7 @@ func apply_now(p: Pose) -> void:
 	var spine_at := root + hips * (rest[1] - rest[0])
 	var chest_at := spine_at + spine * (rest[2] - rest[1])
 	var neck_at := chest_at + chest * (rest[3] - rest[2])
+	_ribs = chest_at
 	# The head looks at a point, as far as a neck allows.
 	var look := p.look - (neck_at + Vector3(0, 0.15, 0))
 	var head := chest
@@ -388,15 +394,20 @@ func apply_now(p: Pose) -> void:
 	_g[3] = chest.slerp(head, 0.45).orthonormalized()
 	_g[4] = head
 	head_at = neck_at + _g[3] * (rest[4] - rest[3]) + head * Vector3(0, 0.10, 0.02)
-	hand_l = _arm(5, chest_at + chest * (rest[5] - rest[2] + Vector3(p.reach_l * 0.05, absf(p.reach_l) * 0.01, p.reach_l * 0.04)), p.hand_l, p.elbow_l, p.grip_l, p.point_l, 0)
-	hand_r = _arm(8, chest_at + chest * (rest[8] - rest[2] + Vector3(-p.reach_r * 0.05, absf(p.reach_r) * 0.01, p.reach_r * 0.04)), p.hand_r, p.elbow_r, p.grip_r, p.point_r, 1)
+	for s in 2:
+		var to := p.hand_l if s == 0 else p.hand_r
+		var inner := chest_at + chest * (rest[17 + s] - rest[2])
+		_collar[s] = collar(chest, s, inner, to, p.reach_l if s == 0 else p.reach_r)
+		_shoulder[s] = inner + _collar[s] * (rest[5 + s * 3] - rest[17 + s])
+	hand_l = _arm(5, _shoulder[0], p.hand_l, p.elbow_l, p.grip_l, p.point_l, 0)
+	hand_r = _arm(8, _shoulder[1], p.hand_r, p.elbow_r, p.grip_r, p.point_r, 1)
 	_leg(11, root + hips * (rest[11] - rest[0]), p.foot_l, p.toe_l, p.knee_l)
 	_leg(14, root + hips * (rest[14] - rest[0]), p.foot_r, p.toe_r, p.knee_r)
 	_ground_feet(p)
 	# Nobody sees the fingers of people in the distance: their hands stay as they are.
 	if _near or not _posed:
-		_hand(0, maxf(fist_l, p.fist), p.grip_l.length_squared() > 0.25)
-		_hand(1, maxf(fist_r, p.fist), p.grip_r.length_squared() > 0.25)
+		_hand(0, maxf(fist_l, p.fist), p.grip_l, p.point_l)
+		_hand(1, maxf(fist_r, p.fist), p.grip_r, p.point_r)
 	skeleton.set_bone_pose_position(0, root)
 	# The collar bones follow the shoulders.
 	for s in 2:
@@ -405,6 +416,10 @@ func apply_now(p: Pose) -> void:
 		var from_collar: Vector3 = _g[17 + s].inverse() * (_shoulder[s] - a)
 		skeleton.set_bone_pose_position(arm, from_collar)
 		skeleton.set_bone_pose_position(53 + s, from_collar)
+		if _g.size() > HALF:
+			skeleton.set_bone_pose_position(HALF + s, from_collar)
+	for h in mini(HALF_OF.size(), _g.size() - HALF):
+		_g[HALF + h] = _g[HALF_OF[h][0]].slerp(_g[HALF_OF[h][1]], 0.5).orthonormalized()
 	for i in _g.size():
 		if _posed and not _near and i >= 23 and i < 53:
 			continue
@@ -429,20 +444,160 @@ func _ground_feet(p: Pose) -> void:
 			_spots[i].transform = Transform3D(Basis(Vector3.UP, atan2(way.x, way.z)).scaled(Vector3.ONE * k), Vector3(foot.x, 0.021, foot.z) + way * 0.075)
 
 
-## Where a shoulder is in a pose, without moving any bone.
+## How the collar bone and the shoulder blade go along with the arm: up when the arm goes over the head, forward when it
+## reaches out or across the body. Without them a lifted arm looks as if it was stuck to the ribs.
+func collar(chest: Basis, side: int, inner: Vector3, to: Vector3, reach := 0.0) -> Basis:
+	var out := rest[5 + side * 3] - rest[17 + side]
+	var way := chest.inverse() * (to - inner) - out
+	var far := way.length() / maxf(upper + fore, 0.1)
+	var d := way.normalized()
+	var x := d.x if side == 0 else -d.x                # to the outside
+	var up := 0.46 * smoothstep(-0.15, 1.0, d.y) + 0.10 * smoothstep(0.92, 1.12, far) * maxf(d.y, 0.0) - 0.05 * smoothstep(0.4, 1.0, -d.y)
+	var ahead := 0.34 * smoothstep(0.0, 1.0, d.z) + 0.30 * smoothstep(0.1, 0.9, -x) * maxf(d.z, 0.2) + 0.22 * smoothstep(0.90, 1.15, far) * maxf(d.z, 0.0) - 0.26 * smoothstep(0.2, 1.0, -d.z) + 0.10 * reach
+	var s := 1.0 if side == 0 else -1.0
+	return chest * Basis(Vector3.UP, -ahead * s) * Basis(Vector3(0, 0, 1), up * s)
+
+
+var _chest := Basis()
+var _ribs := Vector3()                    # where the chest begins, in the pose that is being made
+
+
+## The way an elbow points after `shoulder` was asked for the same pose.
+func elbow_way(from: Vector3, wrist: Vector3, pole: Vector3) -> Vector3:
+	return past_body(_chest, _ribs, from, wrist, pole)
+
+
+func in_ribs(from: Vector3, wrist: Vector3, pole: Vector3) -> float:
+	return _inside(_chest.inverse(), _ribs, from, wrist, pole)
+
+
+## Values that may only change at a certain speed, so nothing jumps when a hand has two ways to hold. After a cut they are free.
+var _held := {}
+
+
+func steady(key: String, want: float, speed: float) -> float:
+	var now := Clock.ms()
+	var c: Array = _held.get(key, [want, want, -10000.0])      # the last picture, this picture, when
+	if now != c[2]:
+		var dt: float = (now - float(c[2])) / 1000.0
+		c = [c[1], c[1], now, dt]
+	var dt_: float = c[3] if c.size() > 3 else 1.0
+	if dt_ < 0.0 or dt_ > 0.3 or Engine.get_process_frames() <= hard_until:
+		c[1] = want
+	else:
+		c[1] = clampf(want, float(c[0]) - speed * dt_, float(c[0]) + speed * dt_)
+	_held[key] = c
+	return float(c[1])
+
+
+func has_held(key: String) -> bool:
+	return _held.has(key) and Engine.get_process_frames() > hard_until and absf(Clock.ms() - float(_held[key][2])) < 300.0
+
+
+## What such a value was in the picture before.
+func held(key: String) -> float:
+	if not has_held(key):
+		return 0.0
+	var c: Array = _held[key]
+	return float(c[1]) if Clock.ms() != float(c[2]) else float(c[0])
+
+
+func ahead() -> Vector3:
+	return _chest.z
+
+
+func ribs() -> Vector3:
+	return _ribs
+
+
+## A place as the chest sees it, after `shoulder` was asked for the same pose: x to the left, y up, z ahead.
+func in_chest(at: Vector3) -> Vector3:
+	return _chest.inverse() * (at - _ribs)
+
+
+## How far a hand has to move so that it is before the chest and not inside.
+func out_of_chest(at: Vector3) -> Vector3:
+	var l := in_chest(at)
+	var h := smoothstep(-0.42, -0.28, l.y) * (1.0 - smoothstep(0.24, 0.36, l.y))
+	var p := Vector2(l.x / (_wide + 0.055), maxf(l.z - _ribs_z, 0.10) / 0.185)
+	var r := p.length()
+	if r >= 1.0 or h <= 0.0:
+		return Vector3()
+	p /= r
+	return _chest * (Vector3(p.x * (_wide + 0.055), l.y, p.y * 0.185 + _ribs_z) - l) * h
+
+
+## An arm never goes through the ribs. If the elbow would, it swings forward around the line from shoulder to wrist, as far as needed.
+func past_body(chest: Basis, chest_at: Vector3, from: Vector3, to: Vector3, pole: Vector3) -> Vector3:
+	var back := chest.inverse()
+	var t := back * (to - chest_at)
+	var may := smoothstep(-0.12, 0.0, t.z)
+	if may <= 0.0:
+		return pole
+	var line := (to - from).normalized()
+	var side := pole - line * pole.dot(line)
+	if side.length_squared() < 0.0001:
+		return pole
+	side = side.normalized()
+	var was := _inside(back, chest_at, from, to, side)
+	if was <= 0.0:
+		return pole
+	# The way round that leads over the front of the chest.
+	var around := 1.0 if line.cross(side).dot(chest.z + chest.y * 0.25) > 0.0 else -1.0
+	var best := 0.0
+	var least := was
+	var last := was
+	for i in 16:
+		var a := 0.14 * (i + 1)
+		var now := _inside(back, chest_at, from, to, side.rotated(line, a * around))
+		if now <= 0.0:
+			best = a - 0.14 * (1.0 - last / (last - now + 0.000001))
+			break
+		if now < least - 0.002:
+			least = now
+			best = a
+		last = now
+	return side.rotated(line, best * around * may)
+
+
+## How deep an arm would lie in the chest, in metres. Below nothing: how far away it is.
+func _inside(back: Basis, chest_at: Vector3, from: Vector3, to: Vector3, pole: Vector3) -> float:
+	var j := bend(from, to, upper, fore, pole)
+	var deep := -1.0
+	for k: float in [0.75, 1.0, 1.25, 1.5, 1.75]:
+		var p := from.lerp(j[0], k) if k <= 1.0 else j[0].lerp(j[1], k - 1.0)
+		var q := back * (p - chest_at)
+		var r := Vector2(q.x / (_wide + 0.030), (q.z - _ribs_z) / 0.150).length()
+		deep = maxf(deep, (1.0 - r) * 0.15 - 0.12 * smoothstep(0.17, 0.27, q.y) - 0.12 * smoothstep(-0.30, -0.42, q.y))
+	return deep
+
+
+var _wide := 0.16
+var _ribs_z := 0.045
+
+
+## Where a shoulder is in a pose, without moving any bone. side: 1 left, -1 right.
 func shoulder(p: Pose, side: float) -> Vector3:
 	var hips := Basis.from_euler(p.hips_turn, EULER_ORDER_YXZ)
 	var chest := Basis.from_euler(p.chest_turn, EULER_ORDER_YXZ)
-	var spine := hips.slerp(chest, 0.5)
+	var spine := hips.slerp(chest, 0.5).orthonormalized()
 	var root := p.hips + Vector3(0, rise - 0.03, 0) - hips * (Vector3(0, rest[11].y, rest[11].z) - rest[0])
-	var at := rest[5] - rest[2] + Vector3(0.05, 0.01, 0.04)
-	return root + hips * (rest[1] - rest[0]) + spine * (rest[2] - rest[1]) + chest * (at * Vector3(side, 1, 1))
+	var s := 0 if side > 0.0 else 1
+	_ribs = root + hips * (rest[1] - rest[0]) + spine * (rest[2] - rest[1])
+	_chest = chest
+	var inner := _ribs + chest * (rest[17 + s] - rest[2])
+	return inner + collar(chest, s, inner, p.hand_l if s == 0 else p.hand_r, p.reach_l if s == 0 else p.reach_r) * (rest[5 + s * 3] - rest[17 + s])
 
 
 ## The middle of what a closed hand holds, and the line it holds it along. 0 is the left hand.
 func holds(side: int) -> Vector3:
 	var h := hand_l if side == 0 else hand_r
 	return h.origin + h.basis * (_way[side] * 0.078 + _palm[side] * 0.030)
+
+
+## Where an elbow is now.
+func elbow_at(side: int) -> Vector3:
+	return _shoulder[side] + _g[5 + side * 3] * (rest[6 + side * 3] - rest[5 + side * 3])
 
 
 ## Where the wrist must be, so that a hand going along `way` closes around `at` on a handle along `up`.
@@ -462,7 +617,7 @@ static func _frame(dir: Vector3, hint: Vector3) -> Basis:
 
 
 ## The middle joint of a limb with two parts.
-static func _bend(a: Vector3, b: Vector3, l1: float, l2: float, pole: Vector3) -> Array[Vector3]:
+static func bend(a: Vector3, b: Vector3, l1: float, l2: float, pole: Vector3) -> Array[Vector3]:
 	var d := b - a
 	var len_ := clampf(d.length(), absf(l1 - l2) + 0.02, (l1 + l2) * 0.998)
 	var dir := d.normalized()
@@ -476,8 +631,7 @@ static func _bend(a: Vector3, b: Vector3, l1: float, l2: float, pole: Vector3) -
 
 
 func _arm(first: int, shoulder_: Vector3, target: Vector3, pole: Vector3, grip: Vector3, point: Vector3, side: int) -> Transform3D:
-	_shoulder[side] = shoulder_
-	var joints := _bend(shoulder_, target, upper, fore, pole)
+	var joints := bend(shoulder_, target, upper, fore, past_body(_g[2], _ribs, shoulder_, target, pole))
 	var elbow := joints[0]
 	var wrist := joints[1]
 	var hint := (elbow - (shoulder_ + wrist) * 0.5)
@@ -499,36 +653,47 @@ func _arm(first: int, shoulder_: Vector3, target: Vector3, pole: Vector3, grip: 
 	var turn := 2.0 * atan2(Vector3(q.x, q.y, q.z).dot(axis), q.w)
 	turn = wrapf(turn, -PI, PI)
 	_g[19 + side] = _g[first + 1] * Basis(axis, turn * 0.85)
-	# The upper arm lifts the collar bone.
-	var collar: Vector3 = _g[2] * (rest[first] - rest[17 + side])
-	var is_ := collar.normalized().lerp((elbow - shoulder_).normalized(), 0.16).normalized()
-	_g[17 + side] = Basis(Quaternion(collar.normalized(), is_)) * _g[2]
+	_g[17 + side] = _collar[side]
 	# Next to the shoulder the arm only swings. The turn about itself comes further down.
 	var way := (_g[17 + side].inverse() * (elbow - shoulder_)).normalized()
 	_g[53 + side] = _g[17 + side] * Basis(Quaternion((rest[first + 1] - rest[first]).normalized(), way))
 	return Transform3D(_g[first + 2], wrist)
 
 
-## Closes the fingers: 0 loose, 1 around a handle.
-func _hand(side: int, k: float, grip := false) -> void:
+## Closes the fingers: 0 loose, 1 a fist. Around a handle they take the angles that were worked out for it.
+func _hand(side: int, k: float, grip := Vector3(), point := Vector3()) -> void:
 	var h: Basis = _g[7 + side * 3]
+	var holds_ := grip.length_squared() > 0.25
+	var row := 0
+	var next := 0
+	var part := 0.0
+	if holds_:
+		# How far the handle lies across the hand.
+		var lies := 0.0 if point.length_squared() < 0.001 else asin(clampf(-point.normalized().dot(grip.normalized()), -1.0, 1.0))
+		var t := clampf((lies + 0.42) / 0.21, 0.0, 3.999)
+		row = (side * 5 + int(t)) * 16
+		next = row + 16
+		part = t - int(t)
+	else:
+		next = (10 + side) * 16
+		part = k
 	for f in 5:
 		var first := 23 + side * 15 + f * 3
-		var row := 0 if f == 0 else 1
 		var axis := _curl[side * 5 + f]
+		var base := h
+		if f == 0:
+			# The thumb first comes across the palm.
+			base = h * Basis(_way[side], (1.0 if side == 0 else -1.0) * lerpf(_grips[row] if holds_ else REST[0], _grips[next], part))
 		var sum := 0.0
 		for j in 3:
-			sum += GRIP[f][j] if grip else lerpf(REST[row][j] * (0.7 + f * 0.15), CLOSED[row][j], k)
-			var b := h * Basis(axis, sum)
-			if f == 0:
-				# The thumb first comes across the palm.
-				b = h * Basis(_way[side], (1.0 if side == 0 else -1.0) * (GRIP_THUMB if grip else 0.55 * k)) * Basis(axis, sum)
-			_g[first + j] = b
+			var n := 1 + f * 3 + j
+			sum += lerpf(_grips[row + n] if holds_ else REST[n], _grips[next + n], part)
+			_g[first + j] = base * Basis(axis, sum)
 
 
 func _leg(first: int, hip: Vector3, ankle: Vector3, toe: Vector3, knee: Vector3) -> void:
 	var z := toe.normalized()
-	var joints := _bend(hip, ankle + Vector3(0, lift, 0), thigh, shin, knee)
+	var joints := bend(hip, ankle + Vector3(0, lift, 0), thigh, shin, knee)
 	var k := joints[0]
 	var a := joints[1]
 	var hint := k - (hip + a) * 0.5

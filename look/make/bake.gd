@@ -71,9 +71,15 @@ func shape(file: String) -> void:
 		var cs := PackedColorArray()
 		var us := PackedVector2Array()
 		var bytes := PackedByteArray()
+		var leaf := 0
 		for i in nv:
 			cs.append(Color(c[i * 4], c[i * 4 + 1], c[i * 4 + 2], c[i * 4 + 3]))
-			us.append(Vector2(s[i], 0))
+			var leafy := int(l[i * 4 + 3] * 16.0 + 0.5) == 5
+			if leafy:                                # a card with leaves: its four corners
+				us.append([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)][leaf % 4])
+				leaf += 1
+			else:
+				us.append(Vector2(s[i], 0))
 			for k in 4:
 				bytes.append(int(clampf(l[i * 4 + k], 0.0, 1.0) * 255.0 + 0.5))
 		a[Mesh.ARRAY_COLOR] = cs

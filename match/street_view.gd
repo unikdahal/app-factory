@@ -233,41 +233,33 @@ func pose_batter(p: Pose, soft := true, fix := Vector3.ZERO) -> void:
 	q.bat_at += fix
 	q.level = 1.0
 	var down := q.bat_down.normalized()
-	# With the bat up the hands come from below, or the wrists would hang over the handle.
-	var back := q.hips + Vector3(0.0, 0.40 - 0.36 * smoothstep(-0.2, 0.8, down.y), 0.10)
-	for side in 2:
-		var at := q.bat_at + down * (0.00 if side == 0 else BETWEEN_HANDS)
-		var to := back - at
-		to -= down * to.dot(down)
-		to = to.normalized()
-		var wrist := Rig.wrist_for(at, -to, -down, side)
-		if side == 0:
-			q.hand_l = wrist
-			q.grip_l = -down
-			q.point_l = -to
-		else:
-			q.hand_r = wrist
-			q.grip_r = -down
-			q.point_r = -to
-	# Arms have a length. If the bat is farther away, the whole body goes along.
+	# How everybody learns it: lay the bat on its face and pick it up. The two Vs between thumb and finger lie in one line down the
+	# back of the bat. So the hands stand a quarter turn apart: the top hand comes from the off side with its back to the bowler,
+	# the bottom hand comes from behind with its back to the keeper.
+	var out_face := (q.bat_face - down * q.bat_face.dot(down)).normalized()
+	var off := down.cross(out_face)
+	_face_hands(batter, q, down)
+	# Arms have a length, and they don't fold flat. If the bat is too far away, the whole body goes along: it leans, and the shoulder
+	# that is behind comes round. Hands that would lie on a shoulder stay a little before it.
 	var need := Vector3()
-	for turn in 2:
-		var short_ := Vector3()
-		var a := batter.shoulder(q, 1.0)
-		var b := batter.shoulder(q, -1.0)
-		var most := (batter.upper + batter.fore) * 0.985
-		var da := q.hand_l - a
-		var db := q.hand_r - b
-		if da.length() > most:
-			short_ = da * (1.0 - most / da.length())
-		if db.length() > most:
-			var more := db * (1.0 - most / db.length())
-			short_ = more if more.length() > short_.length() else short_
-		if short_ == Vector3():
-			break
-		short_ = short_.limit_length(0.22)
-		need += short_
-		_reach_out(q, short_)
+	for again in 3:
+		var turn := 0.0
+		var lean := Vector3()
+		for side in 2:
+			var by := _strain(batter, q, down, side)
+			if by.length_squared() < 0.000001:
+				continue
+			if by.dot(_from_shoulder) < 0.0:
+				q.bat_at -= by * 0.8
+				continue
+			var arm := batter.shoulder(q, 1.0 if side == 0 else -1.0) - batter.ribs()
+			turn += (arm.z * by.x - arm.x * by.z) / maxf(arm.x * arm.x + arm.z * arm.z, 0.02)
+			if by.length() > lean.length():
+				lean = by
+		q.chest_turn.y += clampf(turn, -0.45, 0.45) * 0.8
+		lean = lean.limit_length(0.16) * (0.75 if again == 0 else 0.6)
+		need += lean
+		_reach_out(q, lean)
 	# Leaning out is quick, coming back is not: a body has weight.
 	var now := Clock.ms()
 	var dt := (now - _lean_ms) / 1000.0
@@ -278,6 +270,20 @@ func pose_batter(p: Pose, soft := true, fix := Vector3.ZERO) -> void:
 		_lean = still
 	else:
 		_lean = need
+	# What is still too far comes to him.
+	for again in 3:
+		var a := _strain(batter, q, down, 0)
+		var b := _strain(batter, q, down, 1)
+		q.bat_at -= a if a.length() > b.length() else b
+	var ways: Array[Vector3] = [(-0.94 * out_face - 0.35 * off).normalized(), (0.94 * off - 0.35 * out_face).normalized()]
+	for again in 2:
+		_take(batter, q, 0, q.bat_at, down, ways[0], 1.0)
+		_take(batter, q, 1, q.bat_at + down * BETWEEN_HANDS, down, ways[1], 1.0)
+		var a := _short(batter, q, 0)
+		var b := _short(batter, q, 1)
+		if again == 1 or (a == Vector3() and b == Vector3()):
+			break
+		q.bat_at -= a if a.length() > b.length() else b
 	if hand < 0.0:
 		q = q.mirrored()
 	batter_shown = q
@@ -290,14 +296,156 @@ func pose_batter(p: Pose, soft := true, fix := Vector3.ZERO) -> void:
 	bat.transform = Transform3D(Basis(y.cross(z), y, z), q.bat_at + y * 0.055)
 
 
+var _from_shoulder := Vector3()
+
+
+## How far the place of a hand on the handle lies outside of what its arm can do: away from the shoulder if it is too far, toward it if
+## it is too near.
+func _strain(r: Rig, q: Pose, down: Vector3, side: int) -> Vector3:
+	var at := q.bat_at + down * BETWEEN_HANDS * side
+	_put(q, side, at)
+	_from_shoulder = at - r.shoulder(q, 1.0 if side == 0 else -1.0)
+	var far := _from_shoulder.length()
+	var arm := r.upper + r.fore
+	if far > arm + 0.02:
+		return _from_shoulder * (1.0 - (arm + 0.02) / far)
+	var least := arm * 0.58
+	if far < least:
+		var out := (_from_shoulder / maxf(far, 0.01) + r.ahead() * 0.7).normalized()
+		var by := -out * (least - far)
+		return by if by.dot(_from_shoulder) < 0.0 else -_from_shoulder.normalized() * (least - far)
+	return Vector3()
+
+
+## By how much an arm is too short for the place where its hand should be.
+func _short(r: Rig, q: Pose, side: int) -> Vector3:
+	var d := (q.hand_l if side == 0 else q.hand_r) - r.shoulder(q, 1.0 if side == 0 else -1.0)
+	var most := (r.upper + r.fore) * 0.985
+	return d * (1.0 - most / d.length()) if d.length() > most + 0.002 else Vector3()
+
+
+## A batter always has his hands before his chest. Where a swing goes round him, the chest turns with it and the hands stay outside
+## the ribs, so no arm has to go through the body.
+func _face_hands(r: Rig, q: Pose, down: Vector3) -> void:
+	r.shoulder(q, 1.0)
+	var l := r.in_chest(q.bat_at + down * BETWEEN_HANDS * 0.5)
+	var near := smoothstep(-0.85, -0.60, l.y) * (1.0 - smoothstep(0.30, 0.46, l.y)) * (1.0 - smoothstep(0.95, 1.2, Vector2(l.x, l.z).length()))
+	var way := atan2(l.x, l.z)
+	# Hands that are behind him don't say which way round.
+	var turn := clampf(way - clampf(way, -0.78, 0.78), -1.3, 1.3) * near * (1.0 - smoothstep(2.0, 3.0, absf(way)))
+	turn = r.steady("chest", turn, 9.0)
+	if absf(turn) > 0.001:
+		q.chest_turn.y += turn
+		q.hips_turn.y += turn * 0.35
+	r.shoulder(q, 1.0)
+	var most := Vector3()
+	for k: float in [0.0, 1.0]:
+		var push := r.out_of_chest(q.bat_at + down * BETWEEN_HANDS * k)
+		if push.length() > most.length():
+			most = push
+	q.bat_at += Vector3(r.steady("px", most.x, 3.0), r.steady("py", most.y, 3.0), r.steady("pz", most.z, 3.0))
+
+
+## A hand takes a handle. `way` is where its fingers should point. A wrist only bends so far, so the hand slides round the handle and
+## lies across it a little, and the elbow goes where the forearm comes out right. Among all these it takes what costs least and lies
+## near what it did in the picture before, so that nothing jumps. `strict` is how much the grip matters; with one
+## hand the grip is free and the elbow stays where the pose wants it.
+func _take(r: Rig, q: Pose, side: int, at: Vector3, down: Vector3, way: Vector3, strict: float) -> void:
+	var pole := q.elbow_l if side == 0 else q.elbow_r
+	var ka: String = "lr"[side] + "a"
+	var kx: String = "lr"[side] + "x"
+	var known := r.has_held(kx)
+	var was := Vector2(r.held(ka), r.held(kx))
+	_put(q, side, Rig.wrist_for(at, _lay(way, down, Vector2(was.y, 0)), -down, side))
+	var from := r.shoulder(q, 1.0 if side == 0 else -1.0)
+	var best := was
+	var least := 1e9
+	var stay := 0.10 if known else 0.0
+	# First near the last one. All ways round only when that is not good.
+	for i in 10:
+		if i == 1 and known and least < 0.22:
+			break
+		var a := was.x if i == 0 else (i - 5) * 0.4
+		var x := was.y
+		# Where the forearm would like the hand to be, and that again from there.
+		for again in 2:
+			var arm := _forearm(r, from, at, down, way, pole, side, Vector2(a, x))
+			var flat := arm - down * arm.dot(down)
+			var want := way.signed_angle_to(flat, down) if flat.length() > 0.05 else x
+			if known and absf(want - was.y) > PI:
+				want += TAU * signf(was.y - want)
+			x = clampf(want - clampf(want * 0.35, -0.6, 0.6), -3.4, 3.4)
+		var c := _cost(r, from, at, down, way, pole, side, Vector2(a, x), strict) + stay * (Vector2(a, x) - was).length_squared()
+		if c < least:
+			least = c
+			best = Vector2(a, x)
+	# And a little finer around it.
+	var step := 0.2
+	for again in 3:
+		for d: Vector2 in [Vector2(step, 0), Vector2(-step, 0), Vector2(0, step), Vector2(0, -step)]:
+			var c := _cost(r, from, at, down, way, pole, side, best + d, strict) + stay * (best + d - was).length_squared()
+			if c < least:
+				least = c
+				best += d
+		step *= 0.5
+	best = Vector2(r.steady(ka, best.x, 22.0), r.steady(kx, best.y, 26.0))
+	var line := (at - from).normalized()
+	pole = pole.rotated(line, best.x)
+	var last := _forearm(r, from, at, down, way, pole, side, Vector2(0, best.y))
+	var dir := _lay(way, down, Vector2(best.y, _tilt(last, down)))
+	_put(q, side, Rig.wrist_for(at, dir, -down, side))
+	if side == 0:
+		q.elbow_l = pole
+		q.grip_l = -down
+		q.point_l = dir
+	else:
+		q.elbow_r = pole
+		q.grip_r = -down
+		q.point_r = dir
+
+
+func _forearm(r: Rig, from: Vector3, at: Vector3, down: Vector3, way: Vector3, pole: Vector3, side: int, how: Vector2) -> Vector3:
+	var wrist := Rig.wrist_for(at, _lay(way, down, Vector2(how.y, 0)), -down, side)
+	var p := pole.rotated((at - from).normalized(), how.x)
+	var j := Rig.bend(from, wrist, r.upper, r.fore, p)
+	_deep = r.in_ribs(from, wrist, p)
+	return (j[1] - j[0]).normalized()
+
+
+var _deep := 0.0
+
+
+## What it costs an arm to hold like this: a bent wrist most of all, then an arm in the ribs, then an unusual grip or elbow.
+func _cost(r: Rig, from: Vector3, at: Vector3, down: Vector3, way: Vector3, pole: Vector3, side: int, how: Vector2, strict: float) -> float:
+	var arm := _forearm(r, from, at, down, way, pole, side, how)
+	var kink := maxf(0.0, arm.angle_to(_lay(way, down, Vector2(how.y, _tilt(arm, down)))) - 0.45)
+	var deep := maxf(0.0, _deep)
+	return 3.0 * kink * kink + 120.0 * deep * deep + 4.0 * deep + strict * 0.10 * how.y * how.y + (0.14 if strict > 0.5 else 0.9) * how.x * how.x
+
+
+static func _put(q: Pose, side: int, wrist: Vector3) -> void:
+	if side == 0:
+		q.hand_l = wrist
+	else:
+		q.hand_r = wrist
+
+
+static func _tilt(arm: Vector3, down: Vector3) -> float:
+	return 0.42 * tanh(asin(clampf(arm.dot(down), -1.0, 1.0)) / 0.7)
+
+
+static func _lay(way: Vector3, down: Vector3, fit: Vector2) -> Vector3:
+	return (way.rotated(down, fit.x) * cos(fit.y) + down * sin(fit.y)).normalized()
+
+
 ## A batter between the wickets: a runner with the bat in one hand. `side` 0 is you, 1 the partner.
 func pose_runner(r: Rig, stick: MeshInstance3D, p: Pose) -> void:
 	r.careful = true
 	p = r.soften(p).copy()
 	var down := p.bat_down.normalized()
-	p.grip_r = -down
-	p.point_r = Vector3(0.1, -0.4, 0.6)
-	p.hand_r = Rig.wrist_for(p.bat_at, p.point_r.normalized(), -down, 1)
+	var way := Vector3(0.1, -0.4, 0.6)
+	way = (way - down * way.dot(down)).normalized()
+	_take(r, p, 1, p.bat_at, down, way, 0.3)
 	r.apply_now(p)
 	var y := -down
 	var z := (p.bat_face - y * p.bat_face.dot(y)).normalized()

@@ -5,12 +5,14 @@ from PIL import Image, ImageDraw, ImageFont
 FONT = '/home/claude/app-factory/look/font/'
 MAIN = ["pelvis", "spine", "chest", "neck", "head", "arm_l", "fore_l", "hand_l", "arm_r", "fore_r", "hand_r", "leg_l", "shin_l", "foot_l", "leg_r", "shin_r", "foot_r"]
 FING = [f + '_0' + k + '_' + s for s in 'lr' for f in ('thumb', 'index', 'middle', 'ring', 'pinky') for k in '123']
-BONES = MAIN + ["clav_l", "clav_r", "twist_l", "twist_r", "toe_l", "toe_r"] + FING + ["armt_l", "armt_r"]
+HALF = ["half_sl", "half_sr", "half_el", "half_er", "half_kl", "half_kr", "half_hl", "half_hr"]      # half way between two bones of a joint, so that it bends round
+BONES = MAIN + ["clav_l", "clav_r", "twist_l", "twist_r", "toe_l", "toe_r"] + FING + ["armt_l", "armt_r"] + HALF
 SRC = {"pelvis": "pelvis", "spine": "spine_01", "chest": "spine_02", "neck": "neck_01", "head": "head"}
 for s_ in 'lr':
     SRC.update({"arm_" + s_: "upperarm_" + s_, "fore_" + s_: "lowerarm_" + s_, "hand_" + s_: "hand_" + s_, "leg_" + s_: "thigh_" + s_, "shin_" + s_: "calf_" + s_, "foot_" + s_: "foot_" + s_, "clav_" + s_: "clavicle_" + s_, "twist_" + s_: "lowerarm_" + s_, "armt_" + s_: "upperarm_" + s_, "toe_" + s_: "ball_" + s_})
 for f in FING: SRC[f] = f
-FROM = {v: k for k, v in SRC.items() if not k.startswith(('twist', 'armt'))}; FROM.update({'spine_03': 'chest', 'Root': 'pelvis'})
+for s_ in 'lr': SRC.update({'half_s' + s_: 'upperarm_' + s_, 'half_e' + s_: 'lowerarm_' + s_, 'half_k' + s_: 'calf_' + s_, 'half_h' + s_: 'thigh_' + s_})
+FROM = {v: k for k, v in SRC.items() if not k.startswith(('twist', 'armt', 'half'))}; FROM.update({'spine_03': 'chest', 'Root': 'pelvis'})
 G = lambda a: np.stack([a[..., 0], a[..., 2], -a[..., 1]], -1)     # Blender to game: looks along +z, y up
 SHAPES = {'smile': {'mouth-corner-puller': 1.0, 'mouth-retraction': .25, 'eye-left-slit': .35, 'eye-right-slit': .35}, 'blink': {'eye-left-closure': 1, 'eye-right-closure': 1}, 'open': {'mouth-open': .8, 'eyebrows-left-up': .4, 'eyebrows-right-up': .4},
           'up': {'eyebrows-left-up': .9, 'eyebrows-right-up': .9, 'eye-left-opened-up': .8, 'eye-right-opened-up': .8}, 'down': {'eyebrows-left-down': 1, 'eyebrows-right-down': 1, 'eye-left-slit': .4, 'eye-right-slit': .4, 'mouth-compression': .5}, 'sad': {'mouth-depression': .8, 'eyebrows-left-inner-up': .9, 'eyebrows-right-inner-up': .9}}
@@ -39,17 +41,29 @@ def weights(o, vi, P, fore):
             n = names[g.group]
             if n == 'spine_02': W[v.index, 1] += g.weight * .35; W[v.index, 2] += g.weight * .65
             elif n in FROM: W[v.index, BONES.index(FROM[n])] += g.weight
-    if o.name.startswith(('shirt', 'trousers')): W = soften(o, W / (W.sum(1, keepdims=True) + 1e-9), 7 if o.name.startswith('shirt') else 3)
+    if o.name.startswith(('shirt', 'trousers')): W = soften(o, W / (W.sum(1, keepdims=True) + 1e-9), 9 if o.name.startswith('shirt') else 2)
     if o.name.startswith('trousers'): LOWER['t'] = cKDTree(cos(o)); LOWER['w'] = W
     if o.name.startswith('shirt') and 't' in LOWER:
-        C = cos(o); d, i = LOWER['t'].query(C, k=4); q = LOWER['w'][i].mean(1); k = (1 - ss(LOWER['z'], LOWER['z'] + .10, C[:, 2])) * (d[:, 0] < .09); W = W * (1 - k[:, None]) + q * k[:, None]
-    W = W[vi]
+        C = cos(o); d, i = LOWER['t'].query(C, k=4); q = LOWER['w'][i].mean(1); k = (1 - ss(LOWER['z'], LOWER['z'] + .10, C[:, 2])) * (1 - ss(.05, .10, d[:, 0])); W = W * (1 - k[:, None]) + q * k[:, None]
+    if o.name.startswith(('shirt', 'trousers')):                              # the waist turns little by little, and shirt and trousers turn alike
+        z = cos(o)[:, 2]; f = 1 - ss(fore['z'][0] - .01, fore['z'][0] + .10, z); LG = [BONES.index('leg_' + q) for q in 'lr']; T = W[:, :3].sum(1) + W[:, LG].sum(1) * (1 - f); W[:, LG] *= f[:, None]; a = ss(fore['z'][1] - .11, fore['z'][1] + .11, z); b = np.minimum(a, ss(fore['z'][2] - .11, fore['z'][2] + .11, z)); W[:, 0] = T * (1 - a); W[:, 1] = T * (a - b); W[:, 2] = T * b
+    W = halves(W, cos(o)); W = W[vi]
     for s, sg in (('l', 1), ('r', -1)):
         a, b = fore[s]; t = np.clip((P - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1); k = ss(.15, 1.0, t); f = BONES.index('fore_' + s); w = W[:, f].copy(); W[:, BONES.index('twist_' + s)] += w * k; W[:, f] = w * (1 - k)
         a, b = fore['a' + s]; t = (P - a) @ (b - a) / ((b - a) @ (b - a)); k = 1 - ss(.05, .85, t); f = BONES.index('arm_' + s); w = W[:, f].copy(); W[:, BONES.index('armt_' + s)] += w * k; W[:, f] = w * (1 - k)
     ix = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, ix, 1); w[w < .02] = 0; t = w.sum(1, keepdims=True); bad = t[:, 0] == 0; w[bad] = [1, 0, 0, 0]; ix[bad] = 2; w /= w.sum(1, keepdims=True); return ix.astype(np.int32), w.astype(np.float32)
 
 LOWER = {}
+def halves(W, C):
+    """Where two bones share a point, a third one that stands half way takes most of it."""
+    ix = BONES.index
+    for s, sg in (('l', 1), ('r', -1)):
+        on = C[:, 0] * sg > -.004
+        for name, a, c in (('half_s', ['arm_' + s], ['chest', 'clav_' + s, 'spine']), ('half_e', ['fore_' + s], ['arm_' + s]), ('half_k', ['shin_' + s], ['leg_' + s]), ('half_h', ['leg_' + s], ['pelvis', 'spine'])):
+            a, c = [ix(x) for x in a], [ix(x) for x in c]; A, B = W[:, a].sum(1), W[:, c].sum(1); T = A + B; q = A / (T + 1e-9); k = on & (A > .004) & (B > .004)
+            W[:, a] *= np.where(k, np.maximum(0, 2 * q - 1) / (q + 1e-9), 1)[:, None]; W[:, c] *= np.where(k, np.maximum(0, 1 - 2 * q) / (1 - q + 1e-9), 1)[:, None]; W[:, ix(name + s)] += np.where(k, T * (1 - np.abs(2 * q - 1)), 0)
+    return W
+
 def soften(o, W, rounds):
     """Neighbours share their bones, so cloth bends in curves and does not tear at a joint."""
     e = np.array([x.vertices[:] for x in o.data.edges]); n = len(W); cnt = np.bincount(e.ravel(), minlength=n)[:, None] + 1e-9
@@ -68,23 +82,25 @@ def T3(o):
 class Game:
     def __init__(g, p, out, wear, tex=1024):
         g.p, g.out, g.wear, g.tex = p, out, wear, tex; B = p.rig.data.bones; g.rest = {b: np.array(B[SRC[b]].head_local) for b in BONES}
-        g.fore = {s: (g.rest['fore_' + s], g.rest['hand_' + s]) for s in 'lr'}; g.fore.update({'a' + s: (g.rest['arm_' + s], g.rest['fore_' + s]) for s in 'lr'}); g.parts = []
+        g.fore = {s: (g.rest['fore_' + s], g.rest['hand_' + s]) for s in 'lr'}; g.fore.update({'a' + s: (g.rest['arm_' + s], g.rest['fore_' + s]) for s in 'lr'}); g.parts = []; g.fore['z'] = [g.rest[b][2] for b in ('pelvis', 'spine', 'chest')]; print('WAIST', g.fore['z'])
     def build(g):
         p = g.p; hi = {}
-        for o in (p.shirt_o, p.trousers_o, p.shoes_o): smooth_all(o); hi[o.name] = (cos(o), T3(o), np.array([v.normal[:] for v in o.data.vertices], np.float32))
+        for o, f in ((p.shirt_o, p.shirt_hi), (p.trousers_o, p.trousers_hi), (p.shoes_o, p.shoes_o)): smooth_all(o); smooth_all(f); hi[o.name] = (cos(f), T3(f), np.array([v.normal[:] for v in f.data.vertices], np.float32))
         # what can be seen of the skin
         o = p.skin_o; c = np.array([f.center[:] for f in o.data.polygons]); sl = g.wear.get('sleeve', .62); arm = p.limb('l-shoulder', 'l-elbow', c); fa = p.limb('l-elbow', 'l-hand', c); far = p.on_arm(c)
         zc = p.shirt_o.data and np.array(cos(p.shirt_o))[:, 2].max(); vis = np.where(far, (arm > sl - .28) if sl <= 1 else (fa > sl - 1.22), c[:, 2] > zc - .085)
         bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[f for f in bm.faces if not vis[f.index]], context='FACES'); bm.to_mesh(o.data); bm.free(); smooth_all(o)
         full = cos(o).copy(); shapes = g.faces(o)
         # hands and scalp need fewer points than the face
-        vg = o.vertex_groups.new(name='thin'); X = np.abs(full[:, 0]); eye = p.j['l-eye']; fr = 1 - np.clip(np.linalg.norm((full - [0, eye[1], eye[2] - .03]) / [1.0, 1.15, 1.0], axis=1) / .115, 0, 1); keep = ss(0, .5, fr)
+        vg = o.vertex_groups.new(name='thin'); X = np.abs(full[:, 0]); eye = p.j['l-eye']; fr = 1 - np.clip(np.linalg.norm((full - [0, eye[1], eye[2] - .03]) / [1.0, 1.15, 1.0], axis=1) / .115, 0, 1); hand = ss(p.j['l-hand'][0] - .03, p.j['l-hand'][0] + .01, X) * (full[:, 2] < p.j['l-elbow'][2]); keep = np.maximum(ss(0, .5, fr), g.wear.get('hands', .8) * hand)
         for i, k in enumerate(keep): vg.add([i], float(max(.0, 1 - k)), 'REPLACE')
-        only(o); m = o.modifiers.new('d', 'DECIMATE'); m.ratio = g.wear.get('skin_ratio', .50); m.vertex_group = 'thin'; m.vertex_group_factor = g.wear.get('thin', 1.6); bpy.ops.object.modifier_apply(modifier='d'); o.vertex_groups.remove(o.vertex_groups['thin'])
+        only(o)
+        if g.wear.get('skin_ratio', .50) < 1: m = o.modifiers.new('d', 'DECIMATE'); m.ratio = g.wear.get('skin_ratio', .50); m.vertex_group = 'thin'; m.vertex_group_factor = g.wear.get('thin', 1.6); bpy.ops.object.modifier_apply(modifier='d')
+        o.vertex_groups.remove(o.vertex_groups['thin'])
         near = cKDTree(full); d, ix = near.query(cos(o), k=3); w = 1 / (d + 1e-6); w /= w.sum(1, keepdims=True); sh = {k: (v[ix] * w[..., None]).sum(1) for k, v in shapes.items()}
         # clothes: fewer points, one picture for all three
         zt = cos(p.shirt_o)[:, 2].min() + g.wear.get('under', .11); t = p.trousers_o; bm = bmesh.new(); bm.from_mesh(t.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z > zt], context='FACES'); bm.to_mesh(t.data); bm.free()
-        [g.rims(o) for o in (p.shirt_o, t)]; dec(p.shirt_o, g.wear.get('fine', 1.0) * 3400 / len(T3(p.shirt_o))); dec(t, g.wear.get('fine', 1.0) * 2300 / len(T3(t))); dec(p.shoes_o, 2000 / len(T3(p.shoes_o)))
+        [g.rims(o) for o in (p.shirt_o, t)]; [dec(q, r_) for q, n_ in ((p.shirt_o, 5200), (t, 3600)) for r_ in [g.wear.get('fine', 1.0) * n_ / len(T3(q))] if r_ < .85]; dec(p.shoes_o, 2000 / len(T3(p.shoes_o)))
         for o in (p.shirt_o, t, p.shoes_o):
             for u in list(o.data.uv_layers): o.data.uv_layers.remove(u)
             o.data.uv_layers.new(name='UV'); smooth_all(o); g.seams(o)
@@ -109,10 +125,37 @@ class Game:
         p = g.p; S = cos(p.shirt_o); hem = S[:, 2].min(); LOWER.clear(); LOWER['z'] = hem + .16; zc = np.percentile(S[np.abs(S[:, 0]) < .08][:, 2], 99); weights(p.trousers_o, np.arange(1), np.zeros((1, 3)), g.fore)
         vi, P, N, U, I = cloth[1]; k = ss(hem - .015, hem + .035, P[:, 2]); P = P - N * (k * .022)[:, None]; cloth[1] = (vi, P, N, U, I)
         vi, P, N, U, I = skin; sh, el = p.j['l-shoulder'], p.j['l-elbow']; far = p.on_arm(P); near, _ = cKDTree(S).query(P); neck = ~far & (P[:, 2] < zc + .02); d = S[cKDTree(S).query(P)[1]] - P; under = (d * N).sum(1) > -.002
-        k = np.where(neck & under & (P[:, 2] < zc - .012), .012, 0) + np.where(far & under & (near < .03) & (p.limb('l-shoulder', 'l-elbow', P) < g.wear.get('sleeve', .62) - .05), .008, 0); return cloth, (vi, P - N * k[:, None], N, U, I)
+        k = np.where(neck & under & (P[:, 2] < zc - .012), .012, 0) + np.where(far & under & (near < .03) & (p.limb('l-shoulder', 'l-elbow', P) < g.wear.get('sleeve', .62) - .05), .008, 0)
+        P = P - N * k[:, None]; bm = bmesh.new(); bm.from_mesh(p.shirt_o.data); rim = np.array([v.co[:] for v in bm.verts if v.is_boundary and v.co.z > p.j['neck'][2] - .10 and abs(v.co.x) < .13]); SN = np.array([v.normal[:] for v in bm.verts]); bm.free()
+        if len(rim) > 8:
+            ang = lambda q: np.arctan2(q[:, 1] - p.j['neck'][1], q[:, 0]); a = ang(rim); o_ = np.argsort(a); edge = np.interp(ang(P), a[o_], rim[o_, 2], period=2 * math.pi); d, i = cKDTree(S).query(P); s = ((P - S[i]) * SN[i]).sum(1)
+            low = ~far & (P[:, 2] < edge - .001) & (d < .05); need = np.where(low, np.clip(s + np.interp(edge - P[:, 2], [0, .02], [.003, .012]), 0, .035), 0); P = P - SN[i] * need[:, None]
+        return cloth, (vi, P, N, U, I)
 
     def seams(g, o):
+        if o != g.p.shoes_o: return g.pattern(o)
         only(o); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(80), island_margin=.004); bpy.ops.object.mode_set(mode='OBJECT')
+
+    def pattern(g, o):
+        """Cut like a tailor cuts: front, back, two halves of each sleeve or leg. Few large pieces, no crumbs."""
+        p = g.p; me = o.data; c = np.array([f.center[:] for f in me.polygons]); n = np.array([f.normal[:] for f in me.polygons]); lab = np.zeros(len(c), int)
+        if o == p.shirt_o:
+            sh, el = p.j['l-shoulder'], p.j['l-elbow']; ax = (el - sh) / np.linalg.norm(el - sh); q = np.stack([np.abs(c[:, 0]), c[:, 1], c[:, 2]], 1) - sh; t = q @ ax; arm = g.sleeve(c) > .5
+            z = np.linspace(c[:, 2].min(), c[:, 2].max(), 24); m = np.array([np.mean([b[:, 1].min(), b[:, 1].max()]) if len(b) > 3 else np.nan for b in (c[~arm & (np.abs(c[:, 2] - h) < .035)] for h in z)]); ok = ~np.isnan(m); back = c[:, 1] > np.interp(c[:, 2], z[ok], m[ok])
+            rad = q - t[:, None] * ax; lab = np.where(arm, 2 + 2 * (c[:, 0] > 0) + (rad[:, 1] > 0), back * 1)
+        else:
+            an, kn, hi = p.j['l-ankle'], p.j['l-knee'], p.j['l-upper-leg']; y0 = np.interp(c[:, 2], [an[2], kn[2], hi[2]], [an[1], kn[1], hi[1]]); lab = 2 * (c[:, 0] > 0) + (c[:, 1] > y0)
+        fe = {}
+        for f in me.polygons:
+            for k in f.edge_keys: fe.setdefault(k, []).append(f.index)
+        for _ in range(4):                                                    # single faces join their neighbours, so seams run straight
+            new = lab.copy()
+            for f in me.polygons:
+                nb = [lab[j] for k in f.edge_keys for j in fe[k] if j != f.index]
+                if nb and nb.count(lab[f.index]) <= len(nb) // 2 - (len(nb) % 2 == 0): new[f.index] = max(set(nb), key=nb.count)
+            lab = new
+        for e in me.edges: fs = fe.get(tuple(sorted(e.vertices)), []); e.use_seam = bool(len(fs) == 2 and lab[fs[0]] != lab[fs[1]])
+        only(o); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.unwrap(method='ANGLE_BASED', margin=.004); bpy.ops.object.mode_set(mode='OBJECT'); print('PATTERN', o.name, len(set(lab.tolist())), 'pieces', len(c), 'faces')
 
     def faces(g, o):
         """How each expression moves every point of the head."""
@@ -149,10 +192,13 @@ class Game:
             bc = trimesh.triangles.points_to_barycentric(hm.triangles[ti], loc); hnr = (hn[hf[ti]] * bc[..., None]).sum(1); hnr /= np.linalg.norm(hnr, axis=1, keepdims=True) + 1e-9; fl = (hnr * nn[ri]).sum(1) < 0; hnr[fl] *= -1
             tb = tt - nn * (tt * nn).sum(1, keepdims=True); tb /= np.linalg.norm(tb, axis=1, keepdims=True) + 1e-9; bb = np.cross(nn, tb) * np.sign(sg)[:, None]
             tn = np.stack([(hnr * tb[ri]).sum(1), (hnr * bb[ri]).sum(1), np.maximum((hnr * nn[ri]).sum(1), .2)], 1); nor[y[ri], x[ri]] = tn / np.linalg.norm(tn, axis=1, keepdims=True)
-            av = shut(pp, nn, 40); ao[y, x] = np.where((o.name.startswith('trousers')) & (pp[:, 2] > cos(p.shirt_o)[:, 2].min() - .01), np.maximum(av, .55), av); ap = p.j['l-shoulder']; arm_pit = np.exp(-(np.linalg.norm(np.stack([np.abs(pp[:, 0]) - ap[0] + .01, pp[:, 1] - ap[1], pp[:, 2] - ap[2] + .09], 1), axis=1) / .10) ** 2); ao[y, x] = np.maximum(ao[y, x], .62 * arm_pit * o.name.startswith('shirt')); Pm = np.zeros((W, W, 3), np.float32); Pm[y, x] = pp; Nm = np.zeros((W, W, 3), np.float32); Nm[y, x] = nn; c = getattr(g, 'paint_' + o.name.split('.')[0])(Pm, Nm, m); col[m > 0] = c[m > 0]; mask |= m
-        nor = cv2.GaussianBlur(nor, (0, 0), .6); nor /= np.linalg.norm(nor, axis=2, keepdims=True); ao = cv2.GaussianBlur(bleed(ao.astype(np.float32), mask, 4), (0, 0), 1.0); ao = np.clip(ao * 1.12, 0, 1)
+            av = shut(pp, nn, 40); ao[y, x] = np.where((o.name.startswith('trousers')) & (pp[:, 2] > cos(p.shirt_o)[:, 2].min() - .01), np.maximum(av, .55), av); ap = p.j['l-shoulder']; arm_pit = np.exp(-(np.linalg.norm(np.stack([np.abs(pp[:, 0]) - ap[0] + .01, pp[:, 1] - ap[1], pp[:, 2] - ap[2] + .09], 1), axis=1) / .10) ** 2); arm_pit = np.minimum(1, arm_pit * 1.6) * o.name.startswith('shirt'); ao[y, x] = ao[y, x] * (1 - arm_pit) + np.maximum(ao[y, x], .74) * arm_pit; q_ = nor[y, x] * (1 - arm_pit[:, None]) + np.array([0, 0, 1.]) * arm_pit[:, None]; nor[y, x] = q_ / np.linalg.norm(q_, axis=1, keepdims=True); Pm = np.zeros((W, W, 3), np.float32); Pm[y, x] = pp; Nm = np.zeros((W, W, 3), np.float32); Nm[y, x] = nn; g.sl_map = None
+            if o.name.startswith('shirt'): g.sleeve(P[:1]); g.sl_map = raster(U[I], g.sl_[1][vi].astype(np.float32)[:, None][I], W, W)[0].reshape(W, W)
+            c = getattr(g, 'paint_' + o.name.split('.')[0])(Pm, Nm, m); col[m > 0] = c[m > 0]; mask |= m
+        nor = cv2.GaussianBlur(nor, (0, 0), .6); nor /= np.linalg.norm(nor, axis=2, keepdims=True); ao = cv2.GaussianBlur(bleed(ao.astype(np.float32), mask, 4), (0, 0), 1.0); ao = np.clip(ao * 1.12, .30, 1)
         g.write(bleed(col, mask), bleed(ao, mask), 'cloth_c'); g.write(bleed(nor, mask) * .5 + .5, None, 'cloth_n')
         vi, P, N, U, I = skin; S = p.size; val = np.concatenate([P, N], 1)[I]; h = 512; M, m = raster(U[I], val, h, h); y, x = np.nonzero(m); nn = M[y, x, 3:6]; nn /= np.linalg.norm(nn, axis=1, keepdims=True); a = np.ones((h, h), np.float32); a[y, x] = shut(M[y, x, :3], nn, 64)
+        X_ = np.zeros((h, h), bool); X_[y, x] = (np.abs(M[y, x, 0]) > p.j['l-shoulder'][0] * .6) & (M[y, x, 2] < p.chin - .02); a = np.where(X_, np.maximum(a, .58), a)      # hands and arms move out of the shade they were made in
         a = np.clip(cv2.resize(cv2.GaussianBlur(bleed(a, m, 6), (0, 0), .9), (W, W), interpolation=cv2.INTER_CUBIC) * 1.15, 0, 1)
         g.write(cv2.resize(p.skin_c, (W, W), interpolation=cv2.INTER_AREA), a, 'skin_c'); n = cv2.resize(p.skin_n, (W, W), interpolation=cv2.INTER_AREA); g.write(n / np.linalg.norm(n, axis=2, keepdims=True) * .5 + .5, None, 'skin_n')
         g.write(cv2.resize(p.eye_c, (256, 256), interpolation=cv2.INTER_AREA), None, 'eye_c'); g.write(np.dstack([p.hair_l] * 3), p.hair_a, 'hair_c'); g.write(p.lash_c[..., :3], p.lash_c[..., 3], 'lash_c')
@@ -165,21 +211,37 @@ class Game:
         n = noise(P, 30, 4); f = noise(P * [1, 1, 1], 700, 2); c = c * (1 + (n - .5) * .16 * k + (f - .5) * .20 * k)[..., None]
         if dirt: c = mix(c, np.array([.50, .38, .27], np.float32), dirt * ss(.45, .8, noise(P + 7, 9, 5)))
         return c
+    def sleeve(g, P):
+        """Is this place on a sleeve? Asks the nearest point of the shirt which bone carries it."""
+        p = g.p
+        if not hasattr(g, 'sl_'):
+            o = p.shirt_o; names = [x.name for x in o.vertex_groups]; w = np.zeros(len(o.data.vertices))
+            for v in o.data.vertices:
+                for q in v.groups:
+                    if names[q.group].startswith(('upperarm', 'lowerarm')): w[v.index] += q.weight
+            e = np.array([x.vertices[:] for x in o.data.edges]); cnt = np.bincount(e.ravel(), minlength=len(w)) + 1e-9
+            for _ in range(9): a = np.zeros_like(w); np.add.at(a, e[:, 0], w[e[:, 1]]); np.add.at(a, e[:, 1], w[e[:, 0]]); w = w * .4 + a / cnt * .6
+            g.sl_ = (cKDTree(cos(o)), w)
+        if getattr(g, 'sl_map', None) is not None and P.ndim == 3: return g.sl_map
+        t, w = g.sl_; d, i = t.query(P.reshape(-1, 3), k=4); q = 1 / (d + 1e-4); q /= q.sum(1, keepdims=True); return (w[i] * q).sum(1).reshape(P.shape[:-1])
     def paint_shirt(g, P, N, m):
         w = g.wear; p = g.p; base = np.array(w['shirt'], np.float32); two = np.array(w.get('second', (.9, .88, .82)), np.float32); c = np.ones(P.shape, np.float32) * base; z = P[..., 2]; X = P[..., 0]; kind = w.get('pattern', 'plain')
-        S = cos(p.shirt_o); hem = S[:, 2].min(); arm = p.limb('l-shoulder', 'l-elbow', P); far = p.on_arm(P, .105); ch = p.j['l-shoulder'][2] - .105; neck = p.j['neck']
+        S = cos(p.shirt_o); hem = S[:, 2].min(); arm = p.limb('l-shoulder', 'l-elbow', P); far = g.sleeve(P) > .5; ch = p.j['l-shoulder'][2] - .105; neck = p.j['neck']
         body = ~far; A = lambda d, w=.0016: np.clip(.5 + d / w, 0, 1)                      # a clean edge, d metres inside
         L1 = np.linalg.norm(p.j['l-elbow'] - p.j['l-shoulder']); se = w.get('sleeve', .62)
         # the middle and the size of the body at every height, so that a seam runs down in one line
         Sb = S[np.abs(S[:, 0]) < p.j['l-shoulder'][0] - .01]; zz = np.linspace(hem, neck[2], 40); q_ = np.array([[(b[:, 1].min() + b[:, 1].max()) / 2, np.ptp(b[:, 1]) / 2, np.abs(b[:, 0]).max()] if len(b) > 5 else [np.nan] * 3 for b in (Sb[np.abs(Sb[:, 2] - h_) < .02] for h_ in zz)])
-        for k_ in range(3): v_ = q_[:, k_]; ok_ = ~np.isnan(v_); v_[:] = np.interp(zz, zz[ok_], v_[ok_]); q_[:, k_] = np.convolve(np.pad(v_, 6, 'edge'), np.ones(13) / 13, 'valid')
+        for k_ in range(3): v_ = q_[:, k_]; ok_ = ~np.isnan(v_); v_[:] = np.interp(zz, zz[ok_], v_[ok_]); q_[:, k_] = np.polyval(np.polyfit(zz, v_, 3), zz)
         th = np.abs(np.arctan2((P[..., 1] - np.interp(z, zz, q_[:, 0])) / np.interp(z, zz, q_[:, 1]), np.abs(X) / np.interp(z, zz, q_[:, 2])))      # 0 at the side seam
         dark = np.array(w.get('panel', (.05, .12, .22)), np.float32)
         if kind == 'band':
             c = mix(c, two, body * np.maximum(A(np.minimum(z - ch + .055, ch + .01 - z)), A(np.minimum(z - ch - .020, ch + .032 - z)))); c = mix(c, two, far * A(np.minimum(arm - se + .20, se - .12 - arm) * L1))
         elif kind == 'sport':
             # a cricket shirt: dark sides with a thin white line, dark cuffs, a line across the shoulders
-            side = body * A((.50 - th) * .13); line = body * A(.0035 - np.abs((.53 - th) * .13)); c = mix(c, dark, side); c = mix(c, two, line)
+            sh_, el_ = p.j['l-shoulder'], p.j['l-elbow']; ax_ = np.abs(X); pit = sh_[2] - .125                                             # the side piece ends in a round arch under the arm
+            u_ = P[..., 1] - np.interp(z, zz, q_[:, 0]); v_ = np.maximum(0, z - pit + .047); ds = .047 - np.hypot(u_, v_); flank = ax_ > .05; side = body * flank * A(ds); line = body * flank * A(.0032 - np.abs(ds + .0032)); c = mix(c, dark, side); c = mix(c, two, line)
+            yc = np.interp(ax_, [neck[0], sh_[0], el_[0]], [neck[1], sh_[1], el_[1]]); top = z > np.interp(ax_, [0, sh_[0] - .06, sh_[0], el_[0]], [sh_[2] - .02, sh_[2] - .02, sh_[2] - .005, el_[2]])      # one strip from the collar over the shoulder to the cuff
+            ds = .021 - np.abs(P[..., 1] - yc); c = mix(c, dark, top * A(ds)); c = mix(c, two, top * A(.0028 - np.abs(ds + .0028)))
             cu = far * A((arm - se + .115) * L1); c = mix(c, dark, cu); c = mix(c, two, far * A(.0032 - np.abs((arm - se + .135) * L1)))
             yoke = body * A(.0030 - np.abs(z - ch - .055 - .25 * np.maximum(0, .10 - np.abs(X)))) * (N[..., 1] > 0); c = mix(c, two, yoke * .9)
         elif kind == 'stripes': f_ = np.where(far, arm * .24, z) * 15 % 1; c = mix(c, two, A(np.minimum(f_, .34 - f_) / 15))

@@ -64,13 +64,14 @@ class Person:
         n = len(me.loops); ou = np.zeros(n * 2, np.float32); me.uv_layers['old'].data.foreach_get('uv', ou); ou = ou.reshape(-1, 2); uv = ou.copy()
         # one fixed layout for everybody: the face gets the upper half
         fo = np.repeat(np.array([ou[p.loop_start:p.loop_start + p.loop_total].mean(0) for p in me.polygons]), [p.loop_total for p in me.polygons], 0); u, v = fo.T
-        def put(sel, x, y, w, turn=False):
+        def put(sel, x, y, w, turn=False, high=None):
             q = ou[sel]; lo, hi = q.min(0), q.max(0); r = q - lo; d = hi - lo
             if turn: r = np.stack([r[:, 1], d[0] - r[:, 0]], 1); d = d[::-1]
+            if high: w = min(w, high * d[0] / d[1])
             uv[sel] = np.array([x, y]) + r * w / d[0]; print('ISLAND', x, y, w, round(w / d[0] * d[1], 3), int(sel.sum()))
         head = (u > .64) & (v > .15) & (v < .83); ear = (u < .16) & (v > .54) & (v < .64); mouth = (u > .75) & (v < .15)
         hl, hr = (u > .36) & (u < .56) & (v < .2), (u >= .56) & (u < .76) & (v < .2); torso = (u < .64) & (v > .64); fx = np.repeat(np.array([np.mean([me.vertices[k].co.x for k in p.vertices]) for p in me.polygons]), [p.loop_total for p in me.polygons]); al, ar = torso & (fx > .2) , torso & (fx < -.2)
-        put(head, .004, .47, .992, True); put(hl, .004, .22, .235); put(hr, .245, .22, .235); put(al, .004, .004, .23); put(ar, .245, .004, .23)
+        put(head, .004, .47, .992, True); put(hl, .004, .218, .235, high=.245); put(hr, .245, .218, .235, high=.245); put(al, .004, .004, .23, high=.205); put(ar, .245, .004, .23, high=.205)
         put(ear, .50, .29, .27); put(mouth, .80, .32, .17); put(torso & ~al & ~ar, .50, .01, .49)
         rest = ~(head | ear | mouth | hl | hr | torso); uv[rest] = (.985, .30); print('REST', int(rest.sum()))
         me.uv_layers['UV'].data.foreach_set('uv', uv.ravel())
@@ -102,8 +103,8 @@ class Person:
         col = T2(pale, ball(P, (0, ntip[1] + .012, e[2] + .040), (.05, .06, .035)), .8)              # forehead
         col = T2(pale, ball(P, (0, ntip[1], (ntip[2] + e[2]) / 2), (.008, .03, .024)), .8)
         knuck = noise(P, 90, 2); hand = ss(s.j['l-hand'][0] - .02, s.j['l-hand'][0] + .02, X)
-        col = T2(pale * [1.12, 1.0, .96], hand * ss(.25, .7, -N[..., 2] * .6 - N[..., 1] * .2 + .1), .9)
-        col = T2(dark, ss(.45, .8, knuck) * hand, .35)
+        col = T2(pale * [1.12, 1.0, .96], hand * ss(.25, .7, -N[..., 2] * .6 - N[..., 1] * .2 + .1), .6)
+        col = T2(dark, ss(.45, .8, knuck) * hand, .06)
         lip = np.array(sp.get('lips', (.52, .30, .265)), np.float32); col = mix(col, lip * (1 + (noise(P * [3, 1, .4], 260, 2) - .5) * .35)[..., None], np.clip(lips * 1.05, 0, 1) * .88)
         col = mix(col, base * [1.32, 1.22, 1.22], np.clip(nails, 0, 1) * .75)
         # fine height: pores, creases of the lips, little lines of the skin
@@ -436,6 +437,7 @@ class Person:
             for v, d in zip(bm.verts, a): v.co += v.normal * float(d)
             bm.to_mesh(o.data); bm.free()
 
+    straight = .055                                                       # how much the waist still shows
     def hang(s, o, hem, ch, sh):
         """Pulls the cloth of the body out to a tight band around it, so it never follows a hollow."""
         from scipy.spatial import ConvexHull
@@ -445,6 +447,10 @@ class Person:
             if len(S) < 8: continue
             H = ConvexHull(S); c = S[H.vertices].mean(0); d = P[i, :2] - c; r = np.linalg.norm(d); d /= r + 1e-9; den = H.equations[:, :2] @ d; num = -(H.equations[:, :2] @ c + H.equations[:, 2]); t = np.min(np.where(den > 1e-6, num / np.maximum(den, 1e-6), 9))
             Q[i, :2] = c + d * (r + (t - r) * float(ss(sh[2] - .10, sh[2] - .20, np.array(z))))
+        low_ = ~far & (P[:, 2] < ch + .02); mid = np.array([0, np.median(Q[low_][:, 1])]); d = Q[:, :2] - mid; r = np.linalg.norm(d, axis=1); a = np.arctan2(d[:, 1], d[:, 0]); top = ch - .01; bins = np.linspace(-np.pi, np.pi, 49)
+        def ring(z0, z1):
+            k = ~far & (Q[:, 2] > z0) & (Q[:, 2] < z1); m = (bins[1:] + bins[:-1]) / 2; v = np.array([r[k & (a >= x) & (a < y)].max() if (k & (a >= x) & (a < y)).any() else np.nan for x, y in zip(bins, bins[1:])]); g = ~np.isnan(v); v = np.interp(m, m[g], v[g], period=2 * np.pi); v = np.convolve(np.concatenate([v[-3:], v, v[:3]]), np.ones(7) / 7, 'valid'); return lambda x: np.interp(x, m, v, period=2 * np.pi)
+        up, down = ring(top - .03, top + .03), ring(hem, hem + .05); t = np.clip((top - Q[:, 2]) / max(top - hem, .05), 0, 1); want = (up(a) * (1 - t) + down(a) * t) * (1 - s.straight * np.sin(np.pi * t)); g = low_ & (Q[:, 2] < top); f = np.where(g, np.maximum(r, want) / (r + 1e-9), 1); Q[:, :2] = mid + d * f[:, None]
         o.data.vertices.foreach_set('co', Q.astype(np.float32).ravel()); o.data.update()
 
     def skirt(s, o, hem, long, sh, rings=5):
@@ -479,13 +485,37 @@ class Person:
     def fine(s, o, n):
         only(o); m = o.modifiers.new('s', 'SUBSURF'); m.levels = n; m.boundary_smooth = 'PRESERVE_CORNERS'; bpy.ops.object.modifier_apply(modifier='s')
 
+    def before(s, o):
+        """Remembers the even net of a piece of cloth, before it gets finer."""
+        low = o.copy(); low.data = o.data.copy(); low.name = o.name + '_low'; bpy.context.collection.objects.link(low)
+        for m in list(low.modifiers): low.modifiers.remove(m)
+        return low
+
+    def clean(s, o, low, C, quiet=None, gap=.0045, rounds=90):
+        """The game gets a cloth without any fold: the shape before the fall, moved by a very soft picture of how it fell. The folds only go into the bumps."""
+        D = cos(o); e = np.array([x.vertices[:] for x in o.data.edges]); n = len(D); cnt = np.bincount(e.ravel(), minlength=n)[:, None].astype(np.float32); d = D - C
+        for _ in range(rounds):
+            A = np.zeros_like(d); np.add.at(A, e[:, 0], d[e[:, 1]]); np.add.at(A, e[:, 1], d[e[:, 0]]); d = d * .3 + A / cnt * .7
+        E = C + d; B = s.co[sorted(s.body)]; bn = np.array([v.normal[:] for v in s.h.data.vertices], np.float32)[sorted(s.body)]; t = cKDTree(B)
+        for _ in range(3):
+            q, i = t.query(E); inn = ((E - B[i]) * bn[i]).sum(1); push = np.clip(gap - inn, 0, .03) * (q < .06); E = E + bn[i] * push[:, None]
+            A = np.zeros_like(E); np.add.at(A, e[:, 0], E[e[:, 1]]); np.add.at(A, e[:, 1], E[e[:, 0]]); rim = np.zeros(n, bool)
+            fc = np.zeros(len(o.data.edges), np.int32); ek = {k: i for i, k in enumerate(o.data.edge_keys)}
+            for p in o.data.polygons:
+                for k in p.edge_keys: fc[ek[k]] += 1
+            rim[e[fc == 1].ravel()] = True; E = np.where(rim[:, None], E, E * .6 + A / cnt * .4)
+        k = np.ones(n, np.float32) if quiet is None else 1 - quiet(E); f = (D - E) * k[:, None]; ln = np.linalg.norm(f, axis=1, keepdims=True); f *= np.minimum(1, .012 / (ln + 1e-9)); hi = E + f
+        o.data.vertices.foreach_set('co', hi.astype(np.float32).ravel()); o.data.update(); m = len(low.data.vertices); low.data.vertices.foreach_set('co', E[:m].astype(np.float32).ravel()); low.data.update()
+        low.name = o.name; print('CLEAN', low.name, 'points', m, 'tris', sum(len(p.vertices) - 2 for p in low.data.polygons)); return low, o
+
     def trousers(s, c):
         co = s.fc; o = part(s.h, np.nonzero(s.ft & (co[:, 2] < s.j['l-upper-leg'][2] + .16) & (np.abs(co[:, 0]) < .32))[0], 'trousers'); o.parent = None; o.data.uv_layers.new(name='x')
         waist = s.j['l-upper-leg'][2] + c.get('rise', .115); an = s.j['l-ankle']; end = c.get('end'); hem = an[2] + c.get('up', .025) if end is None else end
         s.cut(o, (0, 0, waist), (0, 0, 1), lambda v: True); s.cut(o, (0, 0, hem), (0, 0, -1), lambda v: True); s.fine(o, 1)
         hip, kn = s.j['l-upper-leg'][2], s.j['l-knee'][2]; w = c.get('loose', .020)
-        s.loose(o, lambda P: w * np.interp(P[:, 2], [hem, (hem + kn) / 2, kn, hip - .08, hip + .05, waist], c.get('cut', [1.45, 1.27, 1.1, .75, .45, .10]))); s.fine(o, 1)
-        zmax = cos(o)[:, 2].max(); s.drape(o, c.get('frames', 40), .28, 12, .16, pin=lambda P: ss(zmax - .05, zmax - .015, P[:, 2]), shrink=-c.get('extra', .085)); s.trousers_o = o; return o
+        s.loose(o, lambda P: w * np.interp(P[:, 2], [hem, (hem + kn) / 2, kn, hip - .08, hip + .05, waist], c.get('cut', [1.45, 1.27, 1.1, .75, .45, .10]))); low = s.before(o); s.fine(o, 1); C = cos(o)
+        zmax = cos(o)[:, 2].max(); s.drape(o, c.get('frames', 40), .28, 12, .16, pin=lambda P: ss(zmax - .05, zmax - .015, P[:, 2]), shrink=-c.get('extra', .085))
+        s.trousers_o, s.trousers_hi = s.clean(o, low, C, quiet=lambda P: ss(hip - .02, hip - .06, P[:, 2]) * ss(hip - .22, hip - .12, P[:, 2]) * ss(.07, .03, np.abs(P[:, 0]))); return s.trousers_o
 
     def shirt(s, c):
         s.raise_arms(c.get('raise_', 14), 22)
@@ -501,4 +531,5 @@ class Person:
         def am(P):
             tt = s.limb('l-shoulder', 'l-elbow', P); arm = ss(sh[0] - .02, sh[0] + .05, np.abs(P[:, 0])); r = np.linalg.norm(P[:, :2] - nk[:2], axis=1)
             tor = np.interp(P[:, 2], [hem, hip + .06, ch, sh[2] - .06, sh[2] + .04, nk[2]], c.get('cut', [1.9, 1.75, 1.5, .8, .30, .10])); return w * (tor * (1 - arm) + arm * np.interp(tt, [0, .4, 1, 2], [.5, 1.1, 1.3, .9]))
-        s.loose(o, am); s.hang(o, hem, ch, sh); c.get('skirt') and s.skirt(o, hem, c['skirt'], sh); s.fine(o, 1); s.pose_now(o); s.drape(o, c.get('frames', 44), .15, 9, .035, shrink=-c.get('extra', .055)); s.rig.animation_data_clear(); [setattr(b, 'rotation_quaternion', (1, 0, 0, 0)) for b in s.rig.pose.bones]; bpy.context.view_layer.update(); s.shirt_o = o; return o
+        s.loose(o, am); s.hang(o, hem, ch, sh); c.get('skirt') and s.skirt(o, hem, c['skirt'], sh); low = s.before(o); s.fine(o, 1); C = cos(o); s.pose_now(o); s.drape(o, c.get('frames', 44), .15, 9, .035, shrink=-c.get('extra', .055)); s.rig.animation_data_clear(); [setattr(b, 'rotation_quaternion', (1, 0, 0, 0)) for b in s.rig.pose.bones]; bpy.context.view_layer.update()
+        pit = np.array([sh[0] - .015, sh[1], sh[2] - .085]); s.shirt_o, s.shirt_hi = s.clean(o, low, C, quiet=lambda P: ss(.15, .07, np.linalg.norm(np.stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]], 1) - pit, axis=1))); return s.shirt_o

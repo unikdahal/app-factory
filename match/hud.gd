@@ -255,6 +255,8 @@ func _draw_story() -> void:
 		var said := Ui.lines(f, _beat.text, wide - 76, 19)
 		var tall := maxf(58.0, 35.0 + 23.0 * said.size())
 		var y := top + WALL + (100.0 if not _big.is_empty() else 6.0)
+		if game != null and game.on_him:
+			y = size.y * 0.80                # his face and his raised arm stay free
 		var x := 12.0 - (1.0 - k) * 40.0
 		_over.draw_style_box(Ui.box(Color(Ui.DEEP, 0.84 * a), 26), Rect2(x, y, wide, tall))
 		if not _faces.has(_beat.who):
@@ -271,7 +273,7 @@ func _draw_story() -> void:
 		var k := 1.0 - pow(1.0 - clampf(_shot_t / 0.25, 0.0, 1.0), 3.0)
 		var a := k * clampf((2.0 - _shot_t) / 0.3, 0.0, 1.0)
 		var t := Words.say("shot_" + _shot)
-		var y := size.y * (0.64 if game == null or not game.on_him else 0.80)
+		var y := size.y * (0.64 if game == null or not game.on_him else 0.745)
 		var w := h.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 		if _shot_new > 0:
 			var l := Words.say("new_shot") % _shot_new
@@ -468,7 +470,7 @@ func _draw_over() -> void:
 	if not _big.is_empty():
 		var k: float = _big.age
 		var pop := 1.0 + (0.35 * exp(-k * 13.0) * cos(k * 20.0) if not game.calm else 0.0)
-		var at := Vector2(size.x * 0.5, top + WALL + 62)
+		var at := Vector2(size.x * 0.5, size.y * 0.66 if game.on_him else top + WALL + 62)      # never over his face or his raised arm
 		if _big.strong and k < 0.5:
 			_draw_rays(at, k / 0.5)
 		_text(_big.text, at, int((66.0 if _big.strong else (50.0 if _big.loud else 38.0)) * pop), Color(_big.colour, clampf(k / 0.05, 0.0, 1.0)))
@@ -546,7 +548,7 @@ func _way(at: Vector2, angle: float, c: Color, wide := 1.0) -> void:
 
 ## A flame and a bar: how much the street is with you.
 func _draw_street() -> void:
-	if game.opening or not _summary.is_empty() or _again != "":
+	if game.opening or game.on_him or not _summary.is_empty() or _again != "":
 		return
 	var h := 132.0
 	var x := size.x - 34.0
@@ -562,9 +564,15 @@ func _draw_street() -> void:
 	_over.draw_circle(at, 17.0 + (2.0 * beat if hot else 0.0), Color(Ui.GOLD if hot else Ui.DEEP, 1.0 if hot else 0.78), true, -1.0, true)
 	Draw.paint(_over, "flame", at, 12.0, Color("#3A2300") if hot else Color.WHITE)
 	if hot and not game.calm:
-		# The edges of the picture glow.
-		for i in 5:
-			_over.draw_rect(Rect2(0, 0, size.x, size.y).grow(-1.5 - 3.0 * i), Color(Ui.GOLD, (0.16 + 0.10 * beat) * (1.0 - i / 5.0)), false, 3.0)
+		# The edges of the picture glow, softly.
+		var c := Color(Ui.GOLD, 0.26 + 0.12 * beat)
+		var o := Color(Ui.GOLD, 0.0)
+		var d := 44.0 + 8.0 * beat
+		var ring := [Vector2(), Vector2(size.x, 0), size, Vector2(0, size.y)]
+		var inner := [Vector2(d, d), Vector2(size.x - d, d), size - Vector2(d, d), Vector2(d, size.y - d)]
+		for i in 4:
+			var j := (i + 1) % 4
+			_over.draw_polygon(PackedVector2Array([ring[i], ring[j], inner[j], inner[i]]), PackedColorArray([c, c, o, o]))
 	if _fire < 2.2:
 		var a := clampf(_fire / 0.12, 0.0, 1.0) * clampf((2.2 - _fire) / 0.4, 0.0, 1.0)
 		_text(Words.say("with_you"), Vector2(size.x * 0.5, size.y * 0.55), 32, Color(Ui.GOLD, a), 0.8)
@@ -613,9 +621,11 @@ func _draw_thumb(at: Vector2, a: float) -> void:
 func _bubble(text: String, a: float) -> void:
 	var f := Ui.font(true)
 	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 34
-	var at := Vector2(size.x * 0.5 - w * 0.5, size.y * 0.30)
+	var him: bool = game != null and game.on_him
+	var at := Vector2(size.x * 0.5 - w * 0.5, size.y * (0.72 if him else 0.30))
 	_over.draw_style_box(Ui.box(Color(Color.WHITE, a), 18), Rect2(at, Vector2(w, 46)))
-	_over.draw_colored_polygon(PackedVector2Array([at + Vector2(w * 0.5 - 9, 45), at + Vector2(w * 0.5 + 9, 45), at + Vector2(w * 0.5 + 2, 58)]), Color(Color.WHITE, a))
+	if not him:
+		_over.draw_colored_polygon(PackedVector2Array([at + Vector2(w * 0.5 - 9, 45), at + Vector2(w * 0.5 + 9, 45), at + Vector2(w * 0.5 + 2, 58)]), Color(Color.WHITE, a))
 	_over.draw_string(f, at + Vector2(17, 32), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(Ui.DEEP, a))
 
 

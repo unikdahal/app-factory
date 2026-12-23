@@ -203,7 +203,7 @@ The owner: "the stance doesn't look professional". `tools/pic.sh what=stance` (a
 
 | What was wrong | What it is now |
 |---|---|
-| A gap between the hands, thumbs in the air | Each finger closes joint by joint until it touches a handle of 37 mm (`Rig.GRIP`), the thumb comes over them, the hands touch |
+| A gap between the hands, thumbs in the air | Each finger closes joint by joint until it touches a handle of 37 mm (`look/make/grip.gd`), the thumb comes over them, the hands touch |
 | The head tipped over with the back | Level eyes (`Pose.level`), and a head that turns fast but never at once. It stays down for a moment after the hit |
 | Knees together, the bat far in front | Feet as wide as the shoulders, knees over the toes, the back straight from the hips, the bat next to the back foot |
 | The bat came up only when a thumb was down | Two taps while the bowler comes, then it goes up over the slips when he jumps |
@@ -238,3 +238,21 @@ Only the first step can be played. The road says so ("The school team is being b
 Pictures of one movement: `tools/pic.sh out=out/x what=action line=bowl|run|jog|throw|catch|low|dive|cheer angle=90 times=from,to,step`. Portraits: `what=faces`. Title picture: `look/make/stadium.py` (Blender), `what=poster`, `tools/poster.py`.
 
 Not tested by anybody: how the music and the crowd sound on a phone, and how fast the new bodies run on a cheap phone.
+
+## 24 December 2026: his four screenshots
+
+The owner sent four pictures from his phone: a wrong left hand, one dark finger, a torn shoulder, a hole and a frayed hem in the shirt, a white spotted face at the bowler's end, hatched leaves, a cornered flame, and words over the player's face. He asked to learn how the best hold a bat, from all sides. We took the technique only. The player stays our own invented boy.
+
+| What was wrong | Why | What it is now |
+|---|---|---|
+| Hands beside the bat, wrists bent by more than a right angle | Hands were set once for the stance. In the shots an arm was often too short, up to 30 cm | `StreetView.pose_batter`: the body turns and leans until both hands reach. `_take` looks for the grip and the elbow where the wrist is straightest. Both hands hold the handle in every shot |
+| An arm went through the chest | Nothing knew where the chest is | `Rig.past_body`, `_face_hands`: the chest turns with the hands, elbows go round the ribs |
+| The grip itself | Fingers had fixed angles | The V grip that coaches teach: both Vs in one line down the back of the bat. Fingers are closed joint by joint for each hand, for five ways the handle can lie across it (`look/make/grip.gd`) |
+| Torn shoulders, a thin arm at the joint | One bone ended where the next began | Eight more bones that stand half way (shoulders, elbows, knees, hips), and a collar bone that moves with the arm |
+| Hole, frayed hem, dirty panels | The simulated folds were in the shape itself, and the shirt was cut into many crumbs for its picture | A smooth, even net. Folds only in the normal picture. Pieces as a tailor cuts them. Panels and lines are drawn by measure, not by triangle |
+| One dark finger | Two pieces of the skin picture lay over each other | They lie apart |
+| White spots in the bowler's face | The lighter version of a near face pushed the eyes through the lids | Near people keep one whole face, far people have a body of their own |
+| Hatched leaves, cornered flame, hard gold edge | Drawn by formula with sharp steps | A painted leaf picture with soft edges (`look/make/leaves.py`), a round flame, a soft glow |
+| Words over his face and his raised arm | They stood at one place | In his moment all words stand below his chest |
+
+How to look: `tools/pic.sh what=close line=stance,ready,cover_drive@0.0,salute1 angle=0,90,180,270 kind=hands|up|body`. After `@` stands the time in seconds after bat and ball meet, for any of the 25 shots. Small contact sheets hide these faults. Look at the size of a phone.

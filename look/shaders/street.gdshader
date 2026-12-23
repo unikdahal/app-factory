@@ -6,16 +6,19 @@ varying highp vec3 world;
 varying vec3 facing;
 varying vec4 baked;
 varying flat int kind;
+varying vec2 corner;
+uniform sampler2D leaves : filter_linear_mipmap_anisotropic, repeat_disable;
 const vec2 SIZE[10] = {vec2(0.31), vec2(0.694, 0.781), vec2(1.3, 0.55), vec2(0.9), vec2(0.8), vec2(0.95), vec2(0.6), vec2(0.42), vec2(1.0), vec2(1.0)};
 
 void vertex() {
-	float s = UV.x;
+	kind = int(CUSTOM0.a * 16.0 + 0.5);
+	float s = kind == 5 ? 0.35 : UV.x;
+	corner = UV;
 	float a = TIME * 1.9 + VERTEX.x * 0.7 + VERTEX.z * 0.5;
 	VERTEX += vec3(sin(a) * 0.10, sin(a * 1.3) * 0.02, cos(a * 0.8) * 0.13) * s;
 	world = VERTEX;
 	facing = NORMAL;
 	baked = vec4(CUSTOM0.rgb * 2.0 * CLEAR, COLOR.a);
-	kind = int(CUSTOM0.a * 16.0 + 0.5);
 }
 
 void fragment() {
@@ -33,15 +36,14 @@ void fragment() {
 		vec3 m = lean(n, t, b, s.rg, kind == 1 ? 1.5 : 1.1);
 		float gloss = 0.02;
 		if (kind == 5) {
-			// Leaves stay leaves far away: keep the picture sharp and open larger gaps.
-			float leaf = max(s.b, 0.0);
-			s = texture(surfaces, vec3(uv * 0.62, 5.0), -1.6);
-			float gap = 0.5 + 0.5 * sin(world.x * 3.1 + world.y * 4.3) * sin(world.z * 3.7 - world.y * 2.9);
-			if (min(s.b, leaf + 0.08) < mix(0.27, 0.40, smoothstep(12.0, 34.0, far)) * (0.86 + 0.42 * gap)) {
+			// A bunch of real leaves on each card. Green says how far it is to the edge, so the edge is sharp at any size.
+			vec4 l = texture(leaves, corner, -0.6);
+			if (l.g < 0.5) {
 				discard;
 			}
-			m = lean(n, t, b, s.rg, 1.0);
-			c *= 0.35 + 1.5 * s.b;
+			float side = l.b * 2.0 - 1.0;
+			m = normalize(n + t * side * 0.7 + b * (l.r - 0.5) * 0.5);
+			c *= 0.18 + 1.15 * l.r;
 		} else if (kind == 1) {
 			c = mix(c * (0.10 + 1.9 * s.b), vec3(0.42, 0.33, 0.26) * (0.4 + s.b), smoothstep(0.84, 0.89, s.a));
 		} else if (kind == 3) {

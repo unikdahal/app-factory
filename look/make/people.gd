@@ -70,18 +70,19 @@ func _one(path: String, who: String) -> void:
 				d[1] = a[Mesh.ARRAY_NORMAL]
 				d[2] = a[Mesh.ARRAY_TANGENT]
 				shapes.append(d)
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, shapes, lods)
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, shapes, {} if part.name == "skin" else lods)      # a face stays whole: far people have a body of their own
 		if part.name == "skin":
 			m.set_meta("bones", PackedStringArray(head.bones))
 			var rest := PackedVector3Array()
 			for r: Array in head.rest:
 				rest.append(Vector3(r[0], r[1], r[2]))
 			m.set_meta("rest", rest)
+			m.set_meta("grip", GripMaker.table(rest))
 			m.set_meta("sole", head.sole)
 			m.set_meta("top", head.top)
 		ResourceSaver.save(m, "res://look/people/%s_%s.res" % [who, part.name], ResourceSaver.FLAG_COMPRESS)
 		if not lods.is_empty() and part.name != "eyes":
-			_far(a, lods.values()[{"skin": 1, "cloth": 0, "hair": 1}[part.name]], who, part.name)
+			_far(a, lods.values()[{"skin": 0, "cloth": 0, "hair": 1}[part.name]], who, part.name)
 	print("%s: %d parts, %d bytes left" % [who, head.parts.size(), b.size() - at[0]])
 
 

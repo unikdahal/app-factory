@@ -104,9 +104,17 @@ static func paint(on: CanvasItem, what: String, c: Vector2, r: float, col: Color
 				pts.append(c + Vector2(0, r * 0.32) + Vector2(cos(a), sin(a)) * r * (0.34 if q % 2 == 0 else 0.15))
 			on.draw_colored_polygon(pts, col.lightened(0.55))
 		"flame":
+			var knots: Array = [Vector2(0.06, -1.05), Vector2(0.20, -0.62), Vector2(0.58, -0.30), Vector2(0.74, 0.18), Vector2(0.60, 0.62), Vector2(0.26, 0.90), Vector2(-0.22, 0.92), Vector2(-0.60, 0.64), Vector2(-0.72, 0.20), Vector2(-0.56, -0.18), Vector2(-0.34, -0.44), Vector2(-0.26, -0.06), Vector2(-0.10, -0.34), Vector2(-0.12, -0.72)]
+			# A smooth line through the knots; only the tip stays a tip.
 			var p := PackedVector2Array()
-			for q: Vector2 in [Vector2(0.06, -1.05), Vector2(0.20, -0.62), Vector2(0.58, -0.30), Vector2(0.74, 0.18), Vector2(0.60, 0.62), Vector2(0.26, 0.90), Vector2(-0.22, 0.92), Vector2(-0.60, 0.64), Vector2(-0.72, 0.20), Vector2(-0.56, -0.18), Vector2(-0.34, -0.44), Vector2(-0.26, -0.06), Vector2(-0.10, -0.34), Vector2(-0.12, -0.72)]:
-				p.append(c + q * r)
+			var n := knots.size()
+			for i in n:
+				var a: Vector2 = knots[i]
+				var b: Vector2 = knots[(i + 1) % n]
+				var before: Vector2 = knots[(i - 1 + n) % n] if i != 0 else a * 2.0 - b
+				var after: Vector2 = knots[(i + 2) % n] if i != n - 1 else b * 2.0 - a
+				for q in 6:
+					p.append(c + a.cubic_interpolate(b, before, after, q / 6.0) * r)
 			on.draw_colored_polygon(p, col)
 			p.append(p[0])
 			on.draw_polyline(p, col, 1.2, true)

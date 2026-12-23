@@ -8,42 +8,43 @@ const DOWNSWING := 0.090
 
 # ---------------------------------------------------------------- batting
 
-## Side on, feet as wide as the shoulders, knees soft and over the toes, the back straight and leaning from the hips.
-## The hands hang in front of the back thigh, the toe of the bat rests next to the back foot, the eyes are level.
+## Side on. The feet stand a little wider than the shoulders, both sets of toes point to the off side. Knees soft, weight on the balls of the
+## feet, the back straight and leaning from the hips. The bat stands between the feet, close to the back toe. The eyes are level.
 ## `tap`: 0 the bat rests, 1 its toe is lifted off the ground.
 static func stance(breath := 0.0, tap := 0.0) -> Pose:
 	var p := Pose.new()
-	p.hips = Vector3(-0.01, 0.815 + breath * 0.005, -0.60)
-	p.hips_turn = Vector3(0.36, 0.06, 0.0)
-	p.chest_turn = Vector3(0.52 - breath * 0.012, 0.12, -0.03)
+	p.hips = Vector3(-0.005, 0.785 + breath * 0.005, -0.625)
+	p.hips_turn = Vector3(0.42, 0.05, 0.0)
+	p.chest_turn = Vector3(0.58 - breath * 0.012, 0.13, -0.03)
 	p.look = Vector3(15, 1.55, 0.2)
-	p.foot_l = Vector3(0.215, 0.075, -0.52)
-	p.foot_r = Vector3(-0.215, 0.075, -0.52)
-	p.toe_l = Vector3(0.22, 0, 1)
-	p.toe_r = Vector3(-0.04, 0, 1)
-	p.knee_l = Vector3(0.38, 0, 1)
-	p.knee_r = Vector3(-0.22, 0, 1)
-	p.bat_at = Vector3(0.02, 0.805 + breath * 0.004, -0.23)
-	p.bat_down = Vector3(-0.29 - 0.10 * tap, -0.80 + 0.03 * tap, 0.02).normalized()
-	p.bat_face = Vector3(1, -0.3, 0.35)
-	p.elbow_l = Vector3(0.9, -0.05, 0.55)
-	p.elbow_r = Vector3(-0.8, -0.3, -0.5)
+	p.foot_l = Vector3(0.255, 0.075, -0.52)
+	p.foot_r = Vector3(-0.245, 0.075, -0.52)
+	p.toe_l = Vector3(0.24, 0, 1)
+	p.toe_r = Vector3(-0.03, 0, 1)
+	p.knee_l = Vector3(0.26, 0, 1)
+	p.knee_r = Vector3(-0.12, 0, 1)
+	p.bat_at = Vector3(0.035, 0.790 + breath * 0.004, -0.215)
+	p.bat_down = Vector3(-0.17 - 0.12 * tap, -0.80 + 0.03 * tap, 0.03).normalized()
+	p.bat_face = Vector3(1, -0.2, 0.22)
+	p.elbow_l = Vector3(0.8, -0.35, 0.45)
+	p.elbow_r = Vector3(-0.8, -0.35, -0.35)
 	p.reach_l = 0.6
 	p.reach_r = 0.2
 	return p
 
 
-## The bowler comes: the hands go up to the back hip, the bat points over the slips, the weight goes onto the balls of the feet.
+## The bowler comes: the hands go up to the back hip, the bat points over the slips with its face open to the off side, the front elbow
+## stays relaxed, the front shoulder and the chin point to the bowler, the weight goes onto the balls of the feet.
 static func ready(breath := 0.0) -> Pose:
 	var p := stance(breath)
-	p.hips = Vector3(-0.045, 0.80 + breath * 0.005, -0.60)
-	p.hips_turn = Vector3(0.32, 0.02, 0.0)
-	p.chest_turn = Vector3(0.44, -0.04 + breath * 0.012, -0.05)
-	p.bat_at = Vector3(-0.15, 0.98 + breath * 0.008, -0.235)
-	p.bat_down = Vector3(-0.66, 0.64, 0.36).normalized()
-	p.bat_face = Vector3(-0.05, -0.45, 1.0)
-	p.elbow_l = Vector3(0.55, -0.30, 1.0)
-	p.elbow_r = Vector3(-0.75, -0.50, -0.85)
+	p.hips = Vector3(-0.045, 0.765 + breath * 0.005, -0.625)
+	p.hips_turn = Vector3(0.40, 0.0, 0.0)
+	p.chest_turn = Vector3(0.50, -0.07 + breath * 0.012, -0.04)
+	p.bat_at = Vector3(-0.150, 0.955 + breath * 0.008, -0.265)
+	p.bat_down = Vector3(-0.62, 0.70, 0.34).normalized()
+	p.bat_face = Vector3(0.05, -0.40, 1.0)
+	p.elbow_l = Vector3(0.62, -0.75, 0.75)
+	p.elbow_r = Vector3(-0.70, -0.62, -0.60)
 	p.reach_l = 0.7
 	p.reach_r = 0.2
 	return p
