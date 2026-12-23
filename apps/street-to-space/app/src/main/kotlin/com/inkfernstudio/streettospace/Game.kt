@@ -342,7 +342,7 @@ class Game(private val vault: Vault, val feel: Feel) {
     }
 
     /** How many levels one press buys right now. */
-    fun count(b: Int): Int = when (amount) {
+    fun count(b: Int): Int = if (e.levels[b] == 0) 1 else when (amount) {
         Amount.ONE -> 1
         Amount.TEN -> 10
         Amount.NEXT -> stepAfter(e.levels[b]) - e.levels[b]
