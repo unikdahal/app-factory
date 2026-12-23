@@ -201,10 +201,11 @@ fun Stage(game: Game, top: Dp, modifier: Modifier = Modifier) {
                 }
 
                 if (f < .002f) for (r in game.runners) {
-                    val a = (now - r.born) / Game.LINGER.toFloat()
+                    val a = (now - r.born) / (if (r.bag) Game.BAG else Game.LINGER).toFloat()
                     if (a !in 0f..1f) continue
                     val (x, y) = runner(r)
-                    val s = if (a < .12f) a / .12f * 1.15f else if (a > .85f) (1 - a) / .15f else 1f
+                    val s = if (r.bag) minOf(1f, (now - r.born) / 220f) * minOf(1f, (1 - a) * 12f) else if (a < .12f) a / .12f * 1.15f else if (a > .85f) (1 - a) / .15f else 1f
+                    if (r.bag) { World.bag(ink, x, y - (8 + abs(sin(t * 3 + r.cell)) * 5) * density, 15 * density * s.coerceAtLeast(.05f)); continue }
                     World.golden(ink, x, y - abs(sin(t * 7 + r.face)) * 5 * density, 17 * density * s.coerceAtLeast(.05f), r.bill, r.face)
                 }
                 parcelAt(now)?.let { (x, y) -> World.parcel(ink, x, y, 13 * density) }
@@ -221,6 +222,8 @@ fun Stage(game: Game, top: Dp, modifier: Modifier = Modifier) {
                         else { val q = 4f * density; val turn = sin(a * 8 + n) * q; ink.poly(CONFETTI[n % CONFETTI.size].alpha(fade), x - q, y - turn, x + q * .4f, y - q, x + q, y + turn, x - q * .4f, y + q) }
                     }
                 }
+                // Until the first shop has five levels, a hand shows where to press.
+                if (game.view == 0 && game.e.generation == 1 && game.e.counts.taps < 10 && game.sheet == null) { val (x, y) = game.spots[4]; World.hand(ink, x + 4 * density, y + (26 + abs(sin(t * 5)) * 11) * density, 13 * density) }
                 for (p in game.pops) {
                     val a = (now - p.at) / 1100f
                     if (a !in 0f..1f) continue

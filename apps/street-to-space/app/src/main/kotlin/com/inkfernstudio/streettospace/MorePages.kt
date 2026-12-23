@@ -42,14 +42,14 @@ fun IdeasPage(game: Game) {
     val list = rememberLazyListState(0)
     var cards by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(dusk)) {
-        Purse(game, if (cards) "Cards" else "Ideas", Color.White)
+        Purse(game, if (cards) "Cards" else "Upgrades", Color.White)
         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).clip(CircleShape).background(Color.White.copy(alpha = .14f)).padding(3.dp)) {
-            for (on in listOf(false, true)) Box(Modifier.clip(CircleShape).background(if (cards == on) Color.White else Color.Transparent).clickable(role = Role.Tab) { game.feel.tap(); cards = on }.heightIn(min = 42.dp).padding(horizontal = 20.dp), Alignment.Center) { Bold(if (on) "Business cards" else "Ideas", color = if (cards == on) Color(0xFF2A2350) else Color.White) }
+            for (on in listOf(false, true)) Box(Modifier.clip(CircleShape).background(if (cards == on) Color.White else Color.Transparent).clickable(role = Role.Tab) { game.feel.tap(); cards = on }.heightIn(min = 42.dp).padding(horizontal = 20.dp), Alignment.Center) { Bold(if (on) "Cards" else "Upgrades", color = if (cards == on) Color(0xFF2A2350) else Color.White) }
         }
         if (cards) { CardAlbum(game); return@Column }
         LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             for (p in e.place downTo 0) item(p) { Lamps(game, p) }
-            if (e.place < PLACES - 1) item("next") { Say("More ideas wait in ${Catalog.places[e.place + 1].name}", Modifier.padding(horizontal = 24.dp, vertical = 8.dp), color = Color.White.copy(alpha = .7f), align = TextAlign.Center) }
+            if (e.place < PLACES - 1) item("next") { Say("More upgrades in ${Catalog.places[e.place + 1].name}", Modifier.padding(horizontal = 24.dp, vertical = 8.dp), color = Color.White.copy(alpha = .7f), align = TextAlign.Center) }
         }
     }
 }
@@ -151,7 +151,7 @@ fun SharesPage(game: Game) {
     var chosen by remember { mutableIntStateOf(0) }
     val (about, up) = remember(time / 3_600_000, e.seed) { Paper.tip(e, time) }
     Column(Modifier.fillMaxSize().background(skin.panel)) {
-        Purse(game, "Shares")
+        Purse(game, "Stocks")
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp).padding(bottom = 20.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 620.dp), Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(skin.sunk).padding(12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
@@ -159,7 +159,7 @@ fun SharesPage(game: Game) {
                     Say("\"I hear ${COMPANIES[about].name} will go ${if (up) "up" else "down"} this hour.\" She's right four times out of five.", Modifier.weight(1f), 14.sp)
                 }
                 for (c in COMPANIES.indices) CompanyRow(game, c, time, chosen == c) { game.feel.page(); chosen = if (chosen == c) -1 else c }
-                Say("Buy low, sell high. Up to ${game.m(Market.limit(e))} fits in one company, and that grows with your earnings. These companies are made up, and so is the money.", size = 13.sp, color = skin.soft)
+                Say("Buy low, sell high. You can put up to ${game.m(Market.limit(e))} in each company. Everything here is play money.", size = 13.sp, color = skin.soft)
             }
         }
     }
@@ -237,7 +237,7 @@ fun HomePage(game: Game, wide: Boolean) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Head(Catalog.homes[e.home], size = 23.sp)
-                Say("You earn for ${Rules.awayHours(e)} hours while away. All earnings +${e.home * 10}%", size = 14.sp, color = skin.soft)
+                Say("Earns for ${Rules.awayHours(e)} hours while you're away. Money +${e.home * 10}%", size = 14.sp, color = skin.soft)
             }
         }
         if (next < Catalog.homes.size) {
@@ -247,7 +247,7 @@ fun HomePage(game: Game, wide: Boolean) {
                     Drawn(Modifier.size(72.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF7CC8F2))) { val i = Iso(it, size.width / 2, size.height * .40f, size.width / 27f); i.flat(Homes.lawn(next), -20f, -20f, 40f, 40f); Homes.house(i, next) }
                     Column(Modifier.weight(1f)) {
                         Bold(Catalog.homes[next], size = 17.sp)
-                        Say("${Catalog.homeHours[next]} hours while away, earnings +10%", size = 13.sp, color = skin.soft)
+                        Say("${Catalog.homeHours[next]} hours away time, +10% money", size = 13.sp, color = skin.soft)
                     }
                 }
                 Spacer(Modifier.height(10.dp))
@@ -255,7 +255,7 @@ fun HomePage(game: Game, wide: Boolean) {
             }
         } else Tile(Modifier.fillMaxWidth()) { Bold("There is no finer home than this.") }
         Head("Treasures", size = 20.sp)
-        Say("Nobody needs them. Each one stands in your garden, stays in the family, and adds 5% to all earnings.", size = 14.sp, color = skin.soft)
+        Say("Each one is +5% money forever.", size = 14.sp, color = skin.soft)
         for (row in Catalog.treasures.indices.chunked(2)) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp)) {
             for (t in row) {
                 val mine = t in e.treasures
@@ -310,13 +310,13 @@ fun FamilyPage(game: Game) {
                         drawCircle(Color(0xFF2A2350), size.height * .5f, Offset(x, size.height / 2))
                     }
                     Say(
-                        when { e.name > 0 -> "People like you: all earnings +${"%.1f".format(java.util.Locale.ROOT, e.name * .8)}%"; e.name < 0 -> "People fear you: every level costs ${"%.1f".format(java.util.Locale.ROOT, -e.name * .4)}% less"; else -> "Kind choices raise what you earn. Hard ones lower what you pay." },
+                        when { e.name > 0 -> "People like you: all earnings +${"%.1f".format(java.util.Locale.ROOT, e.name * .8)}%"; e.name < 0 -> "People fear you: every level costs ${"%.1f".format(java.util.Locale.ROOT, -e.name * .4)}% less"; else -> "Be kind and earn more. Be tough and pay less." },
                         size = 14.sp, color = skin.soft,
                     )
                 }
                 HandOver(game)
                 if (e.generation > 1 || e.stars > 0) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { Head("What the family knows", Modifier.weight(1f), 20.sp); StarMark(22.dp); Head("${e.stars - e.spent}", size = 20.sp) }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { Head("Family skills", Modifier.weight(1f), 20.sp); StarMark(22.dp); Head("${e.stars - e.spent}", size = 20.sp) }
                     for (p in Perk.entries) PerkRow(game, p)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -344,14 +344,14 @@ private fun HandOver(game: Game) {
     val stars = Rules.starsFor(e.earned)
     val may = Rules.mayHandOver(e)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(Color(0xFF3B2A8C), Color(0xFF7A3FB0), Color(0xFFC85A8E)))).padding(16.dp), Arrangement.spacedBy(8.dp)) {
-        Row(Modifier, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Head("Hand over to an heir", Modifier.weight(1f), 20.sp, Color.White); StarMark(24.dp); Head("$stars", size = 22.sp, color = Color.White) }
+        Row(Modifier, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Head("Pass it on", Modifier.weight(1f), 20.sp, Color.White); StarMark(24.dp); Head("$stars", size = 22.sp, color = Color.White) }
         Say(
-            if (may) "A new generation starts again on Corner Street, with $stars new stars. Each star adds 3% to all earnings for good, and buys what the family knows. Money, businesses, home, managers and ideas stay behind. Treasures and awards come along."
-            else "Once the Grand Exchange in Big City is yours, an heir can take over. They start again on Corner Street, but with stars that make the whole family stronger.",
+            if (may) "Start again with $stars stars. You'll go much faster: each star is +3% money forever, and stars buy family skills. You keep your cards, treasures and awards."
+            else "Finish Big City first. Then you can start again with an heir, and stars that make you much faster.",
             size = 14.sp, color = Color.White.copy(alpha = .92f),
         )
         if (e.stars > 0) Say("The family has ${e.stars} stars: earnings +${e.stars * 3}%", size = 14.sp, color = Color(0xFFFFE27A))
-        Press(if (may) "Meet the heirs" else "Not yet", Modifier.fillMaxWidth(), skin.gold, may) { game.feel.page(); game.sheet = Sheet.Heirs }
+        Press(if (may) "Choose an heir" else "Not yet", Modifier.fillMaxWidth(), skin.gold, may) { game.feel.page(); game.sheet = Sheet.Heirs }
     }
 }
 

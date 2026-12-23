@@ -67,8 +67,8 @@ enum class Task(val need: Int, val line: String) {
     LEVELS(60, "Buy 60 levels"),
     RUSH(3, "Start a rush 3 times"),
     PARCELS(2, "Catch 2 parcels"),
-    CARDS(3, "Answer 3 knocks at the door"),
-    PROFIT(1, "Sell shares at a profit"),
+    CARDS(3, "Talk to 3 visitors"),
+    PROFIT(1, "Sell stocks at a profit"),
 }
 
 /** The morning paper: one business that does well all day, a word about shares, and three small jobs. */

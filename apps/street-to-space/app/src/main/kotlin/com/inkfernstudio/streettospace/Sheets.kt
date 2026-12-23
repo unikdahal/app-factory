@@ -230,7 +230,7 @@ private fun Haggle(game: Game) {
                 Say("You have ${game.m(game.cash)}", size = 14.sp, color = Color.White.copy(alpha = .8f))
             }
             if (!deal.done) {
-                Bold("How do they feel? Pick what fits.", size = 14.sp, color = Color.White.copy(alpha = .9f))
+                Bold("How do they feel? Pick the match.", size = 14.sp, color = Color.White.copy(alpha = .9f))
                 for (pair in Move.entries.chunked(2)) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp)) {
                     for (m in pair) Block(m.title, Modifier.weight(1f).fillMaxHeight(), Color(0xFF4A2F9E), min = 66.dp, onClick = { game.haggle(m) }) {
                         Bold(m.title, size = 17.sp, color = Color.White, align = TextAlign.Center)
@@ -240,7 +240,7 @@ private fun Haggle(game: Game) {
             }
             val can = game.cash >= deal.price
             Press(if (can) "Shake hands" else "You need ${game.m(deal.price - game.cash)} more", Modifier.fillMaxWidth(), skin.gold, can, 19.sp) { game.shake() }
-            Say("Each right answer takes 12% off. A wrong one costs a heart and adds 4%.", size = 13.sp, color = Color.White.copy(alpha = .75f), align = TextAlign.Center)
+            Say("Right answer: 12% cheaper. Wrong: lose a heart.", size = 13.sp, color = Color.White.copy(alpha = .75f), align = TextAlign.Center)
         }
     }
 }
@@ -276,7 +276,7 @@ private fun Bought(game: Game, s: Sheet.Bought) {
         Column(Modifier.widthIn(max = 520.dp).fillMaxHeight().navigationBarsPadding().padding(20.dp), Arrangement.spacedBy(8.dp, Alignment.Bottom), Alignment.CenterHorizontally) {
             Head(if (s.place == PLACES - 1) "The Sun is yours!" else "${place.landmark.let { if (it.startsWith("The ")) it else "The $it" }} is yours!", size = 32.sp, color = Color.White, align = TextAlign.Center)
             Say(if (s.part < .995) "You paid ${Math.round((1 - s.part) * 100)}% less than they asked." else "You paid what they asked.", size = 17.sp, color = Color.White, align = TextAlign.Center)
-            Tag("All earnings +50%, for good", Color(0xFF2A2350), size = 16.sp)
+            Tag("+50% money forever", Color(0xFF2A2350), size = 16.sp)
             if (s.place < PLACES - 1) Tag("New: ${Catalog.places[s.place + 1].name}", Color(0xFF2A2350), size = 16.sp)
             Spacer(Modifier.height(6.dp))
             Press("Wonderful", Modifier.fillMaxWidth(), size = 19.sp) { game.sheet = null; if (activity != null && s.place > 0) Ads.onTaskFinished(activity) }
@@ -332,7 +332,7 @@ private fun ShopSheet(game: Game, b: Business, close: () -> Unit) {
         val now = e.managers[b.id]
         Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
             Head(if (now == null) "Pick a manager" else "The manager", size = 19.sp)
-            Say(if (level < Rules.MANAGER_AT) "From level ${Rules.MANAGER_AT}. You choose one of three, and each changes how this business works." else if (now == null) "One of three, for ${game.m(price)}. You can change your mind later, but it costs more." else "Someone new costs ${game.m(price)}.", size = 14.sp, color = skin.soft)
+            Say(if (level < Rules.MANAGER_AT) "Opens at level ${Rules.MANAGER_AT}." else if (now == null) "Choose one for ${game.m(price)}." else "Changing costs ${game.m(price)}.", size = 14.sp, color = skin.soft)
             for (s in Skill.entries) {
                 val on = now == s
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (on) skin.violet.copy(alpha = .22f) else skin.card).then(if (on) Modifier.border(2.dp, skin.violet, RoundedCornerShape(18.dp)) else Modifier).padding(9.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
@@ -361,7 +361,7 @@ private fun Thought(game: Game, idea: Idea, close: () -> Unit) {
                 if (idea.business != null) { if (idea.kind == IdeaKind.SECOND && idea.id - 1 !in e.ideas) "First comes \"${idea.business!!.firstIdea}\"" else "Opens at level ${idea.needs} of the ${idea.business!!.name}" } else "Opens with ${idea.owned} businesses in ${Catalog.places[idea.place].name}",
                 color = skin.soft, align = TextAlign.Center,
             )
-            else -> Press("Do it for ${game.m(price)}", Modifier.fillMaxWidth(), enabled = game.cash >= price, size = 18.sp) { if (game.think(idea)) close() }
+            else -> Press("Buy for ${game.m(price)}", Modifier.fillMaxWidth(), enabled = game.cash >= price, size = 18.sp) { if (game.think(idea)) close() }
         }
     }
 }
@@ -418,7 +418,7 @@ private fun Heirs(game: Game, close: () -> Unit) {
     var chosen by remember { mutableIntStateOf(-1) }
     val heirs = remember { Rules.heirs(e) }
     Drawer(close) {
-        Head("Who takes over?", size = 26.sp)
+        Head("Who is next?", size = 26.sp)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { Say("They start with", size = 16.sp, color = skin.soft); StarMark(20.dp); Bold("${Rules.starsFor(e.earned)} new stars", size = 16.sp) }
         heirs.forEachIndexed { n, (name, gift) ->
             val on = chosen == n
@@ -434,8 +434,8 @@ private fun Heirs(game: Game, close: () -> Unit) {
                 }
             }
         }
-        Say("You can't go back after this. Businesses, money, home, managers and ideas start again. Stars, treasures and awards stay.", size = 13.sp, color = skin.soft, align = TextAlign.Center)
-        Press(if (chosen < 0) "Choose an heir" else "Hand over to ${heirs[chosen].first}", Modifier.fillMaxWidth(), skin.gold, chosen >= 0, 18.sp) { game.handOver(chosen); if (activity != null) Ads.onTaskFinished(activity) }
+        Say("You can't go back after this. You keep stars, cards, treasures and awards.", size = 13.sp, color = skin.soft, align = TextAlign.Center)
+        Press(if (chosen < 0) "Choose an heir" else "Start as ${heirs[chosen].first}", Modifier.fillMaxWidth(), skin.gold, chosen >= 0, 18.sp) { game.handOver(chosen); if (activity != null) Ads.onTaskFinished(activity) }
         Press("Not yet", Modifier.fillMaxWidth(), Color(0xFF6A6392)) { close() }
     }
 }

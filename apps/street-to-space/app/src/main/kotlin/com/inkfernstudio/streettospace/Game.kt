@@ -54,7 +54,7 @@ class Vault(private val file: File) {
     fun close() = writer.shutdown()
 }
 
-enum class Page(val title: String) { EMPIRE("Empire"), IDEAS("Ideas"), SHARES("Shares"), HOME("Home"), FAMILY("Family") }
+enum class Page(val title: String) { EMPIRE("Build"), IDEAS("Upgrades"), SHARES("Stocks"), HOME("Home"), FAMILY("Family") }
 enum class Amount(val title: String) { ONE("×1"), TEN("×10"), NEXT("Next"), MOST("Max") }
 
 /** What lies over the game. */
@@ -80,7 +80,7 @@ sealed interface Sheet {
 /** A number that floats up from where something was earned. */
 class Pop(val x: Float, val y: Float, val at: Long, val text: String, val color: Int, val big: Boolean = false)
 /** A golden customer, or a bill, over one of the plots during a rush. */
-class Runner(val cell: Int, val dx: Float, val born: Long, val bill: Boolean, val face: Int)
+class Runner(val cell: Int, val dx: Float, val born: Long, val bill: Boolean, val face: Int, val bag: Boolean = false)
 class Burst(val x: Float, val y: Float, val at: Long, val seed: Int, val count: Int)
 
 @Stable
@@ -118,6 +118,7 @@ class Game(private val vault: Vault, val feel: Feel) {
     private var rushCount = 0
     private var rushing = false
     private var nextRunner = 0L
+    private var nextBag = 0L
     private var knownPowers = Power.entries.filter { Powers.open(e, it) }.toSet()
     private var lastSave = 0L
     private var lastTick = now()
@@ -225,14 +226,20 @@ class Game(private val vault: Vault, val feel: Feel) {
     /** The rush: people with full purses pop up for as long as it lasts. */
     private fun run(now: Long) {
         val on = e.boosts.any { it.name == Rules.RUSH && it.until > now }
-        if (on && !rushing) { row = 0; rushSum = 0.0; rushCount = 0; feel.tempo(true) }
+        if (on && !rushing) { runners.clear(); row = 0; rushSum = 0.0; rushCount = 0; feel.tempo(true) }
         if (!on && rushing) {
             feel.tempo(false)
-            if (rushCount > 0) word = "Rush over: $rushCount golden customers, ${m(rushSum)} coins"
+            if (rushCount > 0) word = "Rush over: $rushCount gold customers, ${m(rushSum)} coins"
             runners.clear()
         }
         rushing = on
-        runners.removeAll { now - it.born > LINGER }
+        runners.removeAll { now - it.born > if (it.bag) BAG else LINGER }
+        // Between two rushes, money bags wait over the shops.
+        if (!on && now > nextBag && page == Page.EMPIRE && sheet == null && e.counts.levels >= 5) {
+            val free = (0 until PER_PLACE).filter { e.levels[view * PER_PLACE + it] > 0 }.map { SLOT_CELLS[it] }.filter { c -> runners.none { it.cell == c } }
+            if (free.isNotEmpty()) runners += Runner(free.random(), 0f, now, false, 0, true)
+            nextBag = now + 3_500 + Random.nextInt(2_500)
+        }
         if (on && now > nextRunner && page == Page.EMPIRE && sheet == null) {
             val free = (0..8).filter { c -> runners.none { it.cell == c } }
             if (free.isNotEmpty()) runners += Runner(free.random(), Random.nextFloat() * 4 - 2, now, Random.nextFloat() < .2f, Random.nextInt(60))
@@ -243,6 +250,15 @@ class Game(private val vault: Vault, val feel: Feel) {
     fun catch(r: Runner, x: Float, y: Float) {
         runners.remove(r)
         val n = now()
+        if (r.bag) {
+            val worth = Gold.bag(e)
+            act { Rules.pay(it, worth) }
+            pops += Pop(x, y, n, "+" + m(worth), 0xFFFFE27A.toInt(), true)
+            bursts += Burst(x, y, n, Random.nextInt(), 8)
+            heat = (heat + .07f).coerceAtMost(.97f)
+            feel.buy()
+            return
+        }
         if (r.bill) {
             row = 0
             pops += Pop(x, y, n, "Bill!", 0xFFFF9A8A.toInt(), true)
@@ -263,8 +279,8 @@ class Game(private val vault: Vault, val feel: Feel) {
         if (!act { Powers.use(it, p, now()) }) { feel.no(); word = "${p.title} is ready in ${Format.time(Powers.rest(e, p, now()))}"; return }
         feel.rush()
         word = when (p) {
-            Power.FLYERS -> "Flyers! Catch the golden customers, leave the bills"
-            Power.SHIFT -> "Double shift: ${m(Rules.minutes(e, 5.0))} coins"
+            Power.FLYERS -> "Rush! Tap the gold customers, not the red bills"
+            Power.SHIFT -> "Fast cash: +${m(Rules.minutes(e, 5.0))}"
             else -> "${p.title}: ${p.line.replaceFirstChar(Char::lowercase)}"
         }
     }
@@ -317,7 +333,7 @@ class Game(private val vault: Vault, val feel: Feel) {
                 heat = 0f
                 act { Rules.rush(it, n) }
                 feel.rush()
-                word = if (e.counts.rushes < 3) "Rush! Catch the golden customers, leave the bills" else "Rush!"
+                word = if (e.counts.rushes < 3) "Rush! Tap the gold customers, not the red bills" else "Rush!"
             }
         }
     }
@@ -501,6 +517,7 @@ class Game(private val vault: Vault, val feel: Feel) {
     companion object {
         const val FLIGHT = 15_000L
         const val LINGER = 1_900L
+        const val BAG = 9_000L
         /** Column + 3 * row of the five businesses, as in World. */
         val SLOT_CELLS = intArrayOf(4, 6, 2, 3, 1)
         fun now() = System.currentTimeMillis()

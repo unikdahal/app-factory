@@ -240,6 +240,13 @@ object Rules {
         return if (was == 0) next.note("Opened the first ${Catalog.businesses[business].name}") else next
     }
 
+    /** The affordable business whose next level pays for itself soonest, counting the doubling it leads to. */
+    fun best(e: Empire, place: Int, money: Double = e.money): Int? = (place * PER_PLACE until (place + 1) * PER_PLACE).filter { open(e, it) && cost(e, it, 1) <= money }.maxByOrNull {
+        val n = stepAfter(e.levels[it]) - e.levels[it]
+        val more = rateOf(e.copy(levels = e.levels.toMutableList().also { l -> l[it] += n }), it) - rateOf(e, it)
+        more / cost(e, it, n) * if (e.levels[it] == 0) 1e6 else 1.0
+    }
+
     /** Spends on every open business, always the cheapest next doubling first. For places that need no more thought. */
     fun spread(e: Empire): Empire {
         var x = e

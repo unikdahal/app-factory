@@ -45,7 +45,7 @@ private fun Outlook(game: Game, below: Dp = 0.dp) {
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         val times = Rules.boost(e, game.clock)
-                        Tag("+${game.m(Rules.rate(e) * times)} a second", if (times > 1) Color(0xFFD9441F) else Color(0xFF2A2350).copy(alpha = .62f), size = 13.sp)
+                        Tag("+${game.m(Rules.rate(e) * times)}/sec", if (times > 1) Color(0xFFD9441F) else Color(0xFF2A2350).copy(alpha = .62f), size = 13.sp)
                         for (b in e.boosts) if (b.times == 1.0 && b.until > game.clock) Tag("${b.name} ${Format.time(b.until - game.clock)}", skin.go, size = 13.sp)
                         val left = e.boosts.filter { it.until > game.clock && it.times > 1 }.minByOrNull { it.until }
                         if (left != null) Tag("×${times.toString().removeSuffix(".0")}  ${Format.time(left.until - game.clock)}", Color(0xFFD9441F), size = 13.sp)
@@ -59,7 +59,7 @@ private fun Outlook(game: Game, below: Dp = 0.dp) {
                 val who = remember { mutableIntStateOf(0) }
                 e.card?.let(Cards::of)?.let { who.intValue = it.who }
                 val swing = rememberInfiniteTransition(label = "knock").animateFloat(-5f, 5f, infiniteRepeatable(tween(240), RepeatMode.Reverse), label = "swing")
-                Box(Modifier.size(66.dp).graphicsLayer { rotationZ = if (game.e.manner.calm) 0f else swing.value }.clip(CircleShape).background(Color.White).clickable(role = Role.Button) { game.feel.page(); game.sheet = Sheet.Knock }.semantics { contentDescription = "Someone is at the door" }, Alignment.Center) { Portrait(who.intValue, 58.dp, .8f) }
+                Box(Modifier.size(66.dp).graphicsLayer { rotationZ = if (game.e.manner.calm) 0f else swing.value }.clip(CircleShape).background(Color.White).clickable(role = Role.Button) { game.feel.page(); game.sheet = Sheet.Knock }.semantics { contentDescription = "Someone wants to talk" }, Alignment.Center) { Portrait(who.intValue, 58.dp, .8f) }
                 Box(Modifier.offset(50.dp, (-2).dp).size(22.dp).background(skin.coral, CircleShape), Alignment.Center) { Head("!", size = 14.sp, color = Color.White) }
             }
             Column(Modifier.align(Alignment.CenterStart).padding(start = 10.dp, top = if (e.card != null) 146.dp else 40.dp), Arrangement.spacedBy(8.dp)) {
@@ -100,7 +100,7 @@ private fun Counter(game: Game) = Dense(1.3f) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Head(place.name, size = 20.sp, lines = 1)
-            Say(if (e.landmarks > game.view) "All yours" else if (e.owned(game.view) == PER_PLACE) "Only the landmark is left" else "${e.owned(game.view)} of 5, then the ${place.landmark.removePrefix("The ")}", size = 13.sp, color = skin.soft, lines = 2)
+            Say(if (e.landmarks > game.view) "All yours!" else if (e.owned(game.view) == PER_PLACE) "Now buy the ${place.landmark.removePrefix("The ")}!" else "${e.owned(game.view)} of 5 shops", size = 13.sp, color = skin.soft, lines = 2)
         }
         Row(Modifier.clip(CircleShape).background(skin.sunk).padding(3.dp)) {
             for (a in Amount.entries) {
@@ -174,11 +174,12 @@ private fun CrateButton(game: Game) {
 @Composable
 private fun PowerColumn(game: Game, modifier: Modifier) {
     val e = game.e
-    val open = Power.entries.filter { Powers.open(e, it) }.sortedBy { Powers.rest(e, it, game.clock) / 1000 }.take(4)
+    val open = Power.entries.filter { Powers.open(e, it) }.sortedBy { Powers.rest(e, it, game.clock) / 1000 }.take(3)
     Column(modifier, Arrangement.spacedBy(5.dp), Alignment.CenterHorizontally) {
         for (p in open) key(p) {
             val rest = Powers.rest(e, p, game.clock)
-            Box(Modifier.size(48.dp).clickable(role = Role.Button) { game.use(p) }.semantics { contentDescription = "${p.title}. ${p.line}"; stateDescription = if (rest > 0) "Ready in ${Format.time(rest)}" else "Ready" }, Alignment.Center) {
+            Column(Modifier.widthIn(min = 52.dp).clickable(role = Role.Button) { game.use(p) }.semantics(mergeDescendants = true) { }, horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(46.dp).semantics { contentDescription = "${p.title}. ${p.line}"; stateDescription = if (rest > 0) "Ready in ${Format.time(rest)}" else "Ready" }, Alignment.Center) {
                 val color = POWER_COLORS[p.ordinal]
                 Canvas(Modifier.size(44.dp)) {
                     drawCircle(if (rest > 0) Color(0xFF2A2350).copy(alpha = .75f) else Color.White)
@@ -186,6 +187,8 @@ private fun PowerColumn(game: Game, modifier: Modifier) {
                     if (rest > 0) drawArc(Color.White, -90f, 360f * (1 - rest / p.rest.toFloat()), false, style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx(), cap = StrokeCap.Round), topLeft = androidx.compose.ui.geometry.Offset(1.5.dp.toPx(), 1.5.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width - 3.dp.toPx(), size.height - 3.dp.toPx()))
                 }
                 if (rest > 0) Bold(if (rest >= 60_000) "${rest / 60_000 + 1}m" else "${rest / 1000}", size = 13.sp, color = Color.White, lines = 1) else Sign(POWER_MARKS[p.ordinal], 23.dp, Color.White)
+            }
+            Tag(p.title, Color(0xFF2A2350).copy(alpha = .72f), size = 10.sp)
             }
         }
     }
@@ -209,7 +212,7 @@ private fun Landmark(game: Game, place: Place) {
             Head(place.landmark, size = 17.sp, color = Color.White, lines = 1)
             Say(if (rest > 0) "${PEOPLE[place.owner]} is cross for ${Format.time(rest)}" else "${PEOPLE[place.owner]} asks for ${game.m(place.price)}", size = 13.sp, color = Color.White.copy(alpha = .85f), lines = 2)
         }
-        Press("Make an offer", color = skin.gold, enabled = rest <= 0, size = 14.sp) { game.openDeal() }
+        Press("Make a deal", color = skin.gold, enabled = rest <= 0, size = 14.sp) { game.openDeal() }
     }
 }
 
@@ -221,6 +224,7 @@ private fun Shop(game: Game, b: Business) {
     val count = game.count(b.id)
     val price = Rules.cost(e, b.id, count)
     val can by remember(price, open) { derivedStateOf { open && game.cash >= price } }
+    val best by remember(e) { derivedStateOf { Rules.best(e, b.place, game.cash) == b.id } }
     if (!open) return Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(skin.card.copy(alpha = .55f)).padding(9.dp), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
         Thumb(b.id, 0, 48.dp, dim = true)
         Column(Modifier.weight(1f)) { Bold(b.name, color = skin.soft, lines = 1); Say("Opens after the ${Catalog.businesses[b.id - 1].name}", size = 13.sp, color = skin.soft, lines = 1) }
@@ -236,7 +240,7 @@ private fun Shop(game: Game, b: Business) {
             }
             Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
                 Bold(b.name, size = 16.sp, lines = 1)
-                if (level == 0) Say("Earns ${game.m(b.income * Rules.everywhere(e))} a second", size = 13.sp, color = skin.soft, lines = 1)
+                if (level == 0) Say("Earns ${game.m(b.income * Rules.everywhere(e))}/sec", size = 13.sp, color = skin.soft, lines = 1)
                 else {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Meter((level - stepBefore(level)).toFloat() / (stepAfter(level) - stepBefore(level)), Modifier.weight(1f), height = 9.dp)
@@ -245,7 +249,8 @@ private fun Shop(game: Game, b: Business) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         Bold("+${game.m(Rules.rateOf(e, b.id))}/s", size = 13.sp, color = skin.good, lines = 1)
                         if (Paper.boom(e, e.day.number) == b.id) Tag("×2 today", skin.coral, size = 11.sp)
-                        else if (level >= Rules.MANAGER_AT && b.id !in e.managers) Tag("Needs a manager", skin.violet, size = 11.sp)
+                        else if (level >= Rules.MANAGER_AT && b.id !in e.managers) Tag("Hire a manager", skin.violet, size = 11.sp)
+                        else if (best) Tag("Best buy", skin.go, size = 11.sp)
                     }
                 }
             }

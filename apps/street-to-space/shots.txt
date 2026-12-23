@@ -44,7 +44,7 @@ wait 3
 tap Skip
 wait 1
 check offer
-tap Make an offer
+tap Make a deal
 wait 1
 tap Shake hands
 wait 2
@@ -83,10 +83,10 @@ wait 1
 tap Race Sterling Crane
 wait 1
 check race
-tap Flyers
+tap Rush now
 wait 3
 shot rush
-tap Market day
+tap 4×
 wait 1
 check powers
 tap Settings
@@ -97,27 +97,27 @@ tap Open the Office Tower
 wait 3
 check odette
 tap Skip
-tap Make an offer
+tap Make a deal
 wait 1
 shot deal
 tap Praise it
 wait 1
 check deal-two
 back
-tap Ideas
+tap Upgrades
 wait 1
 shot ideas
-tap Business cards
+tap Cards
 wait 1
 shot cards
-tap Empire
-tap Ideas
+tap Build
+tap Upgrades
 wait 1
 tap Shorter queues
 wait 1
 check idea
 back
-tap Shares
+tap Stocks
 wait 1
 tap Bright Kettle
 wait 1
@@ -133,7 +133,7 @@ check treasures
 tap Family
 wait 1
 check family-first
-tap Empire
+tap Build
 tap Settings
 swipe 50% 80% 50% 20%
 tap Jump to The Country
@@ -149,18 +149,18 @@ tap Awards
 wait 1
 check awards
 back
-tap Empire
+tap Build
 tap Family
 wait 1
-tap Meet the heirs
+tap Choose an heir
 wait 1
 tap 50% 50%
 wait 1
 check heirs
-tap Hand over to
+tap Start as
 wait 2
 check new-life
-tap Empire
+tap Build
 tap Settings
 swipe 50% 80% 50% 20%
 tap Jump to The World
@@ -180,7 +180,7 @@ check managers
 back
 wait 20
 check knock
-tap Someone is at the door
+tap Someone wants to talk
 wait 1
 shot door
 back
@@ -192,14 +192,14 @@ shot sun
 turn sideways
 wait 1
 check side-sun
-tap Ideas
+tap Upgrades
 wait 1
 check side-ideas
 tap Home
 wait 1
 check side-home
 turn upright
-tap Empire
+tap Build
 tap Settings
 swipe 50% 80% 50% 20%
 tap Jump to Big City

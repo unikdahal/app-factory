@@ -41,18 +41,18 @@ object Crates {
 
 /** One power for each place. A press does something at once, then it rests. */
 enum class Power(val title: String, val line: String, val rest: Long) {
-    FLYERS("Flyers", "Starts a rush right away", 150_000),
-    MARKET("Market day", "Everything earns 4 times more for 30 seconds", 210_000),
-    SHIFT("Double shift", "5 minutes of earnings at once", 270_000),
-    EXPRESS("Half price", "Levels, ideas and managers cost half for 20 seconds", 330_000),
-    DROP("Airdrop", "A crate falls from the sky", 390_000),
-    FLOAT("Low gravity", "Taps earn 15 times more for 20 seconds", 300_000),
-    NOON("High noon", "Every other power is ready again", 600_000),
+    FLYERS("Rush now", "Starts a rush", 150_000),
+    MARKET("4× money", "Earn 4 times more for 30 seconds", 210_000),
+    SHIFT("Fast cash", "Get 5 minutes of money now", 270_000),
+    EXPRESS("Half price", "Everything you build costs half for 20 seconds", 330_000),
+    DROP("Free crate", "Get a crate of cards", 390_000),
+    FLOAT("Super taps", "Taps earn 15 times more for 20 seconds", 300_000),
+    NOON("Recharge", "All your other powers are ready again", 600_000),
 }
 
 object Powers {
     const val HALF = "Half price"
-    const val TAPS = "Low gravity"
+    const val TAPS = "Super taps"
     fun open(e: Empire, p: Power) = e.landmarks > p.ordinal || e.place == p.ordinal && e.owned(p.ordinal) >= 3
     fun rest(e: Empire, p: Power, now: Long): Long = ((e.powers[p] ?: 0) - now).coerceIn(0, p.rest)
 
@@ -96,10 +96,10 @@ object Duels {
 }
 
 enum class Errand(val line: String) {
-    TAPS("Serve %d customers"),
+    TAPS("Tap %d times"),
     LEVELS("Buy %d levels"),
-    GOLD("Catch %d golden customers"),
-    DOUBLES("Double a business %d times"),
+    GOLD("Catch %d gold customers"),
+    DOUBLES("Reach %d ×2 levels"),
     RUSHES("Start %d rushes"),
     POWERS("Use %d powers"),
 }
@@ -133,6 +133,8 @@ object Quests {
 /** Golden customers run through the place during a rush. Each one in a row is worth more, a bill breaks the row. */
 object Gold {
     const val MOST = 20
+    /** A bag of money over a shop, between two rushes. */
+    fun bag(e: Empire): Double = max(3.0, Rules.rate(e) * 6)
     fun worth(e: Empire, row: Int): Double = max(1.0, Rules.rate(e) * 1.6) * (1 + minOf(row, MOST) * .15)
     fun take(e: Empire, row: Int): Empire = Rules.pay(e, worth(e, row)).copy(counts = e.counts.copy(gold = e.counts.gold + 1, bestRow = max(e.counts.bestRow, row + 1)))
 }

@@ -180,6 +180,21 @@ object World {
         t.flat(band, -.22f, -1.1f, .22f, 1.1f, 1.01f); t.flat(band, -1.1f, -.22f, 1.1f, .22f, 1.01f)
     }
 
+    fun bag(pen: Pen, x: Float, y: Float, u: Float) {
+        pen.glow(rgb(0xFFF1B0).alpha(.8f), x, y, u * 1.7f)
+        pen.blob(rgb(0x0B6B3E), x - u * .3f, y - u * .55f, x + u * .3f, y - u * .55f, x + u * .92f, y + u * .35f, x + u * .5f, y + u * .98f, x - u * .5f, y + u * .98f, x - u * .92f, y + u * .35f)
+        pen.blob(rgb(0x1DB86C), x - u * .28f, y - u * .58f, x + u * .28f, y - u * .58f, x + u * .82f, y + u * .3f, x + u * .44f, y + u * .86f, x - u * .44f, y + u * .86f, x - u * .82f, y + u * .3f)
+        pen.poly(rgb(0x1DB86C), x - u * .24f, y - u * .5f, x - u * .46f, y - u * .98f, x, y - u * .84f, x + u * .46f, y - u * .98f, x + u * .24f, y - u * .5f)
+        pen.line(rgb(0xFFC233), u * .16f, x - u * .3f, y - u * .52f, x + u * .3f, y - u * .52f); coin(pen, x, y + u * .22f, u * .36f)
+    }
+
+    /** A pointing hand for the very first steps. */
+    fun hand(pen: Pen, x: Float, y: Float, u: Float) {
+        val ink = rgb(0x2A2350); val skin = rgb(0xFFFFFF)
+        for ((c, w) in listOf(ink to .24f, skin to 0f)) { val g = w * u; pen.round(c, x - .28f * u - g, y - g, x + .28f * u + g, y + 1.9f * u + g, .3f * u + g); pen.round(c, x - .85f * u - g, y + 1.1f * u - g, x + 1.1f * u + g, y + 2.5f * u + g, .5f * u + g) }
+        for (n in 0..1) pen.line(ink.alpha(.35f), .08f * u, x + (.42f + n * .36f) * u, y + 1.25f * u, x + (.42f + n * .36f) * u, y + 1.75f * u)
+    }
+
     /** A customer with a full purse, or a bill that breaks the row. */
     fun golden(pen: Pen, x: Float, y: Float, u: Float, bill: Boolean, n: Int) {
         if (bill) { pen.round(rgb(0x8E1F1F), x - u * .72f, y - u * .86f, x + u * .72f, y + u * .96f, u * .16f); pen.round(rgb(0xF0553F), x - u * .72f, y - u * .92f, x + u * .72f, y + u * .86f, u * .16f); for (q in 0..2) pen.line(rgb(0xFFFFFF), u * .13f, x - u * .42f, y - u * .5f + q * u * .34f, x + u * (.42f - q * .16f), y - u * .5f + q * u * .34f); pen.line(rgb(0xFFFFFF), u * .16f, x - u * .3f, y + u * .55f, x + u * .3f, y + u * .55f) }
