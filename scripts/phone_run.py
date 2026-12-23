@@ -158,7 +158,8 @@ class Phone:
             box = find(tree, wanted)
             if box:
                 return box
-            self.wave_away(tree)
+            if self.wave_away(tree):
+                end = time.time() + seconds  # what was under it gets its full time
             if time.time() > end and (not scroll or tries >= 8):
                 raise RuntimeError(f"{wanted!r} isn't on the screen. What is there: {self.labels()[:40]}")
             if scroll and time.time() > end - seconds / 2:
@@ -167,18 +168,21 @@ class Phone:
             time.sleep(0.7)
 
     def wave_away(self, tree):
-        """What the phone itself puts over the app: a launcher that hangs, or a note about full screen. Neither says anything about the app."""
+        """Returns whether something was in the way. What the phone itself puts over the app: a launcher that hangs, or a note about full screen. Neither says anything about the app."""
         hung = next((n.get("text") for n in tree.iter("node") if "isn't responding" in (n.get("text") or "")), None)
         button = find(tree, "Wait") if hung else None
         if button and not self.crash():
             print(f"Dismissed: {hung}")
             self.shell(f"input tap {(button[0] + button[2]) // 2} {(button[1] + button[3]) // 2}")
+            return True
         # Android explains full screen once, but not on every run. A walk may still tap "Got it" itself.
         note = find(tree, "Got it") if find(tree, "Viewing full screen") else None
         if note:
             print("Dismissed: Android's note about full screen")
             self.shell(f"input tap {(note[0] + note[2]) // 2} {(note[1] + note[3]) // 2}")
+            return True
             time.sleep(1)
+        return False
 
     def crash(self):
         text = self.adb("logcat", "-d", "-b", "crash", check=False)
