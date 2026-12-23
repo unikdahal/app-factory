@@ -117,6 +117,8 @@ class Game(private val vault: Vault, val feel: Feel) {
     private var rushSum = 0.0
     private var rushCount = 0
     private var rushing = false
+    /** How a race ended, until there is room on the screen to say so. */
+    private var fought: Boolean? = null
     private var nextRunner = 0L
     private var nextBag = 0L
     private var knownPowers = Power.entries.filter { Powers.open(e, it) }.toSet()
@@ -210,9 +212,10 @@ class Game(private val vault: Vault, val feel: Feel) {
         if (won != null) {
             act { Duels.finish(it, now) }
             if (won) feel.fanfare() else feel.no()
-            sheet = Sheet.Fought(won)
+            fought = won
             save()
         }
+        fought?.let { if (sheet == null) { sheet = Sheet.Fought(it); fought = null } }
         val powers = Power.entries.filter { Powers.open(e, it) }.toSet()
         (powers - knownPowers).firstOrNull()?.let { word = "New power, ${it.title}: ${it.line.replaceFirstChar(Char::lowercase)}"; feel.step() }
         knownPowers = powers

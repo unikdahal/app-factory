@@ -91,10 +91,14 @@ wait 1
 tap 4×
 wait 1
 check powers
-tap Settings
-swipe 50% 80% 50% 20%
-tap Jump to Big City
+wait 50
+check fought
+tap Open it
+wait 1
+tap Open it
 wait 2
+back
+wait 1
 tap Open the Office Tower
 wait 3
 check odette
