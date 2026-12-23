@@ -3,6 +3,8 @@ old=json.load(open('content/street.json'))
 S={}
 def sc(name,place,hour,music,*lines,**acts):
     S[name]=dict(place=place,hour=hour,music=music,lines=list(lines))
+    late=acts.pop('late',None)
+    if late: S[name]['late']=late      # who is not there yet when the scene begins
     if acts: S[name]['acts']=acts      # what people do from the first moment on
 def ask(q,*opts): return dict(ask=q,options=[dict(say=o[0],does=o[1],then=list(o[2:])) for o in opts])
 def n(t,**k): return dict(note=t,**k)
@@ -72,7 +74,8 @@ sc("e2_won","shop","gold","tense",
  ask("The window is broken. Nobody saw who did it.",
   ("Stay",{"owned":1,"rafi":1,"das":2}, L("you",2,"It was me. I'll pay for it."), L("uncle",0,"With what? Air? ... You stayed. Mohan would have stayed too."), L("you",3,"What did you say?"), L("uncle",5,"I said no more balls over my roof! Go home!","point")),
   ("Run",{"ran":1,"rafi":-1}, n("You run. Behind you, Uncle Das shouts a name. It isn't yours."), L("uncle",5,"Rafi! I know it was you! It is always you!","point"), L("rafi",3,"What? I wasn't even here!"))),
- L("bablu",0,"New rule tomorrow, I'm sure of it. Everything over a roof is out."))
+ L("bablu",0,"New rule tomorrow, I'm sure of it. Everything over a roof is out."),
+ late=["uncle","rafi"])
 # ---------------------------------------------------------------- 3
 sc("e3","pitch","gold","warm",
  L("uncle",5,"One ball over a roof and I keep it. And you're out. My rule.","crossed"),
@@ -158,7 +161,7 @@ sc("e7","roof","night","soft",
  n("He takes your wrists and moves them, one finger wide. The swing makes no sound any more."),
  L("father",2,"Go to sleep.","away"),
  L("sister",3,"How does he know that?"),
- you="sit")
+ late=["father"],you="sit")
 sc("e7_won","home","day","warm",
  L("mother",1,"Seventy-one. I had them read it to me twice.",**{"if":"studied"}),
  L("mother",0,"Fifty-two. It's enough. Barely, but it's enough.",**{"if":"!studied"}),

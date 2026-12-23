@@ -124,7 +124,7 @@ func play(scene: String, title := {}) -> void:
 	_skipping = false
 	_wait_choice = false
 	_clear()
-	stage.set_scene(s.place, s.hour, _people(s.lines), s.get("acts", {}))
+	stage.set_scene(s.place, s.hour, _people(s.lines), s.get("acts", {}), s.get("late", []))
 	sounds.song(s.get("music", "soft"))
 	_at = -1
 	if title.is_empty():
@@ -228,10 +228,17 @@ func _ask(l: Dictionary) -> void:
 		_choices.add_child(b)
 	_choices.size = Vector2(size.x - 44, 0)
 	_choices.reset_size()
-	_choices.position = Vector2(22, size.y - 60 - 190)
+	_place_choices()
+	_place_choices.call_deferred()
 	_choices.modulate.a = 0.0
 	create_tween().tween_property(_choices, "modulate:a", 1.0, 0.25)
 	sounds.play("lift", -10.0)
+
+
+## They stand on the lower edge, however many lines they have.
+func _place_choices() -> void:
+	_choices.size = Vector2(size.x - 44, 0)
+	_choices.position = Vector2(22, size.y - 44 - _choices.get_combined_minimum_size().y)
 
 
 func _choose(o: Dictionary) -> void:
@@ -279,6 +286,8 @@ func _process(dt: float) -> void:
 	_black = move_toward(_black, _black_to, dt / 0.45)
 	_bar = move_toward(_bar, 1.0, dt / 0.5)
 	_bars.queue_redraw()
+	if _wait_choice:
+		_place_choices()
 	if not _title.is_empty():
 		_title_t += dt
 		if _title_t > 2.5:

@@ -42,6 +42,8 @@ var _pos := Vector3()
 var _look := Vector3()
 var _fov := 30.0
 var _push := Vector3()
+var _aim := ""              # whose face the eye follows, and how far below it looks
+var _aim_down := 0.0
 var _bat: MeshInstance3D
 var _poses := {}
 var _props := {}            # who -> the thing in his hands
@@ -142,7 +144,7 @@ func fresh_bat() -> void:
 
 
 ## Puts everybody in place for a scene.
-func set_scene(where: String, hour: String, who: Array, acts := {}) -> void:
+func set_scene(where: String, hour: String, who: Array, acts := {}, late := []) -> void:
 	place = where if PLACES.has(where) else "pitch"
 	_p = PLACES[place]
 	_is_home = false
@@ -165,6 +167,8 @@ func set_scene(where: String, hour: String, who: Array, acts := {}) -> void:
 			_acts[who[i]] = act
 			_act_at[who[i]] = _t
 		_put(who[i], act)
+		# Some people come later. Until they say something, nobody sees them.
+		actors[who[i]].visible = not who[i] in late
 	wide()
 
 
@@ -195,6 +199,8 @@ func wide() -> void:
 	var least := 9.0
 	var most := -9.0
 	for a: String in _slots:
+		if not actors[a].visible:
+			continue
 		var x: float = (inv * (actors[a].position - _p.at) - w[1]).dot(across)
 		least = minf(least, x)
 		most = maxf(most, x)
@@ -213,12 +219,26 @@ func _cut(pos: Vector3, look: Vector3, fov: float, push := Vector3()) -> void:
 	_fov = fov
 	_push = push
 	_since = 0.0
+	_aim = ""
+
+
+## The middle of a face, also when somebody has turned far to the side.
+func _nose(who: String) -> Vector3:
+	var r: Rig = actors[who]
+	var way: Vector3 = (r.global_transform.basis * r.skeleton.get_bone_global_pose(4).basis.z).normalized()
+	return _face_of(who) + way * 0.075
+
+
+func _follow(who: String, down: float) -> void:
+	_aim = who
+	_aim_down = down
 
 
 ## The eye goes to the one who speaks. The first line shows the whole place; then near, nearer, and over the
 ## shoulder of the one who listens, so that a long talk never looks at the same picture twice in a row.
 func speak(who: String, mood: int, act := "") -> void:
 	var r: Rig = actors[who]
+	r.visible = true
 	var before := talker if talker != "" else _heard_by
 	if talker != "" and talker != who:
 		_heard_by = talker
@@ -249,7 +269,7 @@ func speak(who: String, mood: int, act := "") -> void:
 	var other := _heard_by if _heard_by != who else ""
 	if other == "":
 		for a: String in _slots:
-			if a != who:
+			if a != who and actors[a].visible:
 				other = a
 				break
 	if other == "" or not actors.has(other):
@@ -268,11 +288,13 @@ func speak(who: String, mood: int, act := "") -> void:
 		var from := ear + way * 0.55 + eye * 0.60 + Vector3(0, 0.06, 0)
 		if head.distance_to(from) > 1.30 and _clear(who, head, from, inv, other):
 			_cut(from, head.lerp(ear, 0.04) + Vector3(0, -0.12, 0), 31.0, (head - from).normalized() * 0.06)
+			_follow(who, 0.12)
 			return
 		kind = 0
 	if act == "cheer":
 		# He jumps: give him room.
 		_cut(head + eye * 2.6 + Vector3(0, -0.15, 0), head + Vector3(0, -0.20, 0), 40.0, -eye * 0.10)
+		_follow(who, 0.22)
 		return
 	var near := 1.55 if kind == 0 else 1.24
 	var side := eye
@@ -281,12 +303,13 @@ func speak(who: String, mood: int, act := "") -> void:
 		if _clear(who, head, head + side * near, inv):
 			break
 	_cut(head + side * near + Vector3(0, 0.02 if head.y < 1.3 else -0.02, 0), head + Vector3(0, -0.14 if near > 1.2 else -0.08, 0), 37.0 if near > 1.2 else 33.0, -side * 0.09)
+	_follow(who, 0.14 if near > 1.3 else 0.09)
 
 
 ## Nobody else stands between the eye and the face.
 func _clear(who: String, head: Vector3, from: Vector3, inv: Basis, but := "") -> bool:
 	for a: String in _slots:
-		if a == who or a == but:
+		if a == who or a == but or not actors[a].visible:
 			continue
 		var q: Vector3 = inv * (_face_of(a) - _p.at)
 		var on_line := Geometry3D.get_closest_point_to_segment(q, head, from)
@@ -362,6 +385,9 @@ func _process(dt: float) -> void:
 		if (Engine.get_process_frames() + i) % 4 == 0:
 			over.view.watchers[i].apply(Moves.stand(sin(_t + i)))
 	var drift := Vector3(sin(_t * 0.23) * 0.05, sin(_t * 0.31) * 0.015, 0) + _push * minf(_since / 3.0, 1.6)
+	if _aim != "":
+		var at: Vector3 = Basis(Vector3.UP, _p.yaw).inverse() * (_nose(_aim) - _p.at) + Vector3(0, -_aim_down, 0)
+		_look = at if _since < 0.12 else _look.lerp(at, 1.0 - exp(-dt * 2.5))
 	over.cam.position = world(_pos + drift)
 	over.cam.fov = _fov
 	over.cam.look_at(world(_look))

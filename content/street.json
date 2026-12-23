@@ -678,6 +678,10 @@
      0,
      "New rule tomorrow, I'm sure of it. Everything over a roof is out."
     ]
+   ],
+   "late": [
+    "uncle",
+    "rafi"
    ]
   },
   "e3": {
@@ -1260,6 +1264,9 @@
      3,
      "How does he know that?"
     ]
+   ],
+   "late": [
+    "father"
    ],
    "acts": {
     "you": "sit"
