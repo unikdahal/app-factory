@@ -109,6 +109,8 @@ enum class Errand(val line: String) {
 data class Quest(val kind: Errand, val need: Int, val from: Long)
 
 object Quests {
+    private val START = listOf(Errand.LEVELS, Errand.RUSHES, Errand.GOLD)
+
     fun count(e: Empire, k: Errand): Long = when (k) {
         Errand.TAPS -> e.counts.taps
         Errand.LEVELS -> e.counts.levels
@@ -121,8 +123,9 @@ object Quests {
     /** The next job is never the same kind as the last. */
     fun next(e: Empire): Empire {
         val fits = Errand.entries.filter { it != e.quest?.kind && (it != Errand.POWERS || Powers.open(e, Power.FLYERS)) }
-        val k = fits[(chance(e.seed, e.quests.toLong(), 81) * fits.size).toInt()]
-        val need = when (k) { Errand.TAPS -> 60; Errand.LEVELS -> 15 + 5 * minOf(e.place, 5); Errand.GOLD -> 12; Errand.DOUBLES -> 2; Errand.RUSHES -> 2; Errand.POWERS -> 2 }
+        // The first ones teach: buy, rush, catch.
+        val k = START.getOrNull(e.quests) ?: fits[(chance(e.seed, e.quests.toLong(), 81) * fits.size).toInt()]
+        val need = if (e.quests < START.size) listOf(8, 1, 6)[e.quests] else when (k) { Errand.TAPS -> 60; Errand.LEVELS -> 15 + 5 * minOf(e.place, 5); Errand.GOLD -> 12; Errand.DOUBLES -> 2; Errand.RUSHES -> 2; Errand.POWERS -> 2 }
         return e.copy(quest = Quest(k, need, count(e, k)))
     }
     fun now(e: Empire): Int = e.quest?.let { (count(e, it.kind) - it.from).coerceIn(0, it.need.toLong()).toInt() } ?: 0

@@ -205,7 +205,7 @@ class Game(private val vault: Vault, val feel: Feel) {
         pops.removeAll { now - it.at > 1100 }
         bursts.removeAll { now - it.at > 1500 }
         run(now)
-        if (e.quest == null && e.allLevels > 0) act(Quests::next)
+        if (e.quest == null && e.counts.levels >= 6) act(Quests::next)
         val won = Duels.result(live, now)
         if (won != null) {
             act { Duels.finish(it, now) }
