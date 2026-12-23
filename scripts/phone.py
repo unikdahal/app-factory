@@ -143,7 +143,10 @@ class Phone:
 
     def held(self):
         text = self.shell("dumpsys alarm", check=False)
-        return len(set(re.findall(r"dat=(shift-alarm:\S+)", text)))
+        ours = [line for line in text.splitlines() if re.match(r"\s*(RTC|ELAPSED)\w* #\d+: Alarm\{", line) and self.package in line]
+        if not ours:
+            print("\n".join(line for line in text.splitlines() if self.package in line)[:3000])
+        return len(ours)
 
     def close(self):
         # Home first, so the app saves as it would for a person.
