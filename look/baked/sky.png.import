@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bolxbmakk7yeq"
-path="res://.godot/imported/grain.png-5a8a294eb337386c215592309a3431e2.ctex"
+uid="uid://dnsh08x4nybvd"
+path="res://.godot/imported/sky.png-b153aa0f84e057a4337e99b090b99abe.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://look/baked/grain.png"
-dest_files=["res://.godot/imported/grain.png-5a8a294eb337386c215592309a3431e2.ctex"]
+source_file="res://look/baked/sky.png"
+dest_files=["res://.godot/imported/sky.png-b153aa0f84e057a4337e99b090b99abe.ctex"]
 
 [params]
 

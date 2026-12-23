@@ -34,6 +34,7 @@ func build() -> void:
 	var sky := Sky.new()
 	var sm := ShaderMaterial.new()
 	sm.shader = load("res://look/shaders/sky.gdshader")
+	sm.set_shader_parameter("dome", load("res://look/baked/sky.png"))
 	sky.sky_material = sm
 	sky.radiance_size = Sky.RADIANCE_SIZE_32
 	sky.process_mode = Sky.PROCESS_MODE_QUALITY
@@ -47,8 +48,10 @@ func build() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(190, 190)
 	_still(plane, Looks.shader("ground"))
-	_still(load("res://look/baked/street.res"), Looks.shader("street"))
-	var sway := _still(load("res://look/baked/street_sway.res"), Looks.shader("street"))
+	var walls := Looks.shader("street")
+	for i in 8:
+		_still(load("res://look/baked/street_%d.res" % i), walls)
+	var sway := _still(load("res://look/baked/street_sway_0.res"), walls)
 	sway.extra_cull_margin = 1.0
 
 	batter = _person("batter", Looks.wear(0, Looks.TEAM, DENIM, Color("#F2ECE0"), Color("#2A1E2B")), 1.0)
@@ -86,7 +89,10 @@ func build() -> void:
 	round_.radial_segments = 14
 	round_.rings = 7
 	var bm := Things.material()
-	bm.set_shader_parameter("colour", Vector3(0.93, 0.96, 0.42))
+	bm.set_shader_parameter("colour", Vector3(0.90, 0.95, 0.30))
+	bm.set_shader_parameter("layer", 4.0)
+	bm.set_shader_parameter("grain_size", Vector2(30, 30))
+	bm.set_shader_parameter("gloss", 0.03)
 	ball = _still(round_, bm)
 	var disc := CylinderMesh.new()
 	disc.top_radius = 0.062
@@ -223,7 +229,7 @@ func place_ball(at: Vector3, seen := true) -> void:
 	var eye := get_viewport().get_camera_3d()
 	if eye != null:
 		var far := eye.global_position.distance_to(at) * tan(deg_to_rad(eye.fov * 0.5))
-		ball.scale = Vector3.ONE * clampf(far / 4.6, 1.0, 3.2)
+		ball.scale = Vector3.ONE * clampf(far / 5.4, 0.85, 2.6)
 		ball_shadow.scale = ball.scale
 	ball.rotation = Vector3(at.z * 3.0, 0, at.x * 3.0)
 	# Its shadow is the ball pressed flat along the sun, like everyone's.

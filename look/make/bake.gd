@@ -15,64 +15,71 @@ func _init() -> void:
 	quit()
 
 
+func _v3(f: PackedFloat32Array) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in range(0, f.size(), 3):
+		out.append(Vector3(f[i], f[i + 1], f[i + 2]))
+	return out
+
+
+func _v2(f: PackedFloat32Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in range(0, f.size(), 2):
+		out.append(Vector2(f[i], f[i + 1]))
+	return out
+
+
 func figure(file: String) -> void:
 	var f := FileAccess.open("res://look/baked/" + file, FileAccess.READ)
 	f.get_buffer(4)
 	var nv := f.get_32()
 	var nt := f.get_32()
-	var v := f.get_buffer(nv * 12).to_float32_array()
-	var n := f.get_buffer(nv * 12).to_float32_array()
-	var u := f.get_buffer(nv * 8).to_float32_array()
-	var c := f.get_buffer(nv * 4).to_float32_array()
-	var b := f.get_buffer(nv * 16).to_int32_array()
-	var w := f.get_buffer(nv * 16).to_float32_array()
-	var t := f.get_buffer(nt * 12).to_int32_array()
-	var vs := PackedVector3Array()
-	var ns := PackedVector3Array()
-	var us := PackedVector2Array()
-	var cs := PackedColorArray()
-	for i in nv:
-		vs.append(Vector3(v[i * 3], v[i * 3 + 1], v[i * 3 + 2]))
-		ns.append(Vector3(n[i * 3], n[i * 3 + 1], n[i * 3 + 2]))
-		us.append(Vector2(u[i * 2], u[i * 2 + 1]))
-		cs.append(Color(c[i] / 8.0 + 0.0625, 0, 0, 1))
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = vs
-	a[Mesh.ARRAY_NORMAL] = ns
-	a[Mesh.ARRAY_TEX_UV] = us
+	a[Mesh.ARRAY_VERTEX] = _v3(f.get_buffer(nv * 12).to_float32_array())
+	a[Mesh.ARRAY_NORMAL] = _v3(f.get_buffer(nv * 12).to_float32_array())
+	a[Mesh.ARRAY_TEX_UV] = _v2(f.get_buffer(nv * 8).to_float32_array())
+	a[Mesh.ARRAY_TEX_UV2] = _v2(f.get_buffer(nv * 8).to_float32_array())
+	var place := f.get_buffer(nv * 4).to_float32_array()
+	var open_ := f.get_buffer(nv * 4).to_float32_array()
+	var cs := PackedColorArray()
+	for i in nv:
+		cs.append(Color(place[i] / 8.0 + 0.0625, open_[i], 0, 1))
 	a[Mesh.ARRAY_COLOR] = cs
-	a[Mesh.ARRAY_BONES] = b
-	a[Mesh.ARRAY_WEIGHTS] = w
-	a[Mesh.ARRAY_INDEX] = t
+	a[Mesh.ARRAY_BONES] = f.get_buffer(nv * 16).to_int32_array()
+	a[Mesh.ARRAY_WEIGHTS] = f.get_buffer(nv * 16).to_float32_array()
+	a[Mesh.ARRAY_INDEX] = f.get_buffer(nt * 12).to_int32_array()
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	ResourceSaver.save(mesh, "res://look/baked/%s.res" % file.get_basename(), ResourceSaver.FLAG_COMPRESS)
-	print(file, " ", nv, " points")
 
 
+## Houses and other still things, in slices around the middle, so that only what is seen gets drawn.
 func shape(file: String) -> void:
 	var f := FileAccess.open("res://look/baked/" + file, FileAccess.READ)
 	f.get_buffer(4)
-	var nv := f.get_32()
-	var nt := f.get_32()
-	var v := f.get_buffer(nv * 12).to_float32_array()
-	var c := f.get_buffer(nv * 16).to_float32_array()
-	var t := f.get_buffer(nt * 12).to_int32_array()
-	var vs := PackedVector3Array()
-	var cs := PackedColorArray()
-	var us := PackedVector2Array()
-	for i in nv:
-		vs.append(Vector3(v[i * 3], v[i * 3 + 1], v[i * 3 + 2]))
-		cs.append(Color(c[i * 4], c[i * 4 + 1], c[i * 4 + 2], 1))
-		us.append(Vector2(maxf(0.0, c[i * 4 + 3]), 0.0 if c[i * 4 + 3] < 0.0 else 1.0))
-	var a := []
-	a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = vs
-	a[Mesh.ARRAY_COLOR] = cs
-	a[Mesh.ARRAY_TEX_UV] = us
-	a[Mesh.ARRAY_INDEX] = t
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	ResourceSaver.save(mesh, "res://look/baked/%s.res" % file.get_basename(), ResourceSaver.FLAG_COMPRESS)
-	print(file, " ", nv, " points")
+	for part in f.get_32():
+		var nv := f.get_32()
+		var nt := f.get_32()
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = _v3(f.get_buffer(nv * 12).to_float32_array())
+		a[Mesh.ARRAY_NORMAL] = _v3(f.get_buffer(nv * 12).to_float32_array())
+		var c := f.get_buffer(nv * 16).to_float32_array()
+		var l := f.get_buffer(nv * 16).to_float32_array()
+		var s := f.get_buffer(nv * 4).to_float32_array()
+		var cs := PackedColorArray()
+		var us := PackedVector2Array()
+		var bytes := PackedByteArray()
+		for i in nv:
+			cs.append(Color(c[i * 4], c[i * 4 + 1], c[i * 4 + 2], c[i * 4 + 3]))
+			us.append(Vector2(s[i], 0))
+			for k in 4:
+				bytes.append(int(clampf(l[i * 4 + k], 0.0, 1.0) * 255.0 + 0.5))
+		a[Mesh.ARRAY_COLOR] = cs
+		a[Mesh.ARRAY_TEX_UV] = us
+		a[Mesh.ARRAY_CUSTOM0] = bytes
+		a[Mesh.ARRAY_INDEX] = f.get_buffer(nt * 12).to_int32_array()
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		ResourceSaver.save(mesh, "res://look/baked/%s_%d.res" % [file.get_basename(), part], ResourceSaver.FLAG_COMPRESS)

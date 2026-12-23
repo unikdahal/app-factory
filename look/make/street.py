@@ -1,5 +1,5 @@
 """Builds the street: houses, wires, tree, cow, scooter, ground. python3 look/make/street.py
-The light is worked out here once: lit or in shade with a hard edge. The phone only shows colours.
+The light is followed with real rays (pip install embreex trimesh).
 Output: look/baked/street.msh, street_sway.msh, ground_far.png, ground_near.png"""
 import pathlib
 import struct
@@ -25,43 +25,28 @@ SHADE = np.array([.60, .47, .66])
 LIFT = np.array([.030, .012, .070])
 
 
-def shade(c, lit):
-    return np.clip(c * LIT, 0, 1) if lit else np.clip(c * SHADE + LIFT, 0, 1)
+PLASTER, BRICKS, WOODEN, METAL, CLOTH, LEAFY, DUSTY, CONCRETE, GLASS, AIR = range(10)
 
 
 class Mesh:
+    """Flat pieces first. Light and fine points come at the end, in bake()."""
+
     def __init__(self):
-        self.p, self.c, self.t, self.cast = [], [], [], []
-        self.n = 0
+        self.f = []
 
-    def poly(self, pts, col, sway=None, lit=None, cast=True, two=False, low=None):
-        """A flat piece. low: how much darker the lowest points are, for weight at the ground."""
+    def poly(self, pts, col, sway=None, lit=None, cast=True, two=False, low=None, mat=None, nrm=None, keep=False):
         pts = np.asarray(pts, float)
-        nrm = np.cross(pts[1] - pts[0], pts[2] - pts[0])
-        nrm = nrm / (np.linalg.norm(nrm) + 1e-12)
-        if lit is None:
-            lit = nrm @ SUN > .02
-        col = shade(np.asarray(col), lit)
-        for i, q in enumerate(pts):
-            k = 1.0
-            if low is not None:
-                k = 1 - low * np.clip(1 - q[1] / 1.6, 0, 1)
-            self.p.append(q)
-            self.c.append(np.append(np.clip(col * k, 0, 1), 0 if sway is None else sway[i]))
-        for i in range(1, len(pts) - 1):
-            self.t.append((self.n, self.n + i, self.n + i + 1))
-            if two:
-                self.t.append((self.n, self.n + i + 1, self.n + i))
-            self.cast.append(cast)
-        self.n += len(pts)
-
-    def hull(self, a, b, col, **k):
-        """Side walls between two rings of points, and the top."""
-        n = len(a)
-        for i in range(n):
-            j = (i + 1) % n
-            self.poly([a[i], a[j], b[j], b[i]], col, **k)
-        self.poly(b, col, **k)
+        n = np.cross(pts[1] - pts[0], pts[2] - pts[0])
+        if np.linalg.norm(n) < 1e-9:
+            n = np.cross(pts[2] - pts[0], pts[-1] - pts[0])
+        n = n / (np.linalg.norm(n) + 1e-12)
+        if mat is None:
+            mat = GLASS if lit is False and np.allclose(col, DARK) else CLOTH if sway is not None else PLASTER
+        N = np.tile(n, (len(pts), 1)) if nrm is None else np.asarray(nrm, float)
+        S = np.zeros(len(pts)) if sway is None else np.asarray(sway, float)
+        self.f.append((pts, np.clip(np.asarray(col, float), 0, 1), mat, S, cast, N, n, keep))
+        if two:
+            self.f.append((pts[::-1], np.clip(np.asarray(col, float), 0, 1), mat, S[::-1], cast, -N[::-1], -n, keep))
 
 
 class Place:
@@ -116,11 +101,11 @@ def window(h, x, y, z, w, t, col, shut):
     if shut:
         for s in (-1, 1):
             a = x + s * w / 2
-            h.box((min(a, a + s * w * .5), y, z + .08), (max(a, a + s * w * .5), y + t, z + .13), col, cast=False)
+            h.box((min(a, a + s * w * .5), y, z + .08), (max(a, a + s * w * .5), y + t, z + .13), col, cast=False, mat=WOODEN)
     else:
         for i in range(1, 4):
             q = x - w / 2 + w * i / 4
-            h.quad([(q - .02, y, z + .085), (q + .02, y, z + .085), (q + .02, y + t, z + .085), (q - .02, y + t, z + .085)], TIN * .8, lit=False, cast=False)
+            h.quad([(q - .02, y, z + .085), (q + .02, y, z + .085), (q + .02, y + t, z + .085), (q - .02, y + t, z + .085)], TIN * .55, lit=False, cast=False, mat=METAL)
 
 
 def house(m, x, z, yaw, w, d, floors, col, trim, door=True, tank=True, awning=False, bare=False, seed=0):
@@ -128,8 +113,9 @@ def house(m, x, z, yaw, w, d, floors, col, trim, door=True, tank=True, awning=Fa
     h = Place(m, x, z, yaw)
     fh = 3.0
     H = floors * fh + .3
-    h.box((-w / 2, 0, -d), (w / 2, H, 0), col, top=SAND, low=.22)
-    h.box((-w / 2 - .06, 0, -d - .06), (w / 2 + .06, .55, .06), trim * .85, low=.25, cast=False)     # foot of the wall
+    wall = BRICKS if col[2] < .3 and col[1] < .4 else PLASTER
+    h.box((-w / 2, 0, -d), (w / 2, H, 0), col, top=SAND, low=.22, mat=wall)
+    h.box((-w / 2 - .06, 0, -d - .06), (w / 2 + .06, .55, .06), trim * .85, low=.25, cast=False, mat=CONCRETE)     # foot of the wall
     for f in range(1, floors):
         h.box((-w / 2 - .10, f * fh, -d), (w / 2 + .10, f * fh + .22, .14), trim)
     p = .75                                                                    # wall round the flat roof
@@ -143,9 +129,9 @@ def house(m, x, z, yaw, w, d, floors, col, trim, door=True, tank=True, awning=Fa
         for i, q in enumerate(at):
             if f == 0 and i == door_i:
                 h.box((q - .72, 0, 0), (q + .72, 2.35, .08), trim * .9, cast=False)
-                h.quad([(q - .58, .06, .09), (q + .58, .06, .09), (q + .58, 2.2, .09), (q - .58, 2.2, .09)], WOOD, cast=False)
+                h.quad([(q - .58, .06, .09), (q + .58, .06, .09), (q + .58, 2.2, .09), (q - .58, 2.2, .09)], WOOD, cast=False, mat=WOODEN)
                 h.quad([(q - .02, .06, .1), (q + .02, .06, .1), (q + .02, 2.2, .1), (q - .02, 2.2, .1)], DARK, lit=False, cast=False)
-                h.box((q - .95, 0, 0), (q + .95, .16, .75), STONE)
+                h.box((q - .95, 0, 0), (q + .95, .16, .75), STONE, mat=CONCRETE)
             elif r.random() < .86:
                 window(h, q, f * fh + 1.05, 0, 1.05, 1.25, [SLATE, PLUM, WOOD][r.integers(0, 3)], r.random() < .55)
     if floors > 1 and r.random() < .8:                                           # balcony with its shadow below
@@ -154,28 +140,26 @@ def house(m, x, z, yaw, w, d, floors, col, trim, door=True, tank=True, awning=Fa
         for k in np.linspace(-1.3, 1.3, 9):
             h.box((q + k - .025, fh + .14, .98), (q + k + .025, fh + 1.0, 1.03), DARK, cast=False)
         h.box((q - 1.35, fh + .98, .95), (q + 1.35, fh + 1.05, 1.05), DARK)
-        h.quad([(q - 1.35, fh - .75, .02), (q + 1.35, fh - .75, .02), (q + 1.35, fh, .02), (q - 1.35, fh, .02)], col, lit=False, cast=False)
     if awning:
         for i in range(8):
             a, b = -w / 2 + .3 + i * (w - .6) / 8, -w / 2 + .3 + (i + 1) * (w - .6) / 8
             c = [OCHRE, WHITE][i % 2]
-            h.quad([(a, 2.35, 1.5), (b, 2.35, 1.5), (b, 2.95, .02), (a, 2.95, .02)], c, two=False)
-            h.quad([(a, 2.10, 1.5), (b, 2.10, 1.5), (b, 2.36, 1.5), (a, 2.36, 1.5)], c, cast=False)
-        h.quad([(-w / 2 + .3, 1.4, .1), (w / 2 - .3, 1.4, .1), (w / 2 - .3, 2.9, .1), (-w / 2 + .3, 2.9, .1)], col, lit=False, cast=False)
+            h.quad([(a, 2.35, 1.5), (b, 2.35, 1.5), (b, 2.95, .02), (a, 2.95, .02)], c, two=True, mat=CLOTH)
+            h.quad([(a, 2.10, 1.5), (b, 2.10, 1.5), (b, 2.36, 1.5), (a, 2.36, 1.5)], c, cast=False, two=True, mat=CLOTH)
     if bare:                                                                     # plaster gone, brick shows
-        for _ in range(16):
-            q, y = r.uniform(-w / 2 + .3, w / 2 - .8), r.uniform(.6, H - .6)
-            for k in range(r.integers(2, 5)):
-                h.quad([(q + k * .34, y, .02), (q + k * .34 + .31, y, .02), (q + k * .34 + .31, y + .13, .02), (q + k * .34, y + .13, .02)], BRICK, cast=False)
-                h.quad([(q + k * .34 + .17, y + .16, .02), (q + k * .34 + .48, y + .16, .02), (q + k * .34 + .48, y + .29, .02), (q + k * .34 + .17, y + .29, .02)], BRICK2, cast=False)
+        for _ in range(3):
+            q, y, k = r.uniform(-w / 2 + .9, w / 2 - .9), r.uniform(.7, H - .9), r.uniform(.45, .95)
+            n = 11
+            ring = [(q + k * (1 + .28 * np.sin(3.1 * i + y)) * np.cos(2 * np.pi * i / n), y + .7 * k * (1 + .25 * np.sin(2.3 * i)) * np.sin(2 * np.pi * i / n), .012) for i in range(n)]
+            h.quad(ring, BRICK * 1.05, cast=False, mat=BRICKS)
     if tank:
         q, e = r.uniform(-w / 2 + 1.2, w / 2 - 1.2), -d * .55
         for s in (-.5, .5):
             for u in (-.5, .5):
                 h.box((q + s - .06, H, e + u - .06), (q + s + .06, H + 1.0, e + u + .06), DARK)
         h.box((q - .8, H + 1.0, e - .8), (q + .8, H + 1.1, e + .8), STONE)
-        h.tube((q, H + 1.1, e), (q, H + 2.3, e), (.72, .66), TANK, 10)
-        h.tube((q, H + 2.3, e), (q, H + 2.55, e), (.5, .22), TANK, 10)
+        h.tube((q, H + 1.1, e), (q, H + 2.3, e), (.72, .66), TANK, 16, mat=METAL)
+        h.tube((q, H + 2.3, e), (q, H + 2.55, e), (.5, .22), TANK, 16, mat=METAL)
     if r.random() < .6:                                                          # a dish and a pole
         q = r.uniform(-w / 2 + .6, w / 2 - .6)
         h.tube((q, H, -.8), (q, H + 2.2, -.8), .03, DARK, 4)
@@ -184,32 +168,31 @@ def house(m, x, z, yaw, w, d, floors, col, trim, door=True, tank=True, awning=Fa
 
 
 def blob(m, c, r, col, seed, flat=.8, sway=0.0, n=2, dark=None):
-    """A soft lump of leaves. Lit or in shade for each facet, so the edge is hard."""
-    t = (1 + 5 ** .5) / 2
-    v = np.array([(-1, t, 0), (1, t, 0), (-1, -t, 0), (1, -t, 0), (0, -1, t), (0, 1, t), (0, -1, -t), (0, 1, -t), (t, 0, -1), (t, 0, 1), (-t, 0, -1), (-t, 0, 1)], float)
-    f = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8),
-         (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)]
-    v /= np.linalg.norm(v, axis=1)[:, None]
-    tri = [v[list(x)] for x in f]
-    for _ in range(n):
-        nt = []
-        for a, b, c2 in tri:
-            ab, bc, ca = [(q / np.linalg.norm(q)) for q in (a + b, b + c2, c2 + a)]
-            nt += [np.array(q) for q in ((a, ab, ca), (ab, b, bc), (ca, bc, c2), (ab, bc, ca))]
-        tri = nt
-    ph = np.random.default_rng(seed).uniform(0, 6, 6)
-    for q in tri:
-        k = 1 + .13 * np.sin(q[:, 0] * 5 + ph[0]) * np.sin(q[:, 1] * 6 + ph[1]) + .08 * np.sin(q[:, 2] * 9 + ph[2])
-        w = q * k[:, None] * r * np.array([1, flat, 1]) + c
-        m.poly(w, col, sway=[sway] * 3)
+    """A crown of leaves: cards that lie around a lump, lit as if the lump were round."""
+    q = np.random.default_rng(seed)
+    c = np.asarray(c, float)
+    for i in range(int(26 * r * r) + 8):
+        d = q.normal(size=3)
+        d[1] = abs(d[1]) * .9 - .25
+        d /= np.linalg.norm(d)
+        p = c + d * r * q.uniform(.55, 1.0) * np.array([1, flat, 1])
+        u = np.cross(d + q.normal(0, .55, 3), q.normal(size=3))
+        u /= np.linalg.norm(u)
+        v = np.cross(d + q.normal(0, .35, 3), u)
+        v /= np.linalg.norm(v)
+        k = q.uniform(.45, .75) * (.7 + .3 * r)
+        pts = [p - u * k - v * k, p + u * k - v * k, p + u * k + v * k, p - u * k + v * k]
+        out = [(x - c) / np.linalg.norm(x - c) * .75 + d * .5 for x in pts]
+        out = [o / np.linalg.norm(o) for o in out]
+        m.poly(pts, col * q.uniform(.80, 1.18), sway=[sway] * 4, mat=LEAFY, nrm=out, keep=True)
 
 
 def tree(m, x, z, s, seed, leaf=LEAF):
     r = np.random.default_rng(seed)
     h = Place(m, x, z, 0)
-    h.tube((0, 0, 0), (.1 * s, 2.3 * s, .05), (.30 * s, .20 * s), WOOD, 8)
+    h.tube((0, 0, 0), (.1 * s, 2.3 * s, .05), (.30 * s, .20 * s), WOOD, 9, mat=WOODEN)
     for a in r.uniform(0, 6.28, 4):
-        h.tube((.1 * s, 2.1 * s, 0), (1.3 * s * np.cos(a), 3.6 * s, 1.3 * s * np.sin(a)), (.15 * s, .07 * s), WOOD, 5)
+        h.tube((.1 * s, 2.1 * s, 0), (1.3 * s * np.cos(a), 3.6 * s, 1.3 * s * np.sin(a)), (.15 * s, .07 * s), WOOD, 6, mat=WOODEN)
     for i in range(7):
         a = i * 2.4 + r.uniform(0, .5)
         q = (0 if i == 0 else r.uniform(1.1, 1.8)) * s
@@ -298,7 +281,7 @@ def cow(m, x, z, yaw):
     for a in t:
         c = v[a].mean(0)
         patch = np.sin(c[0] * 7 + 1) + np.sin(c[1] * 5) + np.sin(c[2] * 6 + 2) > 1.15
-        m.poly(w[a], WOOD * 1.1 if patch else WHITE)
+        m.poly(w[a], WOOD * 1.1 if patch else WHITE, nrm=n[a] @ h.r.T, mat=CLOTH)
     for s in (-1, 1):
         h.tube((s * .07, 1.50, .98), (s * .15, 1.66, .96), (.022, .008), STONE, 5)
 
@@ -328,7 +311,7 @@ def build():
         for c in range(6):
             off = .22 * (c % 2)
             for i in np.arange(x0, x1, .46):
-                h.box((i + off, c * .2, -.16), (i + off + .43, c * .2 + .185, .16), BRICK if (int(i * 7) + c) % 3 else BRICK2, cast=c in (0, 5))
+                h.box((i + off, c * .2, -.16), (i + off + .43, c * .2 + .185, .16), BRICK if (int(i * 7) + c) % 3 else BRICK2, cast=c in (0, 5), mat=CONCRETE)
     tree(m, -14.8, -31.5, 1.15, 2)
     tree(m, 22, -26, 1.0, 5, LEAF2)
     tree(m, -29, 13, 1.2, 6)
@@ -359,48 +342,154 @@ def build():
         h = Place(m, x, z, .2)
         h.tube((0, 0, 0), (0, .22, 0), .36, DARK, 10)
     # Hills far away, one behind the other, already the colour of the air.
-    for R, base, hgt, col, f in [(150, 0, 15, rgb("#E79A73"), 1.0), (125, 0, 8.5, rgb("#D1866F"), 2.1)]:
-        n = 72
-        ring = [(R * np.sin(t), hgt * (.55 + .28 * np.sin(3 * t * f + 1) + .17 * np.sin(7 * t * f + 2)), -R * np.cos(t)) for t in np.linspace(0, 2 * np.pi, n + 1)]
+    for R, hgt, col, f in [(150, 15, rgb("#D98F6E"), 1.0), (125, 8.5, rgb("#A96A60"), 2.1)]:
+        n = 90
+        ring = [(R * np.sin(t), hgt * (.55 + .26 * np.sin(3 * t * f + 1) + .15 * np.sin(7 * t * f + 2) + .05 * np.sin(23 * t + 1)), -R * np.cos(t)) for t in np.linspace(0, 2 * np.pi, n + 1)]
         for a, b in zip(ring[:-1], ring[1:]):
-            i = m.n
-            for q in ((a[0], -1, a[2]), (b[0], -1, b[2]), b, a):
-                m.p.append(np.array(q, float)); m.c.append(np.append(col, -1.0))
-            m.t += [(i, i + 1, i + 2), (i, i + 2, i + 3)]; m.cast += [False, False]; m.n += 4
-    # Clouds: flat shapes, soft on top, lit from below. They stand still, like on a warm evening.
-    r = np.random.default_rng(11)
-    for i in range(15):
-        az, el = -3.05 + i * .43 + r.uniform(-.1, .1), r.uniform(.17, .52)
-        wd, ht = r.uniform(.16, .34), r.uniform(.022, .045)
-        for layer, (k, col) in enumerate([(1.0, rgb("#F0B98F") if el < .32 else rgb("#D9948A")), (.42, rgb("#FFDDA8") if el < .32 else rgb("#F2B08E"))]):
-            n = 40
-            u = np.linspace(-1, 1, n)
-            top = np.zeros(n)
-            rr = np.random.default_rng(100 + i)
-            for _ in range(8):
-                c, w, q = rr.uniform(-.75, .75), rr.uniform(.16, .40), rr.uniform(.5, 1)
-                top = np.maximum(top, q * np.sqrt(np.clip(1 - ((u - c) / w) ** 2, 0, 1)))
-            top = np.maximum(top, .16 * np.sqrt(np.clip(1 - u ** 2, 0, 1))) * k
-            D = 200 - layer
-            at = lambda a, e: np.array([D * np.sin(a), D * np.tan(e), -D * np.cos(a)])
-            for j in range(n - 1):
-                b = m.n
-                for q in (at(az + u[j] * wd, el), at(az + u[j + 1] * wd, el), at(az + u[j + 1] * wd, el + top[j + 1] * ht), at(az + u[j] * wd, el + top[j] * ht)):
-                    m.p.append(q); m.c.append(np.append(col, -1.0))
-                m.t += [(b, b + 1, b + 2), (b, b + 2, b + 3)]; m.cast += [False, False]; m.n += 4
+            m.poly([(a[0], -1, a[2]), (b[0], -1, b[2]), b, a], col, mat=AIR, cast=False, keep=True)
     return m, s
 
 
-def save(m, name):
-    p, c, t = np.array(m.p, "<f4"), np.array(m.c, "<f4"), np.array(m.t, "<i4")[:, ::-1]
-    # Points with the same place and colour are one point.
-    key = np.concatenate([np.round(p, 4), np.round(c, 3)], 1)
-    _, i, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
-    p, c, t = p[i], c[i], inv.reshape(-1)[t].astype("<i4")
+SUN_LIGHT = np.array([3.10, 2.02, 1.10])
+SKY_UP, SKY_SIDE = np.array([.40, .42, .66]), np.array([.92, .62, .44])
+GROUND = np.array([.62, .40, .235])
+
+
+def linear(c):
+    c = np.asarray(c)
+    return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
+
+
+def sky(d):
+    """How bright the sky is in a direction."""
+    k = np.clip(d[:, 1], 0, 1)[:, None] ** .6
+    glow = np.clip(d @ (SUN * [1, .3, 1] / np.linalg.norm(SUN * [1, .3, 1])), 0, 1)[:, None] ** 3
+    return SKY_SIDE * (1 - k) + SKY_UP * k + glow * np.array([1.1, .66, .30])
+
+
+class Light:
+    """Follows real rays: is the sun seen from here, how much sky, and what the walls and the ground give back."""
+
+    def __init__(self, *meshes):
+        import trimesh
+        from trimesh.ray.ray_pyembree import RayMeshIntersector
+        v, t, col, nor = [np.array([(-95, 0, -95), (95, 0, -95), (95, 0, 95), (-95, 0, 95)], float)], [(0, 2, 1), (0, 3, 2)], [GROUND] * 2, [(0, 1, 0)] * 2
+        k = 4
+        for m in meshes:
+            for pts, c, mat, S, cast, N, n, keep in m.f:
+                if not cast or mat == AIR:
+                    continue
+                if mat == LEAFY:                                   # half of a leaf card is holes
+                    pts = pts.mean(0) + (pts - pts.mean(0)) * .72
+                v.append(pts)
+                for i in range(1, len(pts) - 1):
+                    t.append((k, k + i, k + i + 1)); col.append(linear(c)); nor.append(n)
+                k += len(pts)
+        self.mesh = trimesh.Trimesh(np.concatenate(v), np.array(t), process=False)
+        self.ray, self.col, self.nor = RayMeshIntersector(self.mesh), np.array(col), np.array(nor, float)
+        r = np.random.default_rng(1)
+        self.r = r
+
+    def sun(self, p, n, count=14, wide=.022):
+        out = np.zeros(len(p))
+        for i in range(count):
+            d = SUN + self.r.normal(0, wide, (len(p), 3))
+            d /= np.linalg.norm(d, axis=1)[:, None]
+            out += ~self.ray.intersects_any(p + n * .012 + d * .02, d)
+        return out / count
+
+    def around(self, p, n, count=72):
+        """Light from everywhere but the sun."""
+        total = np.zeros((len(p), 3))
+        for i in range(count):
+            a, z = self.r.uniform(0, 2 * np.pi, len(p)), np.sqrt((i + self.r.uniform(0, 1, len(p))) / count)
+            u = np.cross(n, np.where(np.abs(n[:, 1:2]) < .9, [[0, 1, 0]], [[1, 0, 0]]))
+            u /= np.linalg.norm(u, axis=1)[:, None]
+            w = np.cross(n, u)
+            q = np.sqrt(1 - z ** 2)
+            d = u * (q * np.cos(a))[:, None] + w * (q * np.sin(a))[:, None] + n * z[:, None]
+            o = p + n * .012
+            tri = self.ray.intersects_first(o, d)
+            free = tri < 0
+            total[free] += sky(d[free])
+            hit = np.where(~free)[0]
+            if len(hit):
+                T = tri[hit]
+                A = self.mesh.vertices[self.mesh.faces[T][:, 0]]
+                N = self.nor[T]
+                N = np.where((N * d[hit]).sum(1)[:, None] > 0, -N, N)
+                den = (d[hit] * N).sum(1)
+                dist = ((A - o[hit]) * N).sum(1) / np.where(np.abs(den) < 1e-6, -1e-6, den)
+                at = o[hit] + d[hit] * dist[:, None]
+                lit = ~self.ray.intersects_any(at + N * .02, np.tile(SUN, (len(hit), 1)))
+                got = SUN_LIGHT * (lit * np.clip(N @ SUN, 0, 1))[:, None] + .30 * (SKY_UP + SKY_SIDE)
+                total[hit] += self.col[T] * got
+        return total / count
+
+
+def fine(m, step=.8):
+    """Cuts large pieces into small ones, so that soft light has points to live on. Drops what nobody can see."""
+    P, N, C, M, S, T = [], [], [], [], [], []
+    k = 0
+    ring = np.array([(14 * np.cos(a), y, 14 * np.sin(a)) for a in np.linspace(0, 6.28, 9) for y in (0, 9)])
+    for pts, c, mat, sw, cast, nn, n, keep in m.f:
+        if not keep and ((ring - pts[0]) @ n).max() < 0:
+            continue
+        if len(pts) == 4 and mat != AIR and mat != LEAFY:
+            far = np.linalg.norm(pts.mean(0)[[0, 2]])
+            s = step * (1 if far < 46 else 2.2) * (1 if abs(n[1]) < .5 else 1.6)
+            nu = max(1, int(np.ceil(max(np.linalg.norm(pts[1] - pts[0]), np.linalg.norm(pts[2] - pts[3])) / s)))
+            nv = max(1, int(np.ceil(max(np.linalg.norm(pts[3] - pts[0]), np.linalg.norm(pts[2] - pts[1])) / s)))
+        else:
+            nu = nv = 0
+        if nu:
+            u, v = np.meshgrid(np.linspace(0, 1, nu + 1), np.linspace(0, 1, nv + 1))
+            w = np.stack([(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v], -1).reshape(-1, 4)
+            tri = []
+            for j in range(nv):
+                for i in range(nu):
+                    a = j * (nu + 1) + i
+                    tri += [(a, a + 1, a + nu + 2), (a, a + nu + 2, a + nu + 1)]
+            q, qn, qs = w @ pts, w @ nn, w @ sw
+        else:
+            q, qn, qs = pts, nn, sw
+            tri = [(0, i, i + 1) for i in range(1, len(pts) - 1)]
+        P.append(q); N.append(qn); S.append(qs)
+        C.append(np.tile(c, (len(q), 1))); M.append(np.full(len(q), mat)); T.append(np.array(tri) + k)
+        k += len(q)
+    return [np.concatenate(x) for x in (P, N, C, M, S, T)]
+
+
+def save(m, name, light, sectors=1):
+    P, N, C, M, S, T = fine(m)
+    ok = M != AIR
+    sun, amb = np.ones(len(P)), np.ones((len(P), 3))
+    # A point on an edge would look into the wall beside it: step a little towards the middle of its piece.
+    mid = np.zeros_like(P); cnt = np.zeros(len(P))
+    for i in range(3):
+        np.add.at(mid, T[:, i], P[T].mean(1)); np.add.at(cnt, T[:, i], 1)
+    at = P + (mid / np.maximum(cnt, 1)[:, None] - P) * .12
+    at[:, 1] = np.maximum(at[:, 1], .01)
+    sun[ok] = light.sun(at[ok], N[ok])
+    amb[ok] = light.around(at[ok], N[ok])
+    tri = P[T].mean(1)
+    part = ((np.arctan2(tri[:, 0], -tri[:, 2]) / (2 * np.pi) + .5) * sectors).astype(int) % sectors
+    part[M[T[:, 0]] == AIR] = 0
+    data = []
+    for q in range(sectors):
+        t = T[part == q]
+        used, inv = np.unique(t, return_inverse=True)
+        if len(used):
+            data.append((used, inv.reshape(-1, 3)))
     with open(OUT / f"{name}.msh", "wb") as f:
-        f.write(struct.pack("<4sII", b"MSH1", len(p), len(t)))
-        f.write(p.tobytes()); f.write(c.tobytes()); f.write(t.tobytes())
-    print(name, len(p), "points", len(t), "triangles")
+        f.write(struct.pack("<4sI", b"MSH2", len(data)))
+        for used, t in data:
+            f.write(struct.pack("<II", len(used), len(t)))
+            f.write(P[used].astype("<f4").tobytes()); f.write(N[used].astype("<f4").tobytes())
+            f.write(np.concatenate([C[used], sun[used, None]], 1).astype("<f4").tobytes())
+            f.write(np.concatenate([np.clip(amb[used] / 2, 0, 1), M[used, None] / 16], 1).astype("<f4").tobytes())
+            f.write(S[used].astype("<f4").tobytes()); f.write(t[:, ::-1].astype("<i4").tobytes())
+    print(name, len(P), "points", len(T), "triangles in", len(data), "parts")
 
 
 def noise(n, cells, seed):
@@ -410,21 +499,19 @@ def noise(n, cells, seed):
     return cv2.remap(r, x, y, cv2.INTER_CUBIC)
 
 
-def ground(m, s, name, x0, x1, z0, z1, w, h, near):
+def ground(light, name, x0, x1, z0, z1, w, h, near):
     """Three soft fields the phone cuts with a hard edge: red shade, green lighter dust, blue chalk."""
     S = 2
     W, H = w * S, h * S
     kx, kz = W / (x1 - x0), H / (z1 - z0)
     px = lambda x, z: np.stack([(np.asarray(x) - x0) * kx, (np.asarray(z) - z0) * kz], -1)
-    shadow = np.zeros((H, W), np.uint8)
-    for q in (m, s):
-        P = np.array(q.p); T = np.array(q.t)
-        keep = np.array(q.cast + [True] * (len(T) - len(q.cast))) if len(q.cast) >= len(T) else np.ones(len(T), bool)
-        P2 = P - SUN * (P[:, 1] / SUN[1])[:, None]
-        for a in T[keep[:len(T)]]:
-            if P[a, 1].min() < -.5 or np.abs(P[a]).max() > 90:
-                continue
-            cv2.fillConvexPoly(shadow, (px(P2[a, 0], P2[a, 2]) * 16).astype(np.int32), 255, cv2.LINE_8, 4)
+    gw, gh = (256, 896) if near else (640, 640)
+    gx, gz = np.meshgrid(x0 + (np.arange(gw) + .5) / gw * (x1 - x0), z0 + (np.arange(gh) + .5) / gh * (z1 - z0))
+    at = np.stack([gx.ravel(), np.full(gx.size, .004), gz.ravel()], 1)
+    up = np.tile([0., 1, 0], (len(at), 1))
+    grow = lambda a: cv2.resize(cv2.GaussianBlur(a.reshape(gh, gw).astype(np.float32), (0, 0), .7), (w, h), interpolation=cv2.INTER_CUBIC)
+    shadow = 1 - grow(light.sun(at, up, 24))
+    open_ = grow(light.around(at, up, 48).mean(1) / float((SKY_UP * .55 + SKY_SIDE * .45).mean()))
     n = max(W, H)
     if near:
         tone = .5 + .55 * (noise(n, 26, 1) - .5) + .45 * (noise(n, 70, 2) - .5) + .30 * (noise(n, 190, 3) - .5)
@@ -459,14 +546,15 @@ def ground(m, s, name, x0, x1, z0, z1, w, h, near):
             line(32 * np.sin(a), -32 * np.cos(a), 32 * np.sin(b), -32 * np.cos(b), .17)
     soft = 9 if near else 5
     f = lambda a: cv2.resize(cv2.GaussianBlur(a, (0, 0), soft * .5), (w, h), interpolation=cv2.INTER_AREA)
-    img = np.stack([f(chalk), np.clip(f(tone.astype(np.float32)) * 255, 0, 255).astype(np.uint8), f(shadow)], -1)
+    img = np.stack([f(chalk), np.clip(f(tone.astype(np.float32)) * 255, 0, 255).astype(np.uint8), np.clip(shadow * 255, 0, 255).astype(np.uint8), np.clip(open_ * 200, 1, 255).astype(np.uint8)], -1)
     cv2.imwrite(str(OUT / f"{name}.png"), img)
     print(name, img.shape, "shade", round(float((img[..., 2] > 127).mean()), 2))
 
 
 if __name__ == "__main__":
     m, s = build()
-    save(m, "street")
-    save(s, "street_sway")
-    ground(m, s, "ground_far", -48, 48, -48, 48, 2048, 2048, False)
-    ground(m, s, "ground_near", -4, 4, -20, 8, 768, 2688, True)
+    light = Light(m, s)
+    save(m, "street", light, 8)
+    save(s, "street_sway", light)
+    ground(light, "ground_far", -48, 48, -48, 48, 2048, 2048, False)
+    ground(light, "ground_near", -4, 4, -20, 8, 768, 2688, True)

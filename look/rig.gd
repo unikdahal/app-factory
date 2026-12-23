@@ -6,14 +6,15 @@ extends Node3D
 
 const NAMES := ["pelvis", "spine", "chest", "neck", "head", "arm_l", "fore_l", "hand_l", "arm_r", "fore_r", "hand_r",
 	"leg_l", "shin_l", "foot_l", "leg_r", "shin_r", "foot_r"]
+const TALLER := 0.045
 const PARENT := [-1, 0, 1, 2, 3, 2, 5, 6, 2, 8, 9, 0, 11, 12, 0, 14, 15]
 const ALONG := Vector3(0.6691306, -0.7431448, 0.0)
-const SHOULDER := Vector3(0.178, 1.285, 0.0)
-const HIPS := Vector3(0, 0.88, 0)
-const UPPER := 0.255
-const FORE := 0.240
-const THIGH := 0.3851
-const SHIN := 0.3905
+const SHOULDER := Vector3(0.170, 1.385, -0.004)
+const HIPS := Vector3(0, 0.93, 0)
+const UPPER := 0.270
+const FORE := 0.250
+const THIGH := 0.4101
+const SHIN := 0.4156
 
 static var _materials := {}
 static var _skin: Skin
@@ -34,11 +35,11 @@ static func rests() -> Array[Vector3]:
 	var m := Vector3(-1, 1, 1)
 	var arm := SHOULDER
 	var fore := SHOULDER + ALONG * UPPER
-	var hand := SHOULDER + ALONG * 0.495
-	var leg := Vector3(0.092, 0.85, 0)
-	var shin := Vector3(0.100, 0.465, 0.008)
-	var foot := Vector3(0.104, 0.075, -0.012)
-	return [HIPS, Vector3(0, 1.0, 0), Vector3(0, 1.13, 0), Vector3(0, 1.335, 0), Vector3(0, 1.405, 0.012),
+	var hand := SHOULDER + ALONG * 0.520
+	var leg := Vector3(0.088, 0.90, 0)
+	var shin := Vector3(0.094, 0.49, 0.006)
+	var foot := Vector3(0.098, 0.075, -0.015)
+	return [HIPS, Vector3(0, 1.06, 0), Vector3(0, 1.20, 0), Vector3(0, 1.435, -0.010), Vector3(0, 1.505, 0),
 		arm, fore, hand, arm * m, fore * m, hand * m, leg, shin, foot, leg * m, shin * m, foot * m]
 
 
@@ -67,7 +68,7 @@ func setup(mesh_name: String, wear: Array, with_shadow := true) -> Rig:
 	material.set_shader_parameter("wear", colours)
 	body = _part(mesh, material)
 	if with_shadow:
-		shadow = _part(mesh, Looks.shadow_material())
+		shadow = _part(load("res://look/baked/shade.res"), Looks.shadow_material())
 	return self
 
 
@@ -92,7 +93,8 @@ func apply(p: Pose) -> void:
 	var hips := Basis.from_euler(p.hips_turn, EULER_ORDER_YXZ)
 	var chest := Basis.from_euler(p.chest_turn, EULER_ORDER_YXZ)
 	var spine := hips.slerp(chest, 0.5).orthonormalized()
-	var root := p.hips
+	# The poses were made for a body with shorter legs.
+	var root := p.hips + Vector3(0, TALLER, 0)
 	_g[0] = hips
 	_g[1] = spine
 	_g[2] = chest
@@ -126,7 +128,7 @@ static func shoulder(p: Pose, side: float) -> Vector3:
 	var hips := Basis.from_euler(p.hips_turn, EULER_ORDER_YXZ)
 	var chest := Basis.from_euler(p.chest_turn, EULER_ORDER_YXZ)
 	var spine := hips.slerp(chest, 0.5)
-	return p.hips + hips * Vector3(0, 0.12, 0) + spine * Vector3(0, 0.13, 0) + chest * Vector3((SHOULDER.x + 0.05) * side, SHOULDER.y - 1.13, 0.04)
+	return p.hips + Vector3(0, TALLER, 0) + hips * Vector3(0, 0.13, 0) + spine * Vector3(0, 0.14, 0) + chest * Vector3((SHOULDER.x + 0.05) * side, SHOULDER.y - 1.20, 0.04)
 
 
 ## A frame from a direction and a hint, so a limb never twists.

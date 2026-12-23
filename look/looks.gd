@@ -14,19 +14,11 @@ const TEAM := Color("#0FA3A3")
 const SKINS := [Color("#C98B5E"), Color("#B27448"), Color("#9A6240"), Color("#D8A074"), Color("#A66C46")]
 
 static var _shadow: ShaderMaterial
-static var _grain: Texture2D
-
-
-static func grain() -> Texture2D:
-	if _grain == null:
-		_grain = load("res://look/baked/grain.png")
-	return _grain
-
 
 static func dress(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("ground_far", load("res://look/baked/ground_far.png"))
 	m.set_shader_parameter("ground_near", load("res://look/baked/ground_near.png"))
-	m.set_shader_parameter("grain", grain())
+	m.set_shader_parameter("surfaces", load("res://look/baked/surfaces.png"))
 	m.set_shader_parameter("faces", load("res://look/baked/faces.png"))
 
 

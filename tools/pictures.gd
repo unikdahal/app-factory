@@ -59,6 +59,8 @@ func run() -> void:
 			await grab("0")
 		"ball":
 			await strip(o)
+		"people":
+			await people(o)
 		"icon":
 			await icon(o)
 	quit()
@@ -142,3 +144,34 @@ func icon(o: OverPlay) -> void:
 	for i in 4:
 		await process_frame
 	await grab("0")
+
+
+## Everybody from near, one picture for each: to look at faces, hands and clothes.
+func people(o: OverPlay) -> void:
+	main.hud.visible = false
+	o.paused = true
+	o.set_process(false)
+	for f in o.view.fielders + o.view.watchers + [o.view.bowler, o.view.batter]:
+		f.visible = false
+	o.view.ball.visible = false
+	o.view.ball_shadow.visible = false
+	var n := 0
+	for who: String in Cast.PEOPLE:
+		var r := Cast.make(who)
+		o.view.add_child(r)
+		r.position = Vector3(3, 0, -6)
+		r.rotation.y = -0.5
+		var p := Moves.stand(0.3)
+		p.look = Vector3(0.6, 1.55, 6)
+		r.apply(p)
+		r.face(n % 6 if a.kind == "0" else int(a.kind) - 1)
+		var head := r.global_transform * r.head_at
+		for close in 2:
+			o.cam.position = head + (Vector3(-0.10, 0.02, 1.05) if close == 1 else Vector3(-0.4, -0.35, 4.2))
+			o.cam.fov = 26.0 if close == 1 else 30.0
+			o.cam.look_at(head + (Vector3(0, -0.02, 0) if close == 1 else Vector3(0, -0.72, 0)))
+			for i in 2:
+				await process_frame
+			await grab("%d_%d" % [n, close])
+		r.queue_free()
+		n += 1
