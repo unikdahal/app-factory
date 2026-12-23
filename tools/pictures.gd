@@ -86,6 +86,8 @@ func run() -> void:
 			await faces(o)
 		"near":
 			await near(o)
+		"stance":
+			await stance_(o)
 		"people":
 			await people(o)
 		"icon":
@@ -213,7 +215,7 @@ func near(o: OverPlay) -> void:
 	for f in o.view.fielders + [o.view.bowler]:
 		f.visible = false
 	var s := Moves.shot(Moves.set_feet(0, 0.16), 0.09, Vector3(0.12, 0.5, 0.16), float(a.angle), 0, BallRule.Stroke.BIG)
-	o.view.pose_batter(s.at(float(a.err)))
+	o.view.pose_batter(s.at(float(a.err)), false)
 	var mid: Vector3 = o.view.batter.to_global(o.view.batter.head_at) * Vector3(1, 0, 1) + Vector3(0, 0.95, 0)
 	var hands: Vector3 = o.view.batter.to_global(o.view.batter.holds(0))
 	for i in 4:
@@ -225,6 +227,40 @@ func near(o: OverPlay) -> void:
 		for k in 2:
 			await process_frame
 		await grab(str(i))
+
+
+## The batter before the ball, from all sides. line = which poses, kind = 1 only the hands.
+func stance_(o: OverPlay) -> void:
+	main.hud.visible = false
+	o.paused = true
+	o.set_process(false)
+	o.view.ball.visible = false
+	o.view.ball_shadow.visible = false
+	o.view.show_mark(Vector3(), 0, 0)
+	for f in o.view.fielders + o.view.watchers + [o.view.bowler, o.view.partner]:
+		f.visible = false
+	o.set_hand(float(a.hand))
+	var all := {"stance": Moves.stance(), "ready": Moves.ready(), "full": Moves.set_feet(0, 0.16), "short": Moves.set_feet(2, 0.16)}
+	for name_: String in (all.keys() if a.line == "0.5" else a.line.split(",")):
+		Rig.cut()
+		o.view.pose_batter(all[name_], false)
+		var mid: Vector3 = Vector3(-0.42 * o.view.hand, 0.86, 0.0)
+		var hands: Vector3 = (o.view.batter.to_global(o.view.batter.holds(0)) + o.view.batter.to_global(o.view.batter.holds(1))) * 0.5
+		# Point, bowler, mid-on, keeper, and as in the game.
+		var from := [Vector3(1, 0.10, 0), Vector3(0.12, 0.10, -1), Vector3(-0.75, 0.10, -0.75), Vector3(0.35, 0.18, 1)]
+		if a.kind == "1":
+			from = [Vector3(1, 0.10, 0), Vector3(0.12, 0.10, -1), Vector3(0.7, 0.4, -0.7), Vector3(0.35, 0.18, 1), Vector3(0.7, 0.7, 0.7)]
+		for i in from.size() + (0 if a.kind == "1" else 1):
+			if i < from.size():
+				var to := mid if a.kind != "1" else hands
+				o.cam.fov = 24.0 if a.kind != "1" else 9.0
+				o.cam.position = to + from[i].normalized() * 4.4 * Vector3(o.view.hand, 1, 1)
+				o.cam.look_at(to)
+			else:
+				o._settle_camera()
+			for k in 2:
+				await process_frame
+			await grab("%s_%d" % [name_, i])
 
 
 ## The pages around the matches. kind = which one.
@@ -314,7 +350,8 @@ func shots_(o: OverPlay) -> void:
 		o.cam.position = Vector3(3.1, 1.15, -2.3)
 		o.cam.look_at(Vector3(0.0, 0.92, -0.25))
 		for q: float in [-0.10, 0.0, 0.16, 0.42]:
-			o.view.pose_batter(st.at(q))
+			Rig.cut()
+			o.view.pose_batter(st.at(q), false)
 			o.view.place_ball(Vector3(-ball.z, ball.y, ball.x) if false else Vector3(ball.x, ball.y, -ball.z) if q <= 0.0 else Vector3(0, -3, 0))
 			for i in 2:
 				await process_frame

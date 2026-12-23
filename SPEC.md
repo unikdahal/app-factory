@@ -196,3 +196,16 @@ How often computer players win (`tests/matches.gd`; they only call runs that are
 | One of us | 30 from 24 | 26% | 44% | 89% | 100% | 100% |
 
 The computer players were too good before: "New player" won 69% of the first match, and a real person still found it too hard. "First time ever" is a much worse hand. Whether it is bad enough, only people can tell. The table doesn't know the ring, the arrow and the clapping, which all help.
+
+## 23 December 2026: how he stands and holds the bat
+
+The owner: "the stance doesn't look professional". `tools/pic.sh what=stance` (and `kind=1` for the hands) shows it from all sides.
+
+| What was wrong | What it is now |
+|---|---|
+| A gap between the hands, thumbs in the air | Each finger closes joint by joint until it touches a handle of 37 mm (`Rig.GRIP`), the thumb comes over them, the hands touch |
+| The head tipped over with the back | Level eyes (`Pose.level`), and a head that turns fast but never at once. It stays down for a moment after the hit |
+| Knees together, the bat far in front | Feet as wide as the shoulders, knees over the toes, the back straight from the hips, the bat next to the back foot |
+| The bat came up only when a thumb was down | Two taps while the bowler comes, then it goes up over the slips when he jumps |
+| A hollow bat with corners | Rubber grip, round shoulders, bowed face, spine, closed toe |
+| The leg glance was played behind the body | An upright bat in front of the pads, only the wrists turn |

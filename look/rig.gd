@@ -14,6 +14,12 @@ const GROW := 1.03
 const HAIR := {"coach": Vector3(0.150, 0.145, 0.140), "father": Vector3(0.030, 0.027, 0.025), "mother": Vector3(0.022, 0.016, 0.014), "uncle": Vector3(0.024, 0.021, 0.019)}
 ## How far each part of a finger closes: around a bat, around a ball, at rest, flat.
 const CLOSED := [[0.35, 0.55, 0.60], [0.95, 1.25, 0.75]]
+## Around the handle of a bat: worked out for each finger, joint by joint, until it touches a handle of 37 mm.
+## The thumb comes over the fingers from the other side. Rows: thumb, index, middle, ring, small finger.
+const GRIP := [[0.13, -0.09, -0.10], [1.12, 0.05, 1.30], [1.05, 0.34, 1.35], [0.88, 0.30, 1.36], [0.48, 0.45, 0.95]]
+const GRIP_THUMB := 0.64
+## Where the middle of the handle lies in the hand: from the wrist toward the fingers, and out of the palm.
+const HANDLE := Vector2(0.086, 0.034)
 const REST := [[0.10, 0.15, 0.15], [0.22, 0.30, 0.20]]
 
 static var _skins := {}
@@ -50,6 +56,9 @@ var talk := false
 var _say := 0.0
 var _shoulder: Array[Vector3] = [Vector3(), Vector3()]
 var _near := true
+var _level_head := Basis()
+var _head_turn := Quaternion()
+var _head_ms := -9999.0
 var _posed := false
 ## A body has weight. When a new movement begins far from where the body is, the difference fades out over this time.
 const SOFT := 0.24
@@ -306,7 +315,28 @@ func apply_now(p: Pose) -> void:
 		var local := chest.inverse() * look.normalized()
 		var yaw := clampf(atan2(local.x, local.z), -1.35, 1.35)
 		var pitch := clampf(-asin(clampf(local.y, -1.0, 1.0)), -0.7, 0.9)
-		head = chest * Basis.from_euler(Vector3(pitch, yaw, p.head_tilt), EULER_ORDER_YXZ)
+		if p.level > 0.0:
+			# The eyes of a batter stay level, however far he leans. The neck does the rest.
+			var n := look.normalized()
+			var side := Vector3.UP.cross(n).normalized()
+			var e := (chest.inverse() * Basis(side, n.cross(side), n)).get_euler(EULER_ORDER_YXZ)
+			yaw = lerpf(yaw, clampf(e.y, -1.52, 1.52), p.level)
+			pitch = lerpf(pitch, clampf(e.x, -0.8, 0.9), p.level)
+			head = chest * Basis.from_euler(Vector3(pitch, yaw, p.head_tilt + p.level * clampf(e.z, -0.75, 0.75)), EULER_ORDER_YXZ)
+			_level_head = head
+		head = chest * Basis.from_euler(Vector3(pitch, yaw, p.head_tilt), EULER_ORDER_YXZ) if p.level <= 0.0 else _level_head
+	# A head turns fast, but never at once. After a hit the eyes stay a moment where the ball was.
+	var ms := Clock.ms()
+	var past := (ms - _head_ms) / 1000.0
+	_head_ms = ms
+	var turned := (chest.inverse() * head).get_rotation_quaternion()
+	if past < 0.0 or past > 0.3 or Engine.get_process_frames() <= hard_until:
+		_head_turn = turned
+	else:
+		var off := _head_turn.angle_to(turned)
+		if off > 0.0001:
+			_head_turn = _head_turn.slerp(turned, minf(1.0 - exp(-past * 24.0), minf(1.0, 11.0 * past / off))).normalized()
+	head = chest * Basis(_head_turn)
 	_g[3] = chest.slerp(head, 0.45).orthonormalized()
 	_g[4] = head
 	head_at = neck_at + _g[3] * (rest[4] - rest[3]) + head * Vector3(0, 0.10, 0.02)
@@ -316,8 +346,8 @@ func apply_now(p: Pose) -> void:
 	_leg(14, root + hips * (rest[14] - rest[0]), p.foot_r, p.toe_r, p.knee_r)
 	# Nobody sees the fingers of people in the distance: their hands stay as they are.
 	if _near or not _posed:
-		_hand(0, maxf(fist_l, 1.0 if p.grip_l.length_squared() > 0.25 else 0.0))
-		_hand(1, maxf(fist_r, 1.0 if p.grip_r.length_squared() > 0.25 else 0.0))
+		_hand(0, fist_l, p.grip_l.length_squared() > 0.25)
+		_hand(1, fist_r, p.grip_r.length_squared() > 0.25)
 	skeleton.set_bone_pose_position(0, root)
 	# The collar bones follow the shoulders.
 	for s in 2:
@@ -354,7 +384,7 @@ func holds(side: int) -> Vector3:
 ## Where the wrist must be, so that a hand going along `way` closes around `at` on a handle along `up`.
 static func wrist_for(at: Vector3, way: Vector3, up: Vector3, side: int) -> Vector3:
 	var palm := way.cross(up) if side == 0 else up.cross(way)
-	return at - way * 0.074 - palm.normalized() * 0.031
+	return at - way * HANDLE.x - palm.normalized() * HANDLE.y
 
 
 ## A frame from a direction and a hint, so a limb never twists.
@@ -416,7 +446,7 @@ func _arm(first: int, shoulder_: Vector3, target: Vector3, pole: Vector3, grip: 
 
 
 ## Closes the fingers: 0 loose, 1 around a handle.
-func _hand(side: int, k: float) -> void:
+func _hand(side: int, k: float, grip := false) -> void:
 	var h: Basis = _g[7 + side * 3]
 	for f in 5:
 		var first := 23 + side * 15 + f * 3
@@ -424,11 +454,11 @@ func _hand(side: int, k: float) -> void:
 		var axis := _curl[side * 5 + f]
 		var sum := 0.0
 		for j in 3:
-			sum += lerpf(REST[row][j] * (0.7 + f * 0.15), CLOSED[row][j], k)
+			sum += GRIP[f][j] if grip else lerpf(REST[row][j] * (0.7 + f * 0.15), CLOSED[row][j], k)
 			var b := h * Basis(axis, sum)
 			if f == 0:
 				# The thumb first comes across the palm.
-				b = h * Basis(_way[side], (0.55 if side == 0 else -0.55) * k) * Basis(axis, sum)
+				b = h * Basis(_way[side], (1.0 if side == 0 else -1.0) * (GRIP_THUMB if grip else 0.55 * k)) * Basis(axis, sum)
 			_g[first + j] = b
 
 

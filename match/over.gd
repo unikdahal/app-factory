@@ -202,7 +202,9 @@ func next_ball(first := false) -> void:
 	_said = false
 	_held = 0.0
 	_waited = 0.0
+	_twist = null
 	waits = false
+	_tap_t = 0.0
 	_hold_until = 0.0
 	_heard.clear()
 	_trail.clear()
@@ -401,7 +403,14 @@ func _decide(s: Dictionary) -> void:
 	_result = BallRule.play(_ball, touch_, player, _ground, field, tune)
 	_result.touch = touch_
 	_result.size = s.size
+	var was := _shot
+	var hit_at := _contact
 	_build_shot(s.stroke, touch_.angle, _result.contact == BallRule.Contact.MISSED)
+	# The flick turned out different from its beginning: the body changes over softly, only the bat goes at once where the ball is.
+	_twist = null
+	if was != null:
+		_twist_at = _t(_seen_ms)
+		_twist = Pose.gap(was.at(_twist_at - hit_at), _shot.at(_twist_at - _contact))
 	_plan_throw()
 	if s.stroke != BallRule.Stroke.BLOCK:
 		fit.add_error(_result.t + player.fit_ms)
@@ -1045,24 +1054,53 @@ func _show_bowler(t: float) -> void:
 		r.apply(Moves.stand(sin(_breath)))
 
 
+## The bat rests next to the back foot. He taps it twice while the bowler walks in, and lifts it when the bowler jumps.
 func _batter_waits(dt: float) -> void:
-	var up := thumb.down or (thumb.mode == Thumb.Mode.EASY and state == State.RUN_UP and _t(Phone.now_ms()) > -0.6)
-	_lift = move_toward(_lift, 1.0 if up else 0.0, dt / 0.16)
+	var t := _t(_seen_ms) if state == State.RUN_UP else -9.0
+	var up := thumb.down or (state == State.RUN_UP and t > -0.52) or state == State.FLIGHT or state == State.AFTER
+	_lift = move_toward(_lift, 1.0 if up else 0.0, dt / 0.34)
 	var k := _lift * _lift * (3.0 - 2.0 * _lift)
+	var tap := 0.0
+	if state in [State.WAIT, State.RUN_UP]:
+		_tap_t += dt
+		for at: float in [0.42, 0.78]:
+			var u := (_tap_t - at) / 0.26
+			if u > 0.0 and u < 1.0:
+				tap = sin(u * PI)
+			if u >= 1.0 and _lift <= 0.0 and _once("tap%.2f" % at):
+				sounds.play("bat_block", -21.0, 1.25)
+	else:
+		tap = maxf(0.0, sin(_breath * 1.1) - 0.6) * 2.0
 	var p := Pose.new()
-	p.mix(Moves.stance(sin(_breath)), Moves.ready(sin(_breath)), k)
-	if _lift < 0.01:
-		# He taps the bat on the ground.
-		var tap := maxf(0.0, sin(_breath * 2.3)) * 0.05
-		p.bat_at.y += tap
+	p.mix(Moves.stance(sin(_breath), tap), Moves.ready(sin(_breath)), k)
+	# The bat goes up in a bow behind the back foot, not straight through the leg.
+	var bow := sin(k * PI)
+	p.bat_down += Vector3(-0.55, 0.0, 0.10) * bow
+	p.bat_at += Vector3(-0.03, 0.0, 0.03) * bow
 	_bat_pose = p
 	view.pose_batter(p)
+
+
+var _tap_t := 0.0
+
+
+var _twist: Pose
+var _twist_at := 0.0
 
 
 func _show_batter(t: float) -> void:
 	if _shot != null:
 		var s := t - _contact
 		var p := _shot.at(s)
+		if _twist != null:
+			var left := 1.0 - (t - _twist_at) / 0.20
+			if left > 0.0:
+				left = left * left * (3.0 - 2.0 * left)
+				p = p.copy()
+				for part: String in ["hips", "hips_turn", "chest_turn", "foot_l", "foot_r", "toe_l", "toe_r", "knee_l", "knee_r"]:
+					p.set(part, p.get(part) + _twist.get(part) * left)
+			else:
+				_twist = null
 		_bat_pose = p
 		if s > 1.0 and _said and (_result.four or _result.six):
 			_joy(s)

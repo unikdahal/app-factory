@@ -67,18 +67,137 @@ static func circle(r: float, count: int, squash := 1.0) -> PackedVector2Array:
 	return p
 
 
-## An old bat with tape around the handle. The handle top is at 0, the toe at -0.86, the flat side looks along +z.
+## A bat of willow: a rubber grip with ridges, round shoulders, a bowed face, a spine on the back, a round toe with tape.
+## The handle ends at -0.01, the toe is at -0.885, the flat side looks along +z.
 static func bat(wood := Color("#F0D2A0"), tape := Color("#3E3557"), tape2 := Color("#D9CDBE")) -> ArrayMesh:
+	const N := 28
+	var rings: Array = []             # [y, points, colours]
+	# The handle.
+	for i in 5:
+		var a := PI * 0.5 * i / 4.0
+		rings.append(_grip_ring(-0.010 - 0.009 * (1.0 - cos(a)), 0.0185 * maxf(0.25, sin(a)), N, tape * 0.9))
+	var y := -0.021
+	var k := 0
+	while y > -0.245:
+		var ridge := 0.0008 if k % 2 == 0 else -0.0006
+		var ring_ := tape2 if y > -0.030 or y < -0.232 else (tape if k % 2 == 0 else tape * 0.78)
+		rings.append(_grip_ring(y, 0.0182 + ridge, N, ring_))
+		y -= 0.0055
+		k += 1
+	rings.append(_grip_ring(-0.246, 0.0168, N, wood * 0.80))
+	rings.append(_grip_ring(-0.262, 0.0178, N, wood * 0.84))
+	# The blade.
+	for i in 41:
+		var u := i / 40.0
+		var at := -0.268 - 0.617 * u
+		var s := clampf(u / 0.115, 0.0, 1.0)
+		var shoulder := sqrt(1.0 - (1.0 - s) * (1.0 - s))
+		var w := lerpf(0.019, 0.0555, shoulder)
+		var toe := clampf((u - 0.955) / 0.045, 0.0, 1.0)
+		var close := sqrt(maxf(0.0, 1.0 - toe * toe * 0.88))
+		w *= lerpf(0.72, 1.0, close)
+		var edge := lerpf(0.020, 0.030 + 0.006 * sin(clampf((u - 0.3) / 0.6, 0.0, 1.0) * PI), shoulder) * lerpf(0.55, 1.0, close)
+		var spine := lerpf(0.032, 0.046 + 0.018 * exp(-pow((u - 0.66) / 0.24, 2.0)), shoulder) * lerpf(0.45, 1.0, close)
+		var pts := PackedVector2Array()
+		var cols: Array[Color] = []
+		for q in N:
+			var x := 0.0
+			var z := 0.0
+			if q < 12:                           # the face, from one edge to the other
+				var f := q / 11.0 * 2.0 - 1.0
+				x = f * w
+				z = 0.012 + 0.0035 * (1.0 - f * f) - 0.0045 * pow(absf(f), 10.0)
+			else:                                # round the edge and over the spine
+				var f := 1.0 - (q - 12) / 15.0 * 2.0
+				x = w * signf(f) * (1.0 - pow(1.0 - absf(f), 1.35)) * (1.0 if absf(f) < 0.99 else 0.985)
+				z = 0.012 - edge - (spine - edge) * pow(1.0 - absf(x) / w, 1.25)
+				if absf(f) > 0.99:
+					z = 0.012 - edge * 0.45
+			pts.append(Vector2(x, z))
+			# Willow has straight lines along the blade, and a used one has marks of the ball.
+			var grain := 1.0 + 0.035 * sin(x * 720.0) + 0.02 * sin(x * 310.0 + 1.3)
+			var c := wood * grain
+			if q < 12:
+				var depth := u / 0.24
+				if absf(x) < 0.0155 * (1.0 - depth):
+					c = wood * 0.80               # the end of the handle, let into the blade
+				var hit := exp(-pow((u - 0.66) / 0.11, 2.0) - pow(x / 0.034, 2.0))
+				c = c.lerp(Color("#A65B48"), 0.26 * hit * (0.6 + 0.4 * sin(q * 5.3 + i * 2.9)))
+			else:
+				c = c * 0.94
+			if u > 0.885 and u < 0.945:
+				c = tape.lerp(wood, 0.12)
+			elif u > 0.30 and u < 0.335 and q >= 12:
+				c = tape2
+			cols.append(Color(c.r, c.g, c.b))
+		rings.append([at, pts, cols])
+	return _smooth(rings, N)
+
+
+static func _grip_ring(y: float, r: float, count: int, col: Color) -> Array:
+	var p := PackedVector2Array()
+	var c: Array[Color] = []
+	for q in count:
+		# The same order of points as on the blade: the first twelve look along +z.
+		var a := PI - PI * q / 11.0 if q < 12 else -PI * (q - 11) / 17.0
+		p.append(Vector2(cos(a) * r, sin(a) * r * 1.06 - 0.004))
+		c.append(col)
+	return [y, p, c]
+
+
+## A closed skin over rings with the same number of points, with soft light over the bends.
+static func _smooth(rings: Array, count: int) -> ArrayMesh:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var c := PackedColorArray()
-	_loft([[0.035, circle(0.014, 8)], [0.02, circle(0.022, 8)], [-0.06, circle(0.020, 8)], [-0.12, circle(0.020, 8)], [-0.20, circle(0.020, 8)], [-0.27, circle(0.021, 8)], [-0.31, circle(0.026, 8)]],
-		[tape, tape, tape2, tape, tape2, wood * 0.86], v, n, c)
-	var wide := func(w: float, back: float, edge: float) -> PackedVector2Array:
-		return PackedVector2Array([Vector2(-w, 0.012), Vector2(w, 0.012), Vector2(w, 0.012 - edge), Vector2(w * 0.35, 0.012 - back), Vector2(-w * 0.35, 0.012 - back), Vector2(-w, 0.012 - edge)])
-	_loft([[-0.285, wide.call(0.026, 0.030, 0.024)], [-0.345, wide.call(0.060, 0.044, 0.030)], [-0.60, wide.call(0.066, 0.066, 0.036)], [-0.72, wide.call(0.066, 0.068, 0.036)], [-0.755, wide.call(0.066, 0.066, 0.036)], [-0.84, wide.call(0.064, 0.044, 0.030)], [-0.862, wide.call(0.050, 0.030, 0.024)]],
-		[wood * 0.95, wood, wood * 1.03, tape.lerp(wood, 0.25), wood * 0.98, wood * 0.85], v, n, c)
-	return _mesh(v, n, c)
+	for r in rings.size():
+		var pts: PackedVector2Array = rings[r][1]
+		var up: Array = rings[maxi(r - 1, 0)]
+		var low: Array = rings[mini(r + 1, rings.size() - 1)]
+		for i in count:
+			var a := pts[(i + count - 1) % count]
+			var b := pts[(i + 1) % count]
+			var along := Vector3(low[1][i].x - up[1][i].x, low[0] - up[0], low[1][i].y - up[1][i].y)
+			var nn := Vector3(b.x - a.x, 0, b.y - a.y).cross(along)
+			if nn.length_squared() < 1.0e-14:
+				nn = Vector3(pts[i].x, 0, pts[i].y)
+			nn = nn.normalized()
+			if nn.dot(Vector3(pts[i].x, 0, pts[i].y + 0.012)) < 0.0:
+				nn = -nn
+			v.append(Vector3(pts[i].x, rings[r][0], pts[i].y))
+			n.append(nn)
+			c.append(rings[r][2][i])
+	var index := PackedInt32Array()
+	for r in rings.size() - 1:
+		for i in count:
+			var j := (i + 1) % count
+			var o := r * count
+			index.append_array([o + i, o + j, o + count + i, o + j, o + count + j, o + count + i])
+	for end in 2:
+		var r := 0 if end == 0 else rings.size() - 1
+		var first := v.size()
+		var middle := Vector2()
+		for q: Vector2 in rings[r][1]:
+			middle += q / count
+		v.append(Vector3(middle.x, rings[r][0], middle.y))
+		n.append(Vector3(0, 1 if end == 0 else -1, 0))
+		c.append(rings[r][2][0])
+		for i in count:
+			v.append(Vector3(rings[r][1][i].x, rings[r][0], rings[r][1][i].y))
+			n.append(Vector3(0, 1 if end == 0 else -1, 0))
+			c.append(rings[r][2][i])
+		for i in count:
+			var j := (i + 1) % count
+			index.append_array([first, first + 1 + j, first + 1 + i] if end == 0 else [first, first + 1 + i, first + 1 + j])
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_NORMAL] = n
+	a[Mesh.ARRAY_COLOR] = c
+	a[Mesh.ARRAY_INDEX] = index
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
 
 
 static func stick(height: float, r: float, col: Color, tip: Color) -> ArrayMesh:

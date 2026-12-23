@@ -252,7 +252,7 @@ func _draw_story() -> void:
 		var tw := f.get_string_size(_beat.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
 		tw = maxf(tw, h.get_string_size(Career.name_of(_beat.who), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
 		var wide := minf(size.x - 74.0, tw + 92.0)
-		var tall := 58.0 if tw + 92.0 <= wide + 0.5 else 81.0
+		var tall := 58.0 if tw + 92.0 <= wide + 0.5 else 90.0
 		var y := top + WALL + (100.0 if not _big.is_empty() else 6.0)
 		var x := 12.0 - (1.0 - k) * 40.0
 		_over.draw_style_box(Ui.box(Color(Ui.DEEP, 0.84 * a), 26), Rect2(x, y, wide, tall))

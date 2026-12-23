@@ -7,6 +7,7 @@ var hips_turn := Vector3()    # lean, turn, tilt (radians, about x, y, z)
 var chest_turn := Vector3()
 var look := Vector3(0, 1.5, 10)
 var head_tilt := 0.0
+var level := 0.0              # 1: the eyes stay level, however the body leans
 var hand_l := Vector3(0.28, 0.82, 0.06)
 var hand_r := Vector3(-0.28, 0.82, 0.06)
 var elbow_l := Vector3(0.3, -0.2, -1)
@@ -44,6 +45,7 @@ func mix(a: Pose, b: Pose, k: float) -> void:
 	chest_turn = a.chest_turn.lerp(b.chest_turn, k)
 	look = a.look.lerp(b.look, k)
 	head_tilt = lerpf(a.head_tilt, b.head_tilt, k)
+	level = lerpf(a.level, b.level, k)
 	hand_l = a.hand_l.lerp(b.hand_l, k)
 	hand_r = a.hand_r.lerp(b.hand_r, k)
 	elbow_l = a.elbow_l.lerp(b.elbow_l, k)
@@ -75,6 +77,7 @@ func mirrored() -> Pose:
 	p.chest_turn = chest_turn * t
 	p.look = look * m
 	p.head_tilt = -head_tilt
+	p.level = level
 	p.hand_l = hand_r * m
 	p.hand_r = hand_l * m
 	p.elbow_l = elbow_r * m
@@ -103,6 +106,7 @@ static func gap(a: Pose, b: Pose) -> Pose:
 	for k: String in PLACES:
 		p.set(k, a.get(k) - b.get(k))
 	p.head_tilt = a.head_tilt - b.head_tilt
+	p.level = a.level - b.level
 	p.reach_l = a.reach_l - b.reach_l
 	p.reach_r = a.reach_r - b.reach_r
 	return p
@@ -115,6 +119,7 @@ func plus(g: Pose, k: float) -> Pose:
 	p.chest_turn = chest_turn + g.chest_turn * k
 	p.look = look + g.look * k
 	p.head_tilt = head_tilt + g.head_tilt * k
+	p.level = level + g.level * k
 	p.hand_l = hand_l + g.hand_l * k
 	p.hand_r = hand_r + g.hand_r * k
 	p.elbow_l = elbow_l + g.elbow_l * k

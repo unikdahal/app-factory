@@ -213,15 +213,30 @@ func world(x: float, y: float, z: float) -> Vector3:
 
 
 ## Bat first, then the hands go where the handle is, then the body.
+var _lean := Vector3()
+var _lean_ms := 0.0
+
+
+static func _reach_out(q: Pose, by: Vector3) -> void:
+	q.hips += by * Vector3(0.75, 0.55, 0.75)
+	q.chest_turn += Vector3(by.z * 0.7, 0, -by.x * 0.5)
+
+
+## The two hands touch each other on the handle.
+const BETWEEN_HANDS := 0.094
+
+
 func pose_batter(p: Pose, soft := true, fix := Vector3.ZERO) -> void:
 	var q := (batter.soften(p) if soft else p).copy()
 	if not soft:
 		batter.hold(p)
 	q.bat_at += fix
+	q.level = 1.0
 	var down := q.bat_down.normalized()
-	var back := q.hips + Vector3(0.0, 0.40, 0.10)
+	# With the bat up the hands come from below, or the wrists would hang over the handle.
+	var back := q.hips + Vector3(0.0, 0.40 - 0.36 * smoothstep(-0.2, 0.8, down.y), 0.10)
 	for side in 2:
-		var at := q.bat_at + down * (0.00 if side == 0 else 0.125)
+		var at := q.bat_at + down * (0.00 if side == 0 else BETWEEN_HANDS)
 		var to := back - at
 		to -= down * to.dot(down)
 		to = to.normalized()
@@ -235,6 +250,7 @@ func pose_batter(p: Pose, soft := true, fix := Vector3.ZERO) -> void:
 			q.grip_r = -down
 			q.point_r = -to
 	# Arms have a length. If the bat is farther away, the whole body goes along.
+	var need := Vector3()
 	for turn in 2:
 		var short_ := Vector3()
 		var a := batter.shoulder(q, 1.0)
@@ -250,8 +266,18 @@ func pose_batter(p: Pose, soft := true, fix := Vector3.ZERO) -> void:
 		if short_ == Vector3():
 			break
 		short_ = short_.limit_length(0.22)
-		q.hips += short_ * Vector3(0.75, 0.55, 0.75)
-		q.chest_turn += Vector3(short_.z * 0.7, 0, -short_.x * 0.5)
+		need += short_
+		_reach_out(q, short_)
+	# Leaning out is quick, coming back is not: a body has weight.
+	var now := Clock.ms()
+	var dt := (now - _lean_ms) / 1000.0
+	_lean_ms = now
+	var still := _lean * exp(-dt * 7.0) if dt < 0.3 and dt >= 0.0 and Engine.get_process_frames() > Rig.hard_until else Vector3()
+	if still.length() > need.length() + 0.001:
+		_reach_out(q, still * (1.0 - need.length() / still.length()))
+		_lean = still
+	else:
+		_lean = need
 	if hand < 0.0:
 		q = q.mirrored()
 	batter_shown = q

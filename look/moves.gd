@@ -8,41 +8,44 @@ const DOWNSWING := 0.090
 
 # ---------------------------------------------------------------- batting
 
-static func stance(breath := 0.0) -> Pose:
+## Side on, feet as wide as the shoulders, knees soft and over the toes, the back straight and leaning from the hips.
+## The hands hang in front of the back thigh, the toe of the bat rests next to the back foot, the eyes are level.
+## `tap`: 0 the bat rests, 1 its toe is lifted off the ground.
+static func stance(breath := 0.0, tap := 0.0) -> Pose:
 	var p := Pose.new()
-	p.hips = Vector3(-0.02, 0.795 + breath * 0.008, -0.56)
-	p.hips_turn = Vector3(0.22, 0.22, 0.0)
-	p.chest_turn = Vector3(0.52 - breath * 0.015, 0.34, 0.02)
-	p.look = Vector3(15, 1.6, 0.3)
-	p.foot_l = Vector3(0.20, 0.075, -0.52)
-	p.foot_r = Vector3(-0.24, 0.075, -0.53)
-	p.toe_l = Vector3(0.42, 0, 1)
-	p.toe_r = Vector3(0.05, 0, 1)
-	p.knee_l = Vector3(0.5, 0, 1)
-	p.knee_r = Vector3(0.1, 0, 1)
-	p.bat_at = Vector3(-0.06, 0.80 + breath * 0.006, -0.22)
-	p.bat_down = Vector3(-0.24, -1.0, 0.10).normalized()
-	p.bat_face = Vector3(1, -0.2, 0.1)
-	p.elbow_l = Vector3(1.0, -0.2, 0.1)
-	p.elbow_r = Vector3(-0.8, -0.5, -0.3)
-	p.reach_l = 0.4
-	p.reach_r = 0.3
+	p.hips = Vector3(-0.01, 0.815 + breath * 0.005, -0.60)
+	p.hips_turn = Vector3(0.36, 0.06, 0.0)
+	p.chest_turn = Vector3(0.52 - breath * 0.012, 0.12, -0.03)
+	p.look = Vector3(15, 1.55, 0.2)
+	p.foot_l = Vector3(0.215, 0.075, -0.52)
+	p.foot_r = Vector3(-0.215, 0.075, -0.52)
+	p.toe_l = Vector3(0.22, 0, 1)
+	p.toe_r = Vector3(-0.04, 0, 1)
+	p.knee_l = Vector3(0.38, 0, 1)
+	p.knee_r = Vector3(-0.22, 0, 1)
+	p.bat_at = Vector3(0.02, 0.805 + breath * 0.004, -0.23)
+	p.bat_down = Vector3(-0.29 - 0.10 * tap, -0.80 + 0.03 * tap, 0.02).normalized()
+	p.bat_face = Vector3(1, -0.3, 0.35)
+	p.elbow_l = Vector3(0.9, -0.3, -0.1)
+	p.elbow_r = Vector3(-0.8, -0.3, -0.5)
+	p.reach_l = 0.3
+	p.reach_r = 0.2
 	return p
 
 
-## The thumb is on the glass: the bat lifts, the knees load.
+## The bowler comes: the hands go up to the back hip, the bat points over the slips, the weight goes onto the balls of the feet.
 static func ready(breath := 0.0) -> Pose:
 	var p := stance(breath)
-	p.hips = Vector3(-0.07, 0.775 + breath * 0.006, -0.57)
-	p.hips_turn = Vector3(0.24, 0.10, 0.0)
-	p.chest_turn = Vector3(0.44, 0.02 + breath * 0.02, 0.04)
-	p.bat_at = Vector3(-0.27, 0.99 + breath * 0.012, -0.22)
-	p.bat_down = Vector3(-0.66, 0.52, 0.52).normalized()
-	p.bat_face = Vector3(0.5, 0.8, 0.3)
-	p.elbow_l = Vector3(0.7, -0.4, 0.5)
-	p.elbow_r = Vector3(-0.8, -0.55, -0.4)
-	p.reach_l = 0.8
-	p.reach_r = 0.4
+	p.hips = Vector3(-0.045, 0.80 + breath * 0.005, -0.60)
+	p.hips_turn = Vector3(0.32, 0.02, 0.0)
+	p.chest_turn = Vector3(0.44, -0.04 + breath * 0.012, -0.05)
+	p.bat_at = Vector3(-0.17, 0.97 + breath * 0.008, -0.28)
+	p.bat_down = Vector3(-0.66, 0.64, 0.36).normalized()
+	p.bat_face = Vector3(-0.05, -0.45, 1.0)
+	p.elbow_l = Vector3(0.7, -0.7, 0.35)
+	p.elbow_r = Vector3(-0.75, -0.50, -0.85)
+	p.reach_l = 0.7
+	p.reach_r = 0.2
 	return p
 
 
@@ -50,17 +53,27 @@ static func ready(breath := 0.0) -> Pose:
 static func set_feet(length: int, ball_z: float) -> Pose:
 	var p := ready(1.0)
 	if length == BallRule.Length.SHORT:
-		p.hips += Vector3(-0.20, 0.06, 0.03)
-		p.foot_r = Vector3(-0.50, 0.075, -0.46)
-		p.foot_l = Vector3(-0.02, 0.095, -0.55)
-		p.bat_at += Vector3(-0.17, 0.12, 0.02)
+		# Back and across, tall on the back foot, the hands go up with the ball.
+		p.hips += Vector3(-0.22, 0.045, 0.06)
+		p.hips_turn = Vector3(0.24, 0.02, 0.0)
+		p.chest_turn = Vector3(0.34, -0.04, 0.02)
+		p.foot_r = Vector3(-0.52, 0.075, -0.42)
+		p.foot_l = Vector3(-0.06, 0.11, -0.50)
+		p.toe_l = Vector3(0.25, -0.35, 1)
+		p.bat_at += Vector3(-0.17, 0.10, 0.04)
 	else:
 		var step := 0.60 if length == BallRule.Length.FULL else 0.46
-		p.hips += Vector3(0.18, -0.02, 0.05)
+		# A long step to the ball: the head and the front shoulder lead, the front knee bends, the back heel comes up.
+		p.hips += Vector3(0.22, -0.075, 0.04)
+		p.hips_turn = Vector3(0.30, 0.10, 0.0)
 		p.foot_l = Vector3(step, 0.10, clampf(ball_z - 0.30, -0.6, -0.12))
 		p.toe_l = Vector3(0.75, 0.12, 0.7)
-		p.chest_turn = Vector3(0.46, 0.05, 0.10)
-		p.bat_at += Vector3(0.04, 0.05, 0.02)
+		p.toe_r = Vector3(0.10, -0.18, 1)
+		p.foot_r.y = 0.09
+		p.knee_l = Vector3(1.0, 0, 0.6)
+		p.chest_turn = Vector3(0.44, 0.02, -0.10)
+		p.bat_at += Vector3(0.11, 0.01, 0.10)
+		p.elbow_l = Vector3(0.5, -0.5, 0.9)
 	return p
 
 
@@ -199,6 +212,12 @@ static func shot(from: Pose, lead: float, ball: Vector3, angle: float, length: i
 			hit.foot_r = Vector3(-0.52, 0.12, -0.46)
 			hit.toe_r = Vector3(0.1, -0.4, 1)
 			hit.foot_l = Vector3(-0.12, 0.075, -0.52)
+		"glance":                                         # an upright bat in front of the pads, only the wrists turn
+			level = 0.10
+			hit.hips = Vector3(0.12, 0.79, -0.50)
+			hit.hips_turn = Vector3(0.28, 0.45, 0.0)
+			hit.chest_turn = Vector3(0.46, 0.42, 0.02)
+			hit.foot_l = Vector3(0.40, 0.075, -0.42)
 	# A ball at the legs: the batter makes room for his arms.
 	var room := minf(0.0, ball.z - 0.05) * 0.85
 	hit.hips.z += room
@@ -222,6 +241,8 @@ static func shot(from: Pose, lead: float, ball: Vector3, angle: float, length: i
 		face = Vector3(0.1, 0.95, 0.5)
 	elif name_ == "slog_sweep":
 		face = d + Vector3(0, 0.55, 0)
+	if name_ == "glance":
+		face = Vector3(0.45, -0.05, -0.9)
 	hit.bat_down = down
 	hit.bat_face = face
 	hit.bat_at = ball - down * SWEET - face.normalized() * 0.045
@@ -328,10 +349,13 @@ static func shot(from: Pose, lead: float, ball: Vector3, angle: float, length: i
 			finish.bat_down = Vector3(-0.35, 0.90, 0.25).normalized()
 			finish.hips += Vector3(-0.04, 0.04, 0.0)
 		"glance":
-			after.bat_down = (down + Vector3(-0.35, 0.30, -0.35)).normalized()
-			finish.bat_down = Vector3(-0.35, -0.35, -0.86).normalized()
-			finish.bat_at = hit.bat_at + Vector3(-0.02, 0.10, 0.0)
-			finish.chest_turn = hit.chest_turn + Vector3(-0.05, 0.20, 0.0)
+			after.bat_down = Vector3(0.10, -0.95, -0.22).normalized()
+			after.bat_at = hit.bat_at + Vector3(0.03, 0.03, -0.02)
+			after.bat_face = Vector3(0.0, -0.1, -1.0)
+			finish.bat_down = Vector3(0.22, -0.86, -0.40).normalized()
+			finish.bat_at = hit.bat_at + Vector3(0.05, 0.10, 0.0)
+			finish.bat_face = Vector3(-0.4, -0.1, -0.9)
+			finish.chest_turn = hit.chest_turn + Vector3(-0.08, 0.28, 0.0)
 	after.look = far if not missed else ball + Vector3(-1.5, 0, 0)
 	finish.look = far * 1.5 if not missed else Vector3(-3.0, 0.4, 0.4)
 	var rest := finish.copy()
@@ -350,7 +374,7 @@ static func shot(from: Pose, lead: float, ball: Vector3, angle: float, length: i
 	s.key(-lead, from.copy())
 	s.key(-lead * 0.42, mid)
 	s.key(0.0, hit)
-	s.key(0.065, after)
+	s.key(0.075, after)
 	if name_ == "helicopter":
 		var top := finish.copy()
 		top.bat_at = finish.hips + Vector3(0.16, 0.96, 0.10)
