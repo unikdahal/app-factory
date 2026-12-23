@@ -44,6 +44,7 @@ func at(t: float) -> Pose:
 	_out.head_tilt = lerpf(a.head_tilt, b.head_tilt, k)
 	_out.reach_l = lerpf(a.reach_l, b.reach_l, k)
 	_out.reach_r = lerpf(a.reach_r, b.reach_r, k)
+	_out.fist = lerpf(a.fist, b.fist, k)
 	# The path between two keys may dip under the ground. Feet may not.
 	_out.foot_l.y = maxf(_out.foot_l.y, 0.075)
 	_out.foot_r.y = maxf(_out.foot_r.y, 0.075)

@@ -28,7 +28,7 @@ void fragment() {
 	float closed = smoothstep(0.10, 0.62, open_);
 	vec3 soft = around(normalize(mix(n, base, 0.4))) * 1.55;
 	// Closed corners are not grey but deep red.
-	vec3 ao = pow(vec3(clamp(open_, 0.02, 1.0)), vec3(0.72, 1.05, 1.20));
+	vec3 ao = pow(vec3(clamp(open_, 0.02, 1.0)), vec3(0.88, 1.04, 1.12));
 	vec3 o = c * (SUN_LIGHT * direct * sun * mix(vec3(0.42, 0.30, 0.27), vec3(1.0), closed) + soft * ao + (lamp(world, n, 0.25) + film(n, INV_VIEW_MATRIX, 0.35)) * mix(vec3(0.45, 0.32, 0.28), vec3(1.0), closed));
 	vec3 h = normalize(v + SUN);
 	float nh = max(dot(n, h), 0.0);

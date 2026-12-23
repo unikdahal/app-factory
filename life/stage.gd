@@ -123,8 +123,8 @@ func portrait(hour := "day") -> void:
 	fresh_bat()
 	_bat.visible = true
 	_pos = Vector3(-0.35, 1.14, -4.25)
-	_look = Vector3(0.05, 0.97, 0)
-	_fov = 40.0
+	_look = Vector3(0.05, 1.14, 0)
+	_fov = 42.0
 	_push = Vector3()
 
 

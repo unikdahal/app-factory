@@ -41,6 +41,8 @@ func go() -> void:
 		if s.begins_with("balls="):
 			want = int(s.split("=")[1])
 	Store.folder = "user://flow_"
+	for i in 2:
+		DirAccess.remove_absolute(Store.folder + "career_%d.json" % i)
 	Clock.fixed = true
 	Clock.now = 1000.0
 	Clock.step = 1.0 / 60.0

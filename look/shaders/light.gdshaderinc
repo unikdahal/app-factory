@@ -29,7 +29,12 @@ vec3 linear(vec3 c) {
 vec3 to_screen(vec3 c) {
 	c = max(c, 0.0) * 0.70 * hour_air.w;
 	c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);
-	return pow(clamp(c, 0.0, 1.0), vec3(0.4545));
+	c = pow(clamp(c, 0.0, 1.0), vec3(0.4545));
+	// The last hand of a film: a little more depth, fuller colours, shadows toward blue, light toward gold.
+	float l = dot(c, vec3(0.299, 0.587, 0.114));
+	c = mix(vec3(l), c, 1.12);
+	c = mix(c, c * c * (3.0 - 2.0 * c), 0.24);
+	return c + mix(vec3(-0.010, 0.000, 0.018), vec3(0.014, 0.004, -0.014), l) * (1.0 - hour_air.z);
 }
 
 vec3 air(vec3 c, float distance_m) {

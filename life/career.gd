@@ -288,6 +288,42 @@ static func waiting_goals() -> int:
 	return n
 
 
+# ---- the numbers of a whole career. They only grow, and every later chapter adds to the same ones.
+
+static func add_match(d: Dictionary) -> void:
+	var c: Dictionary = Store.fetch("career", {})
+	for k: String in ["runs", "balls", "outs", "fours", "sixes", "perfect"]:
+		c[k] = int(c.get(k, 0)) + int(d[k])
+	c.matches = int(c.get("matches", 0)) + 1
+	c.wins = int(c.get("wins", 0)) + int(d.won)
+	c.best = maxi(int(c.get("best", 0)), int(d.runs))
+	Store.put("career", c)
+
+
+static func number(which: String) -> int:
+	var c: Dictionary = Store.fetch("career", {})
+	if which == "rate":
+		return roundi(100.0 * int(c.get("runs", 0)) / maxf(1.0, int(c.get("balls", 0))))
+	return int(c.get(which, 0))
+
+
+## How far you are on the road: the chapter, and how much of it is done.
+static func step() -> int:
+	return 0
+
+
+static func step_part() -> float:
+	var n := 0
+	for m: Dictionary in matches():
+		n += int(stars(m.id) > 0)
+	return float(n) / matches().size()
+
+
+static func rank() -> String:
+	var p := step_part()
+	return Words.say("rank_%d" % (3 if p >= 1.0 else 2 if p >= 0.6 else 1 if p >= 0.25 else 0))
+
+
 # ---- the end of a match
 
 static func measure(results: Array) -> Dictionary:

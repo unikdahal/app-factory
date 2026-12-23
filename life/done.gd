@@ -113,6 +113,15 @@ func _draw_all() -> void:
 			var o := Vector2(size.x * 0.5, y + 86)
 			_paint.draw_colored_polygon(PackedVector2Array([o, o + Vector2(cos(a), sin(a)) * 520, o + Vector2(cos(a + 0.17), sin(a + 0.17)) * 520]), Color(Ui.GOLD, 0.055 * k))
 	_paint.draw_style_box(Ui.panel(Ui.PANEL, 26), Rect2(20, y, size.x - 40, h))
+	# Where this match has brought you on the way to the cup.
+	var way := Rect2(20, y - 92, size.x - 40, 78)
+	var now := Career.step_part()
+	var part := lerpf(float(_d.get("before", now)), now, smoothstep(1.6, 2.4, _t))
+	_paint.draw_style_box(Ui.box(Color(Ui.DEEP, 0.92 * k), 20), way)
+	_paint.draw_string(Ui.font(true), way.position + Vector2(16, 26), Words.say("road_step") % [Career.step() + 1, Road.text(Career.step())], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
+	var won_ := Words.say("n_wins") + " %d/%d" % [roundi(part * Career.matches().size()), Career.matches().size()]
+	_paint.draw_string(Ui.font(true), Vector2(way.end.x - 16 - Ui.font(true).get_string_size(won_, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, way.position.y + 26), won_, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Ui.GOLD)
+	Road.strip(_paint, Rect2(way.position + Vector2(10, 36), Vector2(way.size.x - 20, 34)), Career.step(), part)
 	_mid(Words.say("won" if _d.won else "lost"), y + 58, 40, Ui.GOLD if _d.won else Color.WHITE)
 	_mid(Words.say("made_line") % [_d.runs, _m.need, _d.balls], y + 86, 17, Ui.SOFT, false)
 	for i in 3:

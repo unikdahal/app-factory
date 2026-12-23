@@ -6,8 +6,11 @@ config/name="Cricket Career"
 config/version="0.1.0"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
-boot_splash/bg_color=Color(0.94, 0.62, 0.36, 1)
-boot_splash/show_image=false
+boot_splash/bg_color=Color(0.008, 0.016, 0.05, 1)
+boot_splash/show_image=true
+boot_splash/image="res://look/story/boot.png"
+boot_splash/stretch_mode=4
+boot_splash/use_filter=true
 
 [debug]
 

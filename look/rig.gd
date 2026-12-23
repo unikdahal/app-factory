@@ -57,6 +57,7 @@ var _say := 0.0
 var _shoulder: Array[Vector3] = [Vector3(), Vector3()]
 var _near := true
 var _level_head := Basis()
+var _spots: Array[MeshInstance3D] = []
 var _head_turn := Quaternion()
 var _head_ms := -9999.0
 var _posed := false
@@ -122,6 +123,15 @@ func setup(name_: String, with_shadow := true, near := true) -> Rig:
 	_part("hair", load(far + "hair.res"), hair)
 	if near:
 		_lashes(path)
+	for i in 2 if near else 1:
+		var spot := MeshInstance3D.new()
+		var flat := PlaneMesh.new()
+		flat.size = Vector2(0.27, 0.46) if near else Vector2(0.66, 0.46)
+		spot.mesh = flat
+		spot.material_override = Looks.contact()
+		spot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(spot)
+		_spots.append(spot)
 	if with_shadow:
 		shadow = _part("shade", load(path + "shade.res"), Looks.shadow_material())
 	return self
@@ -224,31 +234,64 @@ static func cut() -> void:
 	hard_until = Engine.get_process_frames() + 1
 
 
-## The pose as this body can reach it from where it is now.
+## The pose as this body can reach it from where it is now. A movement may be as fast as it likes, a bowling arm is. But when the
+## wanted pose is suddenly another one, the difference is remembered and melts away: nobody jumps and nobody stands still for it.
 func soften(p: Pose) -> Pose:
 	var now := Clock.ms()
 	var dt := clampf((now - _last_ms) / 1000.0, 0.001, 0.12)
 	if _last == null or Engine.get_process_frames() <= hard_until or now - _last_ms > 1500.0:
 		_gap = null
-		_last = p
+		_keep(p, p)
 		_last_ms = now
 		return p
 	if _gap != null:
 		_gap_t += dt / SOFT
 		if _gap_t >= 1.0:
 			_gap = null
+	_calm += dt
+	var far := 0.0
 	var q := p if _gap == null else p.plus(_gap, _fall(_gap_t))
-	dt = minf(dt, 0.034)
-	var far := maxf(q.hips.distance_to(_last.hips) / (0.030 + 3.2 * dt), q.chest_turn.distance_to(_last.chest_turn) / (0.10 + 7.0 * dt))
-	far = maxf(far, maxf(q.foot_l.distance_to(_last.foot_l), q.foot_r.distance_to(_last.foot_r)) / (0.08 + 11.0 * dt))
-	far = maxf(far, maxf(q.hand_l.distance_to(_last.hand_l), q.hand_r.distance_to(_last.hand_r)) / (0.12 + 17.0 * dt))
-	if far > 1.0:
+	if careful:
+		# A batter: whatever he does, hips, chest and feet have a highest speed. The bat goes its own way.
+		dt = minf(dt, 0.034)
+		far = maxf(q.hips.distance_to(_last.hips) / (0.030 + 3.2 * dt), q.chest_turn.distance_to(_last.chest_turn) / (0.10 + 7.0 * dt))
+		far = maxf(far, maxf(q.foot_l.distance_to(_last.foot_l), q.foot_r.distance_to(_last.foot_r)) / (0.08 + 11.0 * dt))
+		far = maxf(far, maxf(q.hand_l.distance_to(_last.hand_l), q.hand_r.distance_to(_last.hand_r)) / (0.12 + 17.0 * dt))
+	else:
+		# Everybody else: a fast movement goes on as it did a moment ago. A jump does not.
+		var k := clampf(dt / 0.0167, 1.0, 2.2)
+		for n in WATCHED.size():
+			var place: Vector3 = p.get(WATCHED[n])
+			var was: Vector3 = _goal.get(WATCHED[n])
+			var v := (place - was) / dt
+			far = maxf(far, (v - _speed[n]).length() * dt / (STEPS[n] * k))
+			_speed[n] = v
+	if far > 1.0 and (careful or _calm > 0.045):
 		_gap = Pose.gap(_last, p)
 		_gap_t = 0.0
+		_calm = 0.0
 		q = _last
-	_last = q
+	_keep(q, p)
 	_last_ms = now
 	return q
+
+
+## Remembers what is shown and what was wanted. Copies, because the line of a movement gives the same pose again and again with
+## new places in it.
+func _keep(q: Pose, p: Pose) -> void:
+	_goal.mix(p, p, 0.0)
+	if q != _mine:
+		_mine.mix(q, q, 0.0)
+	_last = _mine
+
+
+var _mine := Pose.new()
+var _goal := Pose.new()
+var _calm := 1.0
+var careful := false                      # a batter
+const WATCHED := ["hips", "chest_turn", "hips_turn", "foot_l", "foot_r", "hand_l", "hand_r"]
+const STEPS := [0.045, 0.11, 0.13, 0.13, 0.13, 0.30, 0.30]
+var _speed: Array[Vector3] = [Vector3(), Vector3(), Vector3(), Vector3(), Vector3(), Vector3(), Vector3()]
 
 
 ## What one sees now.
@@ -258,7 +301,7 @@ func shown() -> Pose:
 
 ## This pose is meant exactly so, like a bat that meets a ball.
 func hold(p: Pose) -> void:
-	_last = p
+	_keep(p, p)
 	_last_ms = Clock.ms()
 	_gap = null
 
@@ -271,7 +314,9 @@ static func _fall(t: float) -> float:
 ## The node was put somewhere else, but the body stays where it is.
 func node_moved(v: Vector3) -> void:
 	if _last != null:
-		_last = _last.shifted(v)
+		_mine = _last.shifted(v)
+		_last = _mine
+		_goal = _goal.shifted(v)
 	if _gap != null:
 		_gap = null
 
@@ -281,11 +326,13 @@ func turn(dir: Vector3) -> void:
 	var to := atan2(dir.x, dir.z)
 	var now := Clock.ms()
 	var dt := clampf((now - _turn_ms) / 1000.0, 0.0, 0.034)
+	if now - _turn_ms > 100.0:
+		dt = 0.016                             # the first moment of a turn, not the time since the last one
 	if _turn_ms < 0.0 or Engine.get_process_frames() <= hard_until:
 		rotation.y = to
 	else:
 		var way := angle_difference(rotation.y, to)
-		rotation.y += clampf(way * (1.0 - exp(-dt * 14.0)), -8.5 * dt, 8.5 * dt)
+		rotation.y += clampf(way * (1.0 - exp(-dt * 12.0)), -6.0 * dt, 6.0 * dt)
 	_turn_ms = now
 
 
@@ -293,6 +340,7 @@ var _turn_ms := -1.0
 
 
 func apply(p: Pose) -> void:
+	careful = false
 	apply_now(soften(p))
 
 
@@ -344,10 +392,11 @@ func apply_now(p: Pose) -> void:
 	hand_r = _arm(8, chest_at + chest * (rest[8] - rest[2] + Vector3(-p.reach_r * 0.05, absf(p.reach_r) * 0.01, p.reach_r * 0.04)), p.hand_r, p.elbow_r, p.grip_r, p.point_r, 1)
 	_leg(11, root + hips * (rest[11] - rest[0]), p.foot_l, p.toe_l, p.knee_l)
 	_leg(14, root + hips * (rest[14] - rest[0]), p.foot_r, p.toe_r, p.knee_r)
+	_ground_feet(p)
 	# Nobody sees the fingers of people in the distance: their hands stay as they are.
 	if _near or not _posed:
-		_hand(0, fist_l, p.grip_l.length_squared() > 0.25)
-		_hand(1, fist_r, p.grip_r.length_squared() > 0.25)
+		_hand(0, maxf(fist_l, p.fist), p.grip_l.length_squared() > 0.25)
+		_hand(1, maxf(fist_r, p.fist), p.grip_r.length_squared() > 0.25)
 	skeleton.set_bone_pose_position(0, root)
 	# The collar bones follow the shoulders.
 	for s in 2:
@@ -363,6 +412,21 @@ func apply_now(p: Pose) -> void:
 		var q := _g[i] if parent < 0 else _g[parent].inverse() * _g[i]
 		skeleton.set_bone_pose_rotation(i, q.get_rotation_quaternion())
 	_posed = true
+
+
+## The dark place under each shoe. It gets smaller when the foot leaves the ground.
+func _ground_feet(p: Pose) -> void:
+	for i in _spots.size():
+		var foot := p.foot_l if i == 0 else p.foot_r
+		var toe := p.toe_l if i == 0 else p.toe_r
+		if _spots.size() == 1:
+			foot = (p.foot_l + p.foot_r) * 0.5
+			toe = Vector3(0, 0, 1)
+		var k := 1.0 - smoothstep(0.08, 0.30, foot.y)
+		_spots[i].visible = k > 0.05
+		if k > 0.05:
+			var way := Vector3(toe.x, 0, toe.z).normalized()
+			_spots[i].transform = Transform3D(Basis(Vector3.UP, atan2(way.x, way.z)).scaled(Vector3.ONE * k), Vector3(foot.x, 0.021, foot.z) + way * 0.075)
 
 
 ## Where a shoulder is in a pose, without moving any bone.

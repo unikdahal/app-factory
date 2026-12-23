@@ -23,6 +23,12 @@ for i in $(seq 1 60); do sleep 5; adb logcat -d | grep -q 'CC: ball 9' && break;
 adb shell input tap 985 215; sleep 3; shot 4-settings; adb shell input tap 830 1080; sleep 2; shot 4-settings-changed
 adb shell settings put system screen_off_timeout 600000; adb shell input keyevent HOME; sleep 2
 adb shell monkey -p $app -c android.intent.category.LAUNCHER 1; sleep 4; shot 5-back
+# Once more as somebody who has never played: the title, the road, the dream.
+adb shell am force-stop $app; adb shell "run-as $app sh -c 'rm -f files/walk.txt files/career_*.json; ls files'"
+adb shell monkey -p $app -c android.intent.category.LAUNCHER 1; sleep 0.8; shot 6-splash; sleep 11; shot 6-title
+size=$(adb shell wm size | tail -1 | grep -o "[0-9]*x[0-9]*"); w=${size%x*}; h=${size#*x}
+adb shell input tap $((w / 2)) $((h / 2)); sleep 9; shot 7-road
+adb shell input tap $((w / 2)) $((h - w * 69 / 412)); sleep 8; shot 8-dream
 adb logcat -d > out/walk/log.txt
 grep -E "godot|Godot|AndroidRuntime|PhoneBridge" out/walk/log.txt | tail -40
 played=$(grep -c "CC: ball " out/walk/log.txt)

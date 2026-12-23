@@ -12,6 +12,7 @@ var stage: Stage
 var story: Story
 var home: Home
 var done: MatchDone
+var title: TitlePage
 var _match := -1                          # the place in the list, or -1 for practice
 var _after := Callable()
 
@@ -48,6 +49,11 @@ func _ready() -> void:
 	done.sounds = sounds
 	done.theme = hud.theme
 	_layer.add_child(done)
+	title = TitlePage.new()
+	title.sounds = sounds
+	title.theme = hud.theme
+	title.go.connect(_from_title)
+	_layer.add_child(title)
 	home.talk.connect(func(id: String) -> void: through(talk.bind(id)))
 	home.play_match.connect(func(i: int) -> void: through(play_match.bind(i)))
 	home.practice.connect(func() -> void: through(practice))
@@ -90,11 +96,13 @@ func _ready() -> void:
 	if _direct():
 		over.opening = over.balls_ever == 0
 		over.start_over(_new_seed())
-	elif not Career.seen("intro"):
-		_first_time()
+	elif _without_title():
+		_begin(not Career.seen("intro"))
 	else:
 		over.start_over(_new_seed())
-		_go_home()
+		over.paused = true
+		hud.visible = false
+		title.open(not Career.seen("intro"))
 	if Diag.wanted():
 		add_child(Diag.new())
 		return
@@ -155,6 +163,28 @@ func _direct() -> bool:
 	return false
 
 
+## Pictures and tests that want one page of the game go straight to it.
+func _without_title() -> bool:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("what="):
+			return true
+	return false
+
+
+func _from_title(new_career: bool) -> void:
+	through(func() -> void:
+		title.close()
+		_begin(new_career))
+
+
+func _begin(new_career: bool) -> void:
+	if new_career:
+		_first_time()
+	else:
+		over.start_over(_new_seed())
+		_go_home()
+
+
 func tell(scene: String, then: Callable, title := {}) -> void:
 	_after = then
 	hud.visible = false
@@ -173,7 +203,7 @@ func _first_time() -> void:
 		_match = -1
 		over.opening = true
 		over.plan = {}
-		over.start_over(_new_seed()), {"small": Words.say("title_small"), "big": Career.book().title})
+		over.start_over(_new_seed()))
 
 
 func _go_home(page := "home") -> void:
@@ -247,8 +277,10 @@ func practice() -> void:
 func _match_over() -> void:
 	var m: Dictionary = Career.matches()[_match]
 	var d := Career.judge(m, over.results)
+	d.before = Career.step_part()
 	Career.earn(d.coins)
 	Career.set_stars(m.id, d.stars)
+	Career.add_match(d)
 	if d.won:
 		Career.count("wins")
 	_last_won = d.won

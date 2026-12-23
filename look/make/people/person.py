@@ -4,7 +4,7 @@ from paint import *
 import bmesh, random
 from scipy.spatial import cKDTree
 V = mathutils.Vector
-MASKS = __import__('os').environ.get('PEOPLE_SRC', '/home/claude/engine') + '/mpfb2/src/mpfb/data/textures/'
+MASKS = '/home/claude/engine/mpfb2/src/mpfb/data/textures/'
 
 def cos(o):
     a = np.zeros(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get('co', a); return a.reshape(-1, 3)
@@ -58,7 +58,7 @@ class Person:
     # ---- skin -------------------------------------------------------------
     def skin(s):
         c = s.fc; sh, el = s.j['l-shoulder'], s.j['l-elbow']
-        ax = np.abs(c[:, 0]); arm = ax > sh[0] + .55 * (el[0] - sh[0]); neck = (c[:, 2] > s.j['neck'][2] - .13) & (ax < .16)
+        ax = np.abs(c[:, 0]); arm = (ax > sh[0] + .55 * (el[0] - sh[0])) | s.on_arm(c); neck = (c[:, 2] > s.j['neck'][2] - .13) & (ax < .16)
         o = part(s.h, np.nonzero(s.fg & (arm & (c[:, 2] > .6) | neck))[0], 'skin'); s.skin_o = o
         me = o.data; me.uv_layers[0].name = 'old'; new = me.uv_layers.new(name='UV'); me.uv_layers.active = new; new.active_render = True
         n = len(me.loops); ou = np.zeros(n * 2, np.float32); me.uv_layers['old'].data.foreach_get('uv', ou); ou = ou.reshape(-1, 2); uv = ou.copy()
@@ -356,6 +356,11 @@ class Person:
             k0 = knots[0]; way = [k0, k0 + [0, .030, -.004], k0 + [0, .046, -.05], k0 + [.004, .036, -.14], k0 + [0, .030, -st['pony']]]; rope(way, st.get('wide', .030), 6.0); brush(np.array(way[-1]), np.array([0, 0, -1.]), .06, 34, .011)
 
     # ---- clothes ----------------------------------------------------------
+    def on_arm(s, P, wide=.088):
+        """Is this place on an arm? Measured from the bone, because an arm that hangs down is under the shoulder, not beside it."""
+        P = np.asarray(P); X = np.abs(P[..., 0]); a, b = s.j['l-shoulder'], s.j['l-elbow']; d = b - a; L = np.linalg.norm(d); d = d / L; q = np.stack([X - a[0], P[..., 1] - a[1], P[..., 2] - a[2]], -1); t = q @ d; r = np.sqrt(np.maximum((q * q).sum(-1) - t * t, 0))
+        return (X > a[0] + .02) | ((t > .16 * L) & (r < wide))
+
     def limb(s, a, b, P):
         """How far along the limb a-b each point lies, for the left side (points are mirrored)."""
         a, b = s.j[a], s.j[b]; Q = P.copy(); Q[..., 0] = np.abs(Q[..., 0]); d = b - a; return (Q - a) @ d / (d @ d)
@@ -442,6 +447,19 @@ class Person:
             Q[i, :2] = c + d * (r + (t - r) * float(ss(sh[2] - .10, sh[2] - .20, np.array(z))))
         o.data.vertices.foreach_set('co', Q.astype(np.float32).ravel()); o.data.update()
 
+    def skirt(s, o, hem, long, sh, rings=5):
+        """A long shirt goes on below the hips as one round piece, a little wider at its end, never between the legs."""
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        e = [x for x in bm.edges if x.is_boundary and all(v.co.z < hem + .05 and abs(v.co.x) < sh[0] + .06 for v in x.verts)]
+        mid = sum((v.co for x in e for v in x.verts), V((0, 0, 0))) / (2 * len(e))
+        for v in {v for x in e for v in x.verts}: v.co.z = hem
+        for i in range(rings):
+            new = [g for g in bmesh.ops.extrude_edge_only(bm, edges=e)['geom']]
+            for v in (g for g in new if isinstance(g, bmesh.types.BMVert)):
+                v.co.z -= long / rings; v.co.x = mid.x + (v.co.x - mid.x) * 1.014; v.co.y = mid.y + (v.co.y - mid.y) * 1.022
+            e = [g for g in new if isinstance(g, bmesh.types.BMEdge)]
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free()
+
     def drape(s, o, frames, mass=.18, stiff=12, bend=.12, pin=None, walls=(), shrink=0.0):
         only(o)
         for v in o.data.polygons: v.use_smooth = True
@@ -463,10 +481,10 @@ class Person:
 
     def trousers(s, c):
         co = s.fc; o = part(s.h, np.nonzero(s.ft & (co[:, 2] < s.j['l-upper-leg'][2] + .16) & (np.abs(co[:, 0]) < .32))[0], 'trousers'); o.parent = None; o.data.uv_layers.new(name='x')
-        waist = s.j['l-upper-leg'][2] + c.get('rise', .115); an = s.j['l-ankle']; end = c.get('end'); hem = an[2] + .025 if end is None else end
+        waist = s.j['l-upper-leg'][2] + c.get('rise', .115); an = s.j['l-ankle']; end = c.get('end'); hem = an[2] + c.get('up', .025) if end is None else end
         s.cut(o, (0, 0, waist), (0, 0, 1), lambda v: True); s.cut(o, (0, 0, hem), (0, 0, -1), lambda v: True); s.fine(o, 1)
         hip, kn = s.j['l-upper-leg'][2], s.j['l-knee'][2]; w = c.get('loose', .020)
-        s.loose(o, lambda P: w * np.interp(P[:, 2], [hem, kn, hip - .08, hip + .05, waist], [1.45, 1.1, .75, .45, .10])); s.fine(o, 1)
+        s.loose(o, lambda P: w * np.interp(P[:, 2], [hem, (hem + kn) / 2, kn, hip - .08, hip + .05, waist], c.get('cut', [1.45, 1.27, 1.1, .75, .45, .10]))); s.fine(o, 1)
         zmax = cos(o)[:, 2].max(); s.drape(o, c.get('frames', 40), .28, 12, .16, pin=lambda P: ss(zmax - .05, zmax - .015, P[:, 2]), shrink=-c.get('extra', .085)); s.trousers_o = o; return o
 
     def shirt(s, c):
@@ -482,5 +500,5 @@ class Person:
         w = c.get('loose', .016); ch = s.j['spine-2'][2]
         def am(P):
             tt = s.limb('l-shoulder', 'l-elbow', P); arm = ss(sh[0] - .02, sh[0] + .05, np.abs(P[:, 0])); r = np.linalg.norm(P[:, :2] - nk[:2], axis=1)
-            tor = np.interp(P[:, 2], [hem, hip + .06, ch, sh[2] - .06, sh[2] + .04, nk[2]], [1.9, 1.75, 1.5, .8, .30, .10]); return w * (tor * (1 - arm) + arm * np.interp(tt, [0, .4, 1, 2], [.5, 1.1, 1.3, .9]))
-        s.loose(o, am); s.hang(o, hem, ch, sh); s.fine(o, 1); s.pose_now(o); s.drape(o, c.get('frames', 44), .15, 9, .035, shrink=-c.get('extra', .055)); s.rig.animation_data_clear(); [setattr(b, 'rotation_quaternion', (1, 0, 0, 0)) for b in s.rig.pose.bones]; bpy.context.view_layer.update(); s.shirt_o = o; return o
+            tor = np.interp(P[:, 2], [hem, hip + .06, ch, sh[2] - .06, sh[2] + .04, nk[2]], c.get('cut', [1.9, 1.75, 1.5, .8, .30, .10])); return w * (tor * (1 - arm) + arm * np.interp(tt, [0, .4, 1, 2], [.5, 1.1, 1.3, .9]))
+        s.loose(o, am); s.hang(o, hem, ch, sh); c.get('skirt') and s.skirt(o, hem, c['skirt'], sh); s.fine(o, 1); s.pose_now(o); s.drape(o, c.get('frames', 44), .15, 9, .035, shrink=-c.get('extra', .055)); s.rig.animation_data_clear(); [setattr(b, 'rotation_quaternion', (1, 0, 0, 0)) for b in s.rig.pose.bones]; bpy.context.view_layer.update(); s.shirt_o = o; return o

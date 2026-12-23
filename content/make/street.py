@@ -18,8 +18,10 @@ def L(who,face,text,act="",**k):
 
 # ---------------------------------------------------------------- 1
 sc("intro","pitch","gold","tense",
- n("Last evening of May. You wanted to look at the new street. You took the old bat along, so your hands had something to hold."),
- L("bablu",3,"Four to win, one ball left, and our batter has gone home to eat! Who goes home to EAT?"),
+ show("dream","The world final. Sixty thousand people. One ball left. Four runs to win."),
+ show("dream","The bowler turns. You lift your bat. The whole ground holds its breath, and then somebody shouts..."),
+ L("bablu",3,"FOUR TO WIN! ONE BALL LEFT! And our batter has gone home to eat! Who goes home to EAT?"),
+ n("You were dreaming again. With open eyes, by a wall, in a street where you've lived since Tuesday."),
  L("rafi",1,"Then I win. Again. Pack up, it's getting dark anyway.","crossed"),
  L("bablu",0,"Wait, wait. You! By the wall! Yes, you, I can see you. Is that a bat?","point"),
  L("you",3,"It's... sort of a bat."),

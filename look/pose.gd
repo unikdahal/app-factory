@@ -18,6 +18,7 @@ var point_l := Vector3()       # where the fingers go. Zero: straight on from th
 var point_r := Vector3()
 var reach_l := 0.0            # how far the shoulder follows the hand
 var reach_r := 0.0
+var fist := 0.0               # how far the fingers of empty hands are closed
 var foot_l := Vector3(0.11, 0.075, 0)
 var foot_r := Vector3(-0.11, 0.075, 0)
 var toe_l := Vector3(0.12, 0, 1)
@@ -56,6 +57,7 @@ func mix(a: Pose, b: Pose, k: float) -> void:
 	point_r = a.point_r.lerp(b.point_r, k)
 	reach_l = lerpf(a.reach_l, b.reach_l, k)
 	reach_r = lerpf(a.reach_r, b.reach_r, k)
+	fist = lerpf(a.fist, b.fist, k)
 	foot_l = a.foot_l.lerp(b.foot_l, k)
 	foot_r = a.foot_r.lerp(b.foot_r, k)
 	toe_l = a.toe_l.lerp(b.toe_l, k)
@@ -88,6 +90,7 @@ func mirrored() -> Pose:
 	p.point_r = point_l * m
 	p.reach_l = reach_r
 	p.reach_r = reach_l
+	p.fist = fist
 	p.foot_l = foot_r * m
 	p.foot_r = foot_l * m
 	p.toe_l = toe_r * m
@@ -109,6 +112,7 @@ static func gap(a: Pose, b: Pose) -> Pose:
 	p.level = a.level - b.level
 	p.reach_l = a.reach_l - b.reach_l
 	p.reach_r = a.reach_r - b.reach_r
+	p.fist = a.fist - b.fist
 	return p
 
 
@@ -130,6 +134,7 @@ func plus(g: Pose, k: float) -> Pose:
 	p.point_r = point_r + g.point_r * k
 	p.reach_l = reach_l + g.reach_l * k
 	p.reach_r = reach_r + g.reach_r * k
+	p.fist = fist + g.fist * k
 	p.foot_l = foot_l + g.foot_l * k
 	p.foot_r = foot_r + g.foot_r * k
 	p.toe_l = toe_l + g.toe_l * k

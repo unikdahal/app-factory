@@ -23,6 +23,8 @@ var _bar := 0.0
 var _black := 1.0
 var _black_to := 0.0
 var _title := {}
+var _music := "soft"
+var _dreams := 0
 var _title_t := 0.0
 var _wait_choice := false
 var _skipping := false
@@ -128,7 +130,10 @@ func play(scene: String, title := {}) -> void:
 	_wait_choice = false
 	_clear()
 	stage.set_scene(s.place, s.hour, _people(s.lines), s.get("acts", {}), s.get("late", []))
-	sounds.song(s.get("music", "soft"))
+	_music = s.get("music", "soft")
+	_dreams = 0
+	if not (_lines[0] is Dictionary and _lines[0].get("show", "") == "dream"):
+		sounds.song(_music)
 	_at = -1
 	if title.is_empty():
 		_next()
@@ -179,6 +184,9 @@ func _next() -> void:
 	_clear()
 	_shown = 0.0
 	_breath = 0.0
+	if _dreams > 0 and not (l is Dictionary and l.get("show", "") == "dream"):
+		_dreams = 0
+		sounds.song(_music, -10.0)           # awake again
 	if l is Array:
 		if _skipping:
 			_next()
@@ -201,6 +209,12 @@ func _next() -> void:
 		stage.talker = ""
 		insert.open(l.show)
 		_say_note(l.text)
+		if l.show == "dream":
+			# The full ground, and then nobody breathes.
+			_dreams += 1
+			sounds.song("final" if _dreams == 1 else "", -7.0)
+			sounds.play("big_cheer" if _dreams == 1 else "breath", -8.0)
+			return
 		sounds.play({"window": "glass", "letters": "page", "letter12": "page", "photo": "page", "ticket": "page"}.get(l.show, "lift"), -6.0)
 	else:
 		stage.talker = ""

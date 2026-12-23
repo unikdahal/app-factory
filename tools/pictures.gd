@@ -88,6 +88,10 @@ func run() -> void:
 			await near(o)
 		"stance":
 			await stance_(o)
+		"action":
+			await action_(o)
+		"poster":
+			await poster(o)
 		"people":
 			await people(o)
 		"icon":
@@ -229,6 +233,51 @@ func near(o: OverPlay) -> void:
 		await grab(str(i))
 
 
+## You from behind with the bat on the shoulder, on a plain colour, to be cut out for the title picture (tools/poster.py).
+func poster(o: OverPlay) -> void:
+	main.hud.visible = false
+	o.paused = true
+	o.set_process(false)
+	Hours.set_to(a.get("hour", "gold"))
+	Hours.film(true)
+	for c in o.view.get_children():
+		if c is Node3D:
+			c.visible = c == o.view.batter
+		elif c is WorldEnvironment:
+			c.environment.background_mode = Environment.BG_COLOR
+			c.environment.background_color = Color(1, 0, 1)
+	var r := o.view.batter
+	r.shadow.visible = false
+	for s in r._spots:
+		s.visible = false
+	r.transform = Transform3D(Basis(Vector3.UP, PI + 0.10), Vector3())
+	var p := Moves.stand(0.0)
+	p.hips = Vector3(0.02, 0.88, 0)
+	p.foot_l = Vector3(0.17, 0.075, 0.06)
+	p.foot_r = Vector3(-0.15, 0.075, -0.05)
+	p.toe_l = Vector3(0.30, 0, 1)
+	p.toe_r = Vector3(-0.22, 0, 1)
+	p.hips_turn = Vector3(0.02, 0.0, -0.03)
+	p.chest_turn = Vector3(-0.03, -0.06, 0.02)
+	p.look = Vector3(1.6, 4.2, 9.0)
+	p.hand_l = Vector3(0.33, 0.80, 0.05)
+	p.elbow_l = Vector3(0.7, 0.0, -0.7)
+	p.elbow_r = Vector3(-0.8, -0.5, -0.1)
+	p.bat_at = Vector3(-0.225, 1.19, 0.29)
+	p.bat_down = Vector3(-0.03, 0.74, -0.67).normalized()
+	p.bat_face = Vector3(-0.1, 0.7, 0.7)
+	Rig.cut()
+	o.view.pose_runner(r, o.view.bat, p)
+	for s in r._spots:
+		s.visible = false
+	o.cam.fov = 22.0
+	o.cam.position = Vector3(0.0, 1.05, 5.3)
+	o.cam.look_at(Vector3(0.0, 0.93, 0))
+	for i in 4:
+		await process_frame
+	await grab("0")
+
+
 ## The batter before the ball, from all sides. line = which poses, kind = 1 only the hands.
 func stance_(o: OverPlay) -> void:
 	main.hud.visible = false
@@ -331,6 +380,48 @@ func poses(o: OverPlay) -> void:
 		st._pos += Vector3(0.45, 0.1, 1.6) * (Vector3(1, 1, -1) if act == "sit" else Vector3.ONE)
 		await _wait(8)
 		await grab(act if act != "" else "none")
+
+
+## One movement as a row of pictures. line = bowl, run, jog, sprint_bat, throw, catch, low, field. kind = the kind of ball,
+## angle = where the eye stands around the person (0 in front, 90 at his left side), times = from,to,step.
+func action_(o: OverPlay) -> void:
+	main.hud.visible = false
+	o.paused = true
+	o.set_process(false)
+	o.view.ball.visible = false
+	o.view.ball_shadow.visible = false
+	o.view.show_mark(Vector3(), 0, 0)
+	var r: Rig = o.view.bowler
+	for f in o.view.fielders + o.view.watchers + [o.view.batter, o.view.partner]:
+		f.visible = false
+	r.position = Vector3(0, 0, -8)
+	r.rotation = Vector3.ZERO
+	var line: String = a.line
+	var st: Strip = {"bowl": Moves.bowl(int(a.kind)), "throw": Moves.throw_in(), "catch": Moves.catch_ball(2.0), "low": Moves.catch_ball(0.6), "dive": Moves.dive(0.7)}.get(line)
+	var span: Array = String(a.times).split(",") if a.times != "" else (["-0.60", "0.96", "0.12"] if line == "bowl" else ["0", "1", "0.125"])
+	var t := float(span[0])
+	var way := deg_to_rad(float(a.angle))
+	var i := 0
+	while t <= float(span[1]) + 0.001:
+		var p: Pose
+		match line:
+			"run": p = Moves.run(t, 6.0)
+			"jog": p = Moves.run(t, 3.0)
+			"field": p = Moves.ready_to_field(sin(t * TAU))
+			"pick": p = Moves.pick_up()
+			"cheer": p = Moves.cheer(t)
+			_: p = st.at(t)
+		Rig.cut()
+		r.apply_now(p)
+		o.cam.fov = 26.0
+		var mid := r.position + Vector3(0, 1.02, p.hips.z)
+		o.cam.position = mid + Vector3(sin(way), 0.12, cos(way)) * 5.4
+		o.cam.look_at(mid)
+		for k in 2:
+			await process_frame
+		await grab("%02d" % i)
+		i += 1
+		t += float(span[2])
 
 
 ## Every shot of the shot book at four moments, seen from the off side and a little from in front.
@@ -495,31 +586,50 @@ func faces(o: OverPlay) -> void:
 	main.hud.visible = false
 	o.paused = true
 	o.set_process(false)
-	for f in o.view.fielders + o.view.watchers + [o.view.bowler, o.view.batter]:
-		f.visible = false
+	Hours.set_to(a.get("hour", "gold"))
+	Hours.film(true)
+	for c in o.view.get_children():
+		if c is Node3D:
+			c.visible = false
+		elif c is WorldEnvironment:
+			c.environment.background_mode = Environment.BG_COLOR
+			c.environment.background_color = Color(1, 0, 1)
 	for who: String in Cast.PEOPLE:
+		if a.line != "0.5" and not who in a.line.split(","):
+			continue
 		var r := Cast.make(who, false)
 		o.view.add_child(r)
 		r.position = Vector3(3, 0, -6)
-		r.rotation.y = 4.1
+		var way := float(a.get("way", "2.75"))              # from where the eye looks
+		r.rotation.y = way - 0.22
 		var p := Moves.stand(0.3)
-		p.look = Vector3(0.25, 1.55, 6)
-		r.apply(p)
+		p.look = Vector3(1.0, 1.60, 6)
+		r.apply_now(p)
 		r.face(1)
 		for i in 12:
 			await process_frame
 		var head := r.global_transform * r.head_at
-		o.cam.fov = 17.0
-		o.cam.position = head + Vector3(sin(4.3), 0.05, cos(4.3)) * 1.35
-		o.cam.look_at(head + Vector3(0, -0.02, 0))
+		o.cam.fov = 13.0
+		o.cam.position = head + Vector3(sin(way), 0.03, cos(way)) * 1.45
+		o.cam.look_at(head + Vector3(0, -0.050, 0))
 		for i in 2:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		var img := root.get_texture().get_image()
 		var n := mini(img.get_width(), img.get_height())
 		img = img.get_region(Rect2i((img.get_width() - n) / 2, (img.get_height() - n) / 2, n, n))
-		img.resize(192, 192, Image.INTERPOLATE_LANCZOS)
 		img.convert(Image.FORMAT_RGBA8)
+		# The team colour behind the head, lighter in the middle.
+		for y in n:
+			for x in n:
+				var c := img.get_pixel(x, y)
+				var m := clampf((minf(c.r, c.b) - c.g - 0.30) / 0.40, 0.0, 1.0)
+				if m > 0.0:
+					var q := Vector2(x, y) / n - Vector2(0.5, 0.42)
+					var g := Color("#3E6FB8").lerp(Color("#152A58"), smoothstep(0.05, 0.62, q.length()))
+					var clean := Color(maxf(0.0, c.r - m), c.g, maxf(0.0, c.b - m))
+					img.set_pixel(x, y, clean.lerp(g, m) if m > 0.98 else Color(clean.r + g.r * m, clean.g + g.g * m, clean.b + g.b * m))
+		img.resize(192, 192, Image.INTERPOLATE_LANCZOS)
 		for y in 192:
 			for x in 192:
 				var d := Vector2(x - 95.5, y - 95.5).length()

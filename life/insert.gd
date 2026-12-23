@@ -16,6 +16,8 @@ func open(name_: String) -> void:
 	what = name_
 	_t = 0.0
 	visible = true
+	if what == "dream":
+		_photo = load("res://look/story/dream.jpg")
 	if what == "photo" and ResourceLoader.exists("res://look/story/photo.jpg"):
 		_photo = load("res://look/story/photo.jpg")
 
@@ -28,6 +30,13 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	var k := 1.0 - pow(1.0 - clampf(_t / 0.35, 0.0, 1.0), 3.0)
+	if what == "dream":
+		# The whole picture, slowly coming nearer.
+		var s := _photo.get_size()
+		var z := maxf(size.x / s.x, size.y / s.y) * (1.02 + 0.012 * minf(_t, 9.0))
+		draw_texture_rect(_photo, Rect2((size - s * z) * Vector2(0.5, 0.62), s * z), false)
+		draw_rect(Rect2(0, size.y * 0.62, size.x, size.y * 0.38), Color(0.0, 0.02, 0.05, 0.45))
+		return
 	draw_rect(Rect2(Vector2(), size), Color(0.02, 0.03, 0.07, 0.72 * k))
 	var c := Vector2(size.x * 0.5, size.y * 0.40 + (1.0 - k) * 40.0)
 	draw_set_transform(c, deg_to_rad(-3.0 + 3.0 * (1.0 - k)) + 0.006 * sin(_t * 0.8), Vector2.ONE * (0.92 + 0.08 * k) * (1.0 + 0.012 * _t if _t < 6.0 else 1.072) * size.x / 412.0)

@@ -2,7 +2,7 @@
 from person import *
 import trimesh, struct, json
 from PIL import Image, ImageDraw, ImageFont
-FONT = str(__import__('pathlib').Path(__file__).resolve().parents[2] / 'font') + '/'
+FONT = '/home/claude/app-factory/look/font/'
 MAIN = ["pelvis", "spine", "chest", "neck", "head", "arm_l", "fore_l", "hand_l", "arm_r", "fore_r", "hand_r", "leg_l", "shin_l", "foot_l", "leg_r", "shin_r", "foot_r"]
 FING = [f + '_0' + k + '_' + s for s in 'lr' for f in ('thumb', 'index', 'middle', 'ring', 'pinky') for k in '123']
 BONES = MAIN + ["clav_l", "clav_r", "twist_l", "twist_r", "toe_l", "toe_r"] + FING + ["armt_l", "armt_r"]
@@ -57,8 +57,10 @@ def soften(o, W, rounds):
         A = np.zeros_like(W); np.add.at(A, e[:, 0], W[e[:, 1]]); np.add.at(A, e[:, 1], W[e[:, 0]]); W = W * .4 + A / cnt * .6
     return W
 
-def dec(o, ratio):
-    only(o); m = o.modifiers.new('d', 'DECIMATE'); m.ratio = ratio; m.use_symmetry = False; bpy.ops.object.modifier_apply(modifier='d')
+def dec(o, ratio, keep=None):
+    only(o); m = o.modifiers.new('d', 'DECIMATE'); m.ratio = ratio; m.use_symmetry = False
+    if 'rim' in o.vertex_groups: m.vertex_group = 'rim'; m.invert_vertex_group = True; m.vertex_group_factor = 3.0
+    bpy.ops.object.modifier_apply(modifier='d')
 def smooth_all(o): o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons))
 def T3(o):
     o.data.calc_loop_triangles(); return np.array([t.vertices[:] for t in o.data.loop_triangles])
@@ -71,18 +73,18 @@ class Game:
         p = g.p; hi = {}
         for o in (p.shirt_o, p.trousers_o, p.shoes_o): smooth_all(o); hi[o.name] = (cos(o), T3(o), np.array([v.normal[:] for v in o.data.vertices], np.float32))
         # what can be seen of the skin
-        o = p.skin_o; c = np.array([f.center[:] for f in o.data.polygons]); sl = g.wear.get('sleeve', .62); arm = p.limb('l-shoulder', 'l-elbow', c); fa = p.limb('l-elbow', 'l-hand', c); far = np.abs(c[:, 0]) > p.j['l-shoulder'][0] + .02
+        o = p.skin_o; c = np.array([f.center[:] for f in o.data.polygons]); sl = g.wear.get('sleeve', .62); arm = p.limb('l-shoulder', 'l-elbow', c); fa = p.limb('l-elbow', 'l-hand', c); far = p.on_arm(c)
         zc = p.shirt_o.data and np.array(cos(p.shirt_o))[:, 2].max(); vis = np.where(far, (arm > sl - .28) if sl <= 1 else (fa > sl - 1.22), c[:, 2] > zc - .085)
         bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[f for f in bm.faces if not vis[f.index]], context='FACES'); bm.to_mesh(o.data); bm.free(); smooth_all(o)
         full = cos(o).copy(); shapes = g.faces(o)
         # hands and scalp need fewer points than the face
         vg = o.vertex_groups.new(name='thin'); X = np.abs(full[:, 0]); eye = p.j['l-eye']; fr = 1 - np.clip(np.linalg.norm((full - [0, eye[1], eye[2] - .03]) / [1.0, 1.15, 1.0], axis=1) / .115, 0, 1); keep = ss(0, .5, fr)
         for i, k in enumerate(keep): vg.add([i], float(max(.0, 1 - k)), 'REPLACE')
-        only(o); m = o.modifiers.new('d', 'DECIMATE'); m.ratio = g.wear.get('skin_ratio', .50); m.vertex_group = 'thin'; m.vertex_group_factor = 1.6; bpy.ops.object.modifier_apply(modifier='d'); o.vertex_groups.remove(o.vertex_groups['thin'])
+        only(o); m = o.modifiers.new('d', 'DECIMATE'); m.ratio = g.wear.get('skin_ratio', .50); m.vertex_group = 'thin'; m.vertex_group_factor = g.wear.get('thin', 1.6); bpy.ops.object.modifier_apply(modifier='d'); o.vertex_groups.remove(o.vertex_groups['thin'])
         near = cKDTree(full); d, ix = near.query(cos(o), k=3); w = 1 / (d + 1e-6); w /= w.sum(1, keepdims=True); sh = {k: (v[ix] * w[..., None]).sum(1) for k, v in shapes.items()}
         # clothes: fewer points, one picture for all three
-        zt = cos(p.shirt_o)[:, 2].min() + .17; t = p.trousers_o; bm = bmesh.new(); bm.from_mesh(t.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z > zt], context='FACES'); bm.to_mesh(t.data); bm.free()
-        dec(p.shirt_o, 3400 / len(T3(p.shirt_o))); dec(t, 2300 / len(T3(t))); dec(p.shoes_o, 2000 / len(T3(p.shoes_o)))
+        zt = cos(p.shirt_o)[:, 2].min() + g.wear.get('under', .11); t = p.trousers_o; bm = bmesh.new(); bm.from_mesh(t.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z > zt], context='FACES'); bm.to_mesh(t.data); bm.free()
+        [g.rims(o) for o in (p.shirt_o, t)]; dec(p.shirt_o, g.wear.get('fine', 1.0) * 3400 / len(T3(p.shirt_o))); dec(t, g.wear.get('fine', 1.0) * 2300 / len(T3(t))); dec(p.shoes_o, 2000 / len(T3(p.shoes_o)))
         for o in (p.shirt_o, t, p.shoes_o):
             for u in list(o.data.uv_layers): o.data.uv_layers.remove(u)
             o.data.uv_layers.new(name='UV'); smooth_all(o); g.seams(o)
@@ -91,11 +93,22 @@ class Game:
         cloth = [tris(o) for o in L]; skin = tris(p.skin_o); g.bake(cloth, L, hi, skin); cloth, skin = g.tuck(L, cloth, skin)
         g.add('skin', p.skin_o, skin, shapes=sh); g.join('cloth', L, cloth); g.plain('eyes', p.eyes_o); g.plain('lashes', p.lash_o, near, shapes); g.plain('hair', p.hair_o, col=True); g.shade(L); g.save()
 
+    def rims(g, o):
+        """Hems and collars become clean lines: each edge is smoothed along itself, and keeps its points when the rest gets lighter."""
+        bm = bmesh.new(); bm.from_mesh(o.data); rim = [v for v in bm.verts if v.is_boundary]; near = {v: [e.other_vert(v) for e in v.link_edges if e.is_boundary] for v in rim}
+        for it in range(24):
+            new = {v: v.co * .5 + (n[0].co + n[1].co) * .25 for v, n in near.items() if len(n) == 2}
+            for v, c in new.items(): v.co = c
+        ring = set(rim); inner = {w for v in rim for e in v.link_edges for w in [e.other_vert(v)]} - ring
+        for it in range(3):
+            for v in inner: v.co = v.co * .5 + sum((e.other_vert(v).co for e in v.link_edges), V((0, 0, 0))) / len(v.link_edges) * .5
+        idx = [v.index for v in rim]; idx2 = [v.index for v in inner]; bm.to_mesh(o.data); bm.free(); vg = o.vertex_groups.new(name='rim'); vg.add(idx, .75, 'REPLACE'); vg.add(idx2, .4, 'REPLACE')
+
     def tuck(g, L, cloth, skin):
         """What lies under the shirt goes a little inward, so it never shows through."""
         p = g.p; S = cos(p.shirt_o); hem = S[:, 2].min(); LOWER.clear(); LOWER['z'] = hem + .16; zc = np.percentile(S[np.abs(S[:, 0]) < .08][:, 2], 99); weights(p.trousers_o, np.arange(1), np.zeros((1, 3)), g.fore)
-        vi, P, N, U, I = cloth[1]; k = ss(hem + .005, hem + .06, P[:, 2]); P = P - N * (k * .016)[:, None]; cloth[1] = (vi, P, N, U, I)
-        vi, P, N, U, I = skin; sh, el = p.j['l-shoulder'], p.j['l-elbow']; far = np.abs(P[:, 0]) > sh[0] + .02; near, _ = cKDTree(S).query(P); neck = ~far & (P[:, 2] < zc + .02); d = S[cKDTree(S).query(P)[1]] - P; under = (d * N).sum(1) > -.002
+        vi, P, N, U, I = cloth[1]; k = ss(hem - .015, hem + .035, P[:, 2]); P = P - N * (k * .022)[:, None]; cloth[1] = (vi, P, N, U, I)
+        vi, P, N, U, I = skin; sh, el = p.j['l-shoulder'], p.j['l-elbow']; far = p.on_arm(P); near, _ = cKDTree(S).query(P); neck = ~far & (P[:, 2] < zc + .02); d = S[cKDTree(S).query(P)[1]] - P; under = (d * N).sum(1) > -.002
         k = np.where(neck & under & (P[:, 2] < zc - .012), .012, 0) + np.where(far & under & (near < .03) & (p.limb('l-shoulder', 'l-elbow', P) < g.wear.get('sleeve', .62) - .05), .008, 0); return cloth, (vi, P - N * k[:, None], N, U, I)
 
     def seams(g, o):
@@ -108,7 +121,7 @@ class Game:
         for name, mixd in SHAPES.items():
             D = np.zeros_like(full)
             for unit, w in mixd.items():
-                f = __import__('os').environ.get('PEOPLE_SRC', '/home/claude/engine') + '/mpfb2/src/mpfb/data/targets/expression/units/caucasian/%s.target.gz' % unit
+                f = '/home/claude/engine/mpfb2/src/mpfb/data/targets/expression/units/caucasian/%s.target.gz' % unit
                 for ln in gzip.open(f, 'rt'):
                     q = ln.split()
                     if len(q) == 4 and q[0].isdigit(): D[int(q[0])] += np.array([float(q[1]), -float(q[3]), float(q[2])]) * .1 * w
@@ -136,7 +149,7 @@ class Game:
             bc = trimesh.triangles.points_to_barycentric(hm.triangles[ti], loc); hnr = (hn[hf[ti]] * bc[..., None]).sum(1); hnr /= np.linalg.norm(hnr, axis=1, keepdims=True) + 1e-9; fl = (hnr * nn[ri]).sum(1) < 0; hnr[fl] *= -1
             tb = tt - nn * (tt * nn).sum(1, keepdims=True); tb /= np.linalg.norm(tb, axis=1, keepdims=True) + 1e-9; bb = np.cross(nn, tb) * np.sign(sg)[:, None]
             tn = np.stack([(hnr * tb[ri]).sum(1), (hnr * bb[ri]).sum(1), np.maximum((hnr * nn[ri]).sum(1), .2)], 1); nor[y[ri], x[ri]] = tn / np.linalg.norm(tn, axis=1, keepdims=True)
-            av = shut(pp, nn, 40); ao[y, x] = np.where((o.name.startswith('trousers')) & (pp[:, 2] > cos(p.shirt_o)[:, 2].min() - .01), np.maximum(av, .55), av); Pm = np.zeros((W, W, 3), np.float32); Pm[y, x] = pp; Nm = np.zeros((W, W, 3), np.float32); Nm[y, x] = nn; c = getattr(g, 'paint_' + o.name.split('.')[0])(Pm, Nm, m); col[m > 0] = c[m > 0]; mask |= m
+            av = shut(pp, nn, 40); ao[y, x] = np.where((o.name.startswith('trousers')) & (pp[:, 2] > cos(p.shirt_o)[:, 2].min() - .01), np.maximum(av, .55), av); ap = p.j['l-shoulder']; arm_pit = np.exp(-(np.linalg.norm(np.stack([np.abs(pp[:, 0]) - ap[0] + .01, pp[:, 1] - ap[1], pp[:, 2] - ap[2] + .09], 1), axis=1) / .10) ** 2); ao[y, x] = np.maximum(ao[y, x], .62 * arm_pit * o.name.startswith('shirt')); Pm = np.zeros((W, W, 3), np.float32); Pm[y, x] = pp; Nm = np.zeros((W, W, 3), np.float32); Nm[y, x] = nn; c = getattr(g, 'paint_' + o.name.split('.')[0])(Pm, Nm, m); col[m > 0] = c[m > 0]; mask |= m
         nor = cv2.GaussianBlur(nor, (0, 0), .6); nor /= np.linalg.norm(nor, axis=2, keepdims=True); ao = cv2.GaussianBlur(bleed(ao.astype(np.float32), mask, 4), (0, 0), 1.0); ao = np.clip(ao * 1.12, 0, 1)
         g.write(bleed(col, mask), bleed(ao, mask), 'cloth_c'); g.write(bleed(nor, mask) * .5 + .5, None, 'cloth_n')
         vi, P, N, U, I = skin; S = p.size; val = np.concatenate([P, N], 1)[I]; h = 512; M, m = raster(U[I], val, h, h); y, x = np.nonzero(m); nn = M[y, x, 3:6]; nn /= np.linalg.norm(nn, axis=1, keepdims=True); a = np.ones((h, h), np.float32); a[y, x] = shut(M[y, x, :3], nn, 64)
@@ -154,31 +167,44 @@ class Game:
         return c
     def paint_shirt(g, P, N, m):
         w = g.wear; p = g.p; base = np.array(w['shirt'], np.float32); two = np.array(w.get('second', (.9, .88, .82)), np.float32); c = np.ones(P.shape, np.float32) * base; z = P[..., 2]; X = P[..., 0]; kind = w.get('pattern', 'plain')
-        S = cos(p.shirt_o); hem = S[:, 2].min(); arm = p.limb('l-shoulder', 'l-elbow', P); far = np.abs(X) > p.j['l-shoulder'][0] + .03; ch = p.j['l-shoulder'][2] - .105; neck = p.j['neck']
-        body = ~far
+        S = cos(p.shirt_o); hem = S[:, 2].min(); arm = p.limb('l-shoulder', 'l-elbow', P); far = p.on_arm(P, .105); ch = p.j['l-shoulder'][2] - .105; neck = p.j['neck']
+        body = ~far; A = lambda d, w=.0016: np.clip(.5 + d / w, 0, 1)                      # a clean edge, d metres inside
+        L1 = np.linalg.norm(p.j['l-elbow'] - p.j['l-shoulder']); se = w.get('sleeve', .62)
+        # the middle and the size of the body at every height, so that a seam runs down in one line
+        Sb = S[np.abs(S[:, 0]) < p.j['l-shoulder'][0] - .01]; zz = np.linspace(hem, neck[2], 40); q_ = np.array([[(b[:, 1].min() + b[:, 1].max()) / 2, np.ptp(b[:, 1]) / 2, np.abs(b[:, 0]).max()] if len(b) > 5 else [np.nan] * 3 for b in (Sb[np.abs(Sb[:, 2] - h_) < .02] for h_ in zz)])
+        for k_ in range(3): v_ = q_[:, k_]; ok_ = ~np.isnan(v_); v_[:] = np.interp(zz, zz[ok_], v_[ok_]); q_[:, k_] = np.convolve(np.pad(v_, 6, 'edge'), np.ones(13) / 13, 'valid')
+        th = np.abs(np.arctan2((P[..., 1] - np.interp(z, zz, q_[:, 0])) / np.interp(z, zz, q_[:, 1]), np.abs(X) / np.interp(z, zz, q_[:, 2])))      # 0 at the side seam
+        dark = np.array(w.get('panel', (.05, .12, .22)), np.float32)
         if kind == 'band':
-            c[body & (z > ch - .055) & (z < ch + .01)] = two; c[body & (z > ch + .020) & (z < ch + .032)] = two; c[far & (arm > .34) & (arm < .44)] = two
-        elif kind == 'stripes': c[(np.where(far, arm * .24, z) * 15 % 1) < .34] = two
+            c = mix(c, two, body * np.maximum(A(np.minimum(z - ch + .055, ch + .01 - z)), A(np.minimum(z - ch - .020, ch + .032 - z)))); c = mix(c, two, far * A(np.minimum(arm - se + .20, se - .12 - arm) * L1))
+        elif kind == 'sport':
+            # a cricket shirt: dark sides with a thin white line, dark cuffs, a line across the shoulders
+            side = body * A((.50 - th) * .13); line = body * A(.0035 - np.abs((.53 - th) * .13)); c = mix(c, dark, side); c = mix(c, two, line)
+            cu = far * A((arm - se + .115) * L1); c = mix(c, dark, cu); c = mix(c, two, far * A(.0032 - np.abs((arm - se + .135) * L1)))
+            yoke = body * A(.0030 - np.abs(z - ch - .055 - .25 * np.maximum(0, .10 - np.abs(X)))) * (N[..., 1] > 0); c = mix(c, two, yoke * .9)
+        elif kind == 'stripes': f_ = np.where(far, arm * .24, z) * 15 % 1; c = mix(c, two, A(np.minimum(f_, .34 - f_) / 15))
         elif kind == 'check':
             u = (np.where(np.abs(N[..., 1]) > .5, X, P[..., 1]) * 26) % 1; v = (np.where(far, arm * .24, z) * 26) % 1; c *= (1 - .22 * (u < .3) - .22 * (v < .3))[..., None]; c = mix(c, two, ((u > .6) & (u < .66) | (v > .6) & (v < .66)) * .6)
-        elif kind == 'raglan': c[far & (arm > .1) | (far & (arm > -.4))] = two
+        elif kind == 'raglan': c = mix(c, two, A((np.abs(X) - p.j['l-shoulder'][0] - .03) * .8))
         def text(t, size, zc, back, colour):
             f = ImageFont.truetype([os.path.join(FONT, q) for q in os.listdir(FONT) if q.endswith('latin-800.ttf')][0], 240); im = Image.new('L', (1024, 320), 0); d = ImageDraw.Draw(im); b = d.textbbox((0, 0), t, font=f); d.text((512 - (b[0] + b[2]) / 2, 160 - (b[1] + b[3]) / 2), t, 255, font=f); a = np.array(im, np.float32) / 255
             u = (X * (-1 if back else 1)) / size * 240 + 512; v = 160 - (z - zc) / size * 240; k = cv2.remap(a, u.astype(np.float32), v.astype(np.float32), cv2.INTER_LINEAR); k = k * body * ((N[..., 1] > .15) if back else (N[..., 1] < -.15)); return mix(c, np.array(colour, np.float32), k * .95)
         if 'name' in w: c = text(w['name'], .075, ch + .045, True, w.get('ink', two))
-        if 'number' in w: c = text(str(w['number']), .26, ch - .13, True, w.get('ink', two))
+        if 'number' in w: c = text(str(w['number']), .215, ch - .075, True, w.get('ink', two))
         if 'front' in w: c = text(w['front'], w.get('front_size', .075), ch - .02, False, w.get('ink', two))
         c = g.weave(P, c, w.get('dirt', .10)); st = lambda d: 1 - .30 * np.exp(-(d / .0011) ** 2)
-        for e in (.018, .021): c *= st(z - hem - e)[..., None]
+        bm = bmesh.new(); bm.from_mesh(p.shirt_o.data); low = np.array([v.co[:] for v in bm.verts if v.is_boundary and v.co.z < hem + .09 and abs(v.co.x) < p.j['l-shoulder'][0] + .06]); bm.free(); dl = np.full(P.shape[:2], 1., np.float32)
+        if len(low) > 2: k = body & (m > 0) & (z < hem + .14); dl[k] = cKDTree(np.concatenate([low, (low[1:] + low[:-1]) / 2])).query(P[k])[0]
+        for e in (.018, .021): c *= st(dl - e)[..., None]
         L0 = np.linalg.norm(p.j['l-elbow'] - p.j['l-shoulder']); c *= np.where(far, st((arm - (w.get('sleeve', .62) - .085)) * L0), 1)[..., None]
         # the collar follows the real edge of the cloth
         bm = bmesh.new(); bm.from_mesh(p.shirt_o.data); rim = np.array([v.co[:] for v in bm.verts if v.is_boundary and v.co.z > neck[2] - .10 and abs(v.co.x) < .13]); bm.free(); rim = np.concatenate([rim, (rim[1:] + rim[:-1]) / 2]) if len(rim) > 2 else S[:1]
         d = np.full(P.shape[:2], 1., np.float32); k = body & (m > 0) & (z > neck[2] - .16); d[k] = cKDTree(rim).query(P[k])[0]; k = ss(.0205, .0185, d)
-        c = mix(c, (two if w.get('collar', True) else base) * (1 - .12 * (np.sin(np.arctan2(P[..., 1] - neck[1], X) * 170) > 0))[..., None], k); c *= st(d - .0215)[..., None]; return np.clip(c, 0, 1)
+        c = mix(c, (dark if kind == 'sport' else two if w.get('collar', True) else base) * (1 - .12 * (np.sin(np.arctan2(P[..., 1] - neck[1], X) * 170) > 0))[..., None], k); c *= st(d - .0215)[..., None]; return np.clip(c, 0, 1)
     def paint_trousers(g, P, N, m):
         w = g.wear; p = g.p; c = np.ones(P.shape, np.float32) * np.array(w['trousers'], np.float32); z = P[..., 2]; hem = cos(p.trousers_o)[:, 2].min(); side = np.abs(P[..., 0]); hipx = np.interp(z, [p.j['l-ankle'][2], p.j['l-knee'][2], p.j['l-upper-leg'][2]], [p.j['l-ankle'][0], p.j['l-knee'][0], p.j['l-upper-leg'][0]]); ox = side - hipx
         ang = np.arctan2(P[..., 1] - np.interp(z, [p.j['l-ankle'][2], p.j['l-knee'][2], p.j['l-upper-leg'][2]], [p.j['l-ankle'][1], p.j['l-knee'][1], p.j['l-upper-leg'][1]]), ox)
-        if 'pipe' in w: c = mix(c, np.array(w['pipe'], np.float32), (np.abs(ang) < .16) * 1.0)
+        if 'pipe' in w: q_ = np.abs(ang); c = mix(c, np.array(w['pipe'], np.float32), np.clip(.5 + (.15 - q_) * 45, 0, 1) - (np.clip(.5 + (.045 - q_) * 45, 0, 1) if w.get('twice') else 0))
         c = g.weave(P, c, w.get('dirt', .10) * 1.2 + .25 * 0); fade = np.exp(-((z - p.j['l-knee'][2]) / .10) ** 2) * ss(0, -.05, P[..., 1]); c *= (1 + .22 * fade * w.get('worn', 1))[..., None]
         c = mix(c, np.array([.52, .40, .29], np.float32), ss(hem + .16, hem, z) * .30 * noise(P, 60, 3)); s = 1 - .30 * np.exp(-((z - hem - .02) / .0012) ** 2) - .25 * np.exp(-(ang / .012) ** 2); return np.clip(c * s[..., None], 0, 1)
     def paint_shoes(g, P, N, m):

@@ -28,6 +28,16 @@ static func shader(name: String) -> ShaderMaterial:
 	return m
 
 
+static var _contact: ShaderMaterial
+
+
+static func contact() -> ShaderMaterial:
+	if _contact == null:
+		_contact = ShaderMaterial.new()
+		_contact.shader = load("res://look/shaders/contact.gdshader")
+	return _contact
+
+
 static func shadow_material() -> ShaderMaterial:
 	if _shadow == null:
 		_shadow = shader("ground_shadow")

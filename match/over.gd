@@ -67,6 +67,9 @@ var _decide_at := 0.0
 var _contact := 0.0                       # seconds after the release at which bat and ball meet
 var _hit_from := Vector3()
 var _path := PackedVector3Array()
+var _pace := PackedFloat32Array()        # how fast each fielder runs now
+var _round_no := PackedFloat32Array()    # and how far his feet have turned
+var _round := {}                          # on which side the bowler runs round somebody
 var _bat_pose: Pose
 var _lift := 0.0                          # 0 bat down, 1 bat up
 var _breath := 0.0
@@ -209,6 +212,8 @@ func next_ball(first := false) -> void:
 	_heard.clear()
 	_trail.clear()
 	_path.clear()
+	_round.clear()
+	_pace.fill(0.0)
 	_feet = 0.0
 	_run_up = RUN_UP if first or not _early_tap else RUN_UP_QUICK
 	_early_tap = false
@@ -423,6 +428,43 @@ func _decide(s: Dictionary) -> void:
 		# The rules start at the middle of the bat, the picture where they really met.
 		var k := maxf(0.0, 1.0 - i / 45.0)
 		_path.append(view.world(raw[i], raw[i + 1], raw[i + 2]) + off * k * k)
+	_let_it_fall()
+
+
+## The rules say who catches the ball as soon as he can reach it, high over his head. Nobody catches like that when he has a choice:
+## he lets it come down to his chest, or it nearly gets away and he throws himself at it. Only the picture changes, never the result.
+func _let_it_fall() -> void:
+	var n := _path.size()
+	if _result.out != BallRule.Out.CAUGHT or n < 4 or _path[n - 1].y < 1.6:
+		return
+	var who: int = _result.fielder
+	if who < 0 or who >= _fielder_at.size():
+		return
+	var home := _fielder_at[who]
+	var tall: float = view.fielders[who].scale.y
+	var v := (_path[n - 1] - _path[n - 2]) / float(_result.step)
+	var p := _path[n - 1]
+	var more := PackedVector3Array()
+	var chest := -1
+	var low := -1
+	while more.size() < 48 and p.y > 0.5 * tall:
+		v.y -= 9.8 * float(_result.step)
+		p += v * float(_result.step)
+		more.append(p)
+		var far := Vector2(p.x - home.x, p.z - home.z).length()
+		var time: float = _result.gather_at + more.size() * float(_result.step) - BallRule.FIELDER_WAIT * 0.7
+		if chest < 0 and v.y < 0.0 and p.y < 1.42 * tall and far / time < 3.6:
+			chest = more.size()
+		if v.y < 0.0 and p.y < 0.95 * tall and far > 2.8 and (far - Moves.REACH) / time > 3.6 and (far - Moves.REACH) / time < 6.6:
+			low = more.size()
+	var take := chest if chest > 0 else low
+	if take < 0:
+		return
+	_path.append_array(more.slice(0, take))
+	_result.gather_at += take * float(_result.step)
+	for e: Array in _result.events:
+		if e[1] == "caught":
+			e[0] = _result.gather_at
 
 
 func _process(real_dt: float) -> void:
@@ -818,7 +860,9 @@ func _hands_of(i: int) -> Vector3:
 	var r := _who(i)
 	if r == null:
 		return _path[_path.size() - 1] if not _path.is_empty() else Vector3()
-	return r.global_transform * ((r.hand_l.origin + r.hand_r.origin) * 0.5 + Vector3(0, 0.03, 0.05))
+	# Between both hands, and in the right one when he lifts it up.
+	var both := (r.hand_l.origin + r.hand_r.origin) * 0.5 + Vector3(0, 0.03, 0.05)
+	return r.global_transform * both.lerp(r.holds(1), smoothstep(0.22, 0.55, r.hand_l.origin.distance_to(r.hand_r.origin)))
 
 
 func _event(e: Array, p: Vector3) -> void:
@@ -1036,7 +1080,10 @@ func _show_bowler(t: float) -> void:
 	if t < 0.95:
 		r.position = Vector3(0.52, 0, BOWLER_Z)
 		StreetView.turn_to(r, Vector3(0, 0, 1))
-		r.apply(_bowl.at(t))
+		# It begins with the running step he is in, so nothing has to be softened, and the arm stays as straight as it is meant.
+		var p := _bowl.at(t)
+		r.hold(p)
+		r.apply_now(p)
 		return
 	if state == State.AFTER and _result.get("gather_at", -1.0) >= 0.0 and _who(_result.fielder) == r:
 		return                                            # he runs after the ball himself
@@ -1051,7 +1098,10 @@ func _show_bowler(t: float) -> void:
 	else:
 		if state == State.AFTER and t > _contact + 0.2:
 			StreetView.turn_to(r, (view.ball.position - r.position) * Vector3(1, 0, 1))
-		r.apply(Moves.stand(sin(_breath)))
+		# He comes up out of his crouch in his own time.
+		var up := Pose.new()
+		up.mix(Moves.ready_to_field(sin(_breath)), Moves.stand(sin(_breath)), smoothstep(1.0, 1.7, t))
+		r.apply(up)
 
 
 ## The bat rests next to the back foot. He taps it twice while the bowler walks in, and lifts it when the bowler jumps.
@@ -1197,15 +1247,33 @@ func _chase(s: float, ball: Vector3, dt: float) -> void:
 		var arms := 0.32 * r.scale.x
 		var stop := meet - (meet * Vector3(1, 0, 1)).normalized() * arms * (-1.0)
 		way = stop - home
+		# A ball he only just reaches: he throws himself at it.
+		var need := way.length() / maxf(_result.gather_at - BallRule.FIELDER_WAIT * 0.7, 0.05)
+		var flies: bool = catching and need > 3.6 and way.length() > 2.6 and high / r.scale.y < 1.45
+		if flies:
+			stop = meet - way.normalized() * Moves.REACH * r.scale.x
+			way = stop - home
 		var far := way.length()
 		var go: float = _result.gather_at - BallRule.FIELDER_WAIT * 0.7
 		var k := clampf((s - BallRule.FIELDER_WAIT * 0.7) / maxf(go, 0.05), 0.0, 1.0)
 		k = k * k * (2.0 - k) * 0.35 + k * 0.65
 		r.position = home + way * k
-		if s >= _result.gather_at - (0.34 if catching else 0.24):
+		if runner == view.bowler:
+			# He runs round the batters, not through them.
+			for b: Rig in [view.batter, view.partner]:
+				var gap := (r.position - b.position) * Vector3(1, 0, 1)
+				if gap.length() < 1.6 and not _round.has(b):
+					_round[b] = 1.0 if gap.x >= 0.0 else -1.0
+				r.position.x += float(_round.get(b, 0.0)) * 0.55 * exp(-gap.length_squared() / 0.30) * smoothstep(0.0, 0.2, k)
+		if flies and s >= _result.gather_at - 0.38:
+			StreetView.turn_to(r, way)
+			r.apply(_dive_strip(high / r.scale.y).at(s - _result.gather_at))
+			r.face(4 if s > _result.gather_at + 0.3 else 3)
+		elif s >= _result.gather_at - (0.34 if catching else 0.24):
 			StreetView.turn_to(r, -r.position)
 			if catching:
-				r.apply(_catch_strip(high / r.scale.y).at(s - _result.gather_at))
+				var since: float = s - _result.gather_at - 0.55
+				r.apply(_catch_strip(high / r.scale.y).at(since + 0.55) if since < 0.0 else Moves.cheer(fmod(0.75 + since * 1.3, 1.0)))
 				r.face(4 if s > _result.gather_at + 0.3 else 3)
 			elif s < _result.gather_at + 0.02:
 				var p := Pose.new()
@@ -1235,11 +1303,18 @@ func _chase(s: float, ball: Vector3, dt: float) -> void:
 			continue
 		var limit: float = 15.0 if (_result.four or _result.six) and i == _nearest() else 3.5
 		var gone := (r.position - _fielder_at[i]).length()
-		StreetView.turn_to(r, to)
-		if s > BallRule.FIELDER_WAIT and gone < limit and to.length() > 2.0 and not (_result.gather_at >= 0.0 and s > _result.gather_at):
-			var speed := minf(6.0, (s - 0.3) * 9.0) if limit > 10.0 else 3.2
-			r.position += to.normalized() * speed * dt
-			r.apply(Moves.run(s * (1.75 if limit > 10.0 else 1.2) + i * 0.3, speed))
+		# He sets off and slows down like a body with a weight, and his feet turn with the way he really makes.
+		var goes: bool = s > BallRule.FIELDER_WAIT and gone < limit and to.length() > 2.0 and not (_result.gather_at >= 0.0 and s > _result.gather_at)
+		if _pace.size() != view.fielders.size():
+			_pace.resize(view.fielders.size())
+			_round_no.resize(view.fielders.size())
+		_pace[i] = move_toward(_pace[i], (6.0 if limit > 10.0 else 3.2) if goes else 0.0, (9.0 if goes else 11.0) * dt)
+		if _pace[i] < 0.4 or goes:
+			StreetView.turn_to(r, to)
+		if _pace[i] > 0.4:
+			r.position += r.basis.z.normalized() * _pace[i] * dt
+			_round_no[i] += dt * lerpf(1.05, 1.72, clampf(_pace[i] / 6.0, 0.0, 1.0))
+			r.apply(Moves.run(_round_no[i], _pace[i]))
 		elif (Engine.get_process_frames() + i) % 2 == 0:
 			r.apply(Moves.oh_no(sin(_breath + i)) if _said and (_result.four or _result.six) else Moves.stand(sin(_breath + i)))
 	_idle_watchers()
@@ -1260,6 +1335,16 @@ func _catch_strip(high: float) -> Strip:
 	return _catch
 
 
+var _dive: Strip
+var _dive_high := -1.0
+
+func _dive_strip(high: float) -> Strip:
+	if absf(high - _dive_high) > 0.001:
+		_dive_high = high
+		_dive = Moves.dive(high)
+	return _dive
+
+
 func _nearest() -> int:
 	if _near_seed != _ball["seed"] and not _path.is_empty():
 		_near_seed = _ball["seed"]
@@ -1276,7 +1361,7 @@ func _nearest() -> int:
 # ---------------------------------------------------------------- the eye
 
 func _home_eye() -> Array:
-	return [Vector3(0.24 * view.hand, 1.98, 6.1), Vector3(-0.22 * view.hand, 0.36, -4.0), 40.0]
+	return [Vector3(0.20 * view.hand, 1.88, 5.15), Vector3(-0.20 * view.hand, 0.46, -4.0), 40.0]
 
 
 ## At once to the place behind the batter.
@@ -1350,6 +1435,14 @@ func _follow(ball: Vector3, s: float, dt: float) -> void:
 	var far := Vector2(ball.x, ball.z).length()
 	at2 += Vector3(ball.x, 0, ball.z) * 0.24
 	var goal := Vector3(ball.x, maxf(0.4, ball.y * 0.86) + far * 0.045, ball.z)
+	if _result.out == BallRule.Out.CAUGHT and _path.size() > 1 and s > _result.gather_at - 1.5:
+		# Will he get there? The eye runs along behind the ball, down to the height of a man.
+		var place := _path[_path.size() - 1] * Vector3(1, 0, 1)
+		var out_ := place.normalized()
+		var side_ := Vector3(-out_.z, 0, out_.x) * signf(a if a != 0.0 else 1.0)
+		var room := maxf(minf(8.0, place.length() * 0.75), place.length() - 15.0)
+		_glide(place - out_ * room + side_ * room * 0.28 + Vector3(0, 2.0, 0), ball.lerp(place + Vector3(0, 0.75, 0), 0.62), 38.0, 1.15, 0.42, dt)
+		return
 	if _result.six:
 		# Stay low, let the ball rise out of the picture, then find it again.
 		at2.y = 1.7 + s * 0.7

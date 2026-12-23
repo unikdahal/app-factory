@@ -76,12 +76,11 @@ func build() -> void:
 		w.position = c[1]
 		watchers.append(w)
 
-	var tip := Color("#F2E7D0")
 	for i in 3:
-		var s := _still(Things.stick(0.74, 0.016, Color("#B98A5C"), tip), Things.material())
+		var s := _still(Things.stump(), Things.material())
 		stumps.append(s)
 	for i in 3:                                              # and three at the other end, in a tin
-		var s := _still(Things.stick(0.74, 0.016, Color("#B98A5C"), tip), Things.material())
+		var s := _still(Things.stump(), Things.material())
 		s.position = Vector3((i - 1) * 0.105, 0.0, -15.0)
 	reset_stumps()
 
@@ -227,6 +226,7 @@ const BETWEEN_HANDS := 0.094
 
 
 func pose_batter(p: Pose, soft := true, fix := Vector3.ZERO) -> void:
+	batter.careful = true
 	var q := (batter.soften(p) if soft else p).copy()
 	if not soft:
 		batter.hold(p)
@@ -292,6 +292,7 @@ func pose_batter(p: Pose, soft := true, fix := Vector3.ZERO) -> void:
 
 ## A batter between the wickets: a runner with the bat in one hand. `side` 0 is you, 1 the partner.
 func pose_runner(r: Rig, stick: MeshInstance3D, p: Pose) -> void:
+	r.careful = true
 	p = r.soften(p).copy()
 	var down := p.bat_down.normalized()
 	p.grip_r = -down

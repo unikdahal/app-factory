@@ -15,6 +15,7 @@ const ALL := {
 const FILM := {"day": Vector3(0.42, 0.40, 0.37), "morning": Vector3(0.36, 0.35, 0.34), "gold": Vector3(0.52, 0.42, 0.32), "dusk": Vector3(0.62, 0.47, 0.40), "night": Vector3(0.46, 0.40, 0.36), "rain": Vector3(0.40, 0.42, 0.44)}
 const NAMES := ["hour_sun", "hour_up", "hour_side", "hour_back", "hour_haze", "hour_clear", "sky_tint", "hour_air"]
 static var now := "day"
+static var _scene := false
 
 
 static func set_to(hour: String) -> void:
@@ -22,6 +23,7 @@ static func set_to(hour: String) -> void:
 	var h: Array = ALL[now]
 	for i in NAMES.size():
 		RenderingServer.global_shader_parameter_set(NAMES[i], h[i])
+	film(_scene)
 
 
 ## A lamp hangs near the people when it is dark. Zero turns it off.
@@ -30,6 +32,7 @@ static func lamp(at: Vector3, light := Vector3()) -> void:
 	RenderingServer.global_shader_parameter_set("lamp_light", light)
 
 
-## Soft light on faces while a scene plays. On the pitch there is only the sun.
+## Soft light on people while a scene plays. On the pitch there is less of it, just so much that nobody is only a dark shape.
 static func film(yes: bool) -> void:
-	RenderingServer.global_shader_parameter_set("film_light", FILM[now] if yes else Vector3())
+	_scene = yes
+	RenderingServer.global_shader_parameter_set("film_light", FILM[now] * (1.0 if yes else 0.62))

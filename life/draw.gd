@@ -85,6 +85,13 @@ static func paint(on: CanvasItem, what: String, c: Vector2, r: float, col: Color
 			on.draw_style_box(Ui.box(col, r * 0.18), Rect2(c + Vector2(-r * 0.68, -r * 0.18), Vector2(r * 1.36, r * 1.02)))
 		"tick":
 			on.draw_polyline(PackedVector2Array([c + Vector2(-r * 0.62, r * 0.04), c + Vector2(-r * 0.16, r * 0.50), c + Vector2(r * 0.66, -r * 0.46)]), col, w * 1.7, true)
+		"cup":
+			# A cup with two ears on a foot.
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.62, -r * 0.92), c + Vector2(r * 0.62, -r * 0.92), c + Vector2(r * 0.54, -r * 0.20), c + Vector2(r * 0.30, r * 0.18), c + Vector2(-r * 0.30, r * 0.18), c + Vector2(-r * 0.54, -r * 0.20)]), col)
+			for m in [-1.0, 1.0]:
+				on.draw_arc(c + Vector2(m * r * 0.62, -r * 0.48), r * 0.30, -PI * 0.5 if m > 0.0 else PI * 0.5, PI * 0.5 if m > 0.0 else PI * 1.5, 14, col, r * 0.15, true)
+			on.draw_line(c + Vector2(0, r * 0.12), c + Vector2(0, r * 0.62), col, r * 0.24, true)
+			on.draw_line(c + Vector2(-r * 0.48, r * 0.80), c + Vector2(r * 0.48, r * 0.80), col, r * 0.34, true)
 		"flame":
 			var p := PackedVector2Array()
 			for q: Vector2 in [Vector2(0.06, -1.05), Vector2(0.20, -0.62), Vector2(0.58, -0.30), Vector2(0.74, 0.18), Vector2(0.60, 0.62), Vector2(0.26, 0.90), Vector2(-0.22, 0.92), Vector2(-0.60, 0.64), Vector2(-0.72, 0.20), Vector2(-0.56, -0.18), Vector2(-0.34, -0.44), Vector2(-0.26, -0.06), Vector2(-0.10, -0.34), Vector2(-0.12, -0.72)]:

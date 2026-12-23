@@ -200,6 +200,17 @@ static func _smooth(rings: Array, count: int) -> ArrayMesh:
 	return m
 
 
+## One of the three sticks: turned round, a groove at the top, a point in the earth, chalk at the head.
+static func stump() -> ArrayMesh:
+	var rings: Array = []
+	var wood := Color("#A8743F")
+	for r: Array in [[0.740, 0.006, 1], [0.737, 0.0125, 1], [0.728, 0.0165, 1], [0.716, 0.0168, 1], [0.712, 0.0145, 1], [0.704, 0.0145, 1], [0.700, 0.0170, 1], [0.590, 0.0175, 1], [0.586, 0.0175, 0], [0.300, 0.0182, 0], [0.030, 0.0182, 2], [0.0, 0.0176, 2]]:
+		var c: Color = [wood, Color("#EFE5D0"), wood * 0.74][r[2]]
+		var ring := _grip_ring(r[0], r[1], 16, Color(c.r, c.g, c.b))
+		rings.append([ring[0], circle(r[1], 16), ring[2]])
+	return _smooth(rings, 16)
+
+
 static func stick(height: float, r: float, col: Color, tip: Color) -> ArrayMesh:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()

@@ -11,7 +11,7 @@ func _fresh() -> void:
 
 const HOURS := ["day", "morning", "gold", "dusk", "night", "rain"]
 const MUSIC := ["warm", "soft", "tense", "sad", "hope", ""]
-const THINGS := ["bat", "photo", "ticket", "letters", "letter12", "window", "shirt"]
+const THINGS := ["bat", "photo", "ticket", "letters", "letter12", "window", "shirt", "dream"]
 
 
 ## Every mark a choice can leave.
@@ -202,3 +202,28 @@ func test_goals_pay_once() -> void:
 	t.ok(Career.collect(0) > 0, "a full goal pays")
 	t.same(Career.collect(0), 0, "only once")
 	t.same(g.list.size(), 3)
+
+
+func test_the_numbers_of_a_career_only_grow() -> void:
+	_fresh()
+	var ball := func(runs: int, out := 0) -> Dictionary: return {"runs": runs, "out": out, "contact": 1, "four": runs == 4, "six": runs == 6}
+	Career.add_match(Career.judge(Career.matches()[0], [ball.call(4), ball.call(6)]))
+	Career.add_match(Career.judge(Career.matches()[1], [ball.call(1), ball.call(0, 1)]))
+	t.same(Career.number("matches"), 2)
+	t.same(Career.number("wins"), 1)
+	t.same(Career.number("runs"), 11)
+	t.same(Career.number("best"), 10, "the best match")
+	t.same(Career.number("rate"), 275, "11 runs from 4 balls")
+	t.same(Career.number("sixes"), 1)
+
+
+func test_the_road_goes_from_the_street_to_the_cup() -> void:
+	_fresh()
+	t.same(Road.STEPS.size(), 7)
+	t.same(Career.step(), 0)
+	t.same(Career.step_part(), 0.0)
+	for i in Road.STEPS.size():
+		t.ok(Road.text(i) != "" and Words.say("road_%d_line" % (i + 1)) != "", "step %d has its texts" % (i + 1))
+	for m: Dictionary in Career.matches():
+		Career.set_stars(m.id, 1)
+	t.same(Career.step_part(), 1.0, "all matches won: the whole step is done")

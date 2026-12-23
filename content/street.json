@@ -277,13 +277,21 @@
    "music": "tense",
    "lines": [
     {
-     "note": "Last evening of May. You wanted to look at the new street. You took the old bat along, so your hands had something to hold."
+     "show": "dream",
+     "text": "The world final. Sixty thousand people. One ball left. Four runs to win."
+    },
+    {
+     "show": "dream",
+     "text": "The bowler turns. You lift your bat. The whole ground holds its breath, and then somebody shouts..."
     },
     [
      "bablu",
      3,
-     "Four to win, one ball left, and our batter has gone home to eat! Who goes home to EAT?"
+     "FOUR TO WIN! ONE BALL LEFT! And our batter has gone home to eat! Who goes home to EAT?"
     ],
+    {
+     "note": "You were dreaming again. With open eyes, by a wall, in a street where you've lived since Tuesday."
+    },
     [
      "rafi",
      1,

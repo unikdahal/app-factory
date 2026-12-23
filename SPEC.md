@@ -100,7 +100,7 @@ The plugins bring these permissions: internet, network state, advertising ID, bi
 
 ## How to work on it
 ```
-python3 look/make/figure.py && (cd look/make && python3 street.py) && python3 look/make/small.py && python3 sound/make.py
+python3 look/make/figure.py && (cd look/make && python3 street.py) && python3 look/make/small.py && python3 sound/make.py && python3 sound/stadium.py
 godot --headless --path . -s look/make/bake.gd     # shapes to engine files
 godot --headless --path . --import
 godot --headless --path . -s tests/run.gd
@@ -209,3 +209,28 @@ The owner: "the stance doesn't look professional". `tools/pic.sh what=stance` (a
 | The bat came up only when a thumb was down | Two taps while the bowler comes, then it goes up over the slips when he jumps |
 | A hollow bat with corners | Rubber grip, round shoulders, bowed face, spine, closed toe |
 | The leg glance was played behind the body | An upright bat in front of the pads, only the wrists turn |
+
+## 23 December 2026: the parts that every later chapter uses
+
+The owner asked for a professional body and stance without equipment, a home for the app, a goal that says "this is a career", and work on the parts that stay for the whole journey. No new chapter was added. These are the parts, and what changed in each:
+
+| Part | Where | What it can do now |
+|---|---|---|
+| People | `look/make/people/`, `look/rig.gd` | Athletic build, fitted sport shirts with panels and number, trousers narrow at the ankle, long shirts sewn as one round piece. 13 people, all dressed when they are modelled |
+| Moving | `look/moves.gd` | A running round with contact, push off, heel to the seat and knee drive. It is made from two foot paths (jog, sprint) that are mixed by speed, so a new speed needs no new animation |
+| Bowling | `Moves.bowl` | Take off from the front foot, long straight arm over the top, follow through across the body. The signs of each ball are the same as before |
+| Fielding | `Moves.catch_ball`, `Moves.dive` | High and low catches look different. If a fielder must run faster than 3.6 m/s to a ball below 1.45 m, he dives, slides and holds the ball up. The rules still decide who catches; `_let_it_fall` only lets the ball come down to a natural height |
+| Camera | `match/over.gd` | It follows the ball, comes down for a run-out, and now runs along to the fielder for a catch |
+| Batting | `Moves.stance`, `Moves.shot` | Stance, backlift and all 25 shots were looked at again with the new body |
+| Light | `look/hours.gd`, `look/shaders/` | One colour grade for all pictures, dark spots under shoes, a real pitch with worn places |
+| Career | `Career.add_match`, `Career.step`, `life/road.gd` | Totals that every chapter adds to. Seven steps: street, school, district, state, big league, country, world final |
+| Screens | `life/title.gd`, `life/ui.gd`, `life/home.gd` | Splash and title are the same picture. New people see the road and the cup, then dream of the world final and wake up in the street. Whoever comes back is home after a moment |
+| Sound | `sound/stadium.py` | Music of a full stadium for title and dream |
+
+To add a chapter: set `Road.BUILT`, let `Career.step()` return the new step, write its content file. Nothing in the table needs a second version.
+
+Only the first step can be played. The road says so ("The school team is being built").
+
+Pictures of one movement: `tools/pic.sh out=out/x what=action line=bowl|run|jog|throw|catch|low|dive|cheer angle=90 times=from,to,step`. Portraits: `what=faces`. Title picture: `look/make/stadium.py` (Blender), `what=poster`, `tools/poster.py`.
+
+Not tested by anybody: how the music and the crowd sound on a phone, and how fast the new bodies run on a cheap phone.

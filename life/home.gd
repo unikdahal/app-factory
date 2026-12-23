@@ -205,6 +205,7 @@ func _home() -> void:
 	var i := Career.next()
 	var m: Dictionary = Career.matches()[i]
 	var over_ := Career.stars(m.id) > 0
+	_body.add_child(_road_strip())
 	var c := _card(Color(Ui.PANEL, 0.94))
 	var card: PanelContainer = c[0]
 	var v := VBoxContainer.new()
@@ -232,7 +233,7 @@ func _home() -> void:
 		for s in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
 			b.add_theme_stylebox_override(s, Ui.box(Color(Ui.DEEP, 0.80), 30))
 		b.size = Vector2(minf(size.x - 28, 300), 60)
-		b.position = Vector2(14, 8)
+		b.position = Vector2(14, 86)
 		b.accessibility_name = Career.name_of(t.who) + ": " + t.title
 		var f := Ui.face(t.who, 50, Ui.GOLD)
 		f.position = Vector2(5, 5)
@@ -260,15 +261,87 @@ func _home() -> void:
 	_body.add_child(pr)
 	if Career.waiting_goals() > 0:
 		var b := Ui.big(Words.say("goal_ready"), 1, 17)
-		b.position = Vector2(14, 8 if fresh.is_empty() else 78)
+		b.position = Vector2(14, 86 if fresh.is_empty() else 156)
 		b.pressed.connect(show_page.bind("goals"))
 		_body.add_child(b)
+
+
+## Where all this goes: seven steps, the cup at the end. It stands on the home page all the time.
+func _road_strip() -> Button:
+	var b := Button.new()
+	for s in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		b.add_theme_stylebox_override(s, Ui.box(Color(Ui.DEEP, 0.80), 20))
+	b.position = Vector2(14, 6)
+	b.size = Vector2(size.x - 28, 70)
+	b.accessibility_name = Words.say("road_goal")
+	b.draw.connect(func() -> void:
+		var f := Ui.font(true)
+		b.draw_string(f, Vector2(14, 23), Words.say("road_step") % [Career.step() + 1, Road.text(Career.step())], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+		var g: String = Words.say("n_wins") + " %d/%d" % [roundi(Career.step_part() * Career.matches().size()), Career.matches().size()]
+		var w := f.get_string_size(g, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		b.draw_string(f, Vector2(b.size.x - w - 14, 23), g, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Ui.GOLD)
+		Road.strip(b, Rect2(8, 32, b.size.x - 16, 32), Career.step(), Career.step_part()))
+	b.pressed.connect(func() -> void:
+		sounds.play("tap", -8.0)
+		show_page("map"))
+	return b
+
+
+## The card of a player: who you are now, and everything you have done with the bat.
+func _player_card() -> Control:
+	var c := _card(Ui.PANEL2)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 10)
+	var top_ := HBoxContainer.new()
+	top_.add_theme_constant_override("separation", 14)
+	top_.add_child(Ui.face("you", 74, Ui.GOLD))
+	var w := VBoxContainer.new()
+	w.size_flags_horizontal = SIZE_EXPAND_FILL
+	w.size_flags_vertical = SIZE_SHRINK_CENTER
+	w.add_theme_constant_override("separation", -2)
+	w.add_child(Ui.label(Career.rank(), 25, true, Color.WHITE))
+	w.add_child(Ui.label(Words.say("road_step") % [Career.step() + 1, Road.text(Career.step())], 16, false, Ui.GOLD))
+	top_.add_child(w)
+	var no := Ui.label("14", 46, true, Color(Ui.TEAL, 0.95))
+	no.autowrap_mode = TextServer.AUTOWRAP_OFF
+	no.size_flags_vertical = SIZE_SHRINK_CENTER
+	top_.add_child(no)
+	v.add_child(top_)
+	var g := GridContainer.new()
+	g.columns = 4
+	g.add_theme_constant_override("h_separation", 6)
+	g.add_theme_constant_override("v_separation", 6)
+	for k: String in ["matches", "wins", "runs", "best", "rate", "fours", "sixes", "perfect"]:
+		var p := PanelContainer.new()
+		p.add_theme_stylebox_override("panel", Ui.box(Color(Ui.DEEP, 0.55), 12, Vector4(4, 4, 4, 6)))
+		p.size_flags_horizontal = SIZE_EXPAND_FILL
+		var q := VBoxContainer.new()
+		q.add_theme_constant_override("separation", -5)
+		for l: Label in [Ui.label(str(Career.number(k)), 23, true, Color.WHITE), Ui.label(Words.say("n_" + k), 13, false, Ui.SOFT)]:
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.autowrap_mode = TextServer.AUTOWRAP_OFF
+			q.add_child(l)
+		p.add_child(q)
+		g.add_child(p)
+	v.add_child(g)
+	c[1].add_child(v)
+	return c[0]
 
 
 # ---- the road
 
 func _map() -> void:
-	var v := _column(Career.book().title, Words.say("the_street_line"))
+	var v := _column(Words.say("my_numbers"))
+	v.add_child(_player_card())
+	v.add_child(Ui.label(Words.say("road_goal"), 25, true, Color.WHITE))
+	var r := Road.new()
+	r.at = Career.step()
+	r.gap = 66.0
+	v.add_child(r)
+	v.add_child(Ui.label(Words.say("road_soon"), 16, false, Ui.SOFT))
+	v.add_child(Ui.label(Career.book().title, 25, true, Color.WHITE))
+	v.add_child(Ui.label(Words.say("the_street_line"), 17, false, Ui.SOFT))
 	for i in Career.matches().size():
 		var m: Dictionary = Career.matches()[i]
 		var free := Career.open_to(i)

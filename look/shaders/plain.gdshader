@@ -26,7 +26,7 @@ void fragment() {
 	vec3 c = linear(colour * COLOR.rgb) * (0.45 + 1.1 * s.b);
 	float sun = open_sky(world);
 	float d = dot(n, SUN);
-	vec3 o = c * (SUN_LIGHT * max(d, 0.0) * sun + around(n) + lamp(world, n, 0.1));
+	vec3 o = c * (SUN_LIGHT * max(d, 0.0) * sun + around(n) + lamp(world, n, 0.1) + film(n, INV_VIEW_MATRIX, 0.25));
 	vec3 h = normalize(v + SUN);
 	o += SUN_LIGHT * sun * pow(max(dot(n, h), 0.0), 30.0) * gloss * step(0.0, d);
 	o += SKY_SIDE * pow(1.0 - max(dot(n, v), 0.0), 4.0) * gloss * 1.6;
