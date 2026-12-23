@@ -1,0 +1,138 @@
+# First launch: a repeating pattern.
+check welcome
+tap The same pattern repeats
+check patterns
+tap 2-2-3, days and nights
+shot pattern
+tap Save pattern
+see Pattern saved
+check calendar-first
+# The alarm offer.
+tap Wake me for my shifts
+tap Day
+tap Wake me
+see Alarm check
+allow
+check alarm-check
+wait 6
+tap Start the test
+screen off
+wait 24
+shot ringing
+swipe 14% 91% 95% 91%
+see Did it ring?
+tap Yes, it rang
+see Alarms are ready
+shot alarms
+alarms 8
+tap Alarm log
+see on time
+check alarm-log
+back
+tap Night
+tap Wake me
+wait 1
+check alarm-rule
+# Pay.
+tap Pay
+tap See what you'll earn
+tap Hourly rate
+type 24.50
+tap Night
+tap Sunday
+check pay-rules
+tap Save
+wait 5
+shot pay
+tap Normal hours
+check pay-line
+back
+tap Reports
+check reports
+back
+# The calendar with a changed day, a note and leave.
+tap Calendar
+tap Friday, January 15
+see Leave
+check day
+tap Add a note
+tap Note
+type Swap with Marco
+tap Save
+wait 1
+tap Leave
+tap Save
+back
+wait 11
+shot calendar
+tap Paint shifts
+check paint
+tap Night
+swipe 20% 42% 80% 42%
+wait 1
+check painted
+tap Undo
+tap Done
+wait 11
+tap Change view
+tap Week
+check week
+tap Change view
+tap Year
+check year
+tap Change view
+tap Coming up
+check list
+tap Change view
+tap Month
+# Someone else's roster.
+tap More
+check more
+tap Compare rosters
+tap Add person
+tap Name
+type Lena
+tap Choose pattern
+tap 5 on, 2 off
+tap Save pattern
+wait 1
+shot together
+back
+tap Share my roster
+wait 2
+shot share
+back
+tap Leave
+check leave
+back
+tap Shift types
+check types
+tap Night
+check type-editor
+back
+back
+tap Backup
+check backup
+back
+tap Settings
+check settings
+back
+restart
+look dark
+wait 1
+shot dark
+tap Pay
+check dark-pay
+tap Alarms
+check dark-alarms
+look light
+look large-text
+check large-alarms
+tap Calendar
+check large-calendar
+look normal-text
+turn sideways
+check sideways
+turn upright
+reboot
+alarms 8

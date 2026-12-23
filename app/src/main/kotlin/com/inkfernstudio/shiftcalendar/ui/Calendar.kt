@@ -39,6 +39,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -368,7 +369,7 @@ private fun away(context: android.content.Context, time: Duration): String {
     val minutes = time.toMinutes().toInt().coerceAtLeast(0) + 1
     return when {
         minutes >= 48 * 60 -> context.resources.getQuantityString(R.plurals.days, minutes / 1440, minutes / 1440)
-        minutes >= 600 -> context.getString(R.string.h, minutes / 60)
+        minutes >= 600 -> context.getString(R.string.h, (minutes / 60).toString())
         else -> hours(context, minutes)
     }
 }
@@ -537,7 +538,7 @@ private fun PaintBar(
     data: AppData, state: CalendarState, brush: Long?, cursor: LocalDate?, onBrush: (Long?) -> Unit, onCursor: (LocalDate?) -> Unit, onDone: () -> Unit,
 ) {
     val nav = LocalNav.current
-    val history by androidx.compose.runtime.produceState(Store.history.value) { Store.history.collect { value = it } }
+    val history by Store.history.collectAsState()
     val job = state.jobId
     val types = data.roster.types.filter { it.jobId == job && !it.archived }
     fun pick(type: Long?) {

@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.DisposableEffect
@@ -184,7 +185,7 @@ fun AlarmCheckPage(data: AppData) {
         if (!granted) c.openSetting(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, c.packageName))
     }
     var testAt by remember { mutableStateOf<Long?>(null) }
-    val ringing by androidx.compose.runtime.produceState(RingService.ringing.value) { RingService.ringing.collect { value = it } }
+    val ringing by RingService.ringing.collectAsState()
     var rang by remember { mutableStateOf(false) }
     if (ringing?.id?.startsWith("test") == true) rang = true
     var confirm by remember { mutableStateOf(false) }

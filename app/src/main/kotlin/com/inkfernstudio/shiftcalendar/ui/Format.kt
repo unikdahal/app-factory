@@ -60,9 +60,9 @@ fun hours(context: Context, minutes: Int): String {
     val h = minutes / 60
     val m = Math.floorMod(minutes, 60)
     return when {
-        m == 0 -> context.getString(R.string.h, h)
-        h == 0 -> context.getString(R.string.min, m)
-        else -> context.getString(R.string.h_min, h, m)
+        m == 0 -> context.getString(R.string.h, h.toString())
+        h == 0 -> context.getString(R.string.min, m.toString())
+        else -> context.getString(R.string.h_min, h.toString(), m.toString())
     }
 }
 
