@@ -92,19 +92,18 @@ grep -q 'ROOM_TEST open shop 0 1' out/emulator.log
 grep -q 'ROOM_TEST give shop 0' out/emulator.log
 # Check the optional plugin build after the restore test.
 tap_control shop_0 menu
-if ! find_button shop_0 settings 8 >/dev/null;then
+if ! find_button shop_0 settings 30 >/dev/null;then
  adb shell input tap 600 380
  sleep 1
  adb shell input tap 640 76
 fi
+# Wait for the new panel itself. On a software GPU, the next draw can
+# arrive after the old short timeout and a retry would tap a stale layout.
 open_panel() {
  local item="$1" next="$2" point
- for trial in 1 2 3;do
-  point=$(find_button shop_0 "$item" 12) || return 1
-  adb shell input swipe $point $point 190
-  if find_button shop_0 "$next" 9 >/dev/null;then return 0;fi
- done
- return 1
+ point=$(find_button shop_0 "$item") || return 1
+ adb shell input swipe $point $point 190
+ find_button shop_0 "$next" >/dev/null
 }
 open_panel settings credits
 open_panel credits test

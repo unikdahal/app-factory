@@ -22,6 +22,7 @@ var last_touch_at := -1000
 var pour_hold := false
 var transfer_time := 0.0
 var transfer_to := 0
+var menu_key := ""
 
 func _ready() -> void:
 	if snapshot:return
@@ -132,6 +133,7 @@ func _process(delta:float) -> void:
 	slow = slow+dt if dt>.042 else 0.0
 	if slow>2.0:economical=true
 	if pane=="":
+		menu_key=""
 		time+=dt
 		if transfer_time>0 and transfer_time<=dt and life.shop:blend()
 		transfer_time=maxf(0,transfer_time-dt)
@@ -164,6 +166,12 @@ func _process(delta:float) -> void:
 	if autosave>10:
 		store()
 		autosave=0.0
+	# A static panel can keep its canvas draw list. The outgoing view
+	# animates independently. Service probes update outside the input loop.
+	if pane!="" and pane!="test":
+		var key:=pane+str(album)+str(size)+press+str(s.large)+str(s.gentle)+str(s.calm)+str(s.buzz)+str(s.taps)+str(s.sound)
+		if key==menu_key:return
+		menu_key=key
 	queue_redraw()
 
 func _draw() -> void:
@@ -172,6 +180,17 @@ func _draw() -> void:
 	bottom=800+center.y
 	transform()
 	hitboxes.clear()
+	if transfer_time>0:
+		exchange(transfer_to,1.0-transfer_time/.88)
+	else:draw_page()
+	if pane!="":
+		hitboxes.clear()
+		if pane in ["goal","stats"]:info_panel()
+		else:panel()
+	if life.failed:caption(t("failed"),bottom-31)
+	if not capture and not snapshot:access()
+
+func draw_page() -> void:
 	match s.step:
 		"rain","cloth":rain()
 		"shop":market()
@@ -187,20 +206,11 @@ func _draw() -> void:
 		"build":house_goal()
 		"photo":photo(s.photos.size()-1)
 		"rise","end":rise_scene()
-	if transfer_time>0:
-		hitboxes.clear()
-		exchange(transfer_to,1.0-transfer_time/.88)
 	if s.step not in ["rain","cloth","rise","shop"]:
 		if life.shop:
 			tag()
 			if s.step in ["choice","goat","kite","load","tiles","cart"]:small("leave",t("back_shop"),180,bottom-19,225)
 		else:hud()
-	if pane!="":
-		hitboxes.clear()
-		if pane in ["goal","stats"]:info_panel()
-		else:panel()
-	if life.failed:caption(t("failed"),bottom-31)
-	if not capture and not snapshot:access()
 
 func access() -> void:
 	var codes:String=str(center)+s.step+pane
@@ -274,7 +284,8 @@ func perform(a:String,v:int=0) -> void:
 			store()
 			return
 		if was!=s.step:
-			if was not in ["cloth","rain"] and not previous.is_empty():blend(previous)
+			if was not in ["cloth","rain"] and not previous.is_empty():
+				blend(previous)
 			start_day=was=="cloth"
 			if s.step=="shop":
 				go_market(was,prior)
@@ -287,6 +298,9 @@ func perform(a:String,v:int=0) -> void:
 			if s.step=="offer":amount=300
 	if a=="give" or (a=="bid" and s.step in ["tea","shop"]):
 		transfer_time=.88
+		if life.shop and mouse.y<down.y-40:
+			# A dragged banknote is already at the hand when released.
+			transfer_time=.41
 		transfer_to=0 if a=="give" else 2
 	if was!=s.step:
 		debug_state(a)
