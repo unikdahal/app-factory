@@ -33,6 +33,7 @@ func enter(who: Array) -> void:
 		if not actors.has(w):
 			actors[w] = Cast.make(w)
 			add_child(actors[w])
+			actors[w].material.set_shader_parameter("tone", Vector3(1.38, 1.34, 1.30))
 		actors[w].visible = true
 		_mood[w] = 0
 

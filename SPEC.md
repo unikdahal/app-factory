@@ -120,3 +120,20 @@ The pipeline is `.github/workflows/cricket.yml`. Write `[plugins]` in a commit m
 - When the ball rolls to the rope, the lower half of the picture is empty ground.
 - The batter doesn't run between the wickets. The runs are only counted.
 - The game names its texts in one file, but the test page uses the names of the numbers as they are.
+
+
+## 23 December 2026: after the owner played the first build
+
+He asked for a story, coins, richer pages, more realistic people, harder wrong shots and applause.
+
+| Decision | Why |
+|---|---|
+| People are built in Blender from the free MakeHuman body, then made light (see `look/make/people/README.md`) | Faces and hands of real anatomy. The old figures were made of tubes |
+| Clear afternoon light instead of an orange evening | Skin looks like skin |
+| `strict` per ground: the wrong side costs up to 58% of the speed, a thick edge 34%, and big swings go up instead of far | Wrong shots brought fours. Now 19% of them reach the rope in the street and 8% at a club, against 90% and 42% of the right ones |
+| The street slows the ball more (`rough` 3.9) | A weak hit stops |
+| Story, eight matches with a target, three stars, coins, three skills, four bats, three goals a day | Nobody is thrown into the game any more. A missed day costs nothing |
+
+`tests/matches.gd` prints how often computer players win each match.
+
+Known weak spots: hems of the long shirts bunch up; the far houses are plain; cloth doesn't move by itself; moving in the crease, a second batter, more kinds of shots and the school are not built.

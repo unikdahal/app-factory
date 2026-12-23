@@ -15,13 +15,13 @@ func _initialize() -> void:
 		a[p[0]] = p[1]
 	DirAccess.make_dir_recursive_absolute(("res://" + String(a.out)).get_base_dir())
 	Store.folder = "user://pictures_"
-	Store.put("balls", 0 if a.what == "first" else 20)
+	Store.put("balls", 0 if a.what == "first" or a.kind == "tour" else 20)
 	Store.put("best", 17)
 	Store.put("overs", 3)
 	Store.put("control", int(a.mode))
 	Store.put("hand", float(a.hand))
 	Store.folder = "user://pictures_%s_" % a.kind
-	Store.put("seen", [] if a.kind == "intro" else ["intro"])
+	Store.put("seen", [] if a.kind in ["intro", "tour"] else ["intro"])
 	Store.save()
 	run.call_deferred()
 
@@ -210,9 +210,13 @@ func near(o: OverPlay) -> void:
 
 ## The pages around the matches. kind = which one.
 func life(o: OverPlay) -> void:
-	main.story.visible = false
+	if a.kind != "tour":
+		main.story.visible = false
+	else:
+		Store.data.erase("stars")
 	Store.put("coins", 860)
-	Store.put("stars", {"m1": 3, "m2": 2, "m3": 1})
+	if a.kind != "tour":
+		Store.put("stars", {"m1": 3, "m2": 2, "m3": 1})
 	Store.put("skills", {"timing": 3, "power": 1})
 	match a.kind:
 		"intro":
@@ -226,6 +230,8 @@ func life(o: OverPlay) -> void:
 			main.story._next()
 			await _wait(90)
 			await grab("2")
+		"tour":
+			await tour(o)
 		"done":
 			o.plan = Career.matches()[3]
 			main._match = 3
@@ -290,3 +296,49 @@ func faces(o: OverPlay) -> void:
 					img.set_pixel(x, y, Color(img.get_pixel(x, y), clampf(95.5 - d, 0.0, 1.0)))
 		img.save_png("res://look/people/%s_face.png" % who)
 		r.queue_free()
+
+
+## A whole visit with a perfect player: the story, the first ball, home, a match, its end, home again.
+func tour(o: OverPlay) -> void:
+	var n := 0
+	var said := ""
+	var played := {}
+	Engine.max_fps = 0
+	for i in 60 * 170:
+		await process_frame
+		var now := "story" if main.story.visible else "home" if main.home.visible else "done" if main.done.visible else "pitch"
+		if now != said:
+			said = now
+			print("TOUR ", now, " coins ", Career.coins(), " stars ", Career.all_stars(), " runs ", o.total(), " plan ", o.plan.get("id", "-"))
+			await _wait(26)
+			await grab(str(n))
+			n += 1
+		if n > 8:
+			break
+		match now:
+			"story":
+				if i % 24 == 0:
+					main.story._shown = 1000.0
+					main.story._next()
+			"home":
+				await _wait(20)
+				main.home.play_match.emit(Career.next())
+			"done":
+				await _wait(150)
+				await grab(str(n))
+				n += 1
+				main.done.go_on.emit()
+				main.done.visible = false
+			"pitch":
+				if o.state == OverPlay.State.FLIGHT and not played.has(o._release):
+					var at: float = o._release + o._ball["flight"] * 1000.0 - BallRule.LEAD_MS
+					if Phone.now_ms() >= at:
+						played[o._release] = true
+						var side := deg_to_rad(float(BallRule.natural_sides(o._ball)[0]))
+						var dir := Vector2(sin(side), -cos(side)) * o.thumb.dp
+						var p := Vector2(300, 900)
+						o.touch(0, at - 300.0, p)
+						for k in 8:
+							o.touch(2, at + k * 9.0, p + dir * lerpf(10.0, 90.0, k / 7.0))
+						o.touch(1, at + 80.0, p + dir * 90.0)
+	print("TOUR end after ", n, " pictures")

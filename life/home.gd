@@ -402,7 +402,7 @@ func _goals() -> void:
 		var t := VBoxContainer.new()
 		t.size_flags_horizontal = SIZE_EXPAND_FILL
 		t.add_theme_constant_override("separation", 6)
-		t.add_child(Ui.label(Words.say("goal_" + x.what) % x.need, 19, true, Color.WHITE))
+		t.add_child(Ui.label(Words.goal(x.what, int(x.need)), 19, true, Color.WHITE))
 		var bar := Control.new()
 		bar.custom_minimum_size = Vector2(0, 16)
 		bar.draw.connect(func() -> void:

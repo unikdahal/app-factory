@@ -38,10 +38,10 @@
     {"id": "m2", "name": "Sunny's slow ones", "vs": "sunny", "need": 15, "balls": 9, "outs": 2, "flight": 1060, "level": 0.04, "kinds": [0, 3], "goal": ["fours", 2], "coins": 50},
     {"id": "m3", "name": "Before it gets dark", "vs": "boy", "need": 22, "balls": 12, "outs": 3, "flight": 1040, "level": 0.08, "kinds": [0, 1, 3], "goal": ["perfect", 2], "coins": 60},
     {"id": "m4", "name": "The balls that bend", "vs": "girl", "need": 23, "balls": 12, "outs": 3, "flight": 1010, "level": 0.12, "kinds": [1, 2], "goal": ["fours", 3], "coins": 70},
-    {"id": "m5", "name": "The man at the wall", "vs": "sunny", "need": 25, "balls": 12, "outs": 3, "flight": 985, "level": 0.16, "kinds": [0, 1, 2, 3], "goal": ["sixes", 1], "coins": 80},
-    {"id": "m6", "name": "Neel comes to look", "vs": "neel", "need": 27, "balls": 12, "outs": 3, "flight": 950, "level": 0.21, "kinds": [0, 1, 2], "goal": ["perfect", 3], "coins": 100},
-    {"id": "m7", "name": "New tape on the bat", "vs": "girl", "need": 37, "balls": 18, "outs": 4, "flight": 925, "level": 0.25, "kinds": [1, 2, 3, 4], "goal": ["sixes", 2], "coins": 120},
-    {"id": "m8", "name": "One of us", "vs": "rafi", "need": 40, "balls": 18, "outs": 4, "flight": 890, "level": 0.30, "kinds": [0, 1, 2, 3, 4], "goal": ["perfect", 4], "coins": 200}
+    {"id": "m5", "name": "The man at the wall", "vs": "sunny", "need": 27, "balls": 12, "outs": 3, "flight": 985, "level": 0.16, "kinds": [0, 1, 2, 3], "goal": ["sixes", 1], "coins": 80},
+    {"id": "m6", "name": "Neel comes to look", "vs": "neel", "need": 30, "balls": 12, "outs": 3, "flight": 950, "level": 0.21, "kinds": [0, 1, 2], "goal": ["perfect", 3], "coins": 100},
+    {"id": "m7", "name": "New tape on the bat", "vs": "girl", "need": 43, "balls": 18, "outs": 4, "flight": 925, "level": 0.25, "kinds": [1, 2, 3, 4], "goal": ["sixes", 2], "coins": 120},
+    {"id": "m8", "name": "One of us", "vs": "rafi", "need": 46, "balls": 18, "outs": 4, "flight": 890, "level": 0.30, "kinds": [0, 1, 2, 3, 4], "goal": ["perfect", 4], "coins": 200}
   ],
   "people": {"you": "You", "bablu": "Bablu", "rafi": "Rafi", "sunny": "Sunny", "neel": "Neel", "girl": "Tara", "small": "Chotu", "boy": "Imran", "sister": "Your sister", "mother": "Mother", "father": "Father", "coach": "The coach", "uncle": "Uncle"},
   "bats": [

@@ -100,5 +100,9 @@
 	"go_on": "Go on",
 	"need_now": "%d from %d",
 	"home": "Home",
-	"go_home": "Leave and go home"
+	"go_home": "Leave and go home",
+	"goal_fours_one": "Hit a four",
+	"goal_sixes_one": "Hit a six",
+	"goal_wins_one": "Win a match",
+	"goal_perfect_one": "One perfect hit"
 }

@@ -113,7 +113,7 @@ func _draw_all() -> void:
 				var big := 32.0 * (1.0 + 1.3 * (1.0 - s) * (1.0 - s) + 0.10 * sin(s * PI))
 				Draw.paint(_paint, "star", c, big, Color.WHITE)
 	var f := Ui.font()
-	var rows := [[_d.won, Words.say("star_win")], [_d.clean, Words.say("star_clean")], [_d.goal, Words.say("goal_" + _m.goal[0]) % int(_m.goal[1])]]
+	var rows := [[_d.won, Words.say("star_win")], [_d.clean, Words.say("star_clean")], [_d.goal, Words.goal(_m.goal[0], int(_m.goal[1]))]]
 	for i in 3:
 		var yy := y + 208 + i * 28
 		var got: bool = rows[i][0]
