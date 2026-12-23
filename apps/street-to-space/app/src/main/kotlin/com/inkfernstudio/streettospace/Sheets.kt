@@ -84,8 +84,8 @@ private fun Tale(game: Game, scene: Scene) {
             }
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(skin.card).padding(start = 18.dp, end = 18.dp, top = 24.dp, bottom = 14.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(6.dp)) {
                 Bold(PEOPLE[line.who], size = 15.sp, color = if (skin.night) Color(0xFFB9A6FF) else skin.violet)
-                Box { // The full text keeps its room from the start, so nothing jumps while it's written.
-                    Say(line.text, Modifier.alpha(0f), 18.sp)
+                Box(Modifier.semantics { contentDescription = line.text }) { // The full text keeps its room from the start, so nothing jumps while it's written.
+                    Say(line.text, Modifier.alpha(0f).clearAndSetSemantics { }, 18.sp)
                     Say(line.text.take(shown), Modifier.clearAndSetSemantics { }, 18.sp)
                 }
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {

@@ -20,7 +20,7 @@ tap Always day
 back
 tap Open the Fruit Cart
 wait 1
-tap Fruit Cart
+tap About Fruit Cart
 wait 1
 check first-shop
 back
