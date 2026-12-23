@@ -6,6 +6,7 @@ var video_state := "test_load"
 var billing_state := "test_load"
 var loading := false
 var callbacks := RewardedAdLoadCallback.new()
+var starter := OnInitializationCompleteListener.new()
 
 func probe() -> void:
 	if loading or OS.get_name() != "Android" or not OS.is_debug_build():
@@ -25,7 +26,17 @@ func probe() -> void:
 	config.max_ad_content_rating = RequestConfiguration.MAX_AD_CONTENT_RATING_G
 	config.tag_for_child_directed_treatment = RequestConfiguration.TagForChildDirectedTreatment.TRUE
 	MobileAds.set_request_configuration(config)
-	MobileAds.initialize()
+	starter.on_initialization_complete = _ads_ready
+	MobileAds.initialize(starter)
+	get_tree().create_timer(40.0).timeout.connect(_timeout)
+
+func _timeout() -> void:
+	if billing_state=="test_load":billing_state="test_error"
+	if video_state=="test_load":video_state="test_error"
+
+func _ads_ready(_status:InitializationStatus) -> void:
+	if not is_inside_tree() or video_state!="test_load":return
+	print("ROOM_TEST video service started")
 	callbacks.on_ad_loaded = func(ad:RewardedAd) -> void:
 		movie = ad
 		print("ROOM_TEST video ready")

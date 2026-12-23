@@ -105,12 +105,18 @@ open_panel() {
 open_panel settings credits
 open_panel credits test
 open_panel test watch
-sleep 12
+for i in $(seq 1 40);do
+ adb logcat -d >out/probe.log
+ if grep -Eq 'ROOM_TEST (video ready|no video)' out/probe.log && grep -Eq 'godot.*(Billing |Test query )' out/probe.log;then break;fi
+ if grep -Eq 'FATAL EXCEPTION|SCRIPT ERROR|Fatal signal [0-9]+' out/probe.log;then break;fi
+ sleep 1
+done
+adb shell pidof "$app"
 adb exec-out screencap -p > out/probe.png
 adb logcat -d >out/probe.log
 if grep -q 'ROOM_TEST video ready' out/probe.log;then
  tap_control photo_3 watch
- sleep 6
+ sleep 8
  adb exec-out screencap -p > out/test-video.png
  adb logcat -d >out/probe.log
 fi
