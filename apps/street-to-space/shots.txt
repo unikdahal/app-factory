@@ -1,0 +1,187 @@
+# The walk that CI plays on an emulator. Steps are explained in scripts/phone_run.py
+see So this is it
+wait 4
+shot story
+tap Skip
+# Four customers pay for the cart, and tapping its plot opens it. Ten more reach the first goal
+tap 50% 34%
+tap 50% 34%
+tap 50% 34%
+tap 50% 34%
+tap 50% 34%
+tap 50% 34%
+tap 50% 34%
+tap 50% 34%
+tap 50% 34%
+tap 50% 34%
+tap 50% 34%
+tap 50% 34%
+tap Collect the reward
+tap Settings
+tap Always day
+back
+tap About Fruit Cart
+wait 1
+check first-shop
+back
+check first-minutes
+# Closing the app loses nothing
+restart
+see Fruit Cart: level 5
+# The whole turn of the story: the last shop, the landlady, a handshake, and the camera pulls back
+tap Settings
+swipe 50% 80% 50% 20%
+wait 1
+check settings
+tap Jump to Corner Street
+wait 1
+shot street
+tap Settings
+swipe 50% 80% 50% 20%
+tap a pile of money
+tap Open the Corner Shop
+wait 3
+tap Skip
+wait 1
+check offer
+tap Make an offer
+wait 1
+tap Shake hands
+wait 2
+shot bought
+tap Wonderful
+wait 2
+tap Skip
+wait 1
+check camera
+wait 4
+check arrival
+restart
+see Skip
+tap Skip
+# Testers can jump to any place
+tap Newspaper
+wait 1
+shot paper
+back
+tap Settings
+swipe 50% 80% 50% 20%
+tap Jump to Big City
+wait 2
+shot city
+tap Open the Office Tower
+wait 3
+check odette
+tap Skip
+tap Make an offer
+wait 1
+shot deal
+tap Praise it
+wait 1
+check deal-two
+back
+tap Ideas
+wait 1
+shot ideas
+tap Shorter queues
+wait 1
+check idea
+back
+tap Shares
+wait 1
+tap Bright Kettle
+wait 1
+tap Buy half of Bright Kettle
+wait 1
+shot shares
+tap Home
+wait 1
+shot home
+swipe 50% 80% 50% 25%
+wait 1
+check treasures
+tap Family
+wait 1
+check family-first
+tap Empire
+tap Settings
+swipe 50% 80% 50% 20%
+tap Jump to The Country
+wait 2
+check country
+tap Family
+wait 1
+shot family
+swipe 50% 80% 50% 20%
+wait 1
+check knows
+tap Awards
+wait 1
+check awards
+back
+tap Empire
+tap Family
+wait 1
+tap Meet the heirs
+wait 1
+tap 50% 50%
+wait 1
+check heirs
+tap Hand over to
+wait 2
+check new-life
+tap Empire
+tap Settings
+swipe 50% 80% 50% 20%
+tap Jump to The World
+wait 2
+shot world
+tap Go to The Country
+wait 3
+check country-again
+tap Settings
+swipe 50% 80% 50% 20%
+tap Jump to The Moon
+wait 2
+shot moon
+tap About Rocket Yard
+wait 1
+check managers
+back
+wait 20
+check knock
+tap Someone is at the door
+wait 1
+shot door
+back
+tap Settings
+swipe 50% 80% 50% 20%
+tap Jump to The Sun
+wait 2
+shot sun
+turn sideways
+wait 1
+check side-sun
+tap Ideas
+wait 1
+check side-ideas
+tap Home
+wait 1
+check side-home
+turn upright
+tap Empire
+tap Settings
+swipe 50% 80% 50% 20%
+tap Jump to Big City
+tap Settings
+tap Always night
+back
+wait 2
+shot night
+look dark
+wait 2
+check dark-city
+tap Family
+wait 1
+check dark-family
+look light

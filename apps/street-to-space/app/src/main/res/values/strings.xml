@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Street to Space</string>
+    <string name="privacy_url" translatable="false">https://YOUR-SITE/privacy/street-to-space.html</string>
+</resources>
