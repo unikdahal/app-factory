@@ -1,0 +1,29 @@
+A shift calendar for nurses, guards, factory teams, drivers and everyone else who works a rotating roster. Set your pattern once and see your days and nights up to years ahead.
+
+Set up in a minute
+Pick a pattern such as 4 on 4 off, 2-2-3 or DuPont, tap the day that is today, and you are done. If every month is different, choose a shift and paint it across the days.
+
+Alarms that follow your roster
+Choose how long before each kind of shift you want to wake up. Leave, sick days and days off stay quiet. A check shows which phone settings can stop an alarm, and a test alarm proves that it rings. Every alarm is written down with the time it rang.
+
+Hours and pay
+Enter your hourly rate, breaks, overtime, night and weekend extras and deductions. The app shows your hours and an estimate for each pay period, and lets you compare it with your payslip. It is an estimate from your own numbers, not payroll or tax advice.
+
+Also in the app
+- Month, week, year and list views
+- Up to five jobs
+- Swap, copy, change or undo any day
+- Leave days taken and left
+- Notes with reminders
+- Compare rosters with a partner and find days off together
+- Share a month as a picture or PDF, or export CSV and calendar files
+- Home screen widgets for the next shift, the week and the month
+- Light, dark and black looks
+
+Your data
+No account. Your roster is stored on your phone, works without internet, and can be saved as a file. If backup is on in your phone's settings, Android keeps a copy in your own Google account.
+
+What it doesn't do
+It doesn't know the labour law, taxes or public holidays of any country, and it doesn't connect to your employer's system.
+
+The app shows ads. They never appear while you add shifts or when an alarm rings.
