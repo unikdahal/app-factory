@@ -3,7 +3,9 @@ see So this is it
 wait 4
 shot story
 tap Skip
-# Ten customers pay for the first goal, the goal pays for the cart
+# Four customers pay for the cart, and tapping its plot opens it. Ten more reach the first goal
+tap 50% 34%
+tap 50% 34%
 tap 50% 34%
 tap 50% 34%
 tap 50% 34%
@@ -18,8 +20,6 @@ tap Collect the reward
 tap Settings
 tap Always day
 back
-tap Open the Fruit Cart
-wait 1
 tap About Fruit Cart
 wait 1
 check first-shop
@@ -46,7 +46,9 @@ tap Jump to Big City
 wait 2
 shot city
 tap Open the Office Tower
-wait 1
+wait 3
+check odette
+tap Skip
 tap Make an offer
 wait 1
 shot deal
@@ -57,7 +59,7 @@ back
 tap Ideas
 wait 1
 shot ideas
-tap Drivers who listen
+tap Shorter queues
 wait 1
 check idea
 back
