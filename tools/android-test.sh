@@ -78,10 +78,24 @@ grep 'TOTAL PSS' out/memory.txt || true
 adb logcat -d >out/emulator.log
 grep -q 'ROOM_TEST open tea 1' out/emulator.log
 grep -q 'ROOM_TEST next photo 3' out/emulator.log
-tap_control photo_3 menu
-tap_control photo_3 settings
-tap_control photo_3 credits
-tap_control photo_3 test
+# Check the optional plugin build after the restore test. Don't depend on
+# a tap near the notification bar. Android Back opens the family panel.
+adb shell input keyevent 4
+if ! find_button photo_3 settings 8 >/dev/null;then
+ adb shell input swipe 637 96 637 96 210
+fi
+open_panel() {
+ local item="$1" next="$2" point
+ for trial in 1 2 3;do
+  point=$(find_button photo_3 "$item" 12) || return 1
+  adb shell input swipe $point $point 190
+  if find_button photo_3 "$next" 9 >/dev/null;then return 0;fi
+ done
+ return 1
+}
+open_panel settings credits
+open_panel credits test
+open_panel test watch
 sleep 12
 adb exec-out screencap -p > out/probe.png
 adb logcat -d >out/probe.log

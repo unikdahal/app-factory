@@ -113,7 +113,7 @@ func rain() -> void:
 			ball(116+(j-3)*10*a,375-sin(a*PI)*(15+posmod(j*7,20)),2.6*(1-a)+.4,Color("b9f2ff"))
 		ring(116,375,9+fmod(age_time*16,8),Color("ceefff",.7),1)
 	if dry:
-		if age_time<1.3:
+		if age_time<.93 and not s.calm:
 			for j in range(6):
 				star(68+cos(j*TAU/6)*31,420+sin(j*TAU/6)*29,3,GOLD)
 			return

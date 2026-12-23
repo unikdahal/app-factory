@@ -14,6 +14,7 @@ var end_zoom := 0.0
 var change := 0.0
 var autosave := 0.0
 var slow := 0.0
+var frame_at := 0
 var focus_map := {}
 var sequence := ""
 var active_finger := -1
@@ -86,6 +87,7 @@ func _notification(what:int) -> void:
 		NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_APPLICATION_FOCUS_IN:
 			if suspended:
 				suspended=false
+				frame_at=0
 				AudioServer.set_bus_mute(0,false)
 				come_back()
 		NOTIFICATION_WM_GO_BACK_REQUEST:
@@ -115,7 +117,12 @@ func _process(delta:float) -> void:
 		time=film_time
 		queue_redraw()
 		return
-	var dt := minf(delta,.1)
+	# Frame delta can be truncated by the physics scheduler on slow phones.
+	# Use foreground time for the shop. A stalled render can't spill a cup.
+	var now:=Time.get_ticks_msec()
+	var elapsed:=delta if capture or frame_at==0 else (now-frame_at)*.001
+	frame_at=now
+	var dt := minf(elapsed,.32)
 	slow = slow+dt if dt>.042 else 0.0
 	if slow>2.0:economical=true
 	if pane=="":
@@ -124,7 +131,7 @@ func _process(delta:float) -> void:
 		age_time+=dt
 		hint=maxf(0,hint-dt)
 		flash=maxf(0,flash-2*dt)
-		life.tick(delta)
+		life.tick(minf(elapsed,10.0))
 		if s.step=="task" and s.task.place==2 and s.task.open.size()==2 and hint<.22:
 			s.task.open=[]
 		if s.step=="rain" and fmod(time,1.34)<dt:effect("tock")
@@ -132,7 +139,8 @@ func _process(delta:float) -> void:
 		if s.step=="goat" and age_time>1.2 and age_time<2.8 and fmod(age_time,.36)<dt:effect("paper")
 		if pouring and s.step=="tea":
 			var before:float=s.fill
-			s.fill = minf(1.0,s.fill+dt*(.279+.0013*drift))
+			var next_fill:float=s.fill+minf(.15,dt)*(.279+.0013*drift)
+			s.fill = minf(s.target if auto_pour else 1.0,next_fill)
 			if s.fill>=s.target and before<s.target:buzz(21)
 			if auto_pour and s.fill>=s.target:
 				pouring=false
