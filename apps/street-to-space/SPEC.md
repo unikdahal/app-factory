@@ -1,6 +1,6 @@
 # Street to Space
 
-Status: built, waiting for the pictures of the phone run
+Status: ready for the owner. Built, pictures looked at, CI green
 
 ## The one job
 Tap a fruit cart, buy a street, and never want to put the phone down until you own the Sun.

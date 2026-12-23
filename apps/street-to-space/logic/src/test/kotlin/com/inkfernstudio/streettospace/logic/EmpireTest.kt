@@ -263,6 +263,15 @@ class EmpireTest {
         assertFalse(Goals.done(e.copy(goal = 999)))
     }
 
+    @Test fun `an heir gets goals within reach`() {
+        val airport = Goals.all.indexOfFirst { it.text == "Open the Airport" }
+        val e = new.copy(goal = airport, generation = 2)
+        assertEquals("On the way: buy the Clock Arcade", Goals.current(e)!!.text)
+        assertFalse(Goals.done(e))
+        assertSame(e, Goals.claim(e))
+        assertEquals("Open the Airport", Goals.current(e.copy(landmarks = 3))!!.text)
+    }
+
     @Test fun `awards are found when earned, and not twice`() {
         assertTrue(Awards.fresh(new).isEmpty())
         val e = Rules.tap(new, t0)

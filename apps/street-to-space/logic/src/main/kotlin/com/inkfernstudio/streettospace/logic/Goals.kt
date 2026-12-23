@@ -1,12 +1,13 @@
 package com.inkfernstudio.streettospace.logic
 
 /** One clear thing to do next. [now] and [need] fill the bar. */
-class Goal(val text: String, val need: Double, val now: (Empire) -> Double)
+class Goal(val text: String, val need: Double, val place: Int = 0, val now: (Empire) -> Double)
 
 object Goals {
-    private fun level(b: Int, n: Int) = Goal(if (n == 1) "Open the ${Catalog.businesses[b].name}" else "${Catalog.businesses[b].name}: level $n", n.toDouble()) { e -> e.levels[b].toDouble() }
+    private fun level(b: Int, n: Int) = Goal(if (n == 1) "Open the ${Catalog.businesses[b].name}" else "${Catalog.businesses[b].name}: level $n", n.toDouble(), b / PER_PLACE) { e -> e.levels[b].toDouble() }
     private fun count(text: String, n: Int, f: (Empire) -> Number) = Goal(text, n.toDouble()) { f(it).toDouble() }
-    private fun landmark(p: Int) = count("Buy ${Catalog.places[p].landmark.let { if (it.startsWith("The ")) it.lower() else "the $it" }}", p + 1) { it.landmarks }
+    private fun name(p: Int) = Catalog.places[p].landmark.let { if (it.startsWith("The ")) it.lower() else "the $it" }
+    private fun landmark(p: Int) = Goal("Buy ${name(p)}", p + 1.0, p) { it.landmarks.toDouble() }
 
     val all: List<Goal> = buildList {
         add(count("Tap the street 10 times", 10) { it.counts.taps })
@@ -46,7 +47,11 @@ object Goals {
         }
     }
 
-    fun current(e: Empire): Goal? = all.getOrNull(e.goal)
+    /** An heir starts far behind the family's next goal. Until they get there, the way leads through each landmark. */
+    fun current(e: Empire): Goal? {
+        val goal = all.getOrNull(e.goal) ?: return null
+        return if (goal.place <= e.place) goal else Goal("On the way: buy ${name(e.place)}", PER_PLACE + 1.0, e.place) { it.owned(it.place).toDouble() }
+    }
     fun done(e: Empire): Boolean = current(e)?.let { it.now(e) >= it.need } ?: false
     fun reward(e: Empire): Double = if (e.goal == 0) 15.0 else Rules.minutes(e, 2.0)
     fun claim(e: Empire): Empire = if (!done(e)) e else Rules.pay(e, reward(e)).copy(goal = e.goal + 1)
