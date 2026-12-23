@@ -64,7 +64,7 @@ const TUNING := {
 }
 
 const GROUNDS := {
-	"street": {"rope": 32.0, "pitch": 15.0, "flight_ms": 1050.0, "run_s": 1.60, "level": 0.0, "strict": 0.85, "rough": 6.2, "soft": 0.90, "soft_big": 0.72, "fade": 0.50},
+	"street": {"rope": 32.0, "pitch": 15.0, "flight_ms": 1200.0, "run_s": 1.60, "level": 0.0, "strict": 0.85, "rough": 6.2, "soft": 0.90, "soft_big": 0.72, "fade": 0.50, "ease": 1.45, "hands": 0.60, "nasty": 0.50},
 	"school": {"rope": 48.0, "pitch": 16.5, "flight_ms": 950.0, "run_s": 2.8, "level": 0.12, "strict": 0.8},
 	"club": {"rope": 62.0, "pitch": 17.7, "flight_ms": 880.0, "run_s": 2.75, "level": 0.35, "strict": 1.0},
 	"league": {"rope": 62.0, "pitch": 17.7, "flight_ms": 760.0, "run_s": 2.75, "level": 0.6, "strict": 1.0},
@@ -82,7 +82,8 @@ const FIELD_NINE := [
 static func bowl(ground: Dictionary, level: float, kinds: Array, ball_seed: int) -> Dictionary:
 	var d := Dice.new(Dice.mix(ball_seed, 11))
 	var kind: int = kinds[d.pick(kinds.size())]
-	var testing := d.chance(0.15 + 0.4 * level)
+	# `nasty`: how often this bowler goes for the sticks.
+	var testing := d.chance((0.15 + 0.4 * level) * float(ground.get("nasty", 1.0)))
 	var roll := d.unit()
 	var length := Length.GOOD
 	if roll < 0.40:
@@ -94,6 +95,8 @@ static func bowl(ground: Dictionary, level: float, kinds: Array, ball_seed: int)
 	elif kind == Kind.SHORT:
 		length = Length.SHORT
 	var line := d.between(-1.0, 1.0)
+	if ground.get("nasty", 1.0) < 1.0 and absf(line) < 0.30:
+		line = signf(line + 0.001) * lerpf(0.30, absf(line), float(ground.nasty))
 	if testing:
 		line = d.between(-0.45, 0.35)
 	return make(ground, kind, length, line, testing, ball_seed)
@@ -240,7 +243,7 @@ static func strike(b: Dictionary, touch: Dictionary, player: Dictionary, ground:
 		return r
 	var move: float = touch.get("move", 0.0)
 	var suit := suit_of(b, touch.angle, tune, move)
-	var w := window(b, stroke, suit, player, level, tune) * (1.0 - MOVE_COST * absf(move))
+	var w := window(b, stroke, suit, player, level, tune) * (1.0 - MOVE_COST * absf(move)) * float(ground.get("ease", 1.0))
 	r.suit = suit
 	r.window = w
 	var late := absf(t)
@@ -285,7 +288,7 @@ static func strike(b: Dictionary, touch: Dictionary, player: Dictionary, ground:
 	r.angle = DMath.wrap_deg(touch.angle + tune.turn * t + 0.5 * spread * d.bell())
 	if stroke == Stroke.BIG:
 		r.rise = minf(35.0 + 5.0 * (1.0 - q) * d.bell() + 20.0 * maxf(wrong, thin), 68.0)
-	if r.contact == Contact.EDGE and d.chance(0.10 + 0.07 * minf(1.0, level + (0.5 if stroke == Stroke.BIG else 0.0))):
+	if r.contact == Contact.EDGE and d.chance(float(ground.get("hands", 1.0)) * (0.10 + 0.07 * minf(1.0, level + (0.5 if stroke == Stroke.BIG else 0.0)))):
 		r.out = Out.CAUGHT_BEHIND
 	return r
 
@@ -359,7 +362,7 @@ static func flight(b: Dictionary, r: Dictionary, field: Array, ground: Dictionar
 						# A catch. Easy when the fielder had time, hard at full stretch or when the ball is fast.
 						var speed := sqrt(flat * flat + up * up)
 						var ease := clampf(spare / 4.0, 0.0, 1.0) * clampf(1.35 - speed / 40.0, 0.3, 1.0)
-						var p := 0.58 + 0.35 * ease
+						var p: float = (0.58 + 0.35 * ease) * float(ground.get("hands", 1.0))      # kids drop many
 						res.catch_chance = p
 						res.fielder = who
 						if d.chance(p):

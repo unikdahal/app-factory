@@ -67,8 +67,8 @@ func test_timing_decides() -> void:
 	var b := _street()
 	t.same(_play(b, _touch(b, 0.0)).contact, BallRule.Contact.PERFECT, "on time")
 	t.same(_play(b, _touch(b, 60.0)).contact, BallRule.Contact.GOOD, "a little late")
-	t.same(_play(b, _touch(b, 170.0)).contact, BallRule.Contact.EDGE, "late")
-	t.same(_play(b, _touch(b, 320.0)).contact, BallRule.Contact.MISSED, "far too late")
+	t.same(_play(b, _touch(b, 210.0)).contact, BallRule.Contact.EDGE, "late")
+	t.same(_play(b, _touch(b, 420.0)).contact, BallRule.Contact.MISSED, "far too late")
 	t.ok(_play(b, _touch(b, -60.0)).angle < _play(b, _touch(b, 60.0)).angle, "early goes to the leg side")
 
 
@@ -129,7 +129,7 @@ func test_the_table_keeps_its_shape() -> void:
 	var far: float = m["First over ever, in the street"].fours + m["First over ever, in the street"].sixes
 	t.ok(far > 18, "and hits fours")
 	t.ok(far < 36, "but not with every second ball")
-	t.between(m["First over ever, in the street"].perfect, 13, 30, "one perfect in five at the start")
+	t.between(m["First over ever, in the street"].perfect, 13, 36, "one perfect in three at most at the start")
 	t.between(m["Strong player, World Cup"].perfect, 28, 48, "one in three for a strong player")
 	t.ok(m["Good reader of the ball"].per_wicket > 1.5 * m["Poor reader of the ball"].per_wicket, "reading the ball has to matter")
 	t.ok(m["Regular player, World Cup, trained"].per_wicket > 1.4 * m["The same without any training"].per_wicket, "training helps")

@@ -354,10 +354,21 @@ def small():
     save("drum_six", room(x, .18), .72)
 
 
+def beat():
+    """Nine people clap once, together, but nobody quite at the same time."""
+    q = np.random.default_rng(31)
+    out = np.zeros(int(SR * .16))
+    for i in range(9):
+        f = q.uniform(850, 1800); n = int(.06 * SR); k = np.arange(n) / SR; j = int(q.uniform(0, .022) * SR)
+        out[j:j + n] += q.uniform(.4, 1) * (band(q.normal(size=n), f * .62, min(f * 2.1, 7000)) * np.exp(-k / q.uniform(.006, .011)) + .7 * band(q.normal(size=n), 250, 800) * np.exp(-k / .014))
+    save("beat", room(out, .26, .06), .7, 1.5)
+
+
 OUT.mkdir(exist_ok=True)
 bat_perfect(); [bat_good(i) for i in (1, 2)]; bat_edge(); bat_block(); miss(); gloves(); [ground(i) for i in range(3)]; stumps(); tin(); crowds(); evening(); small()
 praise()
 things_of_the_story()
 music()
+beat()
 for f in sorted(OUT.glob("*.wav")):
     print(f.name, f.stat().st_size // 1024, "KB")

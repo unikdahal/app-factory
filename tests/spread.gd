@@ -2,13 +2,12 @@ extends SceneTree
 ## What a ball is worth for different hands. godot --headless --path . -s tests/spread.gd
 func _init() -> void:
 	print("| Hands | Match | dot | 1 | 2 | 3 | 4 | 6 | out | one more offered |\n|---|---|---|---|---|---|---|---|---|---|")
-	for h: Array in [["New", 72.0, 50.0], ["Regular", 50.0, 34.0], ["Strong", 32.0, 18.0]]:
+	for h: Array in [["First time", 125.0, 80.0], ["New", 85.0, 55.0], ["Regular", 50.0, 34.0], ["Strong", 32.0, 18.0]]:
 		for mi: int in [0, 4, 8, 11]:
 			var m: Dictionary = Career.matches()[mi]
 			var who: Dictionary = Hands.KINDS["First over ever, in the street"].duplicate()
 			who.spread = h[1]; who.eye = h[2]
-			var g: Dictionary = BallRule.GROUNDS.street.duplicate()
-			g.level = m.level; g.flight_ms = m.flight
+			var g := Career.ground_of(m)
 			var kinds: Array = m.kinds.map(func(k: float) -> int: return int(k))
 			var d := Dice.new(9)
 			var c := {}

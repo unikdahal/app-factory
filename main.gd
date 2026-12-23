@@ -48,18 +48,20 @@ func _ready() -> void:
 	done.sounds = sounds
 	done.theme = hud.theme
 	_layer.add_child(done)
-	home.talk.connect(talk)
-	home.play_match.connect(play_match)
-	home.practice.connect(practice)
+	home.talk.connect(func(id: String) -> void: through(talk.bind(id)))
+	home.play_match.connect(func(i: int) -> void: through(play_match.bind(i)))
+	home.practice.connect(func() -> void: through(practice))
 	home.settings.connect(func() -> void: sheet.open())
 	story.done.connect(func() -> void:
-		var f := _after
-		_after = Callable()
-		if f.is_valid():
-			f.call())
-	done.again.connect(func() -> void: play_match(_match, true))
-	done.friend.connect(_friend_finishes)
-	done.go_on.connect(_after_match)
+		through(func() -> void:
+			story.visible = false
+			var f := _after
+			_after = Callable()
+			if f.is_valid():
+				f.call()))
+	done.again.connect(func() -> void: through(play_match.bind(_match, true)))
+	done.friend.connect(func() -> void: through(_friend_finishes))
+	done.go_on.connect(func() -> void: through(_after_match))
 	over.said.connect(func(b: Dictionary) -> void:
 		hud.talk(b)
 		sounds.play("hey", -17.0, 1.05))
@@ -99,6 +101,48 @@ func _ready() -> void:
 	await RenderingServer.frame_post_draw
 	start_ms = Time.get_ticks_msec()
 	print("CC: first picture after %d ms, exact touch %s" % [start_ms, Phone.bridge() != null])
+
+
+## From one place to another: the picture goes dark, everything changes, the picture comes back. Never a hard cut.
+func through(f: Callable) -> void:
+	if Clock.fixed or DisplayServer.get_name() == "headless":
+		f.call()
+		return
+	if _going:
+		return
+	_going = true
+	if _back != null:
+		_back.kill()
+	if _curtain == null:
+		var layer := CanvasLayer.new()
+		layer.layer = 50
+		add_child(layer)
+		_curtain = ColorRect.new()
+		_curtain.color = Color(0.02, 0.03, 0.06)
+		_curtain.modulate.a = 0.0
+		_curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		layer.add_child(_curtain)
+	_curtain.visible = true
+	_curtain.mouse_filter = Control.MOUSE_FILTER_STOP
+	var t := create_tween()
+	t.tween_property(_curtain, "modulate:a", 1.0, 0.20 * (1.0 - _curtain.modulate.a) + 0.01)
+	await t.finished
+	f.call()
+	# The first picture of a new place may take longer. Nobody sees it.
+	for i in 3:
+		await get_tree().process_frame
+	_going = false
+	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_back = create_tween()
+	_back.tween_property(_curtain, "modulate:a", 0.0, 0.32)
+	_back.tween_callback(func() -> void:
+		if not _going:
+			_curtain.visible = false)
+
+
+var _curtain: ColorRect
+var _going := false
+var _back: Tween
 
 
 ## Tests and pictures play the pitch alone, without the story around it.
@@ -165,6 +209,7 @@ func play_match(i: int, again := false) -> void:
 		hud.visible = true
 		over.opening = false
 		over.plan = m.duplicate()
+		over.plan.lost = Career.lost(m.id) if Career.stars(m.id) == 0 else 0
 		over.plan.beats = m.beats.filter(func(b: Dictionary) -> bool: return Career.holds(b.get("if", "")))
 		_take_player()
 		over.start_over(_new_seed())
@@ -256,6 +301,7 @@ func take_settings() -> void:
 	over.set_hand(float(Store.fetch("hand", 1.0)))
 	over.vibrate = Store.fetch("vibration", true)
 	over.calm = Store.fetch("calm", Phone.calm_motion())
+	over.aid = Store.fetch("aid", true)
 	sounds.on = Store.fetch("sound", true)
 	hud.show_easy(over.thumb.mode == Thumb.Mode.EASY)
 	hud.board(over)
@@ -265,7 +311,7 @@ func take_settings() -> void:
 func _show_hint() -> void:
 	var text := ""
 	if over.balls_ever < 5:
-		text = Words.say(["how_flick", "how_hold", "how_easy"][over.thumb.mode])
+		text = Words.say(["how_flick_aid" if over.aid else "how_flick", "how_hold", "how_easy"][over.thumb.mode])
 	elif over.balls_ever < 14 and over.thumb.mode != Thumb.Mode.EASY:
 		text = Words.say("how_move")
 	hud.hint(text)

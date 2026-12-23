@@ -27,6 +27,8 @@ var _title_t := 0.0
 var _wait_choice := false
 var _skipping := false
 var _scene := ""
+var _ended := false
+var _breath := 0.0                       # a short stop after a full stop, as when somebody talks
 
 
 func _ready() -> void:
@@ -117,6 +119,7 @@ func play(scene: String, title := {}) -> void:
 		return
 	_lines = s.lines.filter(func(l: Variant) -> bool: return _fits(l))
 	visible = true
+	_ended = false
 	_title = title
 	_title_t = 0.0
 	_black = 1.0
@@ -175,6 +178,7 @@ func _next() -> void:
 	var l: Variant = _lines[_at]
 	_clear()
 	_shown = 0.0
+	_breath = 0.0
 	if l is Array:
 		if _skipping:
 			_next()
@@ -262,7 +266,7 @@ func _choose(o: Dictionary) -> void:
 
 ## Goes to the next question, or to the end. A question can't be skipped, because the story needs the answer.
 func _skip() -> void:
-	if _wait_choice:
+	if _wait_choice or _ended:
 		return
 	_title = {}
 	_black_to = 0.0
@@ -271,10 +275,10 @@ func _skip() -> void:
 
 
 func _finish() -> void:
-	if not visible:
+	if not visible or _ended:
 		return
+	_ended = true
 	_clear()
-	visible = false
 	stage.talker = ""
 	sounds.song("")
 	done.emit()
@@ -295,7 +299,14 @@ func _process(dt: float) -> void:
 			_black_to = 0.0
 			_next()
 		return
-	_shown += dt * _speed
+	_breath -= dt
+	if _breath <= 0.0:
+		var before := int(_shown)
+		_shown += dt * _speed
+		if _box.visible and _shown < 900.0 and int(_shown) > before and before > 0 and int(_shown) < _text.text.length():
+			var c := _text.text[int(_shown) - 1]
+			if _text.text[int(_shown)] == " " and c in ".!?,":
+				_breath = 0.07 if c == "," else 0.20
 	if _box.visible:
 		_text.visible_characters = int(_shown)
 		var full := _shown >= _text.text.length()
@@ -338,7 +349,7 @@ func tap() -> void:
 	if not _title.is_empty():
 		_title_t = maxf(_title_t, 2.1)
 		return
-	if _wait_choice:
+	if _wait_choice or _ended:
 		return
 	var long_: int = _text.text.length() if _box.visible else _note.text.length()
 	if _shown < long_:

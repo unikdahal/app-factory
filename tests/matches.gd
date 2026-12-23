@@ -3,19 +3,16 @@ extends SceneTree
 
 
 func _init() -> void:
-	print("| Match | Target | New player | Weak hands | Regular | Strong | Regular, trained |\n|---|---|---|---|---|---|---|")
+	print("| Match | Target | First time ever | The same after two defeats | New player | Regular | Strong | Regular, trained |\n|---|---|---|---|---|---|---|---|")
 	for m: Dictionary in Career.matches():
 		var line := "| %s | %d from %d |" % [m.name, m.need, m.balls]
-		for kind in [[72.0, 50.0, 0.0], [105.0, 70.0, 0.0], [50.0, 34.0, 0.0], [32.0, 18.0, 0.0], [50.0, 34.0, 0.25]]:
+		for kind in [[125.0, 80.0, 0.0], [125.0, 80.0, 0.0, 2], [85.0, 55.0, 0.0], [50.0, 34.0, 0.0], [32.0, 18.0, 0.0], [50.0, 34.0, 0.25]]:
 			var who: Dictionary = Hands.KINDS["First over ever, in the street"].duplicate()
 			who.spread = kind[0]
 			who.eye = kind[1]
-			var g: Dictionary = BallRule.GROUNDS.street.duplicate()
-			g.level = m.level
-			g.flight_ms = m.flight
-			g.rule = m.get("rule", "")
-			if g.rule == "wet":
-				g.rough = OverPlay.WET
+			var plan := m.duplicate()
+			plan.lost = kind[3] if kind.size() > 3 else 0
+			var g := Career.ground_of(plan)
 			if g.rule == "roof":
 				who.big = 0.05
 			var kinds: Array = m.kinds.map(func(k: float) -> int: return int(k))
@@ -28,7 +25,7 @@ func _init() -> void:
 				for i in int(m.balls):
 					var b := BallRule.bowl(g, g.level, kinds, Dice.mix(o, i))
 					var r := BallRule.play(b, Hands.touch(who, b, d), p, g, BallRule.FIELD_STREET)
-					if BallRule.chance_of_one_more(r, g) >= 0.62:
+					if BallRule.chance_of_one_more(r, g) >= BallRule.SURE:
 						BallRule.one_more(b, r, g)
 					runs += r.runs
 					outs += int(r.out != 0)

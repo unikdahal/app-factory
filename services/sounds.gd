@@ -3,7 +3,7 @@ extends Node
 ## Plays the sounds. All of them are loaded at the start, none during a ball.
 
 const NAMES := ["bat_perfect", "bat_good_1", "bat_good_2", "bat_edge", "bat_block", "air", "gloves", "ground_0", "ground_1", "ground_2",
-	"stumps", "roof", "cheer", "big_cheer", "ooh", "aww", "hey", "breath", "chalk", "tap", "lift", "step", "drum_four", "drum_six", "clap", "clap_big", "whistle", "glass", "page"]
+	"stumps", "roof", "cheer", "big_cheer", "ooh", "aww", "hey", "breath", "chalk", "tap", "lift", "step", "drum_four", "drum_six", "clap", "clap_big", "whistle", "beat", "glass", "page"]
 
 var on := true:
 	set(v):

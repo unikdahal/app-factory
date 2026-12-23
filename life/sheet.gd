@@ -134,6 +134,7 @@ func _fill() -> void:
 		about.text = Words.say(lines[i])
 		_keep("control", i)))
 	_list.add_child(about)
+	_switch(Words.say("aid"), "aid", over.aid, Words.say("aid_line"))
 	_head(Words.say("hand"))
 	_list.add_child(Ui.choice([Words.say("right"), Words.say("left_hand")], 0 if over.view.hand > 0.0 else 1, func(i: int) -> void: _keep("hand", 1.0 if i == 0 else -1.0)))
 	_head(Words.say("help"), Words.say("help_line"))

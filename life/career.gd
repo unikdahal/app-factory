@@ -53,6 +53,26 @@ static func pages() -> Array:
 	return out
 
 
+## The street as it is in this match. It gets harder in small steps from the first part to the last.
+static func ground_of(plan: Dictionary) -> Dictionary:
+	var g: Dictionary = BallRule.GROUNDS.street.duplicate()
+	if plan.is_empty():
+		return g
+	g.level = plan.level
+	g.flight_ms = plan.flight
+	g.rule = plan.get("rule", "")
+	if g.rule == "wet":
+		g.rough = 8.0                         # the ground holds the ball
+	for k: String in ["ease", "hands", "nasty"]:
+		g[k] = plan.get(k, g[k])
+	# After a lost match the bowler goes easier on you. Nobody gets stuck in the story.
+	var again := mini(int(plan.get("lost", 0)), 4)
+	g.ease *= 1.0 + 0.10 * again
+	g.flight_ms += 35.0 * again
+	g.hands *= 1.0 - 0.12 * again
+	return g
+
+
 # ---- people. Listening and good choices bring them closer. Nobody ever gets less than nothing.
 
 const HEARTS := 5

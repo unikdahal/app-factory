@@ -66,7 +66,7 @@ func test_every_match_can_be_told_and_played() -> void:
 		t.ok(int(m.need) > 0 and int(m.balls) >= 6 and int(m.need) <= int(m.balls) * 3, "a fair target in " + m.id)
 		t.ok(m.goal[0] in ["clean", "fours", "sixes", "perfect", "runs"], "a known goal in " + m.id)
 		for b: Dictionary in m.beats:
-			t.ok(known.has(b.who) and String(b.text).length() <= 48, "a short call in %s: %s" % [m.id, b.text])
+			t.ok(known.has(b.who) and String(b.text).length() <= 70, "a call that fits on two lines in %s: %s" % [m.id, b.text])
 			t.ok(b.get("if", "") == "" or marks.has(String(b["if"]).trim_prefix("!")), "a mark that exists in " + m.id)
 	for s: String in scenes:
 		t.ok(HOURS.has(scenes[s].hour) and Stage.PLACES.has(scenes[s].place) and MUSIC.has(scenes[s].get("music", "")), "place, hour and music of " + s)

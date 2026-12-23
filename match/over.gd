@@ -20,7 +20,6 @@ const STEP_ASIDE := 0.40
 ## Between two balls the picture goes dark for a moment, like a cut on television, and everybody is in his place.
 const CUT_OUT := 0.13
 const CUT_IN := 0.24
-const WET := 8.0
 const LATEST := 0.035                     # s behind the bat at which a ball can still be met
 
 var view: StreetView
@@ -95,6 +94,8 @@ var _thrown := -1.0                       # when the ball leaves the hand of the
 var _throw_v := BallRule.THROW_SPEED
 var _arrive := -1.0                       # when it is back at the stumps
 var _cut := 0.0
+var heat := 0.0                           # how much the street is with you: 1 is on fire
+var aid := true                          # ring and arrow that show when and where
 var _seen_ms := 0.0                       # the clock of the picture
 var _cam_v := Vector3()
 var _look_v := Vector3()
@@ -134,6 +135,7 @@ func start_over(seed_value: int) -> void:
 	_seed = seed_value
 	results.clear()
 	_told.clear()
+	heat = 0.0
 	hud.board(self)
 	next_ball(true)
 
@@ -167,23 +169,25 @@ func finished() -> bool:
 func next_ball(first := false) -> void:
 	var n := results.size()
 	var kinds := [BallRule.Kind.STRAIGHT, BallRule.Kind.IN, BallRule.Kind.AWAY, BallRule.Kind.SLOWER]
-	var g := ground.duplicate()
-	# The bowler gets to know you: a little faster and better from over to over, up to a club bowler.
-	var known := clampf((over_no - 2) / 12.0, 0.0, 1.0)
-	g.level = 0.35 * known
-	g.flight_ms = lerpf(1050.0, 890.0, known)
+	var g := Career.ground_of(plan)
+	if plan.is_empty():
+		# Practice: the bowler gets to know you, a little faster from over to over.
+		var known := clampf((over_no - 2) / 14.0, 0.0, 1.0)
+		g.level = 0.20 * known
+		g.flight_ms = lerpf(1300.0, 1050.0, known)
+		g.ease = lerpf(1.6, 1.2, known)
+	else:
+		kinds = plan.kinds.map(func(k: float) -> int: return int(k))
 	if tune.flight_ms > 0.0:
 		g.flight_ms = tune.flight_ms
+	if heat >= 1.0:
+		g.ease *= 1.25                         # the whole street is with you
+		g.soft *= 1.08
+		g.soft_big *= 1.08
 	_ground = g
-	if not plan.is_empty():
-		g.level = plan.level
-		g.rule = plan.get("rule", "")
-		if g.rule == "wet":
-			g.rough = WET                        # the ground holds the ball
-		g.flight_ms = plan.flight
-		kinds = plan.kinds.map(func(k: float) -> int: return int(k))
 	if opening:
-		g.flight_ms = 1300.0
+		g.flight_ms = 1450.0
+		g.ease = 1.9
 		_ball = BallRule.make(g, BallRule.Kind.STRAIGHT, BallRule.Length.FULL, 0.35, false, Dice.mix(_seed, n))
 	elif balls_ever < 3:
 		# The first balls of a new player come one kind at a time.
@@ -197,6 +201,8 @@ func next_ball(first := false) -> void:
 	_decided = false
 	_said = false
 	_held = 0.0
+	_waited = 0.0
+	waits = false
 	_hold_until = 0.0
 	_heard.clear()
 	_trail.clear()
@@ -232,6 +238,11 @@ func next_ball(first := false) -> void:
 	view.bowler.face(0)
 	hud.quiet()
 	_go(State.WAIT)
+
+
+## How wide the timing is for a normal stroke at this ball. The ring turns gold by this.
+func help_window() -> float:
+	return BallRule.window(_ball, BallRule.Stroke.NORMAL, 1.0, player, _ground.level, tune) * float(_ground.get("ease", 1.0))
 
 
 func _go(s: State) -> void:
@@ -287,22 +298,22 @@ func touch(kind: int, at_ms: float, p: Vector2) -> void:
 	match thumb.mode:
 		Thumb.Mode.FLICK:
 			if what == "start":
-				if thumb.start_at - _release < ideal - 330.0:
+				if _rel(thumb.start_at) < ideal - 330.0:
 					thumb.begin()                      # still finding the grip
 				else:
 					_begin_swing(thumb.start_at)
-			elif what == "tap" and at_ms - _release > ideal - 430.0:
+			elif what == "tap" and _rel(at_ms) > ideal - 430.0:
 				_begin_swing(at_ms)
 				_decide({"stroke": BallRule.Stroke.BLOCK, "angle": 0.0, "size": 0.0})
 		Thumb.Mode.HOLD:
-			if what == "let_go" and at_ms - _release > ideal - 330.0:
+			if what == "let_go" and _rel(at_ms) > ideal - 330.0:
 				_begin_swing(at_ms)
 				if thumb.size < 12.0:
 					_decide({"stroke": BallRule.Stroke.BLOCK, "angle": 0.0, "size": thumb.size})
 				else:
 					_decide(thumb.stroke())
 		Thumb.Mode.EASY:
-			if what == "down" and at_ms - _release > ideal - 330.0:
+			if what == "down" and _rel(at_ms) > ideal - 330.0:
 				_begin_swing(at_ms)
 				_decide({"stroke": BallRule.Stroke.BIG if air_hit else BallRule.Stroke.NORMAL, "angle": _gap() * view.hand, "size": 80.0})
 
@@ -326,7 +337,7 @@ func _gap() -> float:
 
 func _begin_swing(at_ms: float) -> void:
 	_swing = true
-	_swing_ms = at_ms - _release
+	_swing_ms = _rel(at_ms)
 	_decide_at = at_ms + BallRule.READ_MS
 	_shot_from = view.batter.shown()
 	var s := _swing_ms / 1000.0
@@ -335,6 +346,30 @@ func _begin_swing(at_ms: float) -> void:
 	# Early: the ball is met in front of the body. Late: beside it.
 	_contact = clampf(flight + (ideal_hit - flight) * 0.5, flight - 0.045, flight + 0.060)
 	_contact = maxf(_contact, _t(Phone.now_ms()) + 0.030)
+
+
+## Milliseconds after the release, without the time the ball has waited.
+func _rel(at_ms: float) -> float:
+	return at_ms - _release - _held
+
+
+## The very first ball waits in the air until you flick. The next three only slow down before the bat. After that you know how it goes.
+func _teach(now: float, dt: float) -> void:
+	waits = false
+	if _swing or driver.is_valid() or not aid or not (opening or balls_ever < 4):
+		return
+	var over_: float = _t(now) * 1000.0 - (_ball["flight"] * 1000.0 - BallRule.LEAD_MS + fit.used())
+	if opening:
+		if over_ > 0.0 and _waited < 12.0:
+			_waited += dt
+			_held += over_
+			waits = true
+	elif over_ > -260.0 and over_ < 120.0:
+		_held += dt * 1000.0 * 0.50
+
+
+var waits := false                       # the ball hangs in the air: now!
+var _waited := 0.0
 
 
 func _ball_place(t: float) -> Vector3:
@@ -417,6 +452,7 @@ func _process(real_dt: float) -> void:
 			_batter_waits(dt)
 			_idle_people(dt)
 			_ball_in_hand()
+			_clap_along(t)
 			_go_home(dt)
 			if t >= 0.0:
 				# From here on the thumb belongs to the shot.
@@ -438,6 +474,8 @@ func _process(real_dt: float) -> void:
 				_held = _hold_until - _release - _hold_t * 1000.0
 				_hold_until = 0.0
 			_held += dt * 1000.0 * _slow_down(_t(now))
+			if state == State.FLIGHT:
+				_teach(now, dt)
 			_play(_t(now), now, dt)
 		State.DONE:
 			_idle_people(dt)
@@ -811,6 +849,7 @@ func _buzz(strength: int) -> void:
 
 func _say_result() -> void:
 	hud.offer_run(-1.0)
+	_warm_up()
 	hud.result(self, _result)
 	var good: bool = _result.contact in [BallRule.Contact.PERFECT, BallRule.Contact.GOOD] and _result.suit > 0.40
 	if _result.out == BallRule.Out.NO and (good and _result.runs > 0 or _result.contact == BallRule.Contact.BLOCKED):
@@ -833,6 +872,48 @@ func _say_result() -> void:
 		sounds.play("aww", -3.0)
 	elif _result.runs > 0 and not _result.four and not _result.six:
 		sounds.play("chalk", -4.0)
+
+
+## Good balls bring the street behind you. It claps along, and when it is all yours, everything is a little easier.
+func _warm_up() -> void:
+	var was := heat
+	if _result.out != BallRule.Out.NO:
+		heat = 0.0
+	elif heat >= 1.0:
+		_hot -= 1
+		if _hot <= 0:
+			heat = 0.45
+	else:
+		var more := 0.0
+		match int(_result.contact):
+			BallRule.Contact.PERFECT: more = 0.30
+			BallRule.Contact.GOOD: more = 0.17
+		if _result.runs >= 4:
+			more += 0.14
+		elif _result.get("called", false):
+			more += 0.14
+		heat = minf(1.0, heat + more)
+		if heat >= 1.0:
+			_hot = 4
+			hud.fire()
+			sounds.play("whistle", -5.0)
+			sounds.play("clap_big", -4.0)
+	if heat != was:
+		hud.board(self)
+
+
+var _hot := 0
+var _beat_at := 0.0
+
+
+## Hands that clap together while the bowler runs in, faster and faster.
+func _clap_along(t: float) -> void:
+	if heat < 0.45 or paused:
+		return
+	var step := lerpf(0.52, 0.30, clampf((t + 1.6) / 1.4, 0.0, 1.0))
+	if _seen_ms - _beat_at > step * 1000.0 and t < -0.15:
+		_beat_at = _seen_ms
+		sounds.play("beat", lerpf(-17.0, -7.0, clampf((heat - 0.45) / 0.55, 0.0, 1.0)), 0.98 + 0.04 * randf())
 
 
 ## The ball is over. The picture goes dark for a moment, and the next one begins.
@@ -1062,12 +1143,16 @@ func _chase(s: float, ball: Vector3, dt: float) -> void:
 	var meet := Vector3()
 	var runner := _who(who)
 	if runner != null and _result.gather_at >= 0.0:
-		if runner == view.bowler and _once("after_ball"):
-			runner.node_moved(Vector3(0, 0, BOWLER_Z + 1.9 - runner.position.z))
+		if runner == view.bowler:
+			if _once("after_ball"):
+				runner.node_moved(Vector3(0, 0, BOWLER_Z + 1.9 - runner.position.z))
+				runner.position.z = BOWLER_Z + 1.9
+			if _once("bowler_goes"):
+				_bowler_home = runner.position
 		meet = _path[_path.size() - 1]
 		var high := meet.y
 		meet.y = 0.0
-		var home := _fielder_at[who] if runner != view.bowler else Vector3(0.52, 0, BOWLER_Z + 1.9)
+		var home := _fielder_at[who] if runner != view.bowler else _bowler_home
 		var way := meet - home
 		var r := runner
 		var facing := (ball - r.position) * Vector3(1, 0, 1)
@@ -1122,6 +1207,7 @@ func _chase(s: float, ball: Vector3, dt: float) -> void:
 	_idle_watchers()
 
 
+var _bowler_home := Vector3()
 var _throw := Moves.throw_in()
 var _catch: Strip
 var _catch_high := -1.0

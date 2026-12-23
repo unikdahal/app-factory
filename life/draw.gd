@@ -85,6 +85,13 @@ static func paint(on: CanvasItem, what: String, c: Vector2, r: float, col: Color
 			on.draw_style_box(Ui.box(col, r * 0.18), Rect2(c + Vector2(-r * 0.68, -r * 0.18), Vector2(r * 1.36, r * 1.02)))
 		"tick":
 			on.draw_polyline(PackedVector2Array([c + Vector2(-r * 0.62, r * 0.04), c + Vector2(-r * 0.16, r * 0.50), c + Vector2(r * 0.66, -r * 0.46)]), col, w * 1.7, true)
+		"flame":
+			var p := PackedVector2Array()
+			for q: Vector2 in [Vector2(0.06, -1.05), Vector2(0.20, -0.62), Vector2(0.58, -0.30), Vector2(0.74, 0.18), Vector2(0.60, 0.62), Vector2(0.26, 0.90), Vector2(-0.22, 0.92), Vector2(-0.60, 0.64), Vector2(-0.72, 0.20), Vector2(-0.56, -0.18), Vector2(-0.34, -0.44), Vector2(-0.26, -0.06), Vector2(-0.10, -0.34), Vector2(-0.12, -0.72)]:
+				p.append(c + q * r)
+			on.draw_colored_polygon(p, col)
+			p.append(p[0])
+			on.draw_polyline(p, col, 1.2, true)
 		"gear":
 			for i in 3:
 				var y := (-0.55 + i * 0.55) * r
