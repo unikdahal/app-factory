@@ -1,0 +1,226 @@
+# The walk that CI plays on an emulator. Steps are explained in scripts/phone_run.py
+# Things float, so the walk pops with sweeps of a finger. The first sticker comes after eight pops.
+wait 15
+see Balloons
+wait 2
+check home-first
+
+# The balloons, straight from the first screen
+tap Balloons
+wait 1
+check balloons-full
+tap 30% 45%
+tap 70% 45%
+swipe 10% 35% 90% 35%
+swipe 10% 60% 90% 60%
+check balloons-popped
+swipe 10% 78% 90% 78%
+swipe 10% 50% 90% 50%
+swipe 10% 30% 90% 30%
+swipe 10% 64% 90% 64%
+swipe 10% 40% 90% 40%
+swipe 10% 70% 90% 70%
+# The sticker bubble rises: sweep where it has to pass
+swipe 10% 88% 90% 88%
+swipe 10% 80% 90% 80%
+swipe 10% 72% 90% 72%
+swipe 10% 88% 90% 88%
+swipe 10% 80% 90% 80%
+swipe 10% 72% 90% 72%
+swipe 10% 64% 90% 64%
+wait 2
+swipe 10% 80% 90% 80%
+swipe 10% 60% 90% 60%
+swipe 10% 40% 90% 40%
+swipe 10% 70% 90% 70%
+swipe 10% 50% 90% 50%
+swipe 10% 30% 90% 30%
+shot balloons
+# A short tap doesn't leave. It says what to do
+tap Home, hold to leave
+see Hold to go home
+check hold-hint
+hold Home, hold to leave
+see Sticker book
+
+tap Letters
+wait 1
+tap 38% 38%
+tap 50% 60%
+tap 78% 52%
+shot letters
+swipe 10% 80% 90% 80%
+swipe 10% 60% 90% 60%
+swipe 10% 40% 90% 40%
+swipe 10% 80% 90% 80%
+swipe 10% 60% 90% 60%
+swipe 10% 40% 90% 40%
+swipe 10% 85% 90% 85%
+swipe 10% 70% 90% 70%
+hold Home, hold to leave
+see Sticker book
+
+tap Numbers
+wait 1
+tap 50% 55%
+tap 78% 62%
+shot numbers
+swipe 10% 75% 90% 75%
+swipe 10% 55% 90% 55%
+swipe 10% 80% 90% 80%
+swipe 10% 60% 90% 60%
+swipe 10% 40% 90% 40%
+hold Home, hold to leave
+see Sticker book
+
+tap Shapes
+wait 1
+shot shapes
+swipe 10% 80% 90% 80%
+swipe 10% 60% 90% 60%
+swipe 10% 40% 90% 40%
+swipe 10% 85% 90% 85%
+swipe 10% 65% 90% 65%
+swipe 10% 45% 90% 45%
+swipe 10% 80% 90% 80%
+swipe 10% 60% 90% 60%
+turn sideways
+check shapes-landscape
+turn upright
+hold Home, hold to leave
+see Sticker book
+
+# Soap bubbles that split
+tap Bubbles
+wait 1
+shot bubbles
+swipe 10% 30% 90% 30%
+swipe 10% 45% 90% 45%
+swipe 10% 60% 90% 60%
+swipe 10% 75% 90% 75%
+check bubbles-split
+swipe 10% 35% 90% 35%
+swipe 10% 55% 90% 55%
+swipe 10% 85% 90% 85%
+check reveal-1
+swipe 10% 70% 90% 70%
+swipe 10% 50% 90% 50%
+swipe 10% 40% 90% 40%
+check reveal-2
+swipe 10% 85% 90% 85%
+swipe 10% 75% 90% 75%
+swipe 10% 65% 90% 65%
+check reveal-3
+swipe 10% 85% 90% 85%
+swipe 10% 60% 90% 60%
+swipe 10% 60% 90% 60%
+check reveal-4
+swipe 10% 45% 90% 45%
+swipe 10% 75% 90% 75%
+swipe 10% 30% 90% 30%
+check reveal-5
+swipe 10% 85% 90% 85%
+swipe 10% 55% 90% 55%
+swipe 10% 40% 90% 40%
+check reveal-6
+swipe 10% 70% 90% 70%
+swipe 10% 80% 90% 80%
+swipe 10% 50% 90% 50%
+check reveal-7
+swipe 10% 65% 90% 65%
+swipe 10% 35% 90% 35%
+swipe 10% 85% 90% 85%
+check reveal-8
+swipe 10% 60% 90% 60%
+swipe 10% 75% 90% 75%
+hold Home, hold to leave
+see Sticker book
+
+# The wand: blow, drag, let go
+tap Blow bubbles
+hold 50% 60%
+swipe 15% 75% 85% 35%
+hold 25% 45%
+check blow
+hold Home, hold to leave
+see Sticker book
+
+tap Night sky
+wait 1
+tap 25% 30%
+swipe 10% 40% 90% 40%
+swipe 10% 60% 90% 60%
+wait 3
+swipe 10% 70% 90% 70%
+wait 1
+shot night
+hold Home, hold to leave
+see Sticker book
+
+# The book: put three on a page, close the app, and find them again
+tap Sticker book
+see Garden page
+tap Mushroom
+wait 1
+tap Mushroom
+swipe 14% 82% 30% 40%
+wait 1
+check book-garden
+tap Sea page
+tap Fish
+tap Fish
+restart
+see Sticker book
+shot home
+tap Sticker book
+see stickers on it
+tap Night page
+tap Sky page
+tap Kite
+tap Kite
+tap Kite
+tap Kite
+check book-sky
+tap Sea page
+tap Fish
+tap Fish
+tap Fish
+tap Fish
+tap 43.8% 36%
+shot book
+turn sideways
+check book-landscape
+turn upright
+tap Undo
+hold Home, hold to leave
+see Sticker book
+
+# The grown-ups' page, through the gate
+tap Grown-ups
+see Ask a grown-up
+check gate
+gate
+see Play time
+check grown-ups
+swipe 50% 80% 50% 20%
+check grown-ups-2
+swipe 50% 80% 50% 20%
+check grown-ups-3
+swipe 50% 80% 50% 20%
+check grown-ups-4
+swipe 50% 80% 50% 20%
+check grown-ups-5
+tap Garden page
+check share-making
+wait 9
+check share
+back
+see Ads and privacy
+look dark
+check grown-ups-dark
+look light
+look large-text
+check grown-ups-large
+look normal-text
+back
+see Sticker book

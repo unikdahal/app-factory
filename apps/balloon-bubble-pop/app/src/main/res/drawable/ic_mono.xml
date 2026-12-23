@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A balloon and a bubble in one colour, for phones that tint their icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M46,26 C56,26 63,33 63,43 C63,53 54,64 47,67 L49,71 L43,71 L45,67 C38,64 29,53 29,43 C29,33 36,26 46,26 Z" />
+    <path
+        android:pathData="M46,71 C42,76 50,79 45,84"
+        android:strokeWidth="2.4"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M69,57 a12,12 0 1,0 0.1,0 Z M62.5,67 a8,8 0 0,1 5,-5.6"
+        android:strokeWidth="2.8"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+</vector>

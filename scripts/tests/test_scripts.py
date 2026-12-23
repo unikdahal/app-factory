@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 from app_facts import facts  # noqa: E402
 from check_app import AD_ID, ROOT, check, manifest_permissions  # noqa: E402
-from phone_run import find, percents, product, read_steps  # noqa: E402
+from phone_run import Phone, find, percents, product, read_steps  # noqa: E402
 
 
 def steps(text):
@@ -42,6 +42,15 @@ class Walk(unittest.TestCase):
         for bad in ("look", "look sideways", "check start", "check a\ncheck a"):
             with self.assertRaises(ValueError, msg=bad):
                 steps(bad)
+
+    def test_waves_away_the_note_about_full_screen_and_nothing_else(self):
+        phone, taps = Phone.__new__(Phone), []
+        phone.shell = taps.append
+        phone.wave_away(ET.fromstring('<hierarchy><node text="Got it" bounds="[0,0][10,20]"/></hierarchy>'))
+        self.assertEqual(taps, [])
+        phone.wave_away(ET.fromstring('<hierarchy><node text="Viewing full screen" bounds="[0,0][9,9]"/>'
+                                      '<node text="Got it" bounds="[0,0][10,20]"/></hierarchy>'))
+        self.assertEqual(taps, ["input tap 5 10"])
 
     def test_percents(self):
         self.assertEqual(percents("50% 7.5%"), [50.0, 7.5])
