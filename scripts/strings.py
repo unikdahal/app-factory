@@ -11,6 +11,7 @@ import xml.etree.ElementTree as ET
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CODE = ROOT / "app/src/main/kotlin"
 FILE = ROOT / "app/src/main/res/values/strings.xml"
+RESERVED = set("break case catch class continue default do else enum final for if import int new package private public return short static switch this throw try void while true false null".split())
 TEXT = r'"((?:[^"\\]|\\.)*)"'
 
 
@@ -19,7 +20,8 @@ def to_xml(text, formatted):
     text = re.sub(r"(?<!\\)'", r"\\'", text)
     if formatted:
         text = re.sub(r"%(\d)s", r"%\1$s", text)
-        text = re.sub(r"(?<!%)%s", "%1$s", text)
+        count = iter(range(1, 10))
+        text = re.sub(r"(?<!%)%s", lambda _: f"%{next(count)}$s", text)
     return text
 
 
@@ -35,6 +37,8 @@ def main():
         base = "_".join(re.sub(r"[^a-z0-9 ]", "", re.sub(r"%\d?\$?s|\\.", " ", text.lower())).split()[:6]) or "text"
         if base[0].isdigit():
             base = "n" + base
+        if base in RESERVED:
+            base += "_word"
         name, i = base, 2
         while name in names:
             name, i = f"{base}_{i}", i + 1

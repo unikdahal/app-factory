@@ -210,7 +210,7 @@ object Exports {
             room(70f)
             canvas.drawText(job.name, 40f, y, paint(c, 15f, INK, R.font.atkinson_800))
             y += 20
-            row(listOf(40f to c.getString(R.string.date), 150f to c.getString(R.string.shift), 300f to c.getString(R.string.times), 410f to c.getString(R.string.break)), soft, c.getString(R.string.paid_hours))
+            row(listOf(40f to c.getString(R.string.date), 150f to c.getString(R.string.shift), 300f to c.getString(R.string.times), 410f to c.getString(R.string.pause_label)), soft, c.getString(R.string.paid_hours))
             list.forEach { o -> row(listOf(40f to dayShort(c, o.date), 150f to o.type.name, 300f to span(c, o), 410f to hours(c, o.breakMinutes)), body, hours(c, o.paidMinutes)) }
             row(listOf(40f to c.getString(R.string.total)), bold, hours(c, list.sumOf { it.paidMinutes }))
             val pay = roster.payFor(id, from, to, zone)
