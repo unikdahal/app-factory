@@ -128,7 +128,9 @@ class Person:
         hx = s.half = getattr(s, 'half', .073); yf, yb = e[1], s.j['neck'][1] + .07
         t = np.clip((y - yf) / (yb - yf), 0, 1)                                              # 0 at the face, 1 at the back
         line = np.interp(t, [0, .10, .22, .30, .36, .44, .62, .80, 1], [.850, .835, .74, .50, .34, .45, .30, .13, .08])
-        line = line - .035 * ss(.028, 0, X) * (t < .2) + .02 * ss(.03, .055, X) * (t < .2)
+        low = s.spec.get('hairlow', 0)
+        if low: arc = np.interp(X, [0, .022, .040, .052, .061, .070], [.855, .843, .805, .755, .68, .56]) - low; line = arc + (line - arc) * ss(.24, .40, t)      # one round line from ear to ear
+        line = line - .035 * (1 - min(1, low * 18)) * ss(.028, 0, X) * (t < .2) + .02 * (low == 0) * ss(.03, .055, X) * (t < .2)
         w = ss(line - .02, line + .035, z + (noise(P, 260, 2) - .5) * .045)
         return w * (X < .1)
 
@@ -218,6 +220,8 @@ class Person:
             n = vn[tri[i, 0]] * (1 - u - v) + vn[tri[i, 1]] * u + vn[tri[i, 2]] * v; n = n / np.linalg.norm(n); roots.append((p, n))
             if len(roots) >= N: break
         roots.sort(key=lambda q: q[0][2])                                                  # low hairs first, so the top lies over them
+        s.head_tri = tri; s.capw = s.hairline(P)
+        if style.get('tied'): s.tied(style, roots, tree, ti, vn, P, mid, (verts, faces, uvs, nor, shade)); roots = []
         for p, n in roots:
             zz = (p[2] - c) / H; top = float(ss(.72, .92, zz)); front = float(ss(mid[1] + .01, e[1] - .0, p[1])); side = 1 if p[0] > 0 else -1
             away = p - crown; away -= n * away @ n; away /= np.linalg.norm(away) + 1e-6
@@ -258,6 +262,98 @@ class Person:
         for i, x in enumerate(shade): ca.data[i].color = (x, x, x, 1)
         nor = np.array(nor); nor /= np.linalg.norm(nor, axis=1, keepdims=True); m.polygons.foreach_set('use_smooth', [True] * len(m.polygons)); m.normals_split_custom_set_from_vertices([tuple(map(float, x)) for x in nor])
         o = bpy.data.objects.new('hair', m); bpy.context.collection.objects.link(o); s.hair_c = s.strands(); mt = material(o, 'hair', image(s.hair_c, 'hair_c'), None, .42, alpha=True); s.hair_o = o; print('HAIR cards', len(roots), 'tris', len(faces) * 2); return o
+
+    def tied(s, st, roots, tree, ti, vn, P, mid, out):
+        """Long hair: parted in the middle, combed flat to a knot or two braids, some loose hair at the temples."""
+        verts, faces, uvs, nor, shade = out; r = s.rng; c, H, e = s.chin, s.H, s.j['l-eye']; hd = P[np.unique(ti)]; body = P[:13380]; bt = cKDTree(body)
+        def at(x, z):
+            q = hd[(np.abs(hd[:, 0] - x) < .012) & (np.abs(hd[:, 2] - (c + z * H)) < .010)]; return q[q[:, 1].argmax()] + np.array([0, .008, 0])
+        two = 'braids' in st; z0 = st.get('knot', .50)
+        knots = [at(.040, z0), at(-.040, z0)] if two else [at(0, z0)] * 2
+        def card(line, nn, wd, lock, sh, v1=1., taper=.30):
+            K = len(line); b0 = len(verts)
+            for k, q in enumerate(line):
+                t = line[min(k + 1, K - 1)] - line[max(k - 1, 0)]; t = t / (np.linalg.norm(t) + 1e-9); n = nn[k] if isinstance(nn, list) else nn; sd = np.cross(t, n); sd /= np.linalg.norm(sd) + 1e-9; ww = wd * (1 - taper * (k / (K - 1)) ** 2) / 2
+                for sg in (-1, 1): verts.append(q + sd * sg * ww - n * wd * .05); nor.append(n + sd * sg * .35); uvs.append(((lock + .5 + sg * .47) / 4, k / (K - 1) * v1)); shade.append(sh)
+                if k: a = b0 + 2 * k; faces.append((a - 2, a - 1, a + 1, a))
+        def rest(q, up):
+            d, i = tree.query(q, k=3); g = ti[i]; w = 1 / (d + 1e-5); w /= w.sum(); n = (vn[g] * w[:, None]).sum(0); n /= np.linalg.norm(n); h = (q - (P[g] * w[:, None]).sum(0)) @ n; return q + n * (up - h), n
+        # under the locks lies a thin cap with the same picture of hair, so no skin shines through
+        num = {}
+        for a, b, d in s.head_tri:
+            if min(float(s.capw[a]), float(s.capw[b]), float(s.capw[d])) < .62: continue
+            for v in (a, b, d):
+                if v not in num:
+                    q = P[v] + vn[v] * .0028; an = math.atan2(q[0], q[1] - mid[1]); num[v] = len(verts); verts.append(q); nor.append(vn[v]); uvs.append(((.5 + .30 * math.sin(an * 9)) / 4, .06 + .30 * float(np.clip((q[2] - c) / H, 0, 1)))); shade.append(.8)
+            faces.append((num[a], num[b], num[d]))
+        s.hair_cap = len(faces)
+        more = []
+        for p, n in roots:                                                                # the top and the parting are thick, no scalp shines through
+            if (p[2] - c) / H > .74:
+                for _ in range(4 if abs(p[0]) < .022 else 1):
+                    q, m = rest(p + np.array([r.normal(0, .009), r.normal(0, .014), 0]), .0022)
+                    if float(s.hairline(q[None])[0]) > .35: more.append((q, m))
+        roots = sorted(roots + more, key=lambda a: a[0][2])
+        for p, n in roots:
+            side = 1 if p[0] > 0 else -1; knot = knots[0 if side > 0 else 1]; zz = (p[2] - c) / H; far = np.linalg.norm(knot - p)
+            if far < .012: continue
+            front = float(ss(mid[1] - .01, e[1], p[1])) * float(ss(.60, .85, zz)); K = 6; L0 = far * 1.12; q = p.copy(); line, ns = [], []; up1 = r.uniform(.003, .0085)
+            for k in range(K):
+                t = k / (K - 1); q, m = rest(q, .0024 + up1 * math.sin(min(1, t * 1.5) * math.pi * .5)); line.append(q.copy()); ns.append(m)
+                to = knot - q; left = np.linalg.norm(to); d = to / (left + 1e-6)
+                down = np.array([side * 1.0, .38, -.72]); d = d * (1 - front * (1 - t) ** 1.5 * .85) + down * front * (1 - t) ** 1.5 * .85 + r.normal(0, .02, 3); d -= m * (d @ m) * .8; d /= np.linalg.norm(d) + 1e-9
+                q = q + d * min(L0 / (K - 1) * 1.1, left)
+            card(line, ns, .0225 * r.uniform(.8, 1.3), int(r.integers(0, 3)), r.uniform(.75, 1.2), .72, .2)
+        for i in range(st.get('baby', 46)):                                                # the short soft hair at the edge
+            p, n = roots[int(r.integers(0, len(roots)))]
+            w = float(s.hairline(p[None])[0])
+            if w > .8 or p[1] > mid[1]: continue
+            q = p.copy(); d = np.array([np.sign(p[0]) * .6, .3, r.uniform(-.9, .2)]) + r.normal(0, .3, 3); line = []
+            for k in range(3): q, m = rest(q, .001 + .002 * k); line.append(q.copy()); q = q + d / np.linalg.norm(d) * .008
+            card(line, n, .007, 3, .9)
+        for side in (1, -1):                                                              # loose locks beside the face
+            for i in range(st.get('loose', 9)):
+                a0 = np.array([side * (.058 + .006 * r.random()), e[1] + .034 + .010 * r.random(), c + (.66 + .05 * r.random()) * H]); q, m = rest(a0, .003); L0 = st.get('loose_long', .105) * r.uniform(.7, 1.1); line = []; ns = []
+                for k in range(7):
+                    t = k / 6; line.append(q.copy()); ns.append(np.array([side * .9, -.45, .1])); q = q + np.array([side * (.18 - .42 * t), -.14 + .10 * math.sin(t * 5 + i), -1.]) * L0 / 6; d, g = bt.query(q); u = (q - body[g]) @ vn[g] if g < len(vn) else 1
+                    if u < .006: q = q + vn[g] * (.006 - u)
+                card(line, ns, .010, int(r.integers(1, 4)), r.uniform(.8, 1.2))
+        def rope(way, wide, turns, sh=1., thin=.45):
+            """Three strands laid over each other along a line."""
+            n = 34; T_ = np.linspace(0, 1, n); way = np.array(way); seg = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(way, axis=0), axis=1))]); seg /= seg[-1]; C = np.stack([np.interp(T_, seg, way[:, a]) for a in range(3)], 1)
+            for _ in range(6): C[1:-1] = C[1:-1] * .5 + (C[:-2] + C[2:]) * .25
+            for j in range(3):
+                b0 = len(verts); W = 6
+                for k in range(n):
+                    t = T_[k]; tg = C[min(k + 1, n - 1)] - C[max(k - 1, 0)]; tg /= np.linalg.norm(tg); _, g = bt.query(C[k]); o = C[k] - body[g]; o -= tg * (o @ tg); o /= np.linalg.norm(o) + 1e-9; sd = np.cross(tg, o); f = wide * (1 - thin * t); ph = t * turns * 2 * math.pi + j * 2 * math.pi / 3
+                    q = C[k] + sd * math.sin(ph) * f * .52 + o * math.sin(2 * ph) * f * .26
+                    for v in range(W):
+                        a = v / (W - 1) * 2 * math.pi; m = sd * math.cos(a) + o * math.sin(a); verts.append(q + m * f * .50 * (1 if k not in (0, n - 1) else .3)); nor.append(m + o * .25); uvs.append(((0 + .5 + (v / (W - 1) - .5) * .62) / 4, .03 + .42 * abs((t * 5 + j * .3) % 1 * 2 - 1))); shade.append(sh * (.62 + .62 * max(0, math.sin(2 * ph))))
+                        if k and v: b = b0 + k * W + v; faces.append((b - W - 1, b - W, b, b - 1))
+            return C
+        def brush(p0, d, L0, n, wide):
+            for i in range(n):
+                q = p0 + r.normal(0, .003, 3); dd = d + r.normal(0, .16, 3); line = []
+                for k in range(4): line.append(q.copy()); q = q + dd * L0 / 3; dd = dd * .8 + np.array([0, 0, -.25])
+                a = r.random() * 6.28; card(line, np.array([math.cos(a), math.sin(a), .1]), wide, int(r.integers(0, 3)), 1.)
+        if two:
+            for side, knot in zip((1, -1), knots):
+                sh = s.j['l-shoulder']; zt = st['braids']; S = []
+                for x, y, z in ((.050, 0, None), (.062, -.016, .030), (.074, -.045, -.030), (.080, -.080, -.10), (.078, -.10, -.19), (.070, -.10, -zt)):
+                    S.append(np.array([side * x, knot[1] + y, knot[2] if z is None else c + z]))
+                for i in range(1, len(S)):
+                    q = S[i]
+                    if i >= 3: q[1] = body[(np.abs(body[:, 0] - q[0]) < .02) & (np.abs(body[:, 2] - q[2]) < .02)][:, 1].min() - .046
+                    d, g = bt.query(q); u = (q - body[g]) @ vn[g]; need = .024 if i < 3 else .040
+                    if u < need: S[i] = q + vn[g] * (need - u)
+                C = rope(S, st.get('wide', .021), 6.5); brush(C[-1], np.array([0, 0, -1.]), .045, 26, .009); brush(C[-2], np.array([0, 0, -.2]), .008, 14, .012)
+        elif st.get('bun'):
+            k0 = knots[0] + np.array([0, .016, 0]); R0 = st['bun']
+            for q in range(3):
+                way = [k0 + np.array([math.cos(a) * R0 * (1.05 - .33 * q), .012 * q, math.sin(a) * R0 * (.95 - .33 * q)]) for a in np.linspace(q * 2, q * 2 + 6.1, 18)]
+                b = len(verts); rope(way, .026, 5, .95, .1)
+        else:
+            k0 = knots[0]; way = [k0, k0 + [0, .030, -.004], k0 + [0, .046, -.05], k0 + [.004, .036, -.14], k0 + [0, .030, -st['pony']]]; rope(way, st.get('wide', .030), 6.0); brush(np.array(way[-1]), np.array([0, 0, -1.]), .06, 34, .011)
 
     # ---- clothes ----------------------------------------------------------
     def limb(s, a, b, P):

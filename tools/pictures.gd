@@ -68,6 +68,12 @@ func run() -> void:
 			await scene(o)
 		"poses":
 			await poses(o)
+		"play":
+			await play(o)
+		"shots":
+			await shots_(o)
+		"photo":
+			await photo()
 		"faces":
 			await faces(o)
 		"near":
@@ -281,6 +287,125 @@ func poses(o: OverPlay) -> void:
 		st._pos += Vector3(0.45, 0.1, 1.6) * (Vector3(1, 1, -1) if act == "sit" else Vector3.ONE)
 		await _wait(8)
 		await grab(act if act != "" else "none")
+
+
+## Every shot of the shot book at four moments, seen from the off side and a little from in front.
+func shots_(o: OverPlay) -> void:
+	main.hud.visible = false
+	o.paused = true
+	o.set_process(false)
+	for f in o.view.fielders + o.view.watchers + [o.view.bowler, o.view.partner]:
+		f.visible = false
+	for name_: String in (Shots.ALL if a.line == "0.5" else a.line.split(",")):
+		var length: int = {"back_punch": 2, "cut": 2, "late_cut": 1, "slash": 1, "pull": 2, "hook": 2, "upper_cut": 2}.get(name_, 0)
+		var y: float = {"helicopter": 0.14, "sweep": 0.35, "slog_sweep": 0.35, "reverse_sweep": 0.35, "hook": 1.15, "pull": 1.0, "upper_cut": 1.15, "cut": 0.85, "back_punch": 0.85, "slash": 0.75}.get(name_, 0.45)
+		var stroke: int = BallRule.Stroke.BLOCK if name_ == "block" else BallRule.Stroke.PUSH if name_ in ["push", "glance"] else BallRule.Stroke.BIG if name_ in ["slash", "lofted_straight", "lofted_on", "inside_out", "pick_up", "hook", "upper_cut", "slog_sweep", "scoop", "helicopter"] else BallRule.Stroke.NORMAL
+		var ball := Vector3(0.10 if Shots.way(name_) < 0 else 0.22, y, 0.16)
+		var st := Moves.shot(Moves.set_feet(length, 0.16), 0.09, ball, Shots.way(name_), length, stroke, false, name_)
+		o.cam.fov = 34.0
+		o.cam.position = Vector3(3.1, 1.15, -2.3)
+		o.cam.look_at(Vector3(0.0, 0.92, -0.25))
+		for q: float in [-0.10, 0.0, 0.16, 0.42]:
+			o.view.pose_batter(st.at(q))
+			o.view.place_ball(Vector3(-ball.z, ball.y, ball.x) if false else Vector3(ball.x, ball.y, -ball.z) if q <= 0.0 else Vector3(0, -3, 0))
+			for i in 2:
+				await process_frame
+			await grab("%02d_%s_%d" % [Shots.ALL.find(name_), name_, int(q * 100.0 + 50.0)])
+
+
+## The old newspaper picture: two boys, one bat. Written into look/story.
+func photo() -> void:
+	main.hud.visible = false
+	var st: Stage = main.stage
+	st.set_scene("pitch", "morning", ["sunny", "you"], {"you": "bat", "sunny": "hips"})
+	for i in 30:
+		await process_frame
+	for w in ["you", "sunny"]:
+		st.actors[w].face(1)
+	st.set_process(false)
+	var cam: Camera3D = main.over.cam
+	cam.position = st.world(Vector3(0.10, 1.30, -3.1))
+	cam.fov = 31.0
+	cam.look_at(st.world(Vector3(0.02, 1.12, 0)))
+	for i in 3:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var img := root.get_texture().get_image()
+	var n := mini(img.get_width(), img.get_height())
+	img = img.get_region(Rect2i((img.get_width() - n) / 2, (img.get_height() - n) / 2, n, n))
+	img.resize(512, 512, Image.INTERPOLATE_LANCZOS)
+	var d := Dice.new(4)
+	for y in 512:
+		for x in 512:
+			var c := img.get_pixel(x, y)
+			var g := c.r * 0.30 + c.g * 0.55 + c.b * 0.15
+			g = clampf((g - 0.5) * 1.15 + 0.5 + d.between(-0.045, 0.045), 0.0, 1.0)
+			var far := Vector2(x - 256, y - 256).length() / 362.0
+			g *= 1.0 - 0.35 * far * far
+			img.set_pixel(x, y, Color(0.16 + 0.80 * g, 0.12 + 0.74 * g, 0.08 + 0.60 * g))
+	DirAccess.make_dir_recursive_absolute("res://look/story")
+	img.save_jpg("res://look/story/photo.jpg", 0.9)
+
+
+## One real ball of a match with everything around it: talk, movement, running, the last shot again.
+## length = which match, mode = seed, angle and size = the flick, times = from,to,step, hand -1 = left, line = move, need = runs still needed
+func play(o: OverPlay) -> void:
+	Clock.fixed = true
+	Clock.now = 100000.0
+	Clock.step = 1.0 / 60.0
+	main.story.visible = false
+	var i := int(a.length)
+	main._match = i
+	Career.book().matches[i].hour = a.get("hour", Career.matches()[i].hour)
+	main.play_match(i, true)
+	o._seed = int(a.get("seed", "1"))
+	for k in int(a.get("done", "0")):
+		o.results.append({"runs": 1, "out": 0, "contact": 1, "four": false, "six": false})
+	if a.has("need"):
+		o.plan.need = o.total() + int(a.need)
+	o.next_ball()
+	var want: PackedStringArray = String(a.times).split(",")
+	var from := float(want[0])
+	var to := float(want[1])
+	var every := float(want[2])
+	var next := from
+	var n := 0
+	var sent := false
+	var moved := false
+	while true:
+		Clock.now += 1000.0 / 60.0
+		await process_frame
+		if o.state == OverPlay.State.RUN_UP and not moved and a.has("move"):
+			moved = true
+			o.touch(0, Clock.ms(), Vector2(300, 900))
+			o.touch(2, Clock.ms() + 5.0, Vector2(300 + float(a.move) * 82.0 * o.thumb.dp, 900))
+			o.touch(1, Clock.ms() + 9.0, Vector2(300 + float(a.move) * 82.0 * o.thumb.dp, 900))
+		var ideal: float = o._release + o._ball["flight"] * 1000.0 - BallRule.LEAD_MS + float(a.err)
+		if o.state == OverPlay.State.FLIGHT and not sent and Clock.ms() >= ideal:
+			sent = true
+			var dir := Vector2(sin(deg_to_rad(float(a.angle))), -cos(deg_to_rad(float(a.angle)))) * o.thumb.dp
+			if a.angle == "auto":
+				var side := deg_to_rad(float(BallRule.natural_sides(o._ball, o._move_to)[0]))
+				dir = Vector2(sin(side), -cos(side)) * o.thumb.dp
+			o.touch(0, ideal - 300.0, Vector2(300, 900))
+			for k in 8:
+				o.touch(2, ideal + k * 9.0, Vector2(300, 900) + dir * lerpf(10.0, float(a.size), k / 7.0))
+			o.touch(1, ideal + 80.0, Vector2(300, 900) + dir * float(a.size))
+		if o._offered > 0.0 and a.has("call") and (Clock.ms() - o._release) / 1000.0 > o._contact + 1.0:
+			o.call_run()
+		var t := (Clock.ms() - o._release) / 1000.0 if o.state != OverPlay.State.WAIT else -2.0
+		if o.state == OverPlay.State.REPLAY:
+			t = 50.0 + o._replay
+		if t >= next or (t >= 50.0 and next < 50.0 and to > 50.0):
+			if next < 50.0 and t >= 50.0:
+				next = 50.0
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_jpg("res://%s_%02d.jpg" % [a.out, n], 0.92)
+			n += 1
+			next += every
+		if next > to or main.done.visible:
+			break
+	print("PLAY runs ", o._result.get("runs"), " out ", o._result.get("out"), " shot ", o._result.get("shot"), " offered ", o._offered)
 
 
 ## Whole scenes, one picture for each line. line = ids with commas, kind = which option is chosen.

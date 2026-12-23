@@ -58,6 +58,7 @@ func _ready() -> void:
 		if f.is_valid():
 			f.call())
 	done.again.connect(func() -> void: play_match(_match, true))
+	done.friend.connect(_friend_finishes)
 	done.go_on.connect(_after_match)
 	over.said.connect(func(b: Dictionary) -> void:
 		hud.talk(b)
@@ -105,7 +106,7 @@ func _direct() -> bool:
 	if Walker.wanted():
 		return true
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("what=") and not a.begins_with("what=life"):
+		if a.begins_with("what=") and not a.begins_with("what=life") and not a.begins_with("what=play"):
 			return true
 	return false
 
@@ -206,6 +207,8 @@ func _match_over() -> void:
 	if d.won:
 		Career.count("wins")
 	_last_won = d.won
+	if not d.won:
+		Career.count_lost(m.id)
 	Store.save()
 	await get_tree().create_timer(0.7).timeout
 	hud.visible = false
@@ -230,8 +233,17 @@ func _after_match() -> void:
 		_go_home()
 
 
+## After three defeats a friend may bat the last over. The story goes on; the other stars wait for a better day.
+func _friend_finishes() -> void:
+	Career.set_stars(Career.matches()[_match].id, 1)
+	_last_won = true
+	Store.save()
+	_after_match()
+
+
 ## From the settings: leave a match or practice.
 func leave_pitch() -> void:
+	Hours.film(false)
 	hud.replay("")
 	over.plan = {}
 	over.opening = false
@@ -285,7 +297,7 @@ func _ball_done(r: Dictionary) -> void:
 			_opening_over()
 		else:
 			_end_of_over()
-	elif not over.plan.is_empty() and over.plan.has("mid") and over.results.size() == int(over.plan.mid.ball) and not Career.seen(over.plan.mid.scene):
+	elif not over.plan.is_empty() and over.plan.has("mid") and (over.results.size() >= int(over.plan.mid.ball) or over.total() * 2 >= int(over.plan.need)) and not Career.seen(over.plan.mid.scene):
 		var hour: String = over.plan.hour
 		tell(over.plan.mid.scene, func() -> void:
 			stage.leave()

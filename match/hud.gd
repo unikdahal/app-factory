@@ -181,6 +181,10 @@ func shot(name_: String, coins: int) -> void:
 
 
 func replay(name_: String) -> void:
+	_shot_t = 9.0
+	_beat_t = 9.0
+	if name_ != "":
+		_big = {}
 	_again = name_
 	_again_t = 0.0
 	_board.visible = name_ == ""
@@ -214,7 +218,7 @@ func _draw_story() -> void:
 		var a := k * clampf((3.4 - _beat_t) / 0.3, 0.0, 1.0)
 		var tw := f.get_string_size(_beat.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
 		var wide := minf(size.x - 24.0, tw + 92.0)
-		var y := top + WALL + 6.0
+		var y := top + WALL + (100.0 if not _big.is_empty() else 6.0)
 		var x := 12.0 - (1.0 - k) * 40.0
 		_over.draw_style_box(Ui.box(Color(Ui.DEEP, 0.84 * a), 26), Rect2(x, y, wide, 58))
 		if not _faces.has(_beat.who):

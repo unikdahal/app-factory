@@ -19,7 +19,7 @@ static func renew() -> void:
 	if int(Store.fetch("story", 0)) == STORY:
 		return
 	Store.put("story", STORY)
-	for k in ["seen", "stars", "marks"]:
+	for k in ["seen", "stars", "marks", "lost"]:
 		Store.data.erase(k)
 
 
@@ -133,6 +133,17 @@ static func set_stars(id: String, n: int) -> void:
 	var d: Dictionary = Store.fetch("stars", {})
 	d[id] = maxi(n, int(d.get(id, 0)))
 	Store.put("stars", d)
+
+
+## How often a match was lost before it was won.
+static func lost(id: String) -> int:
+	return int(Store.fetch("lost", {}).get(id, 0))
+
+
+static func count_lost(id: String) -> void:
+	var d: Dictionary = Store.fetch("lost", {})
+	d[id] = lost(id) + 1
+	Store.put("lost", d)
 
 
 ## The first match that isn't won yet. After the last one it stays there.

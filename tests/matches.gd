@@ -13,6 +13,11 @@ func _init() -> void:
 			var g: Dictionary = BallRule.GROUNDS.street.duplicate()
 			g.level = m.level
 			g.flight_ms = m.flight
+			g.rule = m.get("rule", "")
+			if g.rule == "wet":
+				g.rough = OverPlay.WET
+			if g.rule == "roof":
+				who.big = 0.05
 			var kinds: Array = m.kinds.map(func(k: float) -> int: return int(k))
 			var p := {"timing": kind[2], "power": kind[2], "placing": kind[2]}
 			var d := Dice.new(9)
@@ -23,6 +28,8 @@ func _init() -> void:
 				for i in int(m.balls):
 					var b := BallRule.bowl(g, g.level, kinds, Dice.mix(o, i))
 					var r := BallRule.play(b, Hands.touch(who, b, d), p, g, BallRule.FIELD_STREET)
+					if BallRule.chance_of_one_more(r, g) >= 0.62:
+						BallRule.one_more(b, r, g)
 					runs += r.runs
 					outs += int(r.out != 0)
 					if runs >= int(m.need) or outs >= int(m.outs):

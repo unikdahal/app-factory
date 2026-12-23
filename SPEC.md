@@ -1,6 +1,6 @@
 # Cricket Career: decisions, numbers, what is not tested
 
-Status: **milestone 1 built, waiting at gate 1.** People with real phones decide now. Nobody has played it on a phone yet.
+Status: **the street chapter is built: one story in twelve parts.** The owner has played earlier versions on his phone. Nobody has played this one on a phone yet.
 
 - Store title: My Cricket Career: Story Game. Name under the icon: Cricket Career.
 - Package: `com.inkfernstudio.cricketcareer`. The owner confirms the studio name before the first upload. It can't change after that.
@@ -8,7 +8,7 @@ Status: **milestone 1 built, waiting at gate 1.** People with real phones decide
 - Brief: chapters 1 to 17 of the owner's page. This file only holds what was decided on top of it, and why.
 
 ## What exists
-One street in evening light, one batter (right or left handed), one bowler with four kinds of ball, five fielders, eight friends who watch, three ways to bat, sound, vibration, settings, a hidden page for testers. No menu, no career.
+One street at six hours of the day, a story in twelve parts with thirteen people, 25 named shots, a second batter to run with, three ways to bat, coins, skills, bats, a diary, sound, vibration, settings, a hidden page for testers.
 
 ## Decisions
 | What | Why |
@@ -34,35 +34,35 @@ One street in evening light, one batter (right or left handed), one bowler with 
 | Slower | The arm is up too early and waits, the ball flies higher |
 
 ## Batting table with the real rule
-2,500 balls for each kind of player, `godot --headless --path . -s tests/table.gd`. The last column is the first simulation in the brief. The computer thumbs are a guess: a spread in ms and an error of the eye in degrees, in `tests/hands.gd`.
+2,500 balls for each kind of player, `godot --headless --path . -s tests/table.gd`. The computer thumbs are a guess: a spread in ms and an error of the eye in degrees, in `tests/hands.gd`.
 
-| Player | Runs per 100 balls | Balls until out | Fours | Sixes | Runs a wicket | Perfect | Missed | Plan: runs, balls, fours, sixes |
-|---|---|---|---|---|---|---|---|---|
-| First over ever, in the street | 251 | 10.5 | 37% | 16% | 26 | 20% | 11% | 208, 9, 26%, 15% |
-| Regular player, club | 134 | 13.8 | 17% | 3% | 18 | 26% | 5% | 163, 14, 14%, 5% |
-| Regular player, league | 160 | 12.1 | 21% | 6% | 19 | 26% | 4% | 186, 14, 16%, 7% |
-| Regular player, World Cup, trained | 173 | 10.9 | 22% | 8% | 19 | 24% | 5% | 198, 14, 19%, 9% |
-| The same without any training | 95 | 7.9 | 11% | 2% | 8 | 19% | 11% | 147, 11, 12%, 3% |
-| Strong player, World Cup | 248 | 17.5 | 29% | 17% | 43 | 36% | 1% | 244, 22, 23%, 14% |
-| Only big hits | 293 | 3.9 | 21% | 31% | 11 | 19% | 10% | 269, 6, 20%, 22% |
-| Never a big hit | 136 | 26.9 | 23% | 0% | 37 | 26% | 3% | 149, 38, 17%, 0% |
-| Random taps | 10 | 2.9 | 1% | 0% | 0 | 2% | 88% | 36, 4, 2%, 1% |
-| Poor reader of the ball | 128 | 8.0 | 14% | 3% | 10 | 20% | 11% |  |
-| Good reader of the ball | 194 | 11.8 | 25% | 10% | 23 | 26% | 4% |  |
+| Player | Runs per 100 balls | Balls until out | Fours | Sixes | Runs a wicket | Perfect | Missed |
+|---|---|---|---|---|---|---|---|
+| First over ever, in the street | 148 | 8.9 | 18% | 5% | 13 | 20% | 11% |
+| Regular player, club | 130 | 13.7 | 16% | 3% | 18 | 26% | 5% |
+| Regular player, league | 159 | 12.9 | 20% | 6% | 20 | 26% | 4% |
+| Regular player, World Cup, trained | 171 | 11.2 | 22% | 8% | 19 | 24% | 5% |
+| The same without any training | 97 | 8.8 | 11% | 2% | 9 | 19% | 11% |
+| Strong player, World Cup | 248 | 17.9 | 29% | 17% | 44 | 36% | 1% |
+| Only big hits | 290 | 4.1 | 20% | 31% | 12 | 19% | 10% |
+| Never a big hit | 135 | 26.6 | 23% | 0% | 36 | 26% | 3% |
+| Random taps | 8 | 2.9 | 1% | 0% | 0 | 2% | 88% |
+| Poor reader of the ball | 111 | 7.6 | 12% | 3% | 8 | 20% | 11% |
+| Good reader of the ball | 194 | 11.3 | 25% | 10% | 22 | 26% | 4% |
 
 - A good reader of the ball makes more than twice the runs a wicket of a poor one. Training doubles them too.
-- **Off the plan:** the street gives more fours than planned, and only big hits end after 4 balls instead of 6. Both are left like this until real thumbs have played.
+- **Off the plan:** only big hits end after 4 balls instead of 6. The street was too kind at first (37% fours); see the last chapter.
 
 ## 10,000 overs in the street
 `godot --headless --path . -s tests/overs.gd`
 
 | Hands | Runs an over | Overs with a four or six | Four in the first six balls, new game | Wickets an over | Best over |
 |---|---|---|---|---|---|
-| New player | 15.5 | 99% | 99% | 0.49 | 34 |
-| Weak hands | 10.8 | 94% | 93% | 0.83 | 30 |
-| Regular | 20.1 | 100% | 100% | 0.24 | 36 |
-| Strong | 23.6 | 100% | 100% | 0.06 | 36 |
-| Random | 2.7 | 44% | 43% | 1.53 | 18 |
+| New player | 9.1 | 80% | 79% | 0.60 | 28 |
+| Weak hands | 5.7 | 56% | 54% | 0.90 | 23 |
+| Regular | 13.0 | 95% | 94% | 0.43 | 32 |
+| Strong | 19.0 | 100% | 100% | 0.22 | 34 |
+| Random | 1.2 | 9% | 9% | 1.53 | 13 |
 
 ## Sound: can five contacts be told apart?
 Measured by `python3 sound/check.py`. This shows that they are different. Whether they feel right, only ears can say.
@@ -118,7 +118,6 @@ The pipeline is `.github/workflows/cricket.yml`. Write `[plugins]` in a commit m
 ## What is weak
 - The low triangle count shows on the leaves and on the friends' faces from near.
 - When the ball rolls to the rope, the lower half of the picture is empty ground.
-- The batter doesn't run between the wickets. The runs are only counted.
 - The game names its texts in one file, but the test page uses the names of the numbers as they are.
 
 
@@ -136,4 +135,44 @@ He asked for a story, coins, richer pages, more realistic people, harder wrong s
 
 `tests/matches.gd` prints how often computer players win each match.
 
-Known weak spots: hems of the long shirts bunch up; the far houses are plain; cloth doesn't move by itself; moving in the crease, a second batter, more kinds of shots and the school are not built.
+Known weak spots: hems of the long shirts bunch up; the far houses are plain; cloth doesn't move by itself.
+
+## 23 December 2026: one story, told deeply
+
+He asked for more story, and for this one story to stay and grow. **"One bat, two names"** is the standard: these people, this street, this secret. New chapters continue it. No second story next to it.
+
+- Source of truth: `content/make/street.py`. It writes `content/street.json`: 58 scenes, 459 lines, 22 choices, 48 calls during matches. Run it after every change of the text.
+- A part is: a scene, a match, a scene after winning or losing. Three matches have a break in the middle. Fifteen talks open one after the other; nobody has to hear them.
+- Choices leave marks (`Career.leave_marks`). A line with `"if"` is only said if the mark is there. No choice is the right one. The diary remembers what was chosen.
+- Every part ends with an open question. It stands on the home page until the next part answers it.
+- An older saved game starts the new story. Coins, skills and bats stay (`Career.STORY`).
+- After three defeats a friend can finish the match. The story never stops at a match that is too hard.
+- `tests/story.gd` plays everything from the first ball to the last page without a picture, about half a minute on the cloud machine. The build does it with both kinds of answers.
+
+| Decision | Why |
+|---|---|
+| Fours have to be earned: `rough` 6.2, `soft` 0.90 and 0.72, `fade` 0.50, `strict` 0.85 in the street | Two of three balls of a regular player went to the rope. Now 29 of 100 are fours and 10 sixes. A wrong shot that is timed well reaches the rope in 3 of 100 cases, a right one in 43 |
+| Runs are run. The button "One more!" shows how likely it is | With fewer fours the game between them has to be interesting |
+| The thumb moves the batter before the ball is bowled | Makes room for another shot, but shows the stumps and costs 12% of the timing at the end of the step |
+| Six hours of the day from one set of worked-out light (`look/hours.gd`) | A night on the roof costs no second street |
+| A soft light next to the eye in scenes (`film_light`) | Faces were black against the evening sky |
+| The eye: near, nearer, over the shoulder, and never through somebody (`life/stage.gd`) | A long talk must not look at one picture |
+
+How often computer players win (`tests/matches.gd`; they call a run when it is likely):
+
+| Match | Target | New player | Weak hands | Regular | Strong | Regular, trained |
+|---|---|---|---|---|---|---|
+| The new kid | 7 from 6 | 69% | 39% | 86% | 96% | 92% |
+| Tea with much sugar | 11 from 9 | 58% | 26% | 80% | 93% | 83% |
+| Under Uncle's window | 15 from 12 | 62% | 18% | 91% | 95% | 92% |
+| A piece of a door | 17 from 12 | 52% | 14% | 85% | 96% | 89% |
+| The man at the wall | 20 from 12 | 34% | 7% | 73% | 96% | 85% |
+| White shoes | 21 from 12 | 24% | 3% | 66% | 96% | 79% |
+| Onions | 26 from 15 | 19% | 1% | 63% | 91% | 77% |
+| After the rain | 23 from 15 | 24% | 2% | 67% | 92% | 76% |
+| Don't talk to me | 25 from 15 | 21% | 2% | 70% | 91% | 77% |
+| Like a small bird | 32 from 18 | 12% | 0% | 58% | 94% | 78% |
+| Eleven letters | 33 from 18 | 12% | 0% | 62% | 95% | 77% |
+| One of us | 34 from 18 | 8% | 0% | 56% | 94% | 72% |
+
+Not built: the school. Not tested by a person: the balance, the pace of the story, the sound of the music.

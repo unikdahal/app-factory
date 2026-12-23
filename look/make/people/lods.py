@@ -9,7 +9,7 @@ for path in sys.argv[1:] or sorted(glob.glob('out/*.man')):
         if p['name'] not in ('shade', 'lashes'):
             for part in ((.5, .2, .08) if p['name'] != 'hair' else (.6, .35)):
                 if p['name'] == 'hair':                                     # fewer locks, not thinner ones
-                    q = I.reshape(-1, 6); rng = np.random.default_rng(1); J = q[np.sort(rng.permutation(len(q))[:int(len(q) * part)])].ravel(); err = .004 / part
+                    cap = head.get('cap', 0) * 3; q = I[cap:].reshape(-1, 6); rng = np.random.default_rng(1); J = np.concatenate([I[:cap], q[np.sort(rng.permutation(len(q))[:int(len(q) * part)])].ravel()]); err = .004 / part
                 else:
                     d = np.zeros_like(I); e = np.zeros(1, np.float32); k = mo.simplify(d, I, P, target_index_count=int(len(I) * part) // 3 * 3, target_error=.08, result_error=e); J = d[:k]; err = max(float(e[0]) * size, .0008)
                 if len(J) < len(I if not levels else levels[-1][1]) * .92: levels.append((max(err, (levels[-1][0] * 1.6) if levels else 0), J.astype(np.int32)))

@@ -55,7 +55,7 @@ const TUNING := {
 }
 
 const GROUNDS := {
-	"street": {"rope": 32.0, "pitch": 15.0, "flight_ms": 1050.0, "run_s": 2.45, "level": 0.0, "strict": 0.70, "rough": 3.9},
+	"street": {"rope": 32.0, "pitch": 15.0, "flight_ms": 1050.0, "run_s": 2.0, "level": 0.0, "strict": 0.85, "rough": 6.2, "soft": 0.90, "soft_big": 0.72, "fade": 0.50},
 	"school": {"rope": 48.0, "pitch": 16.5, "flight_ms": 950.0, "run_s": 2.8, "level": 0.12, "strict": 0.8},
 	"club": {"rope": 62.0, "pitch": 17.7, "flight_ms": 880.0, "run_s": 2.75, "level": 0.35, "strict": 1.0},
 	"league": {"rope": 62.0, "pitch": 17.7, "flight_ms": 760.0, "run_s": 2.75, "level": 0.6, "strict": 1.0},
@@ -243,7 +243,7 @@ static func strike(b: Dictionary, touch: Dictionary, player: Dictionary, ground:
 		q = 1.0
 		r.contact = Contact.PERFECT
 	elif late <= tune.good * w:
-		q = 0.95 - 0.33 * (late - tune.perfect * w) / ((tune.good - tune.perfect) * w)
+		q = 0.95 - float(ground.get("fade", 0.33)) * (late - tune.perfect * w) / ((tune.good - tune.perfect) * w)
 		r.contact = Contact.GOOD
 	q *= 0.30 + 0.70 * suit
 	if b["testing"]:
@@ -269,6 +269,8 @@ static func strike(b: Dictionary, touch: Dictionary, player: Dictionary, ground:
 	var thin := strict * (1.0 if r.contact == Contact.EDGE else 0.0)
 	r.wrong = wrong
 	r.speed *= (1.0 - WRONG_COST * wrong) * (1.0 - EDGE_COST * thin)
+	# An old ball on a street doesn't jump off the bat like a new one in a stadium.
+	r.speed *= ground.get("soft_big" if stroke == Stroke.BIG else "soft", 1.0)
 	spread *= 1.0 - 0.45 * player.placing
 	# Early goes to the leg side, late to the off side.
 	r.angle = DMath.wrap_deg(touch.angle + tune.turn * t + 0.5 * spread * d.bell())

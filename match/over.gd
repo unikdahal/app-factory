@@ -20,6 +20,7 @@ const BOWLER_Z := -PITCH + 0.48
 const STEP_ASIDE := 0.40
 const LEG := 1.12
 const GO := 0.40
+const WET := 8.0
 
 var view: StreetView
 var cam: Camera3D
@@ -168,7 +169,7 @@ func next_ball(first := false) -> void:
 		g.level = plan.level
 		g.rule = plan.get("rule", "")
 		if g.rule == "wet":
-			g.rough = 5.6                        # the ground holds the ball
+			g.rough = WET                        # the ground holds the ball
 		g.flight_ms = plan.flight
 		kinds = plan.kinds.map(func(k: float) -> int: return int(k))
 	if opening:
@@ -788,6 +789,7 @@ func _finish_ball() -> void:
 		hud.replay(Words.say("shot_" + r.shot))
 		_heard.clear()
 		_heard["bounce"] = true
+		Hours.film(true)
 		_go(State.REPLAY)
 		return
 	_close_ball()
@@ -796,6 +798,8 @@ func _finish_ball() -> void:
 func _close_ball() -> void:
 	var r := _result
 	hud.replay("")
+	if _replay >= 0.0:
+		Hours.film(false)
 	_replay = -1.0
 	ball_done.emit(r)
 	if finished():
@@ -1188,7 +1192,7 @@ func call_run() -> void:
 ## The winning shot again, slowly and from the side.
 func _show_replay(dt: float) -> void:
 	_replay += dt
-	var s := -0.62 + _replay * (0.62 if _replay < 0.8 else 0.26)
+	var s := -0.34 + _replay * 0.29
 	var t := _contact + s
 	view.show_mark(Vector3(), 0, 0)
 	_show_bowler(t)
@@ -1212,11 +1216,11 @@ func _show_replay(dt: float) -> void:
 			if _trail.size() > 40:
 				_trail.remove_at(0)
 			view.draw_streak(_trail, cam.global_position, 0.035, Color(1.0, 0.95, 0.75, 0.8))
-	var k := smoothstep(0.0, 1.0, clampf(_replay / 4.6, 0.0, 1.0))
+	var k := smoothstep(0.0, 1.0, clampf(_replay / 3.0, 0.0, 1.0))
 	var side := view.hand
-	_cam_pos = Vector3(lerpf(3.9, 2.5, k) * side, lerpf(0.75, 1.25, k), lerpf(-1.0, -3.3, k))
-	_cam_look = Vector3(0.05 * side, 1.02, -0.25)
-	_cam_fov = 38.0
+	_cam_pos = Vector3(lerpf(3.7, 3.0, k) * side, lerpf(0.70, 1.05, k), lerpf(-0.9, -2.5, k))
+	_cam_look = Vector3(lerpf(0.05, -0.10, k) * side + view.batter.position.x, lerpf(0.95, 1.12, k), -0.20)
+	_cam_fov = 42.0
 	_aim_camera()
-	if s > 0.62:
+	if s > 0.56:
 		_close_ball()

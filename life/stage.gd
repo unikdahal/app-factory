@@ -266,15 +266,15 @@ func speak(who: String, mood: int, act := "") -> void:
 	if kind == 2:
 		# Over the shoulder, if nobody else is in the way.
 		var from := ear + way * 0.55 + eye * 0.60 + Vector3(0, 0.06, 0)
-		if _clear(who, head, from, inv, other):
-			_cut(from, head.lerp(ear, 0.10) + Vector3(0, -0.12, 0), 31.0, (head - from).normalized() * 0.06)
+		if head.distance_to(from) > 1.30 and _clear(who, head, from, inv, other):
+			_cut(from, head.lerp(ear, 0.04) + Vector3(0, -0.12, 0), 31.0, (head - from).normalized() * 0.06)
 			return
 		kind = 0
 	if act == "cheer":
 		# He jumps: give him room.
 		_cut(head + eye * 2.6 + Vector3(0, -0.15, 0), head + Vector3(0, -0.20, 0), 40.0, -eye * 0.10)
 		return
-	var near := 1.50 if kind == 0 else 1.12
+	var near := 1.55 if kind == 0 else 1.24
 	var side := eye
 	for lean: float in [0.50, 0.15, -0.35]:
 		side = (way * lean + eye).normalized()

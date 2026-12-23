@@ -163,7 +163,7 @@ class Game:
             u = (np.where(np.abs(N[..., 1]) > .5, X, P[..., 1]) * 26) % 1; v = (np.where(far, arm * .24, z) * 26) % 1; c *= (1 - .22 * (u < .3) - .22 * (v < .3))[..., None]; c = mix(c, two, ((u > .6) & (u < .66) | (v > .6) & (v < .66)) * .6)
         elif kind == 'raglan': c[far & (arm > .1) | (far & (arm > -.4))] = two
         def text(t, size, zc, back, colour):
-            f = ImageFont.truetype([os.path.join(FONT, q) for q in os.listdir(FONT) if q.endswith(('.ttf', '.otf'))][0], 240); im = Image.new('L', (1024, 320), 0); d = ImageDraw.Draw(im); b = d.textbbox((0, 0), t, font=f); d.text((512 - (b[0] + b[2]) / 2, 160 - (b[1] + b[3]) / 2), t, 255, font=f); a = np.array(im, np.float32) / 255
+            f = ImageFont.truetype([os.path.join(FONT, q) for q in os.listdir(FONT) if q.endswith('latin-800.ttf')][0], 240); im = Image.new('L', (1024, 320), 0); d = ImageDraw.Draw(im); b = d.textbbox((0, 0), t, font=f); d.text((512 - (b[0] + b[2]) / 2, 160 - (b[1] + b[3]) / 2), t, 255, font=f); a = np.array(im, np.float32) / 255
             u = (X * (-1 if back else 1)) / size * 240 + 512; v = 160 - (z - zc) / size * 240; k = cv2.remap(a, u.astype(np.float32), v.astype(np.float32), cv2.INTER_LINEAR); k = k * body * ((N[..., 1] > .15) if back else (N[..., 1] < -.15)); return mix(c, np.array(colour, np.float32), k * .95)
         if 'name' in w: c = text(w['name'], .075, ch + .045, True, w.get('ink', two))
         if 'number' in w: c = text(str(w['number']), .26, ch - .13, True, w.get('ink', two))
@@ -201,6 +201,8 @@ class Game:
     def plain(g, name, o, near=None, shapes=None, col=False):
         smooth_all(o); t = tris(o); ix = np.zeros((len(t[1]), 4), np.int32); ix[:, 0] = 4; w = np.zeros((len(t[1]), 4), np.float32); w[:, 0] = 1; c = None; sh = None
         if col: a = np.zeros(len(o.data.vertices) * 4, np.float32); o.data.color_attributes['shade'].data.foreach_get('color', a); c = np.clip(a.reshape(-1, 4)[t[0]] * .6, 0, 1); c[:, 3] = 1
+        if name == 'hair':                                                    # a braid lies on the chest and does not turn with the head
+            z = t[1][:, 2]; k = ss(g.p.chin + .035, g.p.chin - .10, z) if g.p.spec.get('chest_hair') else np.zeros(len(z)); ix[:, 1] = 2; w[:, 0] = 1 - k; w[:, 1] = k
         if near is not None: i = near.query(cos(o))[1]; sh = {k: v[i] for k, v in shapes.items()}
         g.add(name, o, t, shapes=sh, col=c, W=(ix, w))
     def shade(g, L):
@@ -215,7 +217,7 @@ class Game:
     def save(g):
         """One file: joints, then every part. Read by look/make/bake.gd."""
         with open(g.out + '.man', 'wb') as f:
-            head = dict(bones=BONES, rest=[[float(x) for x in G(g.rest[b])] for b in BONES], tips={s: [float(x) for x in G(np.array(g.p.rig.data.bones['middle_01_' + s].head_local))] for s in 'lr'}, sole=g.p.shoe['th'], top=float(g.p.top), parts=[dict(name=q['name'], points=len(q['P']), tris=len(q['I']), shapes=list(q['sh'])) for q in g.parts])
+            head = dict(bones=BONES, rest=[[float(x) for x in G(g.rest[b])] for b in BONES], tips={s: [float(x) for x in G(np.array(g.p.rig.data.bones['middle_01_' + s].head_local))] for s in 'lr'}, sole=g.p.shoe['th'], top=float(g.p.top), cap=getattr(g.p, 'hair_cap', 0), parts=[dict(name=q['name'], points=len(q['P']), tris=len(q['I']), shapes=list(q['sh'])) for q in g.parts])
             j = json.dumps(head).encode(); f.write(struct.pack('<I', len(j)) + j)
             for q in g.parts:
                 for k, t in (('P', '<f4'), ('N', '<f4'), ('T', '<f4'), ('U', '<f4'), ('col', '<f4'), ('ix', '<i4'), ('w', '<f4'), ('I', '<i4')): f.write(np.ascontiguousarray(q[k]).astype(t).tobytes())

@@ -126,7 +126,9 @@ func test_the_table_keeps_its_shape() -> void:
 	for name: String in Hands.KINDS:
 		m[name] = Hands.measure(Hands.KINDS[name], 700, 21)
 	t.ok(m["First over ever, in the street"].per100 > 150, "a new player scores")
-	t.ok(m["First over ever, in the street"].fours + m["First over ever, in the street"].sixes > 30, "and hits fours")
+	var far: float = m["First over ever, in the street"].fours + m["First over ever, in the street"].sixes
+	t.ok(far > 18, "and hits fours")
+	t.ok(far < 36, "but not with every second ball")
 	t.between(m["First over ever, in the street"].perfect, 13, 30, "one perfect in five at the start")
 	t.between(m["Strong player, World Cup"].perfect, 28, 48, "one in three for a strong player")
 	t.ok(m["Good reader of the ball"].per_wicket > 1.5 * m["Poor reader of the ball"].per_wicket, "reading the ball has to matter")

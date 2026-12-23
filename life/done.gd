@@ -4,6 +4,7 @@ extends Control
 
 signal again
 signal go_on
+signal friend
 
 var sounds: Sounds
 var _d := {}
@@ -12,6 +13,7 @@ var _t := 0.0
 var _heard := 0
 var _paint: Control
 var _row: HBoxContainer
+var _help: Button
 var _shown := 0
 
 
@@ -27,6 +29,10 @@ func _ready() -> void:
 	_row = HBoxContainer.new()
 	_row.add_theme_constant_override("separation", 12)
 	add_child(_row)
+	_help = Ui.big(Words.say("friend_finish"), 1, 18)
+	_help.visible = false
+	_help.pressed.connect(func() -> void: _leave(friend))
+	add_child(_help)
 
 
 func show_result(m: Dictionary, d: Dictionary) -> void:
@@ -46,6 +52,8 @@ func show_result(m: Dictionary, d: Dictionary) -> void:
 		x.size_flags_horizontal = SIZE_EXPAND_FILL
 		x.custom_minimum_size.y = 66
 		_row.add_child(x)
+	# The story never stops at a match that is too hard.
+	_help.visible = not d.won and Career.stars(m.id) == 0 and Career.lost(m.id) >= 3
 	_row.modulate.a = 0.0
 	if d.won:
 		sounds.play("clap_big", -3.0)
@@ -69,6 +77,9 @@ func _process(dt: float) -> void:
 	var h := 372.0
 	_row.position = Vector2(20, size.y * 0.5 + h * 0.5 + 18)
 	_row.size = Vector2(size.x - 40, 66)
+	_help.position = Vector2(20, _row.position.y + 80)
+	_help.size = Vector2(size.x - 40, 56)
+	_help.modulate.a = _row.modulate.a
 	_row.modulate.a = clampf((_t - 0.5) / 0.3, 0.0, 1.0)
 	for i in int(_d.stars):
 		if _t > 0.55 + i * 0.32 and _heard <= i:

@@ -7,15 +7,17 @@ SHORT = dict(CROP, length=[.006, .008, .012, .020, .024], lift=[.10, .18, .30], 
 SIDE = dict(CROP, length=[.008, .012, .026, .050, .058], comb=(-.95, -.30, .05), quiff=.38, mess=.07)
 MESSY = dict(CROP, length=[.012, .018, .034, .050, .055], lift=[.15, .35, .62], quiff=.2, mess=.34, width=.013)
 LONG = dict(count=1500, length=[.018, .026, .036, .046, .050], lift=[.02, .03, .05], width=.0145, quiff=0, mess=.035, comb=(.06, 1.0, .05), fall=.05, hug=1.4, crown=(0, -.10, 1.02), tail=dict(at=.60, count=170, length=.25, wide=.020))
-BUN = dict(LONG, tail=dict(at=.55, count=150, length=.2, wide=.02, bun=.030))
+BUN = dict(LONG, tail=None, tied=True, count=760, knot=.46, bun=.034, loose=5, loose_long=.075)
+PONY = dict(LONG, tail=None, tied=True, count=760, knot=.62, pony=.27, wide=.030, loose=8, loose_long=.10)
+BRAIDS = dict(LONG, tail=None, tied=True, count=760, knot=.26, braids=.27, wide=.022, loose=6, loose_long=.085)
 P_ = {
- 'you': (dict(seed=3, body=body(1, .42, .60, .42, .52, .62), brow=1.5, details={'nose-scale-horiz-incr':.15,'nose-scale-depth-incr':.25,'nose-hump-incr':.15,'*eye-scale-incr':.2,'eyebrows-trans-forward':.45,'head-square':.35,'chin-width-incr':.35,'chin-prominent-incr':.25,'chin-jaw-drop-incr':.2,'chin-height-incr':.2,'mouth-lowerlip-volume-incr':.15,'neck-scale-horiz-incr':.2}), CROP,
+ 'you': (dict(seed=3, skin=(.56, .395, .285), body=body(1, .42, .60, .42, .52, .62), brow=1.5, details={'nose-scale-horiz-incr':.15,'nose-scale-depth-incr':.25,'nose-hump-incr':.15,'*eye-scale-incr':.2,'eyebrows-trans-forward':.45,'head-square':.35,'chin-width-incr':.35,'chin-prominent-incr':.25,'chin-jaw-drop-incr':.2,'chin-height-incr':.2,'mouth-lowerlip-volume-incr':.15,'neck-scale-horiz-incr':.2}), CROP,
    dict(shirt=(.05, .42, .45), second=(.92, .89, .80), pattern='band', trousers=(.25, .29, .42), shoe2=(.75, .30, .16)), {}),
  'bablu': (dict(seed=8, body=body(1, .44, .55, .66, .50, .5, .10, .60, .30), brow=1.7, skin=(.52, .355, .25), beard=.28, details={'head-round':.6,'nose-scale-horiz-incr':.45,'nose-volume-incr':.35,'*cheek-volume-incr':.35,'mouth-scale-horiz-incr':.25,'eyebrows-trans-forward':.3,'mouth-lowerlip-volume-incr':.3}), MESSY,
    dict(shirt=(.86, .83, .75), second=(.66, .20, .15), pattern='stripes', trousers=(.27, .25, .24), shoes=(.55, .50, .45), shoe2=(.30, .26, .24)), {}),
  'rafi': (dict(seed=11, body=body(1, .40, .62, .34, .60, .65, .10, .55, .35), brow=1.3, skin=(.42, .28, .195), lips=(.38, .22, .19), details={'head-oval':.6,'nose-scale-horiz-incr':.3,'chin-height-incr':.3,'*cheek-bones-incr':.4,'mouth-upperlip-volume-incr':.3}), SHORT,
    dict(shirt=(.80, .55, .14), second=(.20, .20, .24), pattern='raglan', trousers=(.17, .18, .20), shoes=(.18, .19, .22), shoe2=(.85, .85, .82)), {}),
- 'sunny': (dict(seed=14, body=body(1, .43, .50, .55, .48, .5, .22, .68, .10), brow=1.2, skin=(.66, .47, .345), beard=.12, details={'head-rectangular':.4,'nose-scale-vert-incr':.3,'nose-hump-incr':.4,'chin-width-incr':.2,'*eye-scale-incr':.1}), SIDE,
+ 'sunny': (dict(seed=14, body=body(1, .43, .50, .55, .48, .5, .22, .68, .10), brow=1.2, skin=(.60, .425, .312), beard=.12, details={'head-rectangular':.4,'nose-scale-vert-incr':.3,'nose-hump-incr':.4,'chin-width-incr':.2,'*eye-scale-incr':.1}), SIDE,
    dict(shirt=(.55, .16, .14), second=(.90, .86, .76), front='11', front_size=.13, trousers=(.42, .37, .29), shoe2=(.16, .26, .40)), {}),
  'neel': (dict(seed=17, body=body(1, .42, .66, .46, .62, .75, .10, .84, .06), brow=1.3, skin=(.71, .52, .395), lips=(.60, .35, .31), details={'head-square':.3,'chin-prominent-incr':.4,'chin-width-incr':.2,'nose-scale-depth-incr':.2,'*cheek-bones-incr':.3,'*eye-scale-incr':.2}), dict(SIDE, comb=(.95, -.3, .05)),
    dict(shirt=(.90, .90, .88), second=(.16, .22, .42), pattern='band', trousers=(.90, .90, .88), pipe=(.16, .22, .42), shoes=(.95, .95, .94), shoe2=(.16, .22, .42), dirt=0, worn=0, clean=True), {}),
@@ -23,11 +25,11 @@ P_ = {
    dict(shirt=(.33, .42, .56), second=(.88, .84, .74), pattern='plain', trousers=(.46, .40, .31), shoe2=(.6, .5, .2)), {}),
  'small': (dict(seed=24, body=body(1, .36, .45, .36, .30, .45, .14, .60, .26), brow=1.0, skin=(.50, .34, .24), details={'head-round':.5,'*eye-scale-incr':.5,'nose-volume-incr':.2}), SHORT,
    dict(shirt=(.66, .27, .19), second=(.86, .72, .32), pattern='stripes', trousers=(.24, .27, .36), shoe2=(.8, .3, .2)), {}),
- 'girl': (dict(seed=27, body=body(0, .40, .48, .42, .48, .6, .16, .70, .14), brow=.8, skin=(.63, .445, .33), lips=(.60, .33, .30), details={'*eye-scale-incr':.35,'head-oval':.4,'nose-scale-horiz-decr':.15}), LONG,
+ 'girl': (dict(seed=27, hairlow=.055, body=body(0, .42, .55, .40, .52, .65, .16, .70, .14), brow=.95, skin=(.63, .445, .33), lips=(.60, .33, .30), details={'*eye-scale-incr':.2,'head-diamond':.5,'*cheek-bones-incr':.5,'nose-scale-horiz-decr':.15,'chin-prominent-incr':.25,'mouth-scale-horiz-incr':.25}), PONY,
    dict(shirt=(.44, .52, .66), second=(.92, .90, .84), pattern='raglan', trousers=(.22, .23, .27), shoe2=(.75, .35, .45)), {}),
- 'sister': (dict(seed=31, body=body(0, .37, .45, .42, .36, .5, .14, .72, .14), brow=.8, skin=(.61, .43, .32), lips=(.60, .33, .30), details={'*eye-scale-incr':.45,'head-oval':.3,'chin-width-decr':.2}), LONG,
+ 'sister': (dict(seed=31, chest_hair=True, hairlow=.055, body=body(0, .33, .45, .45, .36, .5, .14, .72, .14), brow=.8, skin=(.61, .43, .32), lips=(.60, .33, .30), details={'*eye-scale-incr':.55,'head-round':.5,'*cheek-volume-incr':.35,'chin-width-decr':.2,'nose-scale-vert-decr':.3}), BRAIDS,
    dict(shirt=(.78, .43, .24), second=(.93, .78, .42), pattern='check', trousers=(.88, .80, .66), shoes=(.45, .30, .22), shoe2=(.45, .30, .22)), dict(hem=-.20, loose=.020)),
- 'mother': (dict(seed=34, body=body(0, .60, .42, .62, .42, .5, .12, .72, .16), brow=.85, skin=(.60, .42, .31), lips=(.55, .28, .26), details={'head-round':.3,'*eye-scale-incr':.2}), BUN,
+ 'mother': (dict(seed=34, hairlow=.045, hair=(.10, .085, .078), body=body(0, .68, .42, .62, .42, .5, .12, .72, .16), brow=.95, skin=(.60, .42, .31), lips=(.55, .28, .26), details={'head-square':.35,'*eye-scale-incr':.1,'nose-scale-horiz-incr':.3,'nose-hump-incr':.2,'mouth-scale-horiz-incr':.2,'chin-width-incr':.2}), BUN,
    dict(shirt=(.46, .15, .26), second=(.85, .64, .30), pattern='check', trousers=(.83, .69, .47), shoes=(.35, .22, .17), shoe2=(.35, .22, .17), sleeve=1.35), dict(hem=-.30, loose=.022, sleeve=1.35)),
  'father': (dict(seed=37, body=body(1, .66, .52, .60, .52, .5, .10, .68, .22), brow=1.5, skin=(.50, .34, .245), beard=.55, hair=(.16, .15, .145), details={'head-rectangular':.3,'nose-scale-horiz-incr':.35,'nose-hump-incr':.3,'chin-height-incr':.15}), dict(SIDE, length=[.007, .010, .018, .034, .040]),
    dict(shirt=(.72, .72, .66), second=(.40, .46, .52), pattern='check', trousers=(.33, .29, .25), shoes=(.20, .14, .11), shoe2=(.20, .14, .11), sole=(.12, .10, .09), sleeve=1.55), dict(sleeve=1.55, loose=.018)),

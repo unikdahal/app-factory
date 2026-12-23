@@ -84,11 +84,15 @@ func run() -> void:
 					main.home.play_match.emit(i)
 		elif main.done.visible:
 			if steps % 60 == 0:
-				main.done.go_on.emit()
+				if main.done._help.visible:
+					stats["a friend helped"] = 1
+					main.done.friend.emit()
+				else:
+					main.done.go_on.emit()
 				main.done.visible = false
 		elif o.state == OverPlay.State.FLIGHT and not played.has(o._release):
 			# The first try of each match is given away, the second one is played as well as one can.
-			var lose: bool = int(tries.get(main._match, 9)) == 1 and main._match >= 0
+			var lose: bool = int(tries.get(main._match, 9)) <= (3 if main._match == 3 else 1) and main._match >= 0
 			var at: float = o._release + o._ball["flight"] * 1000.0 - BallRule.LEAD_MS
 			if Clock.ms() >= at - 40.0:
 				played[o._release] = true
@@ -98,7 +102,7 @@ func run() -> void:
 					var dir := Vector2(sin(side), -cos(side)) * o.thumb.dp
 					var p := Vector2(300, 900)
 					# From the third try on every ball is hit right. Before that a bit of everything happens.
-					var sure: bool = int(tries.get(main._match, 9)) > 2 and main._match >= 0
+					var sure: bool = int(tries.get(main._match, 9)) > 4 and main._match >= 0
 					var far: float = (70.0 if o.plan.get("rule", "") == "roof" else 100.0) if sure else [60.0, 100.0, 150.0, 80.0, 45.0][balls % 5]
 					at += 0.0 if sure else [0.0, 12.0, -14.0, 30.0, -6.0, 5.0, -26.0][balls % 7]
 					o.touch(0, at - 300.0, p)
@@ -113,6 +117,9 @@ func run() -> void:
 		elif o.state == OverPlay.State.AFTER and o._offered > 0.4:
 			o.call_run()
 	var bad := 0
+	if not stats.has("a friend helped"):
+		print("NOBODY HELPED after three defeats")
+		bad += 1
 	for s: String in Career.book().scenes:
 		if not Career.seen(s) and s not in ["intro_won", "intro_lost"]:
 			print("NEVER SEEN ", s)
