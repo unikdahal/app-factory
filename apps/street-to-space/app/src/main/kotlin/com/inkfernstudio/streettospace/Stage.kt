@@ -124,6 +124,8 @@ fun Stage(game: Game, top: Dp, modifier: Modifier = Modifier) {
                         val cell = hit(x, y)
                         val slot = Game.SLOT_CELLS.indexOf(cell)
                         if (cell == 0 && game.view == game.e.landmarks && Deals.ready(game.e)) return game.openDeal()
+                        // The very first coins open the cart, wherever the finger lands.
+                        if (game.e.allLevels == 0 && Rules.cost(game.e, 0, 1) <= game.cash) { game.buy(0, 1); return }
                         if (slot >= 0) {
                             val b = game.view * PER_PLACE + slot
                             if (game.e.levels[b] == 0 && Rules.open(game.e, b) && Rules.cost(game.e, b, 1) <= game.cash) { game.buy(b, 1); return }
