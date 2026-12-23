@@ -355,6 +355,11 @@ func _ball_done(r: Dictionary) -> void:
 
 ## For walks on an emulator: is there a picture at all?
 func _look_at_myself() -> void:
+	# Between two balls the picture is dark on purpose. Look when the next bowler runs in.
+	for i in 600:
+		if hud.shade <= 0.0 and over.state == OverPlay.State.RUN_UP:
+			break
+		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	img.resize(27, 60, Image.INTERPOLATE_BILINEAR)
