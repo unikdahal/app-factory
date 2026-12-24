@@ -27,6 +27,7 @@ func run() -> void:
 				continue
 			for z in 3:
 				var ball := Vector3(0.12, Swing.HEIGHTS[h], float(Swing.LINES[z]))
+				ball.x = Swing.meets(name_, ball)
 				var sw := Swing.new()
 				sw.aim(name_, ball)
 				Rig.cut()

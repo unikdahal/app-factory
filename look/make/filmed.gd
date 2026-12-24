@@ -575,6 +575,17 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 				p.set(k, (p.get(k) as Vector3) + up)
 			# Both elbows come up with the hands, the front one points at the bowler.
 			p.elbow_l += Vector3(0.10, 0.12, 0) * smoothstep(0.0, 0.35, up.y)
+		# At the end he doesn't stand like a photo: the hands sink, the chest comes up, the weight goes back over both feet.
+		var rest := smoothstep(0.22, 1.05, t)
+		if rest > 0.0 and how.film != "slog_sweep":
+			var between := (p.foot_l + p.foot_r) * 0.5
+			var by := Vector3(between.x - p.hips.x, 0, between.z - p.hips.z) * 0.22 * rest
+			_shift(p, by + Vector3(0, 0.02 * rest, 0), false)
+		if rest > 0.0:
+			var chest_ := Basis.from_euler(p.chest_turn, EULER_ORDER_YXZ)
+			var sink := (Vector3(0, -0.085, 0) + chest_.z * 0.03) * rest
+			for k: String in ["bat_at", "hand_l", "hand_r"]:
+				p.set(k, (p.get(k) as Vector3) + sink)
 		shots.append(p)
 	_soft_elbows(shots, times)
 	for i in times.size():
@@ -645,7 +656,7 @@ func _hands_off(all: Array[Pose], times: PackedFloat32Array) -> void:
 			sum += push[o] * k
 			w += k
 		var t := times[i]
-		sum *= smoothstep(-0.50, -0.36, t) / w
+		sum *= smoothstep(-0.54, -0.42, t) / w
 		# Around the hit the bat has to stay where the ball is. There his body goes away from his arms instead.
 		var hit := smoothstep(-0.10, -0.035, t) * (1.0 - smoothstep(0.02, 0.10, t))
 		var p := all[i]
@@ -711,6 +722,6 @@ func _free_ribs(all: Array[Pose], times: PackedFloat32Array) -> void:
 			var from := r.shoulder(p, 1.0 if side == 0 else -1.0)
 			var line := ((p.hand_l if side == 0 else p.hand_r) - from).normalized()
 			if side == 0:
-				p.elbow_l = p.elbow_l.rotated(line, sum / w * smoothstep(-0.50, -0.32, times[i]))
+				p.elbow_l = p.elbow_l.rotated(line, sum / w * smoothstep(-0.54, -0.40, times[i]))
 			else:
-				p.elbow_r = p.elbow_r.rotated(line, sum / w * smoothstep(-0.50, -0.32, times[i]))
+				p.elbow_r = p.elbow_r.rotated(line, sum / w * smoothstep(-0.54, -0.40, times[i]))
