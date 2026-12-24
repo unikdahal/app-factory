@@ -15,7 +15,7 @@ HEAD = {'head-scale-horiz-incr': .55, 'head-scale-vert-incr': .62, 'head-scale-d
 def fit(k, neck=.3):
     """The build of somebody who plays every day: strong forearms and legs, a short strong neck. Not a weight lifter. k = how much."""
     return {**HEAD, 'torso-vshape-incr': .14 * k, 'measure-shoulder-dist-incr': .06 * k, 'torso-muscle-dorsi-incr': .20 * k, 'torso-muscle-pectoral-incr': .16 * k, '*upperarm-muscle-incr': .50 * k, '*upperarm-shoulder-muscle-incr': .30 * k,
-            '*lowerarm-muscle-incr': .75 * k, '*lowerarm-scale-horiz-incr': .20 * k, '*hand-scale-incr': .08 * k, '*hand-fingers-diameter-incr': .25 * k, 'neck-scale-horiz-incr': .42 * k, 'neck-scale-vert-decr': .15 + .3 * neck, 'measure-waist-circ-decr': .10 * k,
+            '*lowerarm-muscle-incr': .75 * k, '*lowerarm-scale-horiz-incr': .20 * k, '*hand-scale-incr': .08 * k, '*hand-fingers-diameter-incr': .25 * k, 'neck-scale-horiz-incr': .20 * k, 'neck-scale-vert-decr': .06 + .2 * neck, 'measure-waist-circ-decr': .10 * k,
             '*upperleg-muscle-incr': .45 * k, '*lowerleg-muscle-incr': .45 * k, 'buttocks-volume-incr': .15 * k}
 # A cricket shirt: it lies on the shoulders and falls from there, wide at the waist, with wide sleeves down to the elbow. The trousers are straight and rest on the shoe.
 SPORT = dict(shirt=dict(loose=.0185, sleeve=.72, hem=.045, skirt=.082, cut=[1.9, 1.85, 1.65, 1.15, .45, .10], extra=.060, straight=.02), trousers=dict(loose=.020, cut=[1.25, 1.15, 1.10, .95, .60, .10], extra=.045, up=.028))

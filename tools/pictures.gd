@@ -219,6 +219,14 @@ func people(o: OverPlay) -> void:
 		p.look = Vector3(0.6, 1.55, 6)
 		r.apply(p)
 		r.face(n % 6 if a.kind == "0" else int(a.kind) - 1)
+		if a.has("hide"):
+			var k := 0
+			for m in r.skeleton.get_children():
+				if m is GeometryInstance3D:
+					print("PART ", k, " ", m, " ", m.name)
+					if k == int(a.hide):
+						m.visible = false
+					k += 1
 		var head := r.global_transform * r.head_at
 		for close in 2:
 			o.cam.position = head + (Vector3(-0.10, 0.02, 1.05) if close == 1 else Vector3(-0.4, -0.35, 4.2))
