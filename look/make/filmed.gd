@@ -21,6 +21,7 @@ const FROM := {
 	"pick_up": {"film": "cover_drive", "way": -62.0, "turn": 0.50, "lean": 0.16, "quick": 1.2, "short": 0.8, "tall": 0.03},
 	"glance": {"film": "cover_drive", "way": -74.0, "turn": 0.52, "after": [0.050, 0.10], "soft": 0.62, "short": 0.6, "tall": 0.05},
 	"back_punch": {"film": "cover_drive", "up": 1, "way": 20.0, "turn": 0.75, "after": [0.060, 0.11], "soft": 0.85, "short": 0.42, "tall": 0.10, "lean": 0.16, "stay": -0.26},
+	"helicopter": {"film": "cover_drive", "way": -38.0, "turn": 0.60, "lean": 0.14, "quick": 1.30, "spin": 1.0, "tall": 0.05},
 	"slog_sweep": {"film": "slog_sweep"},
 	"sweep": {"film": "slog_sweep", "way": -98.0, "turn": 0.6, "after": [0.22, 0.20]},
 	"cut": {"film": "cut", "end": 0.27, "stay": -0.18, "tall": 0.09},
@@ -248,6 +249,19 @@ func _recut() -> void:
 		var high := float(how.get("high", 0.0)) * smoothstep(0.05, 0.35, t)
 		if high != 0.0:
 			_swing(p, _between_shoulders(p), Basis(Vector3(0, 0, 1), high))
+		var spin := float(how.get("spin", 0.0))
+		if spin != 0.0:
+			# The bat goes on and draws its circle over his head, and he turns after it.
+			var k := smoothstep(0.10, 0.52, t)
+			p.chest_turn.y += 0.50 * k * spin
+			p.hips_turn.y += 0.22 * k * spin
+			var over := _between_shoulders(p)
+			_swing(p, over, Basis(Vector3.UP, 0.50 * k * spin))
+			var round_ := Basis(Vector3.UP, 1.5 * smoothstep(0.14, 0.50, t) * spin)
+			var up := Vector3(0, 0.07 * smoothstep(0.08, 0.22, t) * spin, 0)
+			_swing(p, Vector3(over.x, 0, over.z), round_)
+			for e: String in ["bat_at", "hand_l", "hand_r"]:
+				p.set(e, (p.get(e) as Vector3) + up)
 		out.append(Clip.row(p))
 	# His back foot turns on its toe where it stands, it doesn't walk behind the other one.
 	if how.has("plant"):
@@ -427,8 +441,8 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 	var shots: Array[Pose] = []
 	for t in times:
 		var p := Clip.pose(_film(clampf(_when(t), _t[0], _t[_t.size() - 1])))
-		_shift(p, body, true)
 		# Low balls are played low from the step on, and he comes up after it.
+		_shift(p, body - Vector3(0, minf(body.y, 0.0) * 0.85 * smoothstep(0.04, 0.38, t) * (0.0 if how.film == "slog_sweep" else 1.0), 0), true)
 		var a := angle * (smoothstep(-0.26, -0.03, t) if t < 0.0 else 1.0 - smoothstep(0.02, 0.165, t))
 		_swing(p, _between_shoulders(p), Basis(axis, a))
 		if lift != 0.0:
