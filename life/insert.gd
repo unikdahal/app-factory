@@ -16,8 +16,8 @@ func open(name_: String) -> void:
 	what = name_
 	_t = 0.0
 	visible = true
-	if what == "dream":
-		_photo = load("res://look/story/dream.jpg")
+	if what.begins_with("dream"):
+		_photo = load("res://look/story/%s.jpg" % what)
 	if what == "photo" and ResourceLoader.exists("res://look/story/photo.jpg"):
 		_photo = load("res://look/story/photo.jpg")
 
@@ -30,12 +30,15 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	var k := 1.0 - pow(1.0 - clampf(_t / 0.35, 0.0, 1.0), 3.0)
-	if what == "dream":
+	if what.begins_with("dream"):
 		# The whole picture, slowly coming nearer.
 		var s := _photo.get_size()
-		var z := maxf(size.x / s.x, size.y / s.y) * (1.02 + 0.012 * minf(_t, 9.0))
+		var z := maxf(size.x / s.x, size.y / s.y) * (1.02 + (0.012 if what == "dream" else 0.022) * minf(_t, 9.0))
 		draw_texture_rect(_photo, Rect2((size - s * z) * Vector2(0.5, 0.62), s * z), false)
-		draw_rect(Rect2(0, size.y * 0.62, size.x, size.y * 0.38), Color(0.0, 0.02, 0.05, 0.45))
+		# Darker below, where the words stand.
+		var low := size.y * 0.52
+		draw_polygon(PackedVector2Array([Vector2(0, low), Vector2(size.x, low), Vector2(size.x, size.y * 0.80), Vector2(0, size.y * 0.80)]), PackedColorArray([Color(0, 0.02, 0.05, 0), Color(0, 0.02, 0.05, 0), Color(0, 0.02, 0.05, 0.62), Color(0, 0.02, 0.05, 0.62)]))
+		draw_rect(Rect2(0, size.y * 0.80, size.x, size.y * 0.20), Color(0, 0.02, 0.05, 0.62))
 		return
 	draw_rect(Rect2(Vector2(), size), Color(0.02, 0.03, 0.07, 0.72 * k))
 	var c := Vector2(size.x * 0.5, size.y * 0.40 + (1.0 - k) * 40.0)

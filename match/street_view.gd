@@ -248,7 +248,9 @@ func pose_batter(p: Pose, soft := true, fix := Vector3.ZERO) -> void:
 				# The hands go out. At the ball the bat has its place, there he makes himself taller and stays away from it.
 				q.bat_at -= by * 0.9 * q.loose if side == 0 and q.open > 0.58 else by * 0.8
 				if side == 0 and q.open > 0.58 and q.loose < 1.0:
-					_reach_out(q, by.limit_length(0.16) * 0.9 * (1.0 - q.loose))
+					var away := by.limit_length(0.16) * 0.9 * (1.0 - q.loose)
+					need += away
+					_reach_out(q, away)
 				continue
 			var arm := batter.shoulder(q, 1.0 if side == 0 else -1.0) - batter.ribs()
 			turn += (arm.z * by.x - arm.x * by.z) / maxf(arm.x * arm.x + arm.z * arm.z, 0.02)
@@ -263,9 +265,15 @@ func pose_batter(p: Pose, soft := true, fix := Vector3.ZERO) -> void:
 	var dt := (now - _lean_ms) / 1000.0
 	_lean_ms = now
 	var still := _lean * exp(-dt * 7.0) if dt < 0.3 and dt >= 0.0 and Engine.get_process_frames() > Rig.hard_until else Vector3()
+	var free := dt >= 0.3 or dt < 0.0 or Engine.get_process_frames() <= Rig.hard_until
 	if still.length() > need.length() + 0.001:
 		_reach_out(q, still * (1.0 - need.length() / still.length()))
 		_lean = still
+	elif not free and (need - _lean).length() > 0.02 + 4.2 * dt:
+		# Quick, but not in one picture. What the body can't do yet, the arms and the bat do.
+		var now_ := _lean + (need - _lean).limit_length(0.02 + 4.2 * dt)
+		_reach_out(q, now_ - need)
+		_lean = now_
 	else:
 		_lean = need
 	batter.stand(q)

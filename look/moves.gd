@@ -302,15 +302,45 @@ static func ready_to_field(sway := 0.0) -> Pose:
 	return p
 
 
-static func stand(sway := 0.0) -> Pose:
+## Nobody stands like a soldier. The weight is on one leg, the hip goes out over it, the shoulders tip the other way, and the arms do four
+## different things. `way`: 0 arms loose, 1 a thumb in the pocket, 2 the hands behind the back, 3 the hands together in front.
+static func stand(sway := 0.0, way := 0) -> Pose:
 	var p := Pose.new()
-	p.hips = Vector3(sway * 0.02, 0.86, 0)
-	p.hips_turn = Vector3(0, 0, sway * 0.03)
-	p.chest_turn = Vector3(0.06, sway * 0.03, -sway * 0.03)
-	p.hand_l = Vector3(0.26, 0.82, 0.10)
-	p.hand_r = Vector3(-0.26, 0.82, 0.10)
+	var s := -1.0 if way % 2 == 1 else 1.0            # on which leg
+	p.hips = Vector3(s * 0.045 + sway * 0.015, 0.868, 0.0)
+	p.hips_turn = Vector3(0.01, s * -0.10, s * -0.065 + sway * 0.012)
+	p.chest_turn = Vector3(0.05, s * 0.05 + sway * 0.03, s * 0.050 - sway * 0.018)
+	p.head_tilt = s * -0.05
+	p.foot_l = Vector3(0.105, 0.075, 0.0) if s > 0.0 else Vector3(0.185, 0.075, 0.10)
+	p.foot_r = Vector3(-0.185, 0.075, 0.10) if s > 0.0 else Vector3(-0.105, 0.075, 0.0)
+	p.toe_l = Vector3(0.20, 0, 1) if s > 0.0 else Vector3(0.52, 0, 1)
+	p.toe_r = Vector3(-0.52, 0, 1) if s > 0.0 else Vector3(-0.20, 0, 1)
+	p.knee_l = Vector3(0.12, 0, 1) if s > 0.0 else Vector3(0.40, 0, 1)
+	p.knee_r = Vector3(-0.40, 0, 1) if s > 0.0 else Vector3(-0.12, 0, 1)
+	p.hand_l = Vector3(0.275, 0.835, 0.07)
+	p.hand_r = Vector3(-0.265, 0.825, 0.10)
+	p.elbow_l = Vector3(0.35, -0.1, -1)
+	p.elbow_r = Vector3(-0.35, -0.1, -1)
 	p.look = Vector3(0, 1.4, 12)
-	p.fist = 0.22
+	p.fist = 0.30
+	match way:
+		1:
+			p.hand_r = Vector3(-0.205, 0.905, 0.085)
+			p.elbow_r = Vector3(-0.85, 0.0, -0.6)
+			p.point_r = Vector3(0.10, -0.95, 0.20)
+			p.fist = 0.45
+		2:
+			p.hand_l = Vector3(0.055, 0.90, -0.175)
+			p.hand_r = Vector3(-0.045, 0.94, -0.190)
+			p.elbow_l = Vector3(0.9, 0.0, -0.5)
+			p.elbow_r = Vector3(-0.9, 0.0, -0.5)
+			p.chest_turn.x = -0.02
+		3:
+			p.hand_l = Vector3(0.035, 0.885, 0.215)
+			p.hand_r = Vector3(-0.045, 0.865, 0.235)
+			p.elbow_l = Vector3(0.9, -0.2, -0.35)
+			p.elbow_r = Vector3(-0.9, -0.2, -0.35)
+			p.fist = 0.40
 	return p
 
 

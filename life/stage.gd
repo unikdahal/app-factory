@@ -383,7 +383,7 @@ func _process(dt: float) -> void:
 		_carry(a, now)
 	for i in over.view.watchers.size():
 		if (Engine.get_process_frames() + i) % 4 == 0:
-			over.view.watchers[i].apply(Moves.stand(sin(_t + i)))
+			over.view.watchers[i].apply(Moves.stand(sin(_t + i), (i * 3 + 1) % 4))
 	var drift := Vector3(sin(_t * 0.23) * 0.05, sin(_t * 0.31) * 0.015, 0) + _push * minf(_since / 3.0, 1.6)
 	if _aim != "":
 		var at: Vector3 = Basis(Vector3.UP, _p.yaw).inverse() * (_nose(_aim) - _p.at) + Vector3(0, -_aim_down, 0)
@@ -393,10 +393,14 @@ func _process(dt: float) -> void:
 	over.cam.look_at(world(_look))
 
 
+## How each of them stands when there is nothing to do.
+const WAYS := {"you": 1, "rafi": 2, "bablu": 0, "asha": 3, "mother": 3, "father": 2, "coach": 2, "golu": 1, "uncle": 0}
+
+
 func _pose_of(a: String, r: Rig) -> Pose:
 	var act: String = _acts.get(a, "")
 	var sway := sin(_t * 1.1 + a.length())
-	var p := Moves.stand(sway)
+	var p := Moves.stand(sway, WAYS.get(a, a.length() % 4) if a != talker else 0)
 	match act:
 		"sit": p = Moves.sit(sway)
 		"crossed": p = Moves.crossed(sway)

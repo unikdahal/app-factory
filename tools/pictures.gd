@@ -94,6 +94,8 @@ func run() -> void:
 			await film_(o)
 		"action":
 			await action_(o)
+		"book":
+			await book_(o)
 		"poster":
 			await poster(o)
 		"people":
@@ -271,7 +273,11 @@ func poster(o: OverPlay) -> void:
 	p.bat_down = Vector3(-0.03, 0.74, -0.67).normalized()
 	p.bat_face = Vector3(-0.1, 0.7, 0.7)
 	Rig.cut()
-	o.view.pose_runner(r, o.view.bat, p)
+	if a.line == "bat":                                                     # before the last ball
+		r.transform = Transform3D(Basis(Vector3.UP, -0.35) * Basis(Vector3(0, 0, -1), Vector3.UP, Vector3(1, 0, 0)), Vector3(0.50, 0, 0.15))
+		o.view.pose_batter(Moves.ready(), false)
+	else:
+		o.view.pose_runner(r, o.view.bat, p)
 	for s in r._spots:
 		s.visible = false
 	o.cam.fov = 22.0
@@ -484,6 +490,43 @@ func film_(o: OverPlay) -> void:
 				next += float(span[2])
 			t += 1.0 / 60.0
 		RenderingServer.render_loop_enabled = true
+
+
+## One small picture of every shot at its best moment, cut out for the book of shots. tools/book.py puts them on one sheet.
+const BEST := {"block": 0.05, "push": 0.08, "glance": 0.05, "straight_drive": 0.17, "cover_drive": 0.17, "on_drive": 0.17, "square_drive": 0.17, "back_punch": 0.12, "flick": 0.15, "cut": 0.09, "late_cut": 0.03,
+	"slash": 0.12, "pull": 0.05, "sweep": 0.03, "reverse_sweep": 0.02, "ramp": 0.05, "lofted_straight": 0.18, "lofted_on": 0.20, "inside_out": 0.18, "pick_up": 0.20, "hook": 0.12, "upper_cut": 0.07, "slog_sweep": 0.12, "scoop": 0.03, "helicopter": 0.24}
+func book_(o: OverPlay) -> void:
+	main.hud.visible = false
+	o.paused = true
+	o.set_process(false)
+	Hours.set_to("gold")
+	Hours.film(true)
+	for c in o.view.get_children():
+		if c is Node3D:
+			c.visible = c == o.view.batter
+		elif c is WorldEnvironment:
+			c.environment.background_mode = Environment.BG_COLOR
+			c.environment.background_color = Color(1, 0, 1)
+	var r := o.view.batter
+	r.shadow.visible = false
+	Clock.fixed = true
+	for name_: String in Shots.ALL:
+		Rig.cut()
+		var st: Strip = _a_shot(name_)[0]
+		var t := -0.12
+		while t < BEST[name_]:
+			Clock.now += 1000.0 / 60.0
+			t += 1.0 / 60.0
+			o.view.pose_batter(st.at(t), false)
+			await process_frame
+		for s in r._spots:
+			s.visible = false
+		var g := deg_to_rad(62.0)
+		o.cam.fov = 24.0
+		o.cam.position = Vector3(0.10, 1.10, -0.25) + Vector3(sin(g), 0.06, -cos(g)) * 6.0
+		o.cam.look_at(Vector3(0.10, 1.10, -0.25))
+		await process_frame
+		await grab(name_)
 
 
 ## One movement as a row of pictures. line = bowl, run, jog, sprint_bat, throw, catch, low, field. kind = the kind of ball,

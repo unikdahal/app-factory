@@ -1130,7 +1130,7 @@ func _show_bowler(t: float) -> void:
 
 
 ## The bat rests next to the back foot. He taps it twice while the bowler walks in, and lifts it when the bowler jumps.
-func _batter_waits(dt: float) -> void:
+func _batter_waits(dt: float, show := true) -> void:
 	var t := _t(_seen_ms) if state == State.RUN_UP else -9.0
 	var up := thumb.down or (state == State.RUN_UP and t > -0.52) or state == State.FLIGHT or state == State.AFTER
 	_lift = move_toward(_lift, 1.0 if up else 0.0, dt / 0.34)
@@ -1153,7 +1153,8 @@ func _batter_waits(dt: float) -> void:
 	p.bat_down += Vector3(-0.55, 0.0, 0.10) * bow
 	p.bat_at += Vector3(-0.03, 0.0, 0.03) * bow
 	_bat_pose = p
-	view.pose_batter(p)
+	if show:
+		view.pose_batter(p)
 
 
 var _tap_t := 0.0
@@ -1184,7 +1185,8 @@ func _show_batter(t: float) -> void:
 		else:
 			view.pose_batter(p, s > 0.12)
 		return
-	_batter_waits(Clock.delta(get_process_delta_time()))
+	# He is posed once in a picture, never twice: two wishes at the same time would pull his feet through the ground.
+	_batter_waits(Clock.delta(get_process_delta_time()), _feet <= 0.0)
 	if _feet > 0.0:
 		var q := Pose.new()
 		var ball_z: float = _ball["to"][0] - _move_to * STEP_ASIDE
@@ -1282,7 +1284,7 @@ func _idle_watchers() -> void:
 				r.apply(Moves.cheer(fmod(_breath * 0.9 + i * 0.37, 1.0)))
 				r.face(4)
 			else:
-				r.apply(Moves.clap(_breath * 0.5 + i * 0.3) if i == 1 else Moves.stand(sin(_breath + i)))
+				r.apply(Moves.clap(_breath * 0.5 + i * 0.3) if i == 1 else Moves.stand(sin(_breath + i), (i * 3 + 2) % 4))
 				r.face(0)
 
 
@@ -1377,7 +1379,7 @@ func _chase(s: float, ball: Vector3, dt: float) -> void:
 			_round_no[i] += dt * lerpf(1.05, 1.72, clampf(_pace[i] / 6.0, 0.0, 1.0))
 			r.apply(Moves.run(_round_no[i], _pace[i]))
 		elif (Engine.get_process_frames() + i) % 2 == 0:
-			r.apply(Moves.oh_no(sin(_breath + i)) if _said and (_result.four or _result.six) else Moves.stand(sin(_breath + i)))
+			r.apply(Moves.oh_no(sin(_breath + i)) if _said and (_result.four or _result.six) else Moves.stand(sin(_breath + i), (i * 3 + 2) % 4))
 	_idle_watchers()
 
 

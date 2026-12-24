@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://cwsxr7d76ohdc"
-path="res://.godot/imported/baloo2-devanagari-600.ttf-347bea4401b8191142ae4c2cbc8c8f7a.fontdata"
+uid="uid://cn3i25iygwrwk"
+path="res://.godot/imported/khand-devanagari-700.ttf-6c858e4a903a8b96bf975baa34b10a13.fontdata"
 
 [deps]
 
-source_file="res://look/font/baloo2-devanagari-600.ttf"
-dest_files=["res://.godot/imported/baloo2-devanagari-600.ttf-347bea4401b8191142ae4c2cbc8c8f7a.fontdata"]
+source_file="res://look/font/khand-devanagari-700.ttf"
+dest_files=["res://.godot/imported/khand-devanagari-700.ttf-6c858e4a903a8b96bf975baa34b10a13.fontdata"]
 
 [params]
 

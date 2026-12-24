@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://d0i6yeri003eb"
-path="res://.godot/imported/baloo2-latin-600.ttf-26916c1241a81524201d0fb62e3f4368.fontdata"
+uid="uid://diglfvub4pe4a"
+path="res://.godot/imported/khand-latin-700.ttf-df684ba0b9938600688f4c53fa7f56c2.fontdata"
 
 [deps]
 
-source_file="res://look/font/baloo2-latin-600.ttf"
-dest_files=["res://.godot/imported/baloo2-latin-600.ttf-26916c1241a81524201d0fb62e3f4368.fontdata"]
+source_file="res://look/font/khand-latin-700.ttf"
+dest_files=["res://.godot/imported/khand-latin-700.ttf-df684ba0b9938600688f4c53fa7f56c2.fontdata"]
 
 [params]
 

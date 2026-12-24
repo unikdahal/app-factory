@@ -692,22 +692,30 @@ func _shot_card(name_: String, known: bool) -> Control:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 2)
 	var pic := Control.new()
-	pic.custom_minimum_size = Vector2(0, 62)
+	pic.custom_minimum_size = Vector2(0, 132)
 	pic.mouse_filter = MOUSE_FILTER_IGNORE
+	var sheet: Texture2D = load("res://look/story/shots.png")
+	var nr := Shots.ALL.find(name_)
 	pic.draw.connect(func() -> void:
-		var o := pic.size * 0.5
+		# He stands in a soft light, on a floor. A shot nobody has seen from you yet is only a shape.
+		var m := pic.size * Vector2(0.5, 1.0)
+		if known:
+			for i in 4:
+				pic.draw_circle(m - Vector2(0, 62), 62.0 - i * 11.0, Color(0.45, 0.66, 1.0, 0.055), true, -1.0, true)
+		pic.draw_set_transform(m - Vector2(0, 5), 0.0, Vector2(1.0, 0.16))
+		pic.draw_circle(Vector2(), 46, Color(0, 0, 0, 0.34), true, -1.0, true)
+		pic.draw_set_transform(Vector2())
+		pic.draw_texture_rect_region(sheet, Rect2(m.x - 65, pic.size.y - 131, 130, 130), Rect2(nr % 5 * 256, nr / 5 * 256, 256, 256), Color.WHITE if known else Color(0.10, 0.17, 0.33, 0.95))
+		# Where the ball goes.
+		var o := Vector2(17, 17)
 		var tint := Ui.GOLD if known else Color(Ui.SOFT, 0.35)
-		pic.draw_arc(o, 28, 0, TAU, 44, Color(Color.WHITE, 0.5 if known else 0.18), 1.6, true)
+		pic.draw_circle(o, 16, Color(Ui.DEEP, 0.55), true, -1.0, true)
+		pic.draw_arc(o, 16, 0, TAU, 36, Color(Color.WHITE, 0.45 if known else 0.15), 1.2, true)
 		var a := deg_to_rad(Shots.way(name_))
 		var d := Vector2(sin(a), -cos(a))
-		var fan := PackedVector2Array([o])
-		for k in 9:
-			var q := a + (k - 4) * 0.055
-			fan.append(o + Vector2(sin(q), -cos(q)) * 28.0)
-		pic.draw_colored_polygon(fan, Color(tint, 0.35))
-		pic.draw_line(o, o + d * 24.0, tint, 2.6, true)
-		pic.draw_circle(o + d * 24.0, 4.2, tint, true, -1.0, true)
-		pic.draw_line(o + Vector2(0, -4), o + Vector2(0, 4), Color(Color.WHITE, 0.8 if known else 0.3), 3.0, true))
+		var side := Vector2(-d.y, d.x)
+		pic.draw_line(o - d * 9.0, o + d * 7.0, tint, 2.2, true)
+		pic.draw_colored_polygon(PackedVector2Array([o + d * 12.5, o + d * 5.0 + side * 4.6, o + d * 5.0 - side * 4.6]), tint))
 	v.add_child(pic)
 	var n := Ui.label(Words.say("shot_" + name_), 17, true, Color.WHITE if known else Ui.SOFT)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

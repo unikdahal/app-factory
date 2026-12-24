@@ -10,16 +10,18 @@ LONG = dict(count=1500, length=[.018, .026, .036, .046, .050], lift=[.02, .03, .
 BUN = dict(LONG, tail=None, tied=True, count=760, knot=.46, bun=.034, loose=5, loose_long=.075)
 PONY = dict(LONG, tail=None, tied=True, count=760, knot=.62, pony=.27, wide=.030, loose=8, loose_long=.10)
 BRAIDS = dict(LONG, tail=None, tied=True, count=760, knot=.26, braids=.27, wide=.022, loose=6, loose_long=.085)
+# A head is one seventh of a teenager, on a short neck. The plain figure has a small head on a long neck, like a shop-window doll.
+HEAD = {'head-scale-horiz-incr': .55, 'head-scale-vert-incr': .62, 'head-scale-depth-incr': .60, 'measure-neck-height-decr': .05, 'neck-scale-vert-decr': .15}
 def fit(k, neck=.3):
-    """The build of somebody who plays every day: shoulders, forearms, a short strong neck, a narrow waist. k = how much."""
-    return {'torso-vshape-incr': .40 * k, 'measure-shoulder-dist-incr': .45 * k, 'torso-muscle-dorsi-incr': .40 * k, 'torso-muscle-pectoral-incr': .30 * k, '*upperarm-muscle-incr': .55 * k, '*upperarm-shoulder-muscle-incr': .65 * k,
-            '*lowerarm-muscle-incr': .75 * k, '*lowerarm-scale-horiz-incr': .20 * k, '*hand-scale-incr': .08 * k, '*hand-fingers-diameter-incr': .25 * k, 'neck-scale-horiz-incr': .50 * k, 'neck-scale-vert-decr': neck, 'measure-waist-circ-decr': .20 * k,
+    """The build of somebody who plays every day: strong forearms and legs, a short strong neck. Not a weight lifter. k = how much."""
+    return {**HEAD, 'torso-vshape-incr': .14 * k, 'measure-shoulder-dist-incr': .06 * k, 'torso-muscle-dorsi-incr': .20 * k, 'torso-muscle-pectoral-incr': .16 * k, '*upperarm-muscle-incr': .50 * k, '*upperarm-shoulder-muscle-incr': .30 * k,
+            '*lowerarm-muscle-incr': .75 * k, '*lowerarm-scale-horiz-incr': .20 * k, '*hand-scale-incr': .08 * k, '*hand-fingers-diameter-incr': .25 * k, 'neck-scale-horiz-incr': .42 * k, 'neck-scale-vert-decr': .15 + .3 * neck, 'measure-waist-circ-decr': .10 * k,
             '*upperleg-muscle-incr': .45 * k, '*lowerleg-muscle-incr': .45 * k, 'buttocks-volume-incr': .15 * k}
-# How clothes for sport are cut: near the body at the shoulders, straight down, trousers that get narrow at the ankle.
-SPORT = dict(shirt=dict(loose=.0105, sleeve=.56, hem=-.030, cut=[1.55, 1.45, 1.2, .8, .35, .10], extra=.030), trousers=dict(loose=.0145, cut=[.85, .85, 1.05, .95, .55, .10], extra=.020, up=.045))
+# A cricket shirt: it lies on the shoulders and falls from there, wide at the waist, with wide sleeves down to the elbow. The trousers are straight and rest on the shoe.
+SPORT = dict(shirt=dict(loose=.0185, sleeve=.72, hem=.045, skirt=.128, cut=[1.9, 1.85, 1.65, 1.15, .45, .10], extra=.060, straight=.02), trousers=dict(loose=.020, cut=[1.25, 1.15, 1.10, .95, .60, .10], extra=.045, up=.028))
 P_ = {
  'you': (dict(seed=3, skin=(.56, .395, .285), body=body(1, .42, .70, .45, .56, .74), brow=1.5, details={**fit(1.0), 'nose-scale-horiz-incr':.15,'nose-scale-depth-incr':.25,'nose-hump-incr':.15,'*eye-scale-incr':.2,'eyebrows-trans-forward':.45,'head-square':.35,'chin-width-incr':.35,'chin-prominent-incr':.25,'chin-jaw-drop-incr':.2,'chin-height-incr':.2,'mouth-lowerlip-volume-incr':.15}), CROP,
-   dict(shirt=(.04, .44, .47), second=(.94, .93, .88), panel=(.075, .15, .27), pattern='sport', number='14', trousers=(.17, .21, .33), pipe=(.90, .90, .87), twice=True, shoes=(.92, .92, .90), shoe2=(.05, .42, .45), sleeve=.56, dirt=.05, worn=.5, fine=2.4, tex=2048, skin_ratio=1.0, hands=1.0), dict(SPORT['shirt'], legs=SPORT['trousers'])),
+   dict(shirt=(.04, .44, .47), second=(.94, .93, .88), panel=(.075, .15, .27), pattern='sport', number='14', trousers=(.17, .21, .33), pipe=(.90, .90, .87), twice=True, shoes=(.92, .92, .90), shoe2=(.05, .42, .45), sleeve=.72, dirt=.05, worn=.5, fine=2.4, tex=2048, skin_ratio=1.0, hands=1.0), dict(SPORT['shirt'], legs=SPORT['trousers'])),
  'bablu': (dict(seed=8, body=body(1, .44, .55, .66, .50, .5, .10, .60, .30), brow=1.7, skin=(.52, .355, .25), beard=.28, details={**fit(0.45, .15), 'head-round':.6,'nose-scale-horiz-incr':.45,'nose-volume-incr':.35,'*cheek-volume-incr':.35,'mouth-scale-horiz-incr':.25,'eyebrows-trans-forward':.3,'mouth-lowerlip-volume-incr':.3}), MESSY,
    dict(shirt=(.86, .83, .75), second=(.66, .20, .15), pattern='stripes', trousers=(.27, .25, .24), shoes=(.55, .50, .45), shoe2=(.30, .26, .24)), dict(SPORT['shirt'], legs=SPORT['trousers'])),
  'rafi': (dict(seed=11, body=body(1, .40, .62, .34, .60, .65, .10, .55, .35), brow=1.3, skin=(.42, .28, .195), lips=(.38, .22, .19), details={**fit(0.90), 'head-oval':.6,'nose-scale-horiz-incr':.3,'chin-height-incr':.3,'*cheek-bones-incr':.4,'mouth-upperlip-volume-incr':.3}), SHORT,
@@ -46,7 +48,7 @@ P_ = {
    dict(shirt=(.62, .70, .74), second=(.30, .38, .46), pattern='check', trousers=(.38, .35, .31), shoes=(.25, .17, .13), shoe2=(.25, .17, .13), sole=(.14, .11, .09)), {}),
 }
 def make(who):
-    spec, hair, wear, shirt = P_[who]; t = time.time(); p = Person(dict(spec, tex=2048)); p.skin(); p.eyes(); p.lashes(); p.hair(hair); p.bodyblock(); p.shoes()
+    spec, hair, wear, shirt = P_[who]; spec = dict(spec, details={**HEAD, **spec['details']}); t = time.time(); p = Person(dict(spec, tex=2048)); p.skin(); p.eyes(); p.lashes(); p.hair(hair); p.bodyblock(); p.shoes()
     p.shoes_o.modifiers.new('c', 'COLLISION'); p.shoes_o.collision.thickness_outer = .002; p.trousers(shirt.get('legs', {})); p.trousers_o.modifiers.new('c', 'COLLISION'); p.trousers_o.collision.thickness_outer = .002; p.shirt(shirt)
     [o.modifiers.clear() for o in (p.trousers_o, p.shoes_o)]; Game(p, 'out/' + who, wear, wear.get('tex', 1024)).build(); print('DONE', who, round(time.time() - t))
 if __name__ == '__main__': make(sys.argv[1])

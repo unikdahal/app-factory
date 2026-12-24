@@ -123,7 +123,7 @@ class Person:
         s.im_c = image(s.skin_c, 'skin_c'); s.im_n = image(s.skin_n * .5 + .5, 'skin_n', True)
         material(o, 'skin', s.im_c, s.im_n, .56, sss=.30, bump=.45)
 
-    def hairline(s, P):
+    def hairline(s, P, rough=1):
         """1 where hair grows on the head, falling softly to 0 at the hair line."""
         H, c, e = s.H, s.chin, s.j['l-eye']; X = np.abs(P[..., 0]); z = (P[..., 2] - c) / H; y = P[..., 1]
         hx = s.half = getattr(s, 'half', .073); yf, yb = e[1], s.j['neck'][1] + .07
@@ -132,7 +132,7 @@ class Person:
         low = s.spec.get('hairlow', 0)
         if low: arc = np.interp(X, [0, .022, .040, .052, .061, .070], [.855, .843, .805, .755, .68, .56]) - low; line = arc + (line - arc) * ss(.24, .40, t)      # one round line from ear to ear
         line = line - .035 * (1 - min(1, low * 18)) * ss(.028, 0, X) * (t < .2) + .02 * (low == 0) * ss(.03, .055, X) * (t < .2)
-        w = ss(line - .02, line + .035, z + (noise(P, 260, 2) - .5) * .045)
+        w = ss(line - .02, line + .035, z + (noise(P, 260, 2) - .5) * .045 * rough)
         return w * (X < .1)
 
     def brows(s, col, black, P, N, mask, hgt):
@@ -221,7 +221,7 @@ class Person:
             n = vn[tri[i, 0]] * (1 - u - v) + vn[tri[i, 1]] * u + vn[tri[i, 2]] * v; n = n / np.linalg.norm(n); roots.append((p, n))
             if len(roots) >= N: break
         roots.sort(key=lambda q: q[0][2])                                                  # low hairs first, so the top lies over them
-        s.head_tri = tri; s.capw = s.hairline(P)
+        s.head_tri = tri; s.capw = s.hairline(P, 0 if style.get('tied') else 1)
         if style.get('tied'): s.tied(style, roots, tree, ti, vn, P, mid, (verts, faces, uvs, nor, shade)); roots = []
         for p, n in roots:
             zz = (p[2] - c) / H; top = float(ss(.72, .92, zz)); front = float(ss(mid[1] + .01, e[1] - .0, p[1])); side = 1 if p[0] > 0 else -1
@@ -280,13 +280,26 @@ class Person:
         def rest(q, up):
             d, i = tree.query(q, k=3); g = ti[i]; w = 1 / (d + 1e-5); w /= w.sum(); n = (vn[g] * w[:, None]).sum(0); n /= np.linalg.norm(n); h = (q - (P[g] * w[:, None]).sum(0)) @ n; return q + n * (up - h), n
         # under the locks lies a thin cap with the same picture of hair, so no skin shines through
-        num = {}
+        num = {}; rimmed = []
         for a, b, d in s.head_tri:
-            if min(float(s.capw[a]), float(s.capw[b]), float(s.capw[d])) < .62: continue
+            if min(float(s.capw[a]), float(s.capw[b]), float(s.capw[d])) < .62:
+                ws = [float(s.capw[v]) for v in (a, b, d)]
+                if max(ws) >= .62: rimmed.append(((a, b, d), ws))
+                continue
             for v in (a, b, d):
                 if v not in num:
                     q = P[v] + vn[v] * .0028; an = math.atan2(q[0], q[1] - mid[1]); num[v] = len(verts); verts.append(q); nor.append(vn[v]); uvs.append(((.5 + .30 * math.sin(an * 9)) / 4, .06 + .30 * float(np.clip((q[2] - c) / H, 0, 1)))); shade.append(.8)
             faces.append((num[a], num[b], num[d]))
+        for t_, ws in rimmed:                                                               # triangles on the border are cut exactly where the hair ends
+            poly = []
+            for k in range(3):
+                a, b = t_[k], t_[(k + 1) % 3]; wa, wb = ws[k], ws[(k + 1) % 3]
+                if wa >= .62: poly.append((P[a], vn[a], .0028))
+                if (wa >= .62) != (wb >= .62): f = (.62 - wa) / (wb - wa); poly.append((P[a] + (P[b] - P[a]) * f, vn[a] + (vn[b] - vn[a]) * f, .0006))
+            ids = []
+            for q0, n0, up in poly:
+                q = q0 + n0 * up; an = math.atan2(q[0], q[1] - mid[1]); ids.append(len(verts)); verts.append(q); nor.append(n0); uvs.append(((.5 + .30 * math.sin(an * 9)) / 4, .06 + .30 * float(np.clip((q[2] - c) / H, 0, 1)))); shade.append(.8)
+            for k in range(1, len(ids) - 1): faces.append((ids[0], ids[k], ids[k + 1]))
         s.hair_cap = len(faces)
         more = []
         for p, n in roots:                                                                # the top and the parting are thick, no scalp shines through
@@ -455,6 +468,12 @@ class Person:
 
     def skirt(s, o, hem, long, sh, rings=5):
         """A long shirt goes on below the hips as one round piece, a little wider at its end, never between the legs."""
+        from scipy.spatial import ConvexHull
+        B = s.co[sorted(s.body)]; B = B[np.abs(B[:, 0]) < sh[0] + .05]
+        def out(v, z):
+            S = B[np.abs(B[:, 2] - z) < .022][:, :2]; H = ConvexHull(S); c = np.array(mid[:2]); d = np.array(v.co[:2]) - c; r = np.linalg.norm(d); d /= r + 1e-9; den = H.equations[:, :2] @ d; num = -(H.equations[:, :2] @ c + H.equations[:, 2])
+            t = np.min(np.where(den > 1e-6, num / np.maximum(den, 1e-6), 9)) + .016
+            if t > r: v.co.x, v.co.y = c + d * t
         bm = bmesh.new(); bm.from_mesh(o.data)
         e = [x for x in bm.edges if x.is_boundary and all(v.co.z < hem + .05 and abs(v.co.x) < sh[0] + .06 for v in x.verts)]
         mid = sum((v.co for x in e for v in x.verts), V((0, 0, 0))) / (2 * len(e))
@@ -462,7 +481,7 @@ class Person:
         for i in range(rings):
             new = [g for g in bmesh.ops.extrude_edge_only(bm, edges=e)['geom']]
             for v in (g for g in new if isinstance(g, bmesh.types.BMVert)):
-                v.co.z -= long / rings; v.co.x = mid.x + (v.co.x - mid.x) * 1.014; v.co.y = mid.y + (v.co.y - mid.y) * 1.022
+                v.co.z -= long / rings; v.co.x = mid.x + (v.co.x - mid.x) * 1.014; v.co.y = mid.y + (v.co.y - mid.y) * 1.022; out(v, v.co.z)
             e = [g for g in new if isinstance(g, bmesh.types.BMEdge)]
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free()
 
@@ -518,6 +537,7 @@ class Person:
         s.trousers_o, s.trousers_hi = s.clean(o, low, C, quiet=lambda P: ss(hip - .02, hip - .06, P[:, 2]) * ss(hip - .22, hip - .12, P[:, 2]) * ss(.07, .03, np.abs(P[:, 0]))); return s.trousers_o
 
     def shirt(s, c):
+        s.straight = c.get('straight', .055)
         s.raise_arms(c.get('raise_', 14), 22)
         co = s.fc; t = s.limb('l-shoulder', 'l-elbow', co); arm = (np.abs(co[:, 0]) > s.j['l-shoulder'][0] + .01) & (co[:, 2] > s.j['l-elbow'][2] - .3)
         hip = s.j['l-upper-leg'][2]; o = part(s.h, np.nonzero(s.ft & (co[:, 2] > hip - .12) & ~((np.abs(co[:, 0]) > s.j['l-shoulder'][0] + .01) & (s.limb('l-elbow', 'l-hand', co) > .97)))[0], 'shirt'); o.parent = None

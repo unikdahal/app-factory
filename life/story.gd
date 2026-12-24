@@ -207,7 +207,7 @@ func _next() -> void:
 		_next()
 	elif l.has("show"):
 		stage.talker = ""
-		insert.open(l.show)
+		insert.open("dream_bat" if l.show == "dream" and _dreams > 0 else l.show)      # first the ground, then you in it
 		_say_note(l.text)
 		if l.show == "dream":
 			# The full ground, and then nobody breathes.

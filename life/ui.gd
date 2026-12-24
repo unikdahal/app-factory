@@ -33,10 +33,11 @@ static func lines(f: Font, text: String, width: float, px: int) -> PackedStringA
 
 
 static func font(heavy := false) -> Font:
-	var w := 800 if heavy else 600
+	var w := 700 if heavy else 600
 	if not _fonts.has(w):
-		var f: FontFile = load("res://look/font/baloo2-latin-%d.ttf" % w)
-		f.fallbacks = [load("res://look/font/baloo2-devanagari-%d.ttf" % w)]
+		var name_ := "khand" if heavy else "mukta"
+		var f: FontFile = load("res://look/font/%s-latin-%d.ttf" % [name_, w])
+		f.fallbacks = [load("res://look/font/%s-devanagari-%d.ttf" % [name_, w])]
 		_fonts[w] = f
 	return _fonts[w]
 
@@ -134,9 +135,9 @@ static func choice(names: Array, chosen: int, on_pick: Callable) -> HBoxContaine
 
 # ---------------------------------------------------------------- the pages of the career: night blue, gold, real faces
 
-const DEEP := Color("#0B1730")
-const PANEL := Color("#14264A")
-const PANEL2 := Color("#1E3564")
+const DEEP := Color("#070F22")
+const PANEL := Color("#101D3B")
+const PANEL2 := Color("#1B2F5A")
 const EDGE := Color("#34538F")
 const GOLD := Color("#FFC936")
 const TEAL := Color("#22C9B4")
@@ -144,38 +145,82 @@ const RED := Color("#FF6B5E")
 const SOFT := Color("#B4C3E4")
 
 
-## A solid thing with a lower edge, so it looks like it can be pressed.
-static func solid(top: Color, low: Color, radius := 18, deep := 5, pad := Vector4(18, 10, 18, 12)) -> StyleBoxFlat:
-	var s := box(top, radius, pad)
-	s.border_color = low
-	s.border_width_bottom = deep
-	s.corner_detail = 8
+static var _made := {}
+
+
+## A plate with light on it: brighter at the top, one thin bright line where the light catches the edge, a darker foot.
+## It is made once in code, three times as fine as a unit of the page, and stretched from its middle.
+static func plate(top: Color, low: Color, edge: Color, foot: Color, radius := 11, pad := Vector4(18, 10, 18, 12), deep := 3.0) -> StyleBoxTexture:
+	var key := "%s%s%s%s%d%.0f" % [top.to_html(), low.to_html(), edge.to_html(), foot.to_html(), radius, deep]
+	if not _made.has(key):
+		var k := 3
+		var side := radius * 2 + 12
+		var n := side * k
+		var im := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		var half := side * 0.5
+		for y in n:
+			for x in n:
+				var p := Vector2(x + 0.5, y + 0.5) / k
+				var q := (p - Vector2(half, half)).abs() - Vector2.ONE * (half - 0.6 - radius)
+				var d := Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0) - radius
+				var c := top.lerp(low, smoothstep(0.0, 1.0, p.y / side))
+				var up := clampf((half - p.y) / half, 0.0, 1.0)
+				c = c.lerp(edge, clampf(1.5 + d, 0.0, 1.0) * lerpf(0.25, 1.0, up) * edge.a)
+				if deep > 0.0:
+					var e := (p + Vector2(0, deep) - Vector2(half, half)).abs() - Vector2.ONE * (half - 0.6 - radius)
+					var f := Vector2(maxf(e.x, 0.0), maxf(e.y, 0.0)).length() + minf(maxf(e.x, e.y), 0.0) - radius
+					if p.y > half:
+						c = c.lerp(foot, clampf(f * k * 0.5 + 0.5, 0.0, 1.0))
+				c.a = (top.lerp(low, p.y / side).a if deep <= 0.0 else 1.0 * top.a) * clampf(0.5 - d * k * 0.5, 0.0, 1.0)
+				im.set_pixel(x, y, c)
+		im.fix_alpha_edges()
+		var t := ImageTexture.create_from_image(im)
+		t.set_size_override(Vector2i(side, side))
+		_made[key] = t
+	var s := StyleBoxTexture.new()
+	s.texture = _made[key]
+	s.set_texture_margin_all(radius + 5)
+	s.content_margin_left = pad.x
+	s.content_margin_top = pad.y
+	s.content_margin_right = pad.z
+	s.content_margin_bottom = pad.w
 	return s
 
 
-static func panel(colour := PANEL, radius := 20, pad := Vector4(16, 14, 16, 14)) -> StyleBoxFlat:
-	var s := box(colour, radius, pad)
-	s.border_color = Color(EDGE, 0.55)
-	s.set_border_width_all(1)
-	s.shadow_color = Color(0, 0, 0, 0.30)
-	s.shadow_size = 10
-	s.shadow_offset = Vector2(0, 4)
+static func panel(colour := PANEL, radius := 14, pad := Vector4(16, 14, 16, 14)) -> StyleBoxFlat:
+	var s := box(Color(colour, colour.a * 0.94), radius, pad)
+	s.border_color = Color(1, 1, 1, 0.13)
+	s.border_width_top = 1
+	s.border_width_left = 1
+	s.border_width_right = 1
+	s.corner_detail = 8
+	s.shadow_color = Color(0, 0.01, 0.05, 0.42)
+	s.shadow_size = 14
+	s.shadow_offset = Vector2(0, 6)
 	return s
 
 
 ## kind: 0 the one gold button of a page, 1 blue, 2 quiet
 static func big(text: String, kind := 0, px := 22) -> Button:
 	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(64, 62 if kind == 0 else 52)
+	b.text = text.to_upper()
+	b.accessibility_name = text
+	b.custom_minimum_size = Vector2(64, 60 if kind == 0 else 52)
 	b.add_theme_font_override("font", font(true))
-	b.add_theme_font_size_override("font_size", px)
-	var top: Color = [GOLD, PANEL2, Color(PANEL2, 0.55)][kind]
-	var low: Color = [Color("#C27F0E"), Color("#0F2146"), Color(0, 0, 0, 0)][kind]
-	var up := solid(top, low, 18, 5 if kind < 2 else 0)
-	var down := solid(top.darkened(0.10), low, 18, 2 if kind < 2 else 0)
-	down.expand_margin_top = -3 if kind < 2 else 0
-	var off := solid(Color(PANEL2, 0.6), Color(0, 0, 0, 0.2), 18, 5)
+	b.add_theme_font_size_override("font_size", px + 2)
+	var up: StyleBoxTexture
+	var down: StyleBoxTexture
+	match kind:
+		0:
+			up = plate(Color("#FFDE6E"), Color("#F7A81B"), Color("#FFF6CF"), Color("#B46A05"))
+			down = plate(Color("#F2BE45"), Color("#E09412"), Color("#FFE9A0"), Color("#B46A05"), 11, Vector4(18, 12, 18, 10), 1.0)
+		1:
+			up = plate(Color("#31549A"), Color("#1C3568"), Color("#7FA0DC"), Color("#0C1B3C"))
+			down = plate(Color("#284785"), Color("#182E5C"), Color("#6A8AC6"), Color("#0C1B3C"), 11, Vector4(18, 12, 18, 10), 1.0)
+		_:
+			up = plate(Color(PANEL2, 0.62), Color(PANEL, 0.62), Color(1, 1, 1, 0.35), Color(0, 0, 0, 0), 11, Vector4(18, 10, 18, 10), 0.0)
+			down = plate(Color(PANEL2, 0.9), Color(PANEL, 0.9), Color(1, 1, 1, 0.35), Color(0, 0, 0, 0), 11, Vector4(18, 10, 18, 10), 0.0)
+	var off := plate(Color("#26396280"), Color("#1A294980"), Color(1, 1, 1, 0.12), Color(0, 0, 0, 0), 11, Vector4(18, 10, 18, 10), 0.0)
 	for n in ["normal", "hover"]:
 		b.add_theme_stylebox_override(n, up)
 	for n in ["pressed", "hover_pressed"]:
@@ -183,7 +228,7 @@ static func big(text: String, kind := 0, px := 22) -> Button:
 	b.add_theme_stylebox_override("disabled", off)
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(c, Color("#3A2300") if kind == 0 else Color.WHITE)
+		b.add_theme_color_override(c, Color("#2A1800") if kind == 0 else Color.WHITE)
 	b.add_theme_color_override("font_disabled_color", Color(SOFT, 0.6))
 	return b
 

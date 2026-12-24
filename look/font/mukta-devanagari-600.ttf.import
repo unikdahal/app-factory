@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://cjs8oimvt2po5"
-path="res://.godot/imported/baloo2-latin-800.ttf-8735e4cfe58a73cafc330f80ed0ce4fd.fontdata"
+uid="uid://c2j3o6d7m8lfi"
+path="res://.godot/imported/mukta-devanagari-600.ttf-5cf7bcc2869c6bb57fa024453aa0ce61.fontdata"
 
 [deps]
 
-source_file="res://look/font/baloo2-latin-800.ttf"
-dest_files=["res://.godot/imported/baloo2-latin-800.ttf-8735e4cfe58a73cafc330f80ed0ce4fd.fontdata"]
+source_file="res://look/font/mukta-devanagari-600.ttf"
+dest_files=["res://.godot/imported/mukta-devanagari-600.ttf-5cf7bcc2869c6bb57fa024453aa0ce61.fontdata"]
 
 [params]
 

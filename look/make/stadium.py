@@ -40,7 +40,22 @@ conc = mat('conc', (.10,.11,.14), .9)
 T1 = [(74, 1.8), (100, 15)]; T2 = [(102, 21), (128, 40)]
 for tier in (T1, T2): v, f = ring([(tier[0][0], tier[0][1]-1.6), tier[0], tier[1], (tier[1][0], tier[1][1]+2.5)]); mesh('tier', v, f, conc)
 v, f = ring([(101.8, 17.2), (101.8, 19.6)]); mesh('band', v, f, mat('band', (.05,.03,.02), .4, (1.0,.55,.12), 1.8))
-v, f = ring([(112, 53), (134, 49), (136, 40)]); mesh('roof', v, f, mat('roof', (.16,.18,.22), .5))
+# a roof that floats over the upper tier: thin ribs, a skin that lets some light through, and lamps along its whole edge
+v, f = ring([(98, 55), (110, 57.5), (136, 50), (136, 40)], 180); mesh('roof', v, f, mat('roof', (.20,.24,.32), .5, (.10,.16,.30), .35))
+v, f = ring([(97.6, 54.2), (97.6, 55.6)], 180); mesh('edge', v, f, mat('edge', (.1,.1,.1), .4, (.10,.72,.85), 5))
+RIB = mat('rib', (.42,.45,.50), .5)
+for i in range(72):
+    a = 2 * math.pi * i / 72; y0 = math.cos(a)
+    if y0 < -.2: continue
+    q = [(98, 54.6), (110, 57.0), (136, 49.4)]; pts = [mathutils.Vector((math.sin(a) * r_, math.cos(a) * r_ * 1.12, z_)) for r_, z_ in q]
+    for p0, p1 in zip(pts, pts[1:]):
+        d_ = p1 - p0; bpy.ops.mesh.primitive_cylinder_add(radius=.28, depth=d_.length, location=(p0 + p1) / 2, rotation=d_.to_track_quat('Z', 'Y').to_euler(), vertices=6); bpy.context.object.data.materials.append(RIB)
+HOT = mat('hot', emit=(1, .96, .88), strength=95)
+for i in range(116):
+    a = 2 * math.pi * (i + .5) / 116
+    if math.cos(a) < -.15 or i % 6 == 5: continue
+    for k_ in (0, 1.25):
+        bpy.ops.mesh.primitive_circle_add(radius=.52, fill_type='NGON', location=(math.sin(a) * (98.5 + k_), math.cos(a) * (98.5 + k_) * 1.12, 53.6), rotation=(math.radians(28) * math.cos(a), -math.radians(28) * math.sin(a), 0)); bpy.context.object.data.materials.append(HOT)
 # the people: small upright cards in many colours, some hold a light
 V, F, C = [], [], []; pal = [(.05,.42,.45),(.06,.50,.52),(.03,.30,.36),(.9,.88,.8),(.85,.55,.10),(.55,.14,.12),(.12,.16,.30),(.35,.30,.28),(.70,.68,.66)]; pw = np.array([5,5,4,2,1.3,1,2,2,1]); pw = pw / pw.sum()
 for (r0, z0), (r1, z1) in (T1, T2):
@@ -59,7 +74,7 @@ for (r0, z0), (r1, z1) in (T1, T2):
 mesh('crowd', V, F, mat('crowd', rough=.9, vcol=True, strength=.22), C); print('people', len(F) // 2)
 # four towers of light
 lamp = mat('lamp', emit=(1, .97, .90), strength=60); steel = mat('steel', (.2,.22,.25), .5)
-for a in (-.62, .62, -1.25, 1.25):
+for a in ():
     x, y = math.sin(a) * 142, math.cos(a) * 142 * 1.1
     bpy.ops.mesh.primitive_cylinder_add(radius=1.2, depth=84, location=(x, y, 42)); bpy.context.object.data.materials.append(steel)
     d = mathutils.Vector((-x, -y, -70)).normalized(); q = d.to_track_quat('-Z', 'Y')
@@ -68,6 +83,8 @@ for a in (-.62, .62, -1.25, 1.25):
             o = mathutils.Vector(((i - 2.5) * 2.5, (j - 2) * 2.3, 0)); p = mathutils.Vector((x, y, 88)) + q @ o
             bpy.ops.mesh.primitive_circle_add(radius=.95, fill_type='NGON', location=p, rotation=q.to_euler()); bpy.context.object.data.materials.append(lamp)
     L = bpy.data.objects.new('L', bpy.data.lights.new('L', 'SPOT')); sc.collection.objects.link(L); L.location = (x * .97, y * .97, 87); L.rotation_euler = mathutils.Vector((-x, -y * .85, -87)).to_track_quat('-Z', 'Y').to_euler(); L.data.energy = 1.35e6; L.data.spot_size = 1.25; L.data.spot_blend = .8; L.data.shadow_soft_size = 4; L.data.color = (.95, .97, 1)
+for a in np.arange(-1.6, 1.61, .4):
+    x, y = math.sin(a) * 96, math.cos(a) * 96 * 1.12; L = bpy.data.objects.new('L', bpy.data.lights.new('L', 'SPOT')); sc.collection.objects.link(L); L.location = (x, y, 52); L.rotation_euler = mathutils.Vector((-x, -y - 20, -52)).to_track_quat('-Z', 'Y').to_euler(); L.data.energy = 5.2e5; L.data.spot_size = 1.5; L.data.spot_blend = .9; L.data.shadow_soft_size = 3; L.data.color = (.95, .97, 1)
 W = bpy.data.worlds.new('w'); sc.world = W; W.use_nodes = True; W.node_tree.nodes['Background'].inputs[0].default_value = (.010, .022, .060, 1); W.node_tree.nodes['Background'].inputs[1].default_value = 1.0
 c = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(c); sc.camera = c; c.location = (0, -40, 1.55); c.data.sensor_fit = 'VERTICAL'; c.data.angle = math.radians(74); c.rotation_euler = (math.radians(90 + 13.5), 0, 0)
 sc.render.engine = 'CYCLES'; sc.cycles.samples = 72; sc.cycles.use_denoising = True; sc.render.resolution_x, sc.render.resolution_y = 900, 1950; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Punchy'; sc.view_settings.exposure = 0.3

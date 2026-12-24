@@ -412,8 +412,10 @@ static func shot(from: Pose, lead: float, ball: Vector3, angle: float, stroke: i
 	hit.bat_down = down
 	hit.bat_face = face
 	hit.bat_at = ball - down * sweet - face * 0.045
-	hit.foot_l = _step(from.foot_l, foot_l, 0.42)
-	hit.foot_r = _step(from.foot_r, foot_r, 0.42)
+	# Whoever swings late has no time to move his feet: he plays from where he stands, and the arms do the rest.
+	var room := clampf(0.06 + 3.2 * lead, 0.16, 0.42)
+	hit.foot_l = _step(from.foot_l, foot_l, room)
+	hit.foot_r = _step(from.foot_r, foot_r, room)
 	# Through the ball the front arm is nearly straight. It folds only when the hands have come up.
 	var open_ := {Kind.DRIVE: Vector3(0.78, 0.98, 0.92), Kind.LOFT: Vector3(0.80, 1.0, 0.92), Kind.HELI: Vector3(0.78, 0.98, 0.84), Kind.PUNCH: Vector3(0.80, 0.98, 0.94),
 		Kind.FLICK: Vector3(0.84, 0.96, 0.86), Kind.CUT: Vector3(0.84, 1.0, 0.90), Kind.UPPER: Vector3(0.84, 0.96, 0.80)}.get(kind, Vector3.ZERO) as Vector3
@@ -421,6 +423,8 @@ static func shot(from: Pose, lead: float, ball: Vector3, angle: float, stroke: i
 	# The hips stay over the feet they have.
 	var over := (hit.foot_l - foot_l) * 0.55 + (hit.foot_r - foot_r) * 0.45
 	hit.hips += Vector3(over.x, 0, over.z) * 0.7
+	var go := Vector3(hit.hips.x - from.hips.x, 0, hit.hips.z - from.hips.z)
+	hit.hips -= go - go.limit_length(room * 0.80)
 
 	# The slot: legs and hips are nearly there, the chest follows, the hands drop close to the body and the bat still lags behind them.
 	slot.mix(from, hit, 0.62)

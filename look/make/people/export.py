@@ -45,6 +45,8 @@ def weights(o, vi, P, fore):
     if o.name.startswith('trousers'): LOWER['t'] = cKDTree(cos(o)); LOWER['w'] = W
     if o.name.startswith('shirt') and 't' in LOWER:
         C = cos(o); d, i = LOWER['t'].query(C, k=4); q = LOWER['w'][i].mean(1); k = (1 - ss(LOWER['z'], LOWER['z'] + .10, C[:, 2])) * (1 - ss(.05, .10, d[:, 0])); W = W * (1 - k[:, None]) + q * k[:, None]
+        # the end of a shirt is one piece round both legs: it goes over from one leg to the other little by little, and never tears in the middle
+        LS = [BONES.index('leg_' + q) for q in 'lr']; T = W[:, LS].sum(1); r_ = ss(-.17, .17, C[:, 0]); W[:, LS[0]], W[:, LS[1]] = T * r_, T * (1 - r_)
     if o.name.startswith(('shirt', 'trousers')):                              # the waist turns little by little, and shirt and trousers turn alike
         z = cos(o)[:, 2]; f = 1 - ss(fore['z'][0] - .01, fore['z'][0] + .10, z); LG = [BONES.index('leg_' + q) for q in 'lr']; T = W[:, :3].sum(1) + W[:, LG].sum(1) * (1 - f); W[:, LG] *= f[:, None]; a = ss(fore['z'][1] - .11, fore['z'][1] + .11, z); b = np.minimum(a, ss(fore['z'][2] - .11, fore['z'][2] + .11, z)); W[:, 0] = T * (1 - a); W[:, 1] = T * (a - b); W[:, 2] = T * b
     W = halves(W, cos(o)); W = W[vi]
@@ -102,7 +104,7 @@ class Game:
         o.vertex_groups.remove(o.vertex_groups['thin'])
         near = cKDTree(full); d, ix = near.query(cos(o), k=3); w = 1 / (d + 1e-6); w /= w.sum(1, keepdims=True); sh = {k: (v[ix] * w[..., None]).sum(1) for k, v in shapes.items()}
         # clothes: fewer points, one picture for all three
-        zt = cos(p.shirt_o)[:, 2].min() + g.wear.get('under', .11); t = p.trousers_o; bm = bmesh.new(); bm.from_mesh(t.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z > zt], context='FACES'); bm.to_mesh(t.data); bm.free()
+        zt = cos(p.shirt_o)[:, 2].min() + g.wear.get('under', .085); t = p.trousers_o; bm = bmesh.new(); bm.from_mesh(t.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces for c_ in [f.calc_center_median()] if c_.z > zt - (g.wear.get('under', .085) - .012) * max(0, 1 - abs(c_.x) / .13) * (c_.y > .0)], context='FACES'); bm.to_mesh(t.data); bm.free()
         [g.rims(o) for o in (p.shirt_o, t)]; [dec(q, r_) for q, n_ in ((p.shirt_o, 5200), (t, 3600)) for r_ in [g.wear.get('fine', 1.0) * n_ / len(T3(q))] if r_ < .85]; dec(p.shoes_o, 2000 / len(T3(p.shoes_o)))
         for o in (p.shirt_o, t, p.shoes_o):
             for u in list(o.data.uv_layers): o.data.uv_layers.remove(u)
@@ -126,7 +128,7 @@ class Game:
     def tuck(g, L, cloth, skin):
         """What lies under the shirt goes a little inward, so it never shows through."""
         p = g.p; S = cos(p.shirt_o); hem = S[:, 2].min(); LOWER.clear(); LOWER['z'] = hem + .16; zc = np.percentile(S[np.abs(S[:, 0]) < .08][:, 2], 99); weights(p.trousers_o, np.arange(1), np.zeros((1, 3)), g.fore)
-        vi, P, N, U, I = cloth[1]; k = ss(hem - .015, hem + .035, P[:, 2]); P = P - N * (k * .022)[:, None]; cloth[1] = (vi, P, N, U, I)
+        vi, P, N, U, I = cloth[1]; k = ss(hem - .015, hem + .035, P[:, 2]); back = ss(-.02, .06, P[:, 1]); P = P - N * (k * (.024 + .018 * back))[:, None]; cloth[1] = (vi, P, N, U, I)
         vi, P, N, U, I = skin; sh, el = p.j['l-shoulder'], p.j['l-elbow']; far = p.on_arm(P); near, _ = cKDTree(S).query(P); neck = ~far & (P[:, 2] < zc + .02); d = S[cKDTree(S).query(P)[1]] - P; under = (d * N).sum(1) > -.002
         k = np.where(neck & under & (P[:, 2] < zc - .012), .012, 0) + np.where(far & under & (near < .03) & (p.limb('l-shoulder', 'l-elbow', P) < g.wear.get('sleeve', .62) - .05), .008, 0)
         P = P - N * k[:, None]; bm = bmesh.new(); bm.from_mesh(p.shirt_o.data); rim = np.array([v.co[:] for v in bm.verts if v.is_boundary and v.co.z > p.j['neck'][2] - .10 and abs(v.co.x) < .13]); SN = np.array([v.normal[:] for v in bm.verts]); bm.free()
@@ -252,7 +254,7 @@ class Game:
             u = (np.where(np.abs(N[..., 1]) > .5, X, P[..., 1]) * 26) % 1; v = (np.where(far, arm * .24, z) * 26) % 1; c *= (1 - .22 * (u < .3) - .22 * (v < .3))[..., None]; c = mix(c, two, ((u > .6) & (u < .66) | (v > .6) & (v < .66)) * .6)
         elif kind == 'raglan': c = mix(c, two, A((np.abs(X) - p.j['l-shoulder'][0] - .03) * .8))
         def text(t, size, zc, back, colour):
-            f = ImageFont.truetype([os.path.join(FONT, q) for q in os.listdir(FONT) if q.endswith('latin-800.ttf')][0], 240); im = Image.new('L', (1024, 320), 0); d = ImageDraw.Draw(im); b = d.textbbox((0, 0), t, font=f); d.text((512 - (b[0] + b[2]) / 2, 160 - (b[1] + b[3]) / 2), t, 255, font=f); a = np.array(im, np.float32) / 255
+            f = ImageFont.truetype([os.path.join(FONT, q) for q in os.listdir(FONT) if q.endswith('latin-700.ttf')][0], 240); im = Image.new('L', (1024, 320), 0); d = ImageDraw.Draw(im); b = d.textbbox((0, 0), t, font=f); d.text((512 - (b[0] + b[2]) / 2, 160 - (b[1] + b[3]) / 2), t, 255, font=f); a = np.array(im, np.float32) / 255
             u = (X * (-1 if back else 1)) / size * 240 + 512; v = 160 - (z - zc) / size * 240; k = cv2.remap(a, u.astype(np.float32), v.astype(np.float32), cv2.INTER_LINEAR); k = k * body * ((N[..., 1] > .15) if back else (N[..., 1] < -.15)); return mix(c, np.array(colour, np.float32), k * .95)
         if 'name' in w: c = text(w['name'], .075, ch + .045, True, w.get('ink', two))
         if 'number' in w: c = text(str(w['number']), .215, ch - .075, True, w.get('ink', two))

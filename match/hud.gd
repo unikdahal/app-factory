@@ -232,7 +232,7 @@ func offer_run(chance: float) -> void:
 func _draw_run() -> void:
 	var c: Color = Ui.TEAL if _run_c >= BallRule.SURE else (Ui.GOLD if _run_c > 0.55 else Ui.RED)
 	var r := Rect2(Vector2(), _run.size)
-	_run.draw_style_box(Ui.solid(c, c.darkened(0.35), 24, 6), r)
+	_run.draw_style_box(Ui.plate(c.lightened(0.16), c.darkened(0.08), Color(1, 1, 1, 0.55), c.darkened(0.45), 16, Vector4(), 4.0), r)
 	var f := Ui.font(true)
 	var t := Words.say("one_more" if game._result.get("runs", 0) > 0 else "run_now")
 	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
@@ -648,7 +648,7 @@ func _draw_summary() -> void:
 	_over.draw_string(f, Vector2(24, y + 50), _summary.title, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(f, _summary.title, size.x - 48, 34), Color.WHITE)
 	_over.draw_string(Ui.font(), Vector2(24, y + 80), _summary.line, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(Ui.font(), _summary.line, size.x - 48, 18), Ui.SOFT)
 	var by := y + 110
-	_over.draw_style_box(Ui.solid(Ui.GOLD, Color("#C27F0E"), 20), Rect2(20, by, size.x - 40, 66))
+	_over.draw_style_box(Ui.plate(Color("#FFDE6E"), Color("#F7A81B"), Color("#FFF6CF"), Color("#B46A05")), Rect2(20, by, size.x - 40, 66))
 	var t: String = _summary.button
 	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x
 	_over.draw_string(f, Vector2(size.x * 0.5 - w * 0.5, by + 41), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#3A2300"))

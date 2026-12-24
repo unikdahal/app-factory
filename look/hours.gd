@@ -12,7 +12,7 @@ const ALL := {
 	"rain": [Vector3(0.42, 0.42, 0.42), Vector3(0.62, 0.68, 0.76), Vector3(0.66, 0.70, 0.76), Vector3(0.36, 0.32, 0.29), Vector3(0.56, 0.60, 0.65), Vector3(0.80, 1.14, 1.72), Vector3(0.74, 0.79, 0.86), Vector4(3.0, 0.22, 1.0, 1.05)],
 }
 ## How much soft light the faces get in a scene.
-const FILM := {"day": Vector3(0.42, 0.40, 0.37), "morning": Vector3(0.36, 0.35, 0.34), "gold": Vector3(0.52, 0.42, 0.32), "dusk": Vector3(0.62, 0.47, 0.40), "night": Vector3(0.46, 0.40, 0.36), "rain": Vector3(0.40, 0.42, 0.44)}
+const FILM := {"day": Vector3(0.27, 0.26, 0.26), "morning": Vector3(0.25, 0.25, 0.25), "gold": Vector3(0.38, 0.32, 0.27), "dusk": Vector3(0.62, 0.47, 0.40), "night": Vector3(0.46, 0.40, 0.36), "rain": Vector3(0.40, 0.42, 0.44)}
 const NAMES := ["hour_sun", "hour_up", "hour_side", "hour_back", "hour_haze", "hour_clear", "sky_tint", "hour_air"]
 static var now := "day"
 static var _scene := false
@@ -35,4 +35,4 @@ static func lamp(at: Vector3, light := Vector3()) -> void:
 ## Soft light on people while a scene plays. On the pitch there is less of it, just so much that nobody is only a dark shape.
 static func film(yes: bool) -> void:
 	_scene = yes
-	RenderingServer.global_shader_parameter_set("film_light", FILM[now] * (1.0 if yes else 0.62))
+	RenderingServer.global_shader_parameter_set("film_light", FILM[now] * (1.0 if yes else 0.95))
