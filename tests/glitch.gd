@@ -1,9 +1,14 @@
 extends SceneTree
 ## Looks for what an eye calls a glitch, in every picture of a real match, on the bones as they are drawn: a foot that slides while it stands,
 ## a foot or a bat in the ground, a hand that isn't on the bat, a bat in a body, a wrist or an elbow that can't be, a joint that pops.
+## Small findings are counted and may be there, a few in a hundred pictures. A bad one, or too many small ones, breaks the build.
 ## godot --headless --fixed-fps 60 --path . -s tests/glitch.gd -- balls=120 [hand=-1] [seed=5] [verbose]
+## each=all plays every shot of the book three times, with its replay. each=pull,cut only these.
 
 const LIMIT := {"slide": 0.035, "under": 0.030, "hand off": 0.020, "bat in body": 0.035, "bat in ground": 0.03, "arm in body": 0.035, "wrist": 0.35, "pop": 11.0, "knee pop": 11.0, "stretch": 0.025}
+## What nobody could overlook.
+const BAD := {"slide": 0.30, "under": 0.09, "hand off": 0.13, "bat in body": 0.14, "bat in ground": 0.10, "arm in body": 0.155, "pop": 34.0, "knee pop": 34.0, "stretch": 0.16}
+var bad := {}
 var sum := {}
 var worst := {}
 var count := {}
@@ -25,6 +30,8 @@ func tell(kind: String, who: String, phase: String, by: float) -> void:
 	count[k] = int(count.get(k, 0)) + 1
 	if by > float(worst.get(k, [0.0])[0]):
 		worst[k] = [snappedf(by, 0.001), what]
+	if by > float(BAD.get(kind, 1.0e9)):
+		bad[k] = "%.2f %s" % [by, what]
 	if verbose:
 		print("  ", k, " %.3f  " % by, what)
 
@@ -221,5 +228,10 @@ func go() -> void:
 		total += count[k]
 		print("GLITCH %5d x  %-46s worst %-7s %s" % [count[k], k, worst[k][0], worst[k][1]])
 	print("SLID ", sum)
-	print("GLITCHES %d in %d pictures, %d balls" % [total, frames, balls])
-	quit()
+	var part := 100.0 * total / maxf(1.0, frames)
+	print("GLITCHES %d in %d pictures (%.1f in 100), %d bad" % [total, frames, part, bad.size()])
+	for k: String in bad:
+		print("::error title=Glitch::%s %s" % [k, bad[k]])
+	if part > 4.5:
+		print("::error title=Glitch::%.1f findings in 100 pictures" % part)
+	quit(int(part > 4.5 or not bad.is_empty()))

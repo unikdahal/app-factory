@@ -437,6 +437,8 @@ static func shot(from: Pose, lead: float, ball: Vector3, angle: float, stroke: i
 	hit.bat_down = down
 	hit.bat_face = face
 	hit.bat_at = ball - down * sweet - face * 0.045
+	# The toe of the bat stays above the ground, also under a ball at his feet: he meets it nearer to the toe.
+	hit.bat_at.y = maxf(hit.bat_at.y, 0.03 - down.y * 0.85)
 	# Whoever swings late has no time to move his feet: he plays from where he stands, and the arms do the rest.
 	var room := clampf(0.06 + 3.2 * lead, 0.16, 0.42)
 	hit.foot_l = _step(from.foot_l, foot_l, room)

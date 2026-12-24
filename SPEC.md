@@ -282,3 +282,15 @@ The owner sent four pictures from his phone: a wrong left hand, one dark finger,
 | Words over his face and his raised arm | They stood at one place | In his moment all words stand below his chest |
 
 How to look: `tools/pic.sh what=close line=stance,ready,cover_drive@0.0,salute1 angle=0,90,180,270 kind=hands|up|body`. After `@` stands the time in seconds after bat and ball meet, for any of the 25 shots. Small contact sheets hide these faults. Look at the size of a phone.
+
+## 24 December 2026, evening: every shot and its replay, measured
+
+- **Feet that stand.** `Rig.plant` keeps a foot that is on the ground in its place in the world. When the body has gone on too far, the foot takes a step, one after the other. It works for everybody on the street; `Rig.pace` slows the steps in a slow film. `Moves.stride(speed)` says how much ground one round of running covers, so whoever moves a runner turns his legs by the way he really makes.
+- **Joints with a highest speed.** An elbow or a knee can't stand on the other side from one picture to the next (`Rig._round`).
+- **The hands stay before the chest.** For a ball at the hip or higher he meets it higher up on the blade and the bat lies across. With cross-bat shots he steps away from a ball that is too near, and after the hit the hands go round him in a bow.
+- **After the shot** one hand lets go, the bat comes down, he stands up and looks after the ball (`OverPlay._lets_go`, `Moves.at_ease`).
+- **Running:** a start, full speed, braking, the bat over the line, a turn. "One more" in the middle of a run no longer moves the runners in one picture.
+- **Replay:** the partner stands where he belongs, the whole body and the bat are in the picture, the second view shows his face, there is a reflector for the dark side, and it ends like live play.
+- While it gets dark between two balls nobody freezes.
+- **`tests/glitch.gd`** looks at the bones in every picture of a real match: feet that slide, feet or bat in the ground, hands off the bat, bat or arms in the body, wrists, joints that pop. `each=all` plays all 25 shots three times, with their replays. A bad finding, or more than 4.5 small ones in 100 pictures, breaks the build.
+- To see it: `tools/pic.sh what=each line=pull times=... film=...` films a shot live and through the cameras of its replay, `what=hits` many random balls, `near=who,angle,distance` puts the eye next to a person in a real match.

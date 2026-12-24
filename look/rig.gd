@@ -406,7 +406,7 @@ func plant(p: Pose, mirror := 1.0) -> void:
 	_hips_was = hips_at
 	var runs := smoothstep(0.9, 2.6, _going)
 	for i in 2:
-		var f := _soles[i]
+		var f := _soles[i if mirror > 0.0 else 1 - i]
 		var foot := p.foot_l if i == 0 else p.foot_r
 		var toe := p.toe_l if i == 0 else p.toe_r
 		var b := _foot_basis(toe)
@@ -456,7 +456,7 @@ func plant(p: Pose, mirror := 1.0) -> void:
 				f.down = true
 				f.on_ball = on_ball
 			f.off = (f.lock - touch) * Vector3(1, 0, 1)
-			var other := _soles[1 - i]
+			var other := _soles[1 - i if mirror > 0.0 else i]
 			var far := f.off.length()
 			var most := lerpf(0.045, 0.34, runs)
 			var round_ := absf(f.yaw) / lerpf(0.42, 1.2, runs)
