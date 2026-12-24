@@ -16,6 +16,7 @@ var _button: Button
 var _hint: Label
 var _t := 0.0
 var _new := false
+var _stay := false
 var _step := 0                            # 0 the title, 1 the road, 2 on the way out
 
 
@@ -59,12 +60,14 @@ func _ready() -> void:
 	resized.connect(_layout)
 
 
-func open(new_career: bool) -> void:
+## `stay`: he came back to this page with the back key. It waits for him, and the back key closes the game.
+func open(new_career: bool, stay := false) -> void:
 	_new = new_career
+	_stay = stay
 	_step = 0
 	_t = 0.0
 	_picture.texture = load("res://look/story/title.jpg")
-	_hint.visible = new_career
+	_hint.visible = new_career or stay
 	visible = true
 	sounds.song("final", -8.0)
 	_layout()
@@ -95,7 +98,7 @@ func _process(dt: float) -> void:
 	_t += dt
 	_picture.scale = Vector2.ONE * (1.0 + 0.035 * smoothstep(0.4, 9.0, _t))      # the eye comes slowly nearer
 	_hint.modulate.a = smoothstep(0.7, 1.1, _t) * (0.86 + 0.14 * sin(_t * 3.4)) if _step == 0 else 0.0
-	if _step == 0 and not _new and _t > 1.5:
+	if _step == 0 and not _new and not _stay and _t > 1.5:
 		_leave()
 	if _step == 1:
 		_road.grown = smoothstep(0.35, 2.5, _t)

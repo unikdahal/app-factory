@@ -381,6 +381,26 @@ func life(o: OverPlay) -> void:
 			main.done.show_result(o.plan, d)
 			await _wait(200)
 			await grab("0")
+		"back":
+			main.play_match(3, true)
+			for q in [4, 0, 1]:
+				o.results.append({"runs": q, "out": 1 if q == 0 else 0, "contact": 1, "four": q == 4, "six": false})
+			main.hud.board(o)
+			await _wait(40)
+			main._back_key()
+			await _wait(20)
+			await grab("0")
+			main.ask._go.pressed.emit()
+			await _wait(40)
+			await grab("1")
+			main.home.play_match.emit(3)
+			await _wait(40)
+			await grab("2")
+			main.tell("e8", func() -> void: pass)
+			await _wait(120)
+			main._back_key()
+			await _wait(20)
+			await grab("3")
 		"match":
 			main.play_match(int(a.length) if a.length != "0" else 3, true)
 			for q in [4, 0, 1]:

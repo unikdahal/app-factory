@@ -136,6 +136,9 @@ func set_hand(h: float) -> void:
 func start_over(seed_value: int) -> void:
 	_bigs = 0
 	_film_this = false
+	_wants_replay = false
+	_owed = false
+	_replay = -1.0
 	_seed = seed_value
 	results.clear()
 	_told.clear()
@@ -146,8 +149,40 @@ func start_over(seed_value: int) -> void:
 
 ## After a break the ball that was in the air is bowled again. Nothing is counted twice.
 func again() -> void:
-	if state != State.DONE and not finished():
+	if state in [State.CUT, State.REPLAY, State.DONE]:
+		return
+	if count_now():
+		return
+	if not finished():
 		next_ball(true)
+
+
+## A ball that has been hit counts, also when the game is left while it still rolls. Nobody gets it back by closing the game.
+func count_now() -> bool:
+	if state != State.AFTER or not _decided or _result.is_empty() or not _result.has("runs"):
+		return false
+	_finish_ball()
+	return true
+
+
+## A match that was left, exactly as it was.
+func resume(was: Dictionary) -> void:
+	start_over(int(was.seed))
+	for r: Dictionary in was.results:
+		var q := r.duplicate()
+		for k: String in ["runs", "out", "contact"]:
+			q[k] = int(q[k])
+		results.append(q)
+	heat = float(was.heat)
+	for k: Variant in was.told:
+		_told[int(k)] = true
+	hud.board(self)
+	if not finished():
+		next_ball(true)
+
+
+func as_it_is() -> Dictionary:
+	return {"seed": str(_seed), "results": results.duplicate(true), "heat": heat, "told": _told.duplicate()}
 
 
 func needed() -> int:

@@ -178,6 +178,17 @@ static func open_to(i: int) -> bool:
 	return i <= next()
 
 
+## The opening is one piece: the first scene, the first ball and what they say to it.
+static func opening_done() -> bool:
+	return seen("intro_won") or seen("intro_lost") or all_stars() > 0 or number("matches") > 0
+
+
+## A match that was left before its last ball, or nothing.
+static func waiting_match() -> Dictionary:
+	var was: Dictionary = Store.fetch("live", {})
+	return was if not was.is_empty() and int(was.i) < matches().size() and open_to(int(was.i)) else {}
+
+
 static func seen(scene: String) -> bool:
 	return Store.fetch("seen", []).has(scene)
 

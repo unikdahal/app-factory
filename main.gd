@@ -15,6 +15,7 @@ var done: MatchDone
 var title: TitlePage
 var _match := -1                          # the place in the list, or -1 for practice
 var _after := Callable()
+var ask: AskCard
 
 
 func _ready() -> void:
@@ -79,6 +80,10 @@ func _ready() -> void:
 	sheet.main = self
 	_layer.add_child(sheet)
 	hud.open_settings.connect(sheet.open)
+	ask = AskCard.new()
+	ask.theme = hud.theme
+	ask.closed.connect(_play_on)
+	_layer.add_child(ask)
 	over.thumb.dp = Phone.dp()
 	take_settings()
 	over.fit.open(Store.fetch("fit", {}))
@@ -182,7 +187,16 @@ func _begin(new_career: bool) -> void:
 		_first_time()
 	else:
 		over.start_over(_new_seed())
-		_go_home()
+		var owed: Dictionary = Store.fetch("owed", {})
+		if not Career.opening_done():
+			_first_ball()
+		elif not owed.is_empty() and int(owed.i) < Career.matches().size():
+			# The game was closed between the match and what the people say to it.
+			_match = int(owed.i)
+			_last_won = bool(owed.won)
+			_after_match()
+		else:
+			_go_home()
 
 
 func tell(scene: String, then: Callable, title := {}) -> void:
@@ -195,15 +209,18 @@ func tell(scene: String, then: Callable, title := {}) -> void:
 ## A new game: the people first, then the one ball that starts it all.
 func _first_time() -> void:
 	over.start_over(_new_seed())
-	tell("intro", func() -> void:
-		over.view.cast_match("rafi", "bablu", "")
-		stage.leave()
-		Hours.set_to("gold")
-		hud.visible = true
-		_match = -1
-		over.opening = true
-		over.plan = {}
-		over.start_over(_new_seed()))
+	tell("intro", _first_ball)
+
+
+func _first_ball() -> void:
+	over.view.cast_match("rafi", "bablu", "")
+	stage.leave()
+	Hours.set_to("gold")
+	hud.visible = true
+	_match = -1
+	over.opening = true
+	over.plan = {}
+	over.start_over(_new_seed())
 
 
 func _go_home(page := "home") -> void:
@@ -230,6 +247,11 @@ func _take_player() -> void:
 func play_match(i: int, again := false) -> void:
 	var m: Dictionary = Career.matches()[i]
 	_match = i
+	var was := Career.waiting_match()
+	if again or int(was.get("i", -1)) != i:
+		was = {}
+	Store.data.erase("live")
+	Store.data.erase("owed")
 	var start := func() -> void:
 		over.view.cast_match(m.vs, "bablu", m.get("guest", ""))
 		stage.leave()
@@ -242,8 +264,14 @@ func play_match(i: int, again := false) -> void:
 		over.plan.lost = Career.lost(m.id) if Career.stars(m.id) == 0 else 0
 		over.plan.beats = m.beats.filter(func(b: Dictionary) -> bool: return Career.holds(b.get("if", "")))
 		_take_player()
-		over.start_over(_new_seed())
-	if not again and not Career.seen(m.id):
+		if was.is_empty():
+			over.start_over(_new_seed())
+		else:
+			over.resume(was)
+			_keep_match()
+			if over.finished():
+				_match_over()
+	if was.is_empty() and not again and not Career.seen(m.id):
 		tell(m.id, start, {"small": Words.say("episode") % (i + 1), "big": m.name})
 	else:
 		start.call()
@@ -274,7 +302,16 @@ func practice() -> void:
 	over.start_over(_new_seed())
 
 
+## After every ball: the match as it stands. So a call, an empty battery or a closed game takes nothing away.
+func _keep_match() -> void:
+	if _match >= 0 and not over.plan.is_empty() and not over.opening:
+		var was := over.as_it_is()
+		was.i = _match
+		Store.put("live", was)
+
+
 func _match_over() -> void:
+	Store.data.erase("live")
 	var m: Dictionary = Career.matches()[_match]
 	var d := Career.judge(m, over.results)
 	d.before = Career.step_part()
@@ -287,6 +324,7 @@ func _match_over() -> void:
 	_last_won = d.won
 	if not d.won:
 		Career.count_lost(m.id)
+	Store.put("owed", {"i": _match, "won": d.won})
 	Store.save()
 	await get_tree().create_timer(0.7).timeout
 	hud.visible = false
@@ -301,20 +339,28 @@ func _after_match() -> void:
 	var m: Dictionary = Career.matches()[_match]
 	var scene: String = m.id + ("_won" if _last_won else "_lost")
 	var last: bool = _last_won and _match == Career.matches().size() - 1
+	var home_ := func(page := "home") -> void:
+		Store.data.erase("owed")
+		_go_home(page)
+	var end := func() -> void:
+		tell("end", home_.bind("book"), {"small": Words.say("that_night"), "big": Career.book().book[-1].title})
 	if Career.book().scenes.has(scene) and not Career.seen(scene):
 		tell(scene, func() -> void:
 			if last:
-				tell("end", _go_home.bind("book"), {"small": Words.say("that_night"), "big": Career.book().book[-1].title})
+				end.call()
 			else:
-				_go_home())
+				home_.call())
+	elif last and not Career.seen("end"):
+		end.call()
 	else:
-		_go_home()
+		home_.call()
 
 
 ## After three defeats a friend may bat the last over. The story goes on; the other stars wait for a better day.
 func _friend_finishes() -> void:
 	Career.set_stars(Career.matches()[_match].id, 1)
 	_last_won = true
+	Store.put("owed", {"i": _match, "won": true})
 	Store.save()
 	_after_match()
 
@@ -323,6 +369,8 @@ func _friend_finishes() -> void:
 func leave_pitch() -> void:
 	Hours.film(false)
 	hud.replay("")
+	over.count_now()
+	_keep_match()
 	over.plan = {}
 	over.opening = false
 	over.start_over(_new_seed())
@@ -385,6 +433,8 @@ func _ball_done(r: Dictionary) -> void:
 			Hours.set_to(hour)
 			hud.visible = true
 			over.go_on())
+	if not over.finished():
+		_keep_match()
 	Store.save()
 
 
@@ -462,17 +512,63 @@ func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST:
 			if over != null:
+				over.count_now()
+				if not stage.on and not Store.data.has("owed"):
+					_keep_match()
 				over.paused = true
 				Store.save()
 				AudioServer.set_bus_mute(0, true)
 		NOTIFICATION_APPLICATION_RESUMED:
 			if over != null:
-				over.paused = sheet.visible
-				over.again()
+				over.paused = sheet.visible or ask.visible or stage.on or title.visible
+				if not over.paused:
+					over.again()
 				AudioServer.set_bus_mute(0, false)
 		NOTIFICATION_WM_GO_BACK_REQUEST:
-			if sheet.visible:
-				sheet.close()
-			else:
-				Store.save()
-				get_tree().quit()
+			if over != null and not _direct():
+				_back_key()
+
+
+## The back key of the phone goes one step back, wherever you are. Only the first page closes the game.
+func _back_key() -> void:
+	if _going:
+		return
+	if ask.visible:
+		ask.close()
+	elif sheet.visible:
+		sheet.close()
+	elif title.visible:
+		_close_game()
+	elif story.visible:
+		ask.open(Words.say("pause_scene"), Words.say("pause_scene_line"), Words.say("stay_scene"), Words.say("close_game"), _close_game)
+	elif done.visible:
+		done.go_on.emit()
+	elif home.visible:
+		if home.page != "home":
+			sounds.play("tap", -8.0)
+			home.show_page("home")
+		else:
+			through(func() -> void:
+				home.close()
+				title.open(false, true))
+	elif over.opening:
+		over.paused = true
+		ask.open(Words.say("leave_first"), Words.say("leave_first_line"), Words.say("stay_match"), Words.say("close_game"), _close_game)
+	else:
+		over.paused = true
+		var match_ := not over.plan.is_empty()
+		ask.open(Words.say("leave_match" if match_ else "leave_practice"), Words.say("leave_match_line" if match_ else "leave_practice_line"),
+			Words.say("stay_match"), Words.say("leave"), func() -> void: through(func() -> void:
+				over.paused = false
+				leave_pitch()))
+
+
+func _play_on() -> void:
+	if not stage.on and not title.visible and not home.visible and not story.visible:
+		over.paused = false
+		over.again()
+
+
+func _close_game() -> void:
+	Store.save()
+	get_tree().quit()

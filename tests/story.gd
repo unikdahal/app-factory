@@ -1,11 +1,13 @@
 extends SceneTree
 ## Plays the whole game without a picture: every scene, every talk, every match, from the first ball to the last page.
 ## godot --headless --fixed-fps 30 --path . -s tests/story.gd -- what=life option=0
+## rough: in between the phone closes the game without a word, and the back key is pressed at the worst moments. Nothing may be lost.
 
 var main: Node
 var ear := Ear.new()
 var option := 0
 var log_ := []
+var rough := false
 
 
 class Ear extends Logger:
@@ -20,6 +22,7 @@ func _initialize() -> void:
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("option="):
 			option = int(s.split("=")[1])
+		rough = rough or s == "rough"
 	Store.folder = "user://story_test_"
 	for i in 2:
 		DirAccess.remove_absolute(Store.folder + "career_%d.json" % i)
@@ -48,11 +51,44 @@ func run() -> void:
 		if not r.is_empty():
 			for k: String in ["runs %d" % r.runs, "out %d" % r.out, "shot " + r.get("shot", "none"), "called" if r.get("called", false) else "not called"]:
 				stats[k] = int(stats.get(k, 0)) + 1)
+	var dice := Dice.new(7)
+	var closed := 0
+	var backs := 0
+	var lost := 0
 	var pages := ["map", "book", "train", "goals"]
 	while steps < 900000:
 		steps += 1
 		Clock.now += 1000.0 / 30.0
 		await process_frame
+		if rough and steps % 997 == 0 and not main.title.visible:
+			if dice.unit() < 0.45:
+				# The phone needs the memory. The game gets one last word and is gone.
+				main._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+				var had := [Career.coins(), Career.all_stars(), Career.waiting_match().get("results", []).size(), o.results.size() if not o.plan.is_empty() and not main.done.visible and not main.home.visible and not o.finished() else -1]
+				main.queue_free()
+				await process_frame
+				await process_frame
+				Store.open()
+				if Career.coins() != had[0] or Career.all_stars() != had[1] or (had[3] >= 0 and Career.waiting_match().get("results", []).size() != had[3]):
+					print("LOST ", had, " now ", Career.coins(), " ", Career.all_stars(), " ", Career.waiting_match().get("results", []).size())
+					lost += 1
+				main = load("res://main.tscn").instantiate()
+				root.add_child(main)
+				await process_frame
+				o = main.over
+				closed += 1
+			else:
+				main._back_key()
+				backs += 1
+				if main.ask.visible:
+					if dice.unit() < 0.5 or main.story.visible or o.opening:
+						main._back_key()
+					else:
+						main.ask._go.pressed.emit()
+				elif main.title.visible:
+					main.title.tap()
+					main.title._t = 1.0
+					main.title.tap()
 		var now: String = ("story " + main.story._scene) if main.story.visible else "home" if main.home.visible else "done" if main.done.visible else "pitch %s %d" % [o.plan.get("id", "-"), o.results.size()]
 		still = still + 1 if now == state else 0
 		if now != state:
@@ -117,17 +153,21 @@ func run() -> void:
 		elif o.state == OverPlay.State.AFTER and o._offered > 0.4:
 			o.call_run()
 	var bad := 0
-	if not stats.has("a friend helped"):
+	if not rough and not stats.has("a friend helped"):
 		print("NOBODY HELPED after three defeats")
 		bad += 1
 	for s: String in Career.book().scenes:
-		if not Career.seen(s) and s not in ["intro_won", "intro_lost"]:
+		if not Career.seen(s) and s not in ["intro_won", "intro_lost"] and not (rough and s.ends_with("_lost")):
 			print("NEVER SEEN ", s)
 			bad += 1
 	print("MATCHES ", " ".join(Career.matches().map(func(m: Dictionary) -> String: return str(Career.stars(m.id)))), "  tries ", tries)
 	print("BALLS ", balls, "  minutes of play ", int(Clock.now / 60000.0), "  coins ", Career.coins(), "  shots ", Career.shots().size(), "  pages ", Career.pages().size())
 	print("WHAT ", stats)
 	print("HEARTS ", Career.book().who.map(func(w: Dictionary) -> String: return "%s %d" % [w.who, Career.hearts(w.who)]))
+	if rough:
+		print("ROUGH closed ", closed, " times, back key ", backs, " times")
+	if lost > 0:
+		bad += 1
 	if not ear.heard.is_empty():
 		print("ERRORS ", ear.heard.size(), ": ", "\n  ".join(ear.heard.slice(0, 6)))
 		bad += 1

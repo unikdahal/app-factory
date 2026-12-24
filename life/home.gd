@@ -249,7 +249,17 @@ func _home() -> void:
 		b.add_child(w)
 		b.pressed.connect(func() -> void: talk.emit(t.id))
 		_body.add_child(b)
-	var go := Ui.big(Words.say("go_story" if not over_ else "play"), 0, 25)
+	# A match that was left in the middle comes first.
+	var was := Career.waiting_match()
+	if not was.is_empty():
+		i = int(was.i)
+		var w: Dictionary = Career.matches()[i]
+		var d := Career.measure(was.results)
+		var left := int(w.balls) - int(d.balls)
+		(v.get_child(0) as Label).text = Words.say("episode") % (i + 1)
+		(v.get_child(1) as Label).text = w.name
+		(v.get_child(2) as Label).text = Words.say("match_waits") % [d.runs, int(w.need), Words.say("ball_one") if left == 1 else Words.say("balls_n") % left]
+	var go := Ui.big(Words.say("go_on_match" if not was.is_empty() else "go_story" if not over_ else "play"), 0, 25)
 	go.size = Vector2(size.x - 28 - 116, 68)
 	go.position = Vector2(14, _body.size.y - 80)
 	go.pressed.connect(func() -> void: play_match.emit(i))

@@ -43,7 +43,7 @@ jobs:
         run: timeout 600 godot --headless --fixed-fps 30 --path . -s tests/sight.gd -- what=life 2>&1 | grep -E 'HIDDEN|SIGHT|::error|SCRIPT' ; exit ${PIPESTATUS[0]}
       - name: The whole story, played to its last page with both kinds of answers
         run: |
-          for o in 0 1; do timeout 600 godot --headless --fixed-fps 30 --path . -s tests/story.gd -- what=life option=$o > story.log 2>&1 || { tail -40 story.log; echo "::error title=Story::$(grep -m3 -E 'NEVER|STUCK|ERRORS|NOBODY|  ' story.log | tr '\n' ' ' | head -c 600)"; exit 1; }; grep -E '^(MATCHES|BALLS|STORY)' story.log; done
+          for o in 0 1 "1 rough"; do timeout 600 godot --headless --fixed-fps 30 --path . -s tests/story.gd -- what=life option=$o > story.log 2>&1 || { tail -40 story.log; echo "::error title=Story::$(grep -m3 -E 'NEVER|STUCK|ERRORS|NOBODY|  ' story.log | tr '\n' ' ' | head -c 600)"; exit 1; }; grep -E '^(MATCHES|BALLS|ROUGH|STORY)' story.log; done
 
   pictures:
     name: Pictures

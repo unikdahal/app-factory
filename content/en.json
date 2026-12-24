@@ -248,5 +248,21 @@
 	"more_to_know": "There is more to know.",
 	"friend_finish": "Let Bablu bat the last over",
 	"run_now": "Run!",
-	"run_made": "SAFE!  +%d"
+	"run_made": "SAFE!  +%d",
+	"leave_match": "Leave the match?",
+	"leave_match_line": "Your score is kept. You can go on with this match from Home.",
+	"leave_practice": "Stop practising?",
+	"leave_practice_line": "Your best over is kept.",
+	"leave_first": "One ball to go",
+	"leave_first_line": "The street is waiting for you. If you close the game now, this ball comes again.",
+	"pause_scene": "A short break?",
+	"pause_scene_line": "The story goes on at this line when you come back.",
+	"stay_match": "Play on",
+	"stay_scene": "Go on",
+	"leave": "Leave",
+	"close_game": "Close the game",
+	"match_waits": "Your match waits: %d of %d, %s left",
+	"ball_one": "1 ball",
+	"balls_n": "%d balls",
+	"go_on_match": "Go on batting"
 }

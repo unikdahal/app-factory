@@ -115,8 +115,8 @@ func _layout() -> void:
 func play(scene: String, title := {}) -> void:
 	var s: Dictionary = Career.book().scenes.get(scene, {})
 	_scene = scene
-	Career.saw(scene)
 	if s.is_empty():
+		Career.saw(scene)
 		done.emit.call_deferred()
 		return
 	_lines = s.lines.filter(func(l: Variant) -> bool: return _fits(l))
@@ -143,8 +143,38 @@ func play(scene: String, title := {}) -> void:
 	if not (_lines[0] is Dictionary and _lines[0].get("show", "") == "dream"):
 		sounds.song(_music)
 	_at = -1
-	if title.is_empty():
+	_answers = []
+	if _pick_up(scene):
+		_title = {}
+		_black_to = 0.0
 		_next()
+	elif title.is_empty():
+		_next()
+
+
+## A scene counts when its last line has been heard. Whoever closes the game before comes back to the line where he stopped, and
+## what he has answered so far stays answered.
+var _answers: Array = []                 # [the line of the question, which answer], one after the other
+
+
+func _pick_up(scene: String) -> bool:
+	var was: Dictionary = Store.fetch("scene", {})
+	if was.get("id", "") != scene or Career.seen(scene):
+		return false
+	for a: Array in was.answers:
+		var i := int(a[0])
+		if i >= _lines.size() or not (_lines[i] is Dictionary and _lines[i].has("options")) or int(a[1]) >= _lines[i].options.size():
+			return false
+		_at = i
+		_follow(_lines[i].options[int(a[1])])
+		_answers.append([i, int(a[1])])
+	_at = clampi(int(was.at) - 1, -1, _lines.size() - 2)
+	return _at >= 0 or not _answers.is_empty()
+
+
+func _bookmark() -> void:
+	if not Career.seen(_scene):
+		Store.put("scene", {"id": _scene, "at": _at, "answers": _answers})
 
 
 func _fits(l: Variant) -> bool:
@@ -188,6 +218,7 @@ func _next() -> void:
 	if _at >= _lines.size():
 		_finish()
 		return
+	_bookmark()
 	var l: Variant = _lines[_at]
 	_clear()
 	_shown = 0.0
@@ -274,8 +305,15 @@ func _choose(o: Dictionary) -> void:
 	_skipping = false
 	sounds.play("drum_four", -12.0)
 	Career.leave_marks(o.does)
+	_answers.append([_at, _lines[_at].options.find(o)])
+	_follow(o)
+	_bookmark()
 	Store.save()
-	# What follows depends on what was just decided.
+	_next()
+
+
+## What follows depends on what was just decided.
+func _follow(o: Dictionary) -> void:
 	var rest: Array = _lines.slice(_at + 1)
 	var all: Array = Career.book().scenes[_scene].lines
 	for i in all.size():
@@ -283,7 +321,6 @@ func _choose(o: Dictionary) -> void:
 			rest = all.slice(i + 1)
 	_lines = (o.then + rest).filter(func(l: Variant) -> bool: return _fits(l))
 	_at = -1
-	_next()
 
 
 ## Goes to the next question, or to the end. A question can't be skipped, because the story needs the answer.
@@ -300,6 +337,9 @@ func _finish() -> void:
 	if not visible or _ended:
 		return
 	_ended = true
+	Career.saw(_scene)
+	Store.data.erase("scene")
+	Store.save()
 	_clear()
 	stage.talker = ""
 	sounds.song("")
