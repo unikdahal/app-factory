@@ -20,6 +20,7 @@ var guests: Array[Rig] = []
 var _pool := {}
 var fielders: Array[Rig] = []
 var watchers: Array[Rig] = []
+var keeper: Rig                        # crouches behind the stumps. He is only there while the eye looks that way
 var ball: MeshInstance3D
 var ball_shadow: MeshInstance3D
 var mark: MeshInstance3D
@@ -161,6 +162,8 @@ func _from_pool(who: String, near: bool) -> Rig:
 	return _pool[key]
 
 
+const KEEPER_AT := Vector3(0.12, 0, 5.9)
+
 const GUEST_AT := {"coach": Vector3(-10.4, 0, -32.4), "father": Vector3(7.4, 0, -33.0), "mother": Vector3(8.3, 0, -33.3), "sister": Vector3(6.6, 0, -32.6), "uncle": Vector3(-8.7, 0, -33.6)}
 
 
@@ -184,6 +187,13 @@ func cast_match(vs: String, runs: String, guest: String) -> void:
 			var g := _from_pool(who, false)
 			g.position = GUEST_AT[who]
 			guests.append(g)
+	# The one who stands far behind the eye whenever it looks back at the stumps.
+	var last := fielders[0].who + "#"
+	if not _pool.has(last):
+		_pool[last] = _person(fielders[0].who, true)
+	keeper = _pool[last]
+	keeper.position = KEEPER_AT
+	keeper.rotation.y = PI
 	for r: Rig in fielders + guests + [bowler, partner]:
 		r.visible = true
 		r.plants = true

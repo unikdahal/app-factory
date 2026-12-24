@@ -116,6 +116,13 @@ func run() -> void:
 ## Time stands still between two pictures: the clock of the game is moved by hand.
 func strip(o: OverPlay) -> void:
 	o._ball = BallRule.make(o.ground, int(a.kind), int(a.length), float(a.line), false, 5)
+	if a.has("find"):
+		# A ball that ends like this: 3 caught behind, 2 caught, 1 bowled.
+		for i in 3000:
+			o._ball = BallRule.make(o.ground, int(a.kind), int(a.length), float(a.line), false, i)
+			var touch := {"stroke": 3, "angle": float(a.angle), "start_ms": o._ball.flight * 1000.0 - BallRule.LEAD_MS + float(a.err)}
+			if BallRule.play(o._ball, touch, o.player, o.ground, o.field, o.tune).out == int(a.find):
+				break
 	o._bowl = Motion.of("bowl/%d" % int(a.kind))
 	o._ground = o.ground
 	var times: Array = []

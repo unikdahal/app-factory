@@ -756,7 +756,7 @@ func _play(t: float, now: float, dt: float) -> void:
 func _known_at() -> float:
 	match _result.out:
 		BallRule.Out.BOWLED: return _at_stumps() + 0.36
-		BallRule.Out.CAUGHT_BEHIND: return _contact + 0.55
+		BallRule.Out.CAUGHT_BEHIND: return _contact + TO_KEEPER + 0.12
 		BallRule.Out.CAUGHT: return _contact + _result.gather_at + 0.10
 		BallRule.Out.RUN_OUT: return _contact + _arrive + 0.05
 		BallRule.Out.OVER_ROOF: return _contact + maxf(_result.rope_at - 0.1, 0.8)
@@ -881,12 +881,7 @@ func _after_bat(t: float, dt: float) -> void:
 	var s := t - _contact
 	view.show_mark(Vector3(), 0, 0)
 	if _result.out == BallRule.Out.CAUGHT_BEHIND:
-		var side := signf(_hit_from.x + 0.01)
-		var p := _hit_from + Vector3(side * 1.1 * s, 0.6 * s - 1.5 * s * s, 9.0 * s)
-		view.place_ball(p, s < 0.35)
-		if s > 0.22 and _once("gloves"):
-			sounds.play("gloves", -1.0)
-			view.batter.face(3)
+		_behind_the_stumps(s, dt)
 		return
 	var n := _path.size()
 	var f := s * 60.0
@@ -913,6 +908,38 @@ func _after_bat(t: float, dt: float) -> void:
 		_show_him(t - _said_at - 0.62, dt)
 	else:
 		_follow(p, s, dt)
+
+
+const TO_KEEPER := 0.46                  # s from the edge of the bat to his hands
+
+
+## A thin edge. The eye looks back at once, and one sees him catch it, close to the ground or at his chest.
+func _behind_the_stumps(s: float, dt: float) -> void:
+	var r := view.keeper
+	var side := signf(_hit_from.x + 0.01)
+	var high: float = [0.42, 0.95, 1.25][int(_ball["seed"]) % 3]
+	if _once("behind"):
+		cut_at = Engine.get_process_frames()
+		Rig.cut()
+		r.position = StreetView.KEEPER_AT + Vector3(side * 0.34, 0, 0)
+		StreetView.turn_to(r, -r.position)
+		r.face(3)
+		_cam_pos = Vector3(side * 1.25, 1.42, -5.6)
+		_cam_look = Vector3(side * 0.20, 0.98, 2.0)
+		_cam_fov = 34.0
+	var u := s - TO_KEEPER
+	r.apply(_catch_strip(high / r.scale.y).at(minf(u, 0.55)) if u < 0.75 else Moves.cheer(fmod(0.75 + (u - 0.75) * 1.3, 1.0)))
+	# It leaves the bat, dips a little and is in his hands.
+	var hands := r.global_transform * ((r.holds(0) + r.holds(1)) * 0.5)
+	var k := clampf(s / TO_KEEPER, 0.0, 1.0)
+	var p := _hit_from.lerp(hands, k) + Vector3(0, 0.55 * k * (1.0 - k), 0)
+	view.place_ball(p, u < 0.75)
+	if u > 0.0 and _once("gloves"):
+		sounds.play("gloves", -1.0)
+		view.batter.face(2)
+		r.face(4)
+		_kick = 1.0
+	_glide(Vector3(side * 1.45, 1.36, -4.6), Vector3(side * 0.42, 0.98, 3.6), 25.0, 0.8, 0.8, dt)
 
 
 ## A high ball: a ring on the ground where it will come down, and it closes until the ball is there. Will somebody be under it?
@@ -1725,6 +1752,13 @@ func _aim_camera() -> void:
 	cam.fov = _cam_fov * (1.0 + (0.012 * _kick if not calm else 0.0))
 	if _cam_pos.distance_to(_cam_look) > 0.1:
 		cam.look_at(_cam_look, Vector3.UP)
+	# Whoever crouches behind the stumps stands where the eye usually is. So he is only there when it looks back at him.
+	var back := _cam_look.z > _cam_pos.z + 0.3 and _cam_pos.z < 3.0
+	view.keeper.visible = back
+	if back and not (state == State.AFTER and _heard.has("behind")):
+		view.keeper.position = StreetView.KEEPER_AT
+		StreetView.turn_to(view.keeper, -StreetView.KEEPER_AT)
+		view.keeper.apply(Moves.ready_to_field(sin(_breath)))
 	# A ball far away is drawn a little larger than it is, or nobody would find it: never under a hundredth of the width.
 	var one := 2.0 * _cam_pos.distance_to(view.ball.position) * tan(deg_to_rad(cam.fov * 0.5)) / maxf(1.0, hud.size.y) * hud.size.x
 	view.ball.scale = Vector3.ONE * maxf(view.ball.scale.x, clampf(one * 0.0125 / (2.0 * BallRule.BALL_R), 1.0, 5.0))
