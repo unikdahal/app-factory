@@ -565,7 +565,7 @@ func apply_now(p: Pose) -> void:
 	for s in 2:
 		var to := p.hand_l if s == 0 else p.hand_r
 		var inner := chest_at + chest * (rest[17 + s] - rest[2])
-		_collar[s] = collar(chest, s, inner, to, p.reach_l if s == 0 else p.reach_r)
+		_collar[s] = _blade(p, s, chest, collar(chest, s, inner, to, p.reach_l if s == 0 else p.reach_r))
 		_shoulder[s] = inner + _collar[s] * (rest[5 + s * 3] - rest[17 + s])
 	hand_l = _arm(5, _shoulder[0], p.hand_l, p.elbow_l, p.grip_l, p.point_l, 0)
 	hand_r = _arm(8, _shoulder[1], p.hand_r, p.elbow_r, p.grip_r, p.point_r, 1)
@@ -800,7 +800,15 @@ func shoulder(p: Pose, side: float) -> Vector3:
 	_ribs = root + hips * (rest[1] - rest[0]) + spine * (rest[2] - rest[1])
 	_chest = chest
 	var inner := _ribs + chest * (rest[17 + s] - rest[2])
-	return inner + collar(chest, s, inner, p.hand_l if s == 0 else p.hand_r, p.reach_l if s == 0 else p.reach_r) * (rest[5 + s * 3] - rest[17 + s])
+	return inner + _blade(p, s, chest, collar(chest, s, inner, p.hand_l if s == 0 else p.hand_r, p.reach_l if s == 0 else p.reach_r)) * (rest[5 + s * 3] - rest[17 + s])
+
+
+## In a shot that follows a film the shoulder blades are where they were in it.
+static func _blade(p: Pose, side: int, chest: Basis, own: Basis) -> Basis:
+	if p.blades <= 0.0:
+		return own
+	var there := chest * Basis.from_euler(p.blade_l if side == 0 else p.blade_r, EULER_ORDER_YXZ)
+	return there if p.blades >= 1.0 else own.orthonormalized().slerp(there, p.blades)
 
 
 ## The middle of what a closed hand holds, and the line it holds it along. 0 is the left hand.

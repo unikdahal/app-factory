@@ -1,0 +1,426 @@
+extends SceneTree
+## Shots that follow a real one. A program outside of the game looks at a film picture by picture and finds the bones; this turns
+## those bones into finished movements of the library: for every height and line of the ball that the shot can meet, beginning in our own
+## stance. Feet only change their place while they are in the air.
+## godot --headless --path . -s look/make/filmed.gd -- from=/folder/with/shots only=cover_drive
+
+## What comes out of which film. `way`: the direction the ball took there; `turn`: how much of the difference the whole body turns with,
+## the rest is done by the bat; `after`/`before`: how the time of the film runs around the hit, [how far the film may go on, how fast it
+## fades]; `lean`: the trunk goes back under a ball that shall fly; `quick`: the hands come through faster; `short`: size of the step.
+const FROM := {
+	"cover_drive": {"film": "cover_drive"},
+	"straight_drive": {"film": "cover_drive", "way": 0.0, "turn": 0.72, "high": 0.10},
+	"on_drive": {"film": "cover_drive", "way": -28.0, "turn": 0.62, "high": -0.12},
+	"square_drive": {"film": "cover_drive", "way": 74.0, "turn": 0.8, "low": 0.55},
+	"push": {"film": "cover_drive", "way": 30.0, "turn": 0.75, "after": [0.055, 0.10], "soft": 0.62},
+	"block": {"film": "cover_drive", "way": 8.0, "turn": 0.7, "after": [0.012, 0.05], "soft": 0.40, "close": 0.10},
+	"lofted_straight": {"film": "cover_drive", "way": 0.0, "turn": 0.70, "lean": 0.20, "quick": 1.22, "high": 0.22},
+	"lofted_on": {"film": "cover_drive", "way": -30.0, "turn": 0.62, "lean": 0.18, "quick": 1.22, "round": 0.5},
+	"inside_out": {"film": "cover_drive", "way": 40.0, "turn": 0.7, "lean": 0.16, "quick": 1.20, "room": 0.16},
+	"slog_sweep": {"film": "slog_sweep"},
+}
+
+const Workshop := preload("res://look/make/library.gd")
+const BONES := 63
+const GROUND := 0.0095                   # the ground of the films lies a little lower than ours
+
+var view: StreetView
+var r: Rig
+var _t := PackedFloat32Array()
+var _rows: Array = []
+var _hit := Vector3()
+var _off := [0.0, 0.0]
+
+
+func _initialize() -> void:
+	go.call_deferred()
+
+
+func go() -> void:
+	var folder := "/home/claude/shots"
+	var only := []
+	for s in OS.get_cmdline_user_args():
+		if s.begins_with("from="): folder = s.substr(5)
+		if s.begins_with("only="): only = Array(s.substr(5).split(","))
+	view = StreetView.new()
+	root.add_child(view)
+	view.build()
+	view.slack = -0.004
+	r = view.batter
+	Clock.fixed = true
+	Clock.now = 1000.0
+	await process_frame
+	var lib := load("res://look/library/shots.res") as MoveLibrary
+	var clips: Dictionary = lib.clips.duplicate()
+	var shop = Workshop.new()
+	shop.view = view
+	shop.r = r
+	var now := ""
+	for name_: String in (only if not only.is_empty() else FROM.keys()):
+		how = FROM[name_]
+		if how.film != now:
+			now = how.film
+			read("%s/%s/anim.bin" % [folder, now])
+			_first = _rows.duplicate()
+		_rows = _first.duplicate()
+		_recut()
+		for j: Dictionary in Workshop.jobs():
+			if j.name != name_:
+				continue
+			var key := "%s/%d/%d" % [j.name, j.h, j.z]
+			var ball := Vector3(0.12, Workshop.HEIGHTS[j.h], Workshop.LINES[j.z])
+			var was := MoveLibrary.shot(j.name, j.h, j.z)
+			var poses := make(was if was != null else MoveLibrary.shot("cover_drive", 1, 1), ball)
+			var m: Dictionary = shop.measure(poses, ball, poses[_mid()])
+			clips[key] = m.clip
+			print("%-16s y=%.2f z=%5.2f  wrist %.2f  tip %.2f  ribs %.3f  short %.3f  shake %.0f  %s" % [j.name, ball.y, ball.z, m.wrist, m.tip, m.ribs, m.short, m.shake, str(m.when)])
+	shop.free()
+	var out := MoveLibrary.new()
+	out.clips = clips
+	ResourceSaver.save(out, "res://look/library/shots.res", ResourceSaver.FLAG_COMPRESS)
+	print("LIBRARY ", clips.size())
+	quit()
+
+
+static func _mid() -> int:
+	var t := Clip.moments()
+	var b := 0
+	for i in t.size():
+		if absf(t[i]) < absf(t[b]):
+			b = i
+	return b
+
+
+## The film: bones -> poses, one for each moment of the film.
+func read(path: String) -> void:
+	var f := FileAccess.open(path, FileAccess.READ)
+	var n := f.get_32()
+	var w := f.get_32()
+	var d := f.get_buffer(n * w * 4).to_float32_array()
+	_t = PackedFloat32Array()
+	_rows = []
+	_off = [0.0, 0.0]
+	var up := Vector3(0, GROUND, 0)
+	var bows := []
+	for i in n:
+		var o := i * w
+		var v := func(k: int) -> Vector3: return Vector3(d[o + k], d[o + k + 1], d[o + k + 2])
+		var place := func(b: int) -> Vector3: return (v.call(10 + b * 12 + 9) as Vector3) + up
+		var turn := func(b: int) -> Basis:
+			var q := o + 10 + b * 12
+			return Basis(Vector3(d[q], d[q + 3], d[q + 6]), Vector3(d[q + 1], d[q + 4], d[q + 7]), Vector3(d[q + 2], d[q + 5], d[q + 8])).orthonormalized()
+		var p := Pose.new()
+		var hips: Basis = turn.call(0)
+		var chest: Basis = turn.call(2)
+		var head: Basis = turn.call(4)
+		p.hips_turn = hips.get_euler(EULER_ORDER_YXZ)
+		p.chest_turn = chest.get_euler(EULER_ORDER_YXZ)
+		p.hips = place.call(0) - Vector3(0, r.rise - 0.03, 0) + hips * (Vector3(0, r.rest[11].y, r.rest[11].z) - r.rest[0])
+		p.look = (place.call(3) as Vector3) + Vector3(0, 0.15, 0) + head.z * 6.0
+		p.foot_l = place.call(13) - Vector3(0, r.lift, 0)
+		p.foot_r = place.call(16) - Vector3(0, r.lift, 0)
+		p.toe_l = (turn.call(13) as Basis).z
+		p.toe_r = (turn.call(16) as Basis).z
+		p.knee_l = ((place.call(12) as Vector3) - ((place.call(11) as Vector3) + place.call(13)) * 0.5).normalized() + 0.35 * Vector3(p.toe_l.x, 0, p.toe_l.z).normalized()
+		p.knee_r = ((place.call(15) as Vector3) - ((place.call(14) as Vector3) + place.call(16)) * 0.5).normalized() + 0.35 * Vector3(p.toe_r.x, 0, p.toe_r.z).normalized()
+		p.bat_at = v.call(1) + up
+		p.bat_down = (v.call(4) as Vector3).normalized()
+		p.bat_face = (v.call(7) as Vector3).normalized()
+		p.hand_l = place.call(7)
+		p.hand_r = place.call(10)
+		p.point_l = (turn.call(7) as Basis) * r._way[0]
+		p.point_r = (turn.call(10) as Basis) * r._way[1]
+		# Not made to length one yet: a straight arm says little about where its elbow points.
+		p.elbow_l = (place.call(6) as Vector3) - ((place.call(5) as Vector3) + place.call(7)) * 0.5
+		p.elbow_r = (place.call(9) as Vector3) - ((place.call(8) as Vector3) + place.call(10)) * 0.5
+		p.grip_l = p.bat_down
+		p.grip_r = p.bat_down
+		p.blades = 1.0
+		p.blade_l = (chest.inverse() * (turn.call(17) as Basis)).get_euler(EULER_ORDER_YXZ)
+		p.blade_r = (chest.inverse() * (turn.call(18) as Basis)).get_euler(EULER_ORDER_YXZ)
+		for side in 2:
+			_off[side] = maxf(_off[side], r.shoulder(p, 1.0 if side == 0 else -1.0).distance_to(place.call(5 + side * 3)))
+		_t.append(d[o])
+		bows.append([p.elbow_l, p.elbow_r])
+		_rows.append(Clip.row(p))
+	for side in 2:
+		for i in n:
+			var sum := Vector3()
+			for e in range(maxi(0, i - 9), mini(n, i + 10)):
+				sum += (bows[e][side] as Vector3) * exp(-0.5 * pow((e - i) / 3.0, 2.0))
+			sum = sum.normalized()
+			for c in 3:
+				_rows[i][51 + side * 3 + c] = sum[c]
+	var mid := Clip.pose(_film(0.0))
+	_hit = mid.bat_at + mid.bat_down * 0.62 + mid.bat_face * 0.055
+	print("FILM ", path, " ", n, " pictures ", _t[0], " .. ", _t[n - 1], " ball at ", _hit, " shoulders off by ", _off)
+
+
+var how := {}
+var _first: Array = []
+const FILM_WAY := {"cover_drive": 48.0, "slog_sweep": -72.0}
+
+
+## The time of the film for a time of the shot.
+func _when(t: float) -> float:
+	if t > 0.0:
+		if how.has("after"):
+			return how.after[0] * (1.0 - exp(-t / float(how.after[1])))
+		return t * lerpf(float(how.get("quick", 1.0)), 1.0, smoothstep(0.08, 0.35, t))
+	# Soft hands: the bat comes to the ball and is already slow there.
+	var v: float = how.get("soft", how.get("quick", 1.0))
+	return t * lerpf(v, 1.0, smoothstep(0.05, 0.30, -t))
+
+
+## Another shot out of the same film.
+func _recut() -> void:
+	var by := deg_to_rad(float(how.get("way", FILM_WAY[how.film])) - float(FILM_WAY[how.film]))
+	var body := -by * float(how.get("turn", 1.0))
+	var hands := -by * (1.0 - float(how.get("turn", 1.0)))
+	var out := []
+	var c := Vector3(_hit0().x, 0, _hit0().z)
+	for i in _t.size():
+		var p := Clip.pose(_rows[i])
+		_shift(p, -c, true)
+		p = p.turned(body)
+		p.blades = 1.0
+		_shift(p, c, true)
+		var t := _t[i]
+		var near := smoothstep(-0.22, -0.02, t) * (1.0 - smoothstep(0.03, 0.165, t))
+		var lean := float(how.get("lean", 0.0)) * smoothstep(-0.16, 0.10, t)
+		if lean != 0.0:
+			_bow(p, -lean)
+		var low := float(how.get("low", 0.0)) * smoothstep(-0.20, -0.01, t) * (1.0 - smoothstep(0.10, 0.45, t))
+		if low != 0.0:
+			_swing(p, _between_shoulders(p), Basis(Vector3(1, 0, 0), -low * 0.55))      # the bat flatter, out to the side
+		if hands != 0.0:
+			_swing(p, _between_shoulders(p), Basis(Vector3.UP, hands * near))
+		var high := float(how.get("high", 0.0)) * smoothstep(0.05, 0.35, t)
+		if high != 0.0:
+			_swing(p, _between_shoulders(p), Basis(Vector3(0, 0, 1), high))
+		out.append(Clip.row(p))
+	_rows = out
+	var mid := Clip.pose(_film(0.0))
+	_hit = _sweet(mid)
+
+
+func _hit0() -> Vector3:
+	var i := 0
+	for k in _t.size():
+		if absf(_t[k]) < absf(_t[i]):
+			i = k
+	return _sweet(Clip.pose(_rows[i]))
+
+
+## Hands and bat turn about a point, and the elbows go with them.
+func _swing(p: Pose, c: Vector3, b: Basis) -> void:
+	var elbows := []
+	for side in 2:
+		var hand: Vector3 = p.hand_l if side == 0 else p.hand_r
+		var from := r.shoulder(p, 1.0 if side == 0 else -1.0)
+		var j := Rig.bend(from, hand, r.upper, r.fore, p.elbow_l if side == 0 else p.elbow_r)
+		elbows.append(c + b * (j[0] - c))
+	for k: String in ["bat_at", "hand_l", "hand_r"]:
+		p.set(k, c + b * ((p.get(k) as Vector3) - c))
+	for k: String in ["bat_down", "bat_face", "point_l", "point_r"]:
+		p.set(k, b * (p.get(k) as Vector3))
+	p.elbow_l = (elbows[0] as Vector3) - (r.shoulder(p, 1.0) + p.hand_l) * 0.5
+	p.elbow_r = (elbows[1] as Vector3) - (r.shoulder(p, -1.0) + p.hand_r) * 0.5
+	p.grip_l = p.bat_down
+	p.grip_r = p.bat_down
+
+
+## The trunk bends about the hips, forward for a positive angle, and takes arms and head along.
+func _bow(p: Pose, a: float) -> void:
+	var hips := Basis.from_euler(p.hips_turn, EULER_ORDER_YXZ)
+	var chest := Basis.from_euler(p.chest_turn, EULER_ORDER_YXZ)
+	# Away from the bowler is back, whichever way he looks.
+	var b := Basis(Vector3(0, 0, 1), -a)
+	var c := p.hips + Vector3(0, 0.05, 0)
+	var elbows := []
+	for side in 2:
+		var hand: Vector3 = p.hand_l if side == 0 else p.hand_r
+		elbows.append(c + b * (Rig.bend(r.shoulder(p, 1.0 if side == 0 else -1.0), hand, r.upper, r.fore, p.elbow_l if side == 0 else p.elbow_r)[0] - c))
+	p.hips_turn = (Basis(Vector3(0, 0, 1), -a * 0.4) * hips).get_euler(EULER_ORDER_YXZ)
+	p.chest_turn = (b * chest).get_euler(EULER_ORDER_YXZ)
+	for k: String in ["bat_at", "hand_l", "hand_r"]:
+		p.set(k, c + b * ((p.get(k) as Vector3) - c))
+	for k: String in ["bat_down", "bat_face", "point_l", "point_r"]:
+		p.set(k, b * (p.get(k) as Vector3))
+	p.elbow_l = (elbows[0] as Vector3) - (r.shoulder(p, 1.0) + p.hand_l) * 0.5
+	p.elbow_r = (elbows[1] as Vector3) - (r.shoulder(p, -1.0) + p.hand_r) * 0.5
+	p.grip_l = p.bat_down
+	p.grip_r = p.bat_down
+
+
+func _film(t: float) -> PackedFloat32Array:
+	var i := clampi(_t.bsearch(t) - 1, 0, _t.size() - 2)
+	return Clip.between(_rows[i], _rows[i + 1], clampf((t - _t[i]) / (_t[i + 1] - _t[i]), 0.0, 1.0))
+
+
+## When a foot of the film is on its way: from and to.
+func _stride(c: int) -> Vector2:
+	var from := 9.0
+	var to := -9.0
+	for i in range(3, _t.size() - 3):
+		if _t[i] < -0.75 or _t[i] > 0.02:
+			continue
+		var v := Vector2(_rows[i + 3][c] - _rows[i - 3][c], _rows[i + 3][c + 2] - _rows[i - 3][c + 2]).length() / (_t[i + 3] - _t[i - 3])
+		if v > 0.55:
+			from = minf(from, _t[i])
+			to = maxf(to, _t[i])
+	return Vector2(from, to)
+
+
+const ENTER := [-0.52, -0.27]            # our stance goes over into the film
+
+
+const SWEET := 0.62
+
+
+func _sweet(p: Pose) -> Vector3:
+	return p.bat_at + p.bat_down * SWEET + p.bat_face * 0.055
+
+
+func _between_shoulders(p: Pose) -> Vector3:
+	return (r.shoulder(p, 1.0) + r.shoulder(p, -1.0)) * 0.5
+
+
+func _shift(p: Pose, v: Vector3, feet: bool) -> void:
+	for k: String in ["hips", "look", "bat_at", "hand_l", "hand_r"]:
+		p.set(k, (p.get(k) as Vector3) + v)
+	if feet:
+		p.foot_l += Vector3(v.x, 0, v.z)
+		p.foot_r += Vector3(v.x, 0, v.z)
+
+
+## An arm that is nearly straight says little about its elbow: the moments before and after say more.
+func _soft_elbows(all: Array[Pose], times: PackedFloat32Array) -> void:
+	for side in 2:
+		var bows: Array[Vector3] = []
+		for p in all:
+			var from := r.shoulder(p, 1.0 if side == 0 else -1.0)
+			var line := ((p.hand_l if side == 0 else p.hand_r) - from).normalized()
+			var e := p.elbow_l if side == 0 else p.elbow_r
+			e -= line * line.dot(e)
+			bows.append(e * minf(1.0, e.length() / 0.06))
+		for i in all.size():
+			var sum := Vector3()
+			for o in range(maxi(0, i - 16), mini(all.size(), i + 17)):
+				sum += bows[o] * exp(-0.5 * pow((times[o] - times[i]) / 0.030, 2.0))
+			if side == 0:
+				all[i].elbow_l = sum.normalized()
+			else:
+				all[i].elbow_r = sum.normalized()
+
+
+## A higher or lower ball: arms and bat turn together about the shoulders, as one swings lower or higher. So no wrist and no elbow changes.
+func make(old: Clip, ball: Vector3) -> Array[Pose]:
+	var mid := Clip.pose(_film(0.0))
+	var body := Vector3(ball.x - _hit.x, clampf((ball.y - _hit.y) * 0.34, -0.12, 0.07), ball.z - _hit.z)
+	var turn := Quaternion()
+	for again in 12:
+		var p := mid.copy()
+		_shift(p, body, true)
+		var s := _between_shoulders(p)
+		var v0 := _sweet(p) - s
+		var v1 := ball - s
+		turn = Quaternion(v0.normalized(), v1.normalized())
+		# What the length of the arms can't do, the step does.
+		var miss := v1 - v1.normalized() * v0.length()
+		body += Vector3(miss.x, clampf(miss.y, -0.02, 0.02), miss.z) * 0.8
+		body.y = clampf(body.y, -0.17, 0.10)
+	var axis := turn.get_axis().normalized() if turn.get_angle() > 0.0005 else Vector3.RIGHT
+	var angle := turn.get_angle()
+	var ready_ := old.at(-0.56)
+	var steps := []
+	for s in 2:
+		var w := _stride(12 + s * 3)
+		if w.y - w.x < 0.07:
+			w = Vector2(-0.50, -0.37) if s == 1 else Vector2(-0.40, -0.24)
+		steps.append(Vector2(clampf(w.x, -0.56, -0.24), clampf(w.y, -0.40, 0.0)))
+	var out: Array[Pose] = []
+	var times := Clip.moments()
+	var shots: Array[Pose] = []
+	for t in times:
+		var p := Clip.pose(_film(clampf(_when(t), _t[0], _t[_t.size() - 1])))
+		_shift(p, body, true)
+		# Low balls are played low from the step on, and he comes up after it.
+		var a := angle * (smoothstep(-0.26, -0.03, t) if t < 0.0 else 1.0 - smoothstep(0.02, 0.165, t))
+		_swing(p, _between_shoulders(p), Basis(axis, a))
+		shots.append(p)
+	_soft_elbows(shots, times)
+	for i in times.size():
+		var t := times[i]
+		var p := shots[i]
+		var q := Clip.row(p)
+		var k := smoothstep(ENTER[0], ENTER[1], t)
+		if k < 1.0:
+			var was := ready_ if t > -0.56 else old.at(t)
+			var film_foot := [q.slice(12, 15), q.slice(15, 18)]
+			q = Clip.between(was, q, k)
+			for s in 2:
+				var u := smoothstep(steps[s].x, steps[s].y, t)
+				for c in 3:
+					q[12 + s * 3 + c] = lerpf(was[12 + s * 3 + c], film_foot[s][c], u)
+				q[13 + s * 3] = maxf(q[13 + s * 3], 0.075 + 0.065 * sin(PI * u))
+			# The body stays over its feet while they find their new place.
+			var here := Vector3((q[12] + q[15]) * 0.5, 0, (q[14] + q[17]) * 0.5)
+			var a_ := Vector3(was[0] - (was[12] + was[15]) * 0.5, 0, was[2] - (was[14] + was[17]) * 0.5)
+			var f_ := Clip.row(p)
+			var b_ := Vector3(f_[0] - (f_[12] + f_[15]) * 0.5, 0, f_[2] - (f_[14] + f_[17]) * 0.5)
+			var over_ := here + a_.lerp(b_, k) - Vector3(q[0], 0, q[2])
+			for c: int in [0, 9, 30]:
+				q[c] += over_.x
+				q[c + 2] += over_.z
+		for s in 2:
+			q[13 + s * 3] = maxf(q[13 + s * 3], 0.075)
+		out.append(Clip.pose(q))
+	for p in out:
+		view.batter.stand(p)
+		for side in 2:
+			var from := r.shoulder(p, 1.0 if side == 0 else -1.0)
+			var hand: Vector3 = p.hand_l if side == 0 else p.hand_r
+			var e: Vector3 = Rig.bend(from, hand, r.upper, r.fore, p.elbow_l if side == 0 else p.elbow_r)[0] - (from + hand) * 0.5
+			if side == 0:
+				p.elbow_l = e
+			else:
+				p.elbow_r = e
+	_soft_elbows(out, times)
+	_free_ribs(out, times)
+	return out
+
+
+## His chest was not ours: where an upper arm would lie in our ribs, its elbow goes a little out, softly over the whole movement.
+func _free_ribs(all: Array[Pose], times: PackedFloat32Array) -> void:
+	for side in 2:
+		var off := PackedFloat32Array()
+		for p in all:
+			var from := r.shoulder(p, 1.0 if side == 0 else -1.0)
+			var hand: Vector3 = p.hand_l if side == 0 else p.hand_r
+			var line := (hand - from).normalized()
+			var e: Vector3 = p.elbow_l if side == 0 else p.elbow_r
+			var best := 0.0
+			var least := 1e9
+			for k in range(-14, 15):
+				var a := k * 0.075
+				var deep := maxf(0.0, r.in_ribs(from, hand, e.rotated(line, a)) - 0.012)
+				var c := 90.0 * deep * deep + 4.0 * deep + 0.09 * a * a
+				if c < least:
+					least = c
+					best = a
+			off.append(best)
+		for i in all.size():
+			var sum := 0.0
+			var w := 0.0
+			for o in range(maxi(0, i - 16), mini(all.size(), i + 17)):
+				var k := exp(-0.5 * pow((times[o] - times[i]) / 0.032, 2.0))
+				sum += off[o] * k
+				w += k
+			var p := all[i]
+			var from := r.shoulder(p, 1.0 if side == 0 else -1.0)
+			var line := ((p.hand_l if side == 0 else p.hand_r) - from).normalized()
+			if side == 0:
+				p.elbow_l = p.elbow_l.rotated(line, sum / w * smoothstep(-0.50, -0.32, times[i]))
+			else:
+				p.elbow_r = p.elbow_r.rotated(line, sum / w * smoothstep(-0.50, -0.32, times[i]))

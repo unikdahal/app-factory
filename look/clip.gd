@@ -6,7 +6,7 @@ extends RefCounted
 ## Three numbers each. bat_*: as the body stands; w_* and p_*: wrist and fingers as the bat sees them; e_*: to which side the elbow points.
 const FIELDS := ["hips", "hips_turn", "chest_turn", "look", "foot_l", "foot_r", "toe_l", "toe_r", "knee_l", "knee_r",
 	"bat_at", "bat_down", "bat_face", "w_l", "w_r", "p_l", "p_r", "elbow_l", "elbow_r"]
-const WIDE := 19 * 3 + 2                 # and two more: how far the shoulders go along
+const WIDE := 19 * 3 + 2 + 7             # and more: how far the shoulders go along, and the shoulder blades of a film
 
 var ball := Vector3()                    # where the bat meets the ball in this movement
 var _low := PackedFloat32Array()
@@ -51,6 +51,10 @@ static func row(p: Pose) -> PackedFloat32Array:
 		out[i * 3 + 2] = v[i].z
 	out[57] = p.reach_l
 	out[58] = p.reach_r
+	for c in 3:
+		out[59 + c] = p.blade_l[c]
+		out[62 + c] = p.blade_r[c]
+	out[65] = p.blades
 	return out
 
 
@@ -72,6 +76,9 @@ static func pose(r: PackedFloat32Array) -> Pose:
 	p.grip_r = p.bat_down
 	p.reach_l = r[57]
 	p.reach_r = r[58]
+	p.blade_l = Vector3(r[59], r[60], r[61])
+	p.blade_r = Vector3(r[62], r[63], r[64])
+	p.blades = clampf(r[65], 0.0, 1.0)
 	p.level = 1.0
 	return p
 
@@ -119,7 +126,7 @@ func at(t: float) -> PackedFloat32Array:
 	var i := clampi(all.bsearch(t) - 1, 0, n - 2)
 	var k := clampf((t - all[i]) / (all[i + 1] - all[i]), 0.0, 1.0)
 	var out := PackedFloat32Array()
-	out.resize(_wide)
+	out.resize(maxi(_wide, WIDE))         # movements made without a film have no shoulder blades of their own
 	var a := i * _wide * 2
 	var b := a + _wide * 2
 	for c in _wide:

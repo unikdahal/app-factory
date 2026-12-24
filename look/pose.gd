@@ -18,6 +18,9 @@ var point_l := Vector3()       # where the fingers go. Zero: straight on from th
 var point_r := Vector3()
 var reach_l := 0.0            # how far the shoulder follows the hand
 var reach_r := 0.0
+var blade_l := Vector3()       # the shoulder blade as it was in a film, turned against the chest
+var blade_r := Vector3()
+var blades := 0.0             # 1: the shoulder blades are as in the film, 0: they go along with the arm
 var loose := 0.0              # how far the wrists may roll the bat about itself: 0 the face stays as it is, 1 it goes as the hands go
 var open := 0.0               # how long the front arm of a batter must at least be, as a part of its length
 var fist := 0.0               # how far the fingers of empty hands are closed
@@ -32,7 +35,7 @@ var bat_down := Vector3(0, -1, 0)   # from the handle to the toe of the bat
 var bat_face := Vector3(0, 0, 1)    # out of the flat side
 
 const PLACES := ["hips", "hips_turn", "chest_turn", "look", "hand_l", "hand_r", "elbow_l", "elbow_r", "grip_l", "grip_r", "point_l", "point_r",
-	"foot_l", "foot_r", "toe_l", "toe_r", "knee_l", "knee_r", "bat_at", "bat_down", "bat_face"]
+	"foot_l", "foot_r", "toe_l", "toe_r", "knee_l", "knee_r", "bat_at", "bat_down", "bat_face", "blade_l", "blade_r"]
 
 
 func copy() -> Pose:
@@ -59,6 +62,9 @@ func mix(a: Pose, b: Pose, k: float) -> void:
 	point_r = a.point_r.lerp(b.point_r, k)
 	reach_l = lerpf(a.reach_l, b.reach_l, k)
 	reach_r = lerpf(a.reach_r, b.reach_r, k)
+	blade_l = a.blade_l.lerp(b.blade_l, k)
+	blade_r = a.blade_r.lerp(b.blade_r, k)
+	blades = lerpf(a.blades, b.blades, k)
 	fist = lerpf(a.fist, b.fist, k)
 	loose = lerpf(a.loose, b.loose, k)
 	open = lerpf(a.open, b.open, k)
@@ -94,6 +100,9 @@ func mirrored() -> Pose:
 	p.point_r = point_l * m
 	p.reach_l = reach_r
 	p.reach_r = reach_l
+	p.blade_l = blade_r * t
+	p.blade_r = blade_l * t
+	p.blades = blades
 	p.fist = fist
 	p.loose = loose
 	p.open = open
@@ -118,6 +127,7 @@ static func gap(a: Pose, b: Pose) -> Pose:
 	p.level = a.level - b.level
 	p.reach_l = a.reach_l - b.reach_l
 	p.reach_r = a.reach_r - b.reach_r
+	p.blades = a.blades - b.blades
 	p.fist = a.fist - b.fist
 	p.loose = a.loose - b.loose
 	p.open = a.open - b.open
@@ -142,6 +152,9 @@ func plus(g: Pose, k: float) -> Pose:
 	p.point_r = point_r + g.point_r * k
 	p.reach_l = reach_l + g.reach_l * k
 	p.reach_r = reach_r + g.reach_r * k
+	p.blade_l = blade_l + g.blade_l * k
+	p.blade_r = blade_r + g.blade_r * k
+	p.blades = clampf(blades + g.blades * k, 0.0, 1.0)
 	p.fist = fist + g.fist * k
 	p.loose = clampf(loose + g.loose * k, 0.0, 1.0)
 	p.open = open + g.open * k

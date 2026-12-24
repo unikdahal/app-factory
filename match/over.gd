@@ -216,6 +216,7 @@ func next_ball(first := false) -> void:
 	on_him = false
 	_pace.fill(0.0)
 	_feet = 0.0
+	_step = null
 	_cut = 0.0
 	_lands = -1.0
 	view.batter.soft = Rig.SOFT
@@ -1253,6 +1254,9 @@ func _batter_waits(dt: float, show := true) -> void:
 
 
 var _tap_t := 0.0
+var _step: Swing                         # how he goes to meet a full ball
+const STEP_FROM := -0.47
+const STEP_TO := -0.205
 
 
 
@@ -1281,6 +1285,17 @@ func _show_batter(t: float) -> void:
 	if _feet > 0.0:
 		var q := Pose.new()
 		var ball_z: float = _ball["to"][0] - _move_to * STEP_ASIDE
+		if _ball["length"] != BallRule.Length.SHORT:
+			# The step to a full ball is the one of the real shot. So whatever he plays, he is already on his way.
+			if _step == null:
+				_step = Swing.new()
+				_step.aim("straight_drive", Vector3(0.12, _ball["to"][1], ball_z))
+				if view.batter_solved != null:
+					_step.come_from(Clip.row(view.batter_solved), STEP_FROM, 0.20)
+			q = _step.at(lerpf(STEP_FROM, STEP_TO, _feet))
+			_bat_pose = q
+			view.pose_solved(q)
+			return
 		var goal := Moves.set_feet(_ball["length"], ball_z)
 		if _lift < 0.5:
 			goal.bat_at = _bat_pose.bat_at
