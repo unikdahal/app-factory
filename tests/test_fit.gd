@@ -79,6 +79,7 @@ func test_the_game_needs_no_tools() -> void:
 		for file in DirAccess.get_files_at("res://" + folder):
 			if file.ends_with(".gd"):
 				var text := FileAccess.get_file_as_string(("res://" + folder).path_join(file))
+				text = RegEx.create_from_string("\"[^\"\\n]*\"|#[^\\n]*").sub(text, "", true)      # not what is only said
 				for c in home:
 					t.ok(RegEx.create_from_string("\\b%s\\b" % c).search(text) == null, "%s needs %s" % [file, c])
 
