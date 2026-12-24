@@ -65,6 +65,8 @@ func song(name_: String, db := -9.0) -> void:
 	if name_ == _song_name:
 		return
 	_song_name = name_
+	if name_ != "" and Phone.other_music():
+		name_ = ""                             # somebody listens to his own music: ours stays silent
 	if _song_fade != null:
 		_song_fade.kill()
 	_song_fade = create_tween()

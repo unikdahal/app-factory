@@ -266,5 +266,9 @@
 	"balls_n": "%d balls",
 	"go_on_match": "Go on batting",
 	"star_left_one": "One star is still hidden in this match.",
-	"star_left": "%d stars are still hidden in this match."
+	"star_left": "%d stars are still hidden in this match.",
+	"left_well": "Well left!",
+	"with_you_line": "Your timing is easier now",
+	"tap_on": "Tap to go on",
+	"easier_today": "%s bowls a little slower today"
 }

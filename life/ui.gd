@@ -268,6 +268,15 @@ static func thousands(n: int) -> String:
 	return s if s.length() < 4 else s.substr(0, s.length() - 3) + "," + s.substr(s.length() - 3)
 
 
+## The strip at the lower edge that belongs to the phone and its gestures.
+static func low_edge(c: Control) -> float:
+	if not OS.has_feature("android"):
+		return 14.0
+	var glass := DisplayServer.window_get_size()
+	var px := c.get_viewport_rect().size.x / maxf(1.0, glass.x)
+	return clampf((glass.y - DisplayServer.get_display_safe_area().end.y) * px + 6.0, 14.0, 60.0)
+
+
 static func top_notch(c: Control) -> float:
 	var px := c.get_viewport_rect().size.x / maxf(1.0, DisplayServer.window_get_size().x)
 	return maxf(10.0, DisplayServer.get_display_safe_area().position.y * px) if OS.has_feature("android") else 10.0

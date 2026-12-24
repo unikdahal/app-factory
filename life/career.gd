@@ -285,7 +285,7 @@ static func player(plan := {}) -> Dictionary:
 static func goals(today := "") -> Dictionary:
 	var day := today if today != "" else Time.get_date_string_from_system()
 	var g: Dictionary = Store.fetch("goals", {})
-	if g.get("day", "") != day:
+	if String(g.get("day", "")) < day:                 # a clock that is set back brings no new goals
 		var pick := day.hash() % 3
 		g = {"day": day, "list": [
 			{"what": "fours", "need": 4 + pick, "have": 0, "coins": 40, "paid": false},

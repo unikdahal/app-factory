@@ -34,6 +34,7 @@ var _again := ""
 var _again_t := 0.0
 var _fly := {}                       # runs on their way from the field up to the board
 var _landed := 0                     # runs that have arrived before the ball is counted
+var count_in := 0                     # three, two, one
 var _fire := 9.0                     # seconds since the street came with you
 var _warm := 0.0                     # what the clapping bar shows
 var _run: Button
@@ -155,7 +156,7 @@ func word(g: OverPlay, r: Dictionary, at: Vector3) -> void:
 		BallRule.Contact.PERFECT: key = "perfect"
 		BallRule.Contact.GOOD: key = "good" if absf(r.t) < 34.0 * r.window else side
 		BallRule.Contact.BLOCKED: key = "blocked"
-		BallRule.Contact.LEFT: key = "left"
+		BallRule.Contact.LEFT: key = "left_well" if r.out == BallRule.Out.NO and absf(float(g._ball["line"])) > 0.55 else "left"
 	if r.contact != BallRule.Contact.PERFECT and r.stroke > BallRule.Stroke.BLOCK and r.suit < 0.45:
 		key = "wrong_side"
 	var p := g.cam.unproject_position(at)
@@ -293,6 +294,8 @@ func _draw_story() -> void:
 		var u := clampf((_again_t - 0.25) / 0.45, 0.0, 1.0)
 		u = 1.0 - pow(1.0 - u, 3.0)
 		_over.draw_rect(Rect2(24, size.y - 84.0, 5, 54.0 * k), Color(Ui.GOLD, k))
+		var tap: String = Words.say("tap_on")
+		_over.draw_string(Ui.font(), Vector2(size.x - 24.0 - Ui.font().get_string_size(tap, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, size.y - 46.0), tap, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(Color.WHITE, 0.75 * u))
 		_over.draw_string(h, Vector2(42.0 - 40.0 * (1.0 - u), size.y - 44.0), _again, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color(Ui.GOLD, u))
 	# Where the batter has moved to.
 	if game != null and absf(game._move_to) > 0.01 and game.state in [OverPlay.State.WAIT, OverPlay.State.RUN_UP]:
@@ -350,6 +353,14 @@ func _process(real_dt: float) -> void:
 	_over.queue_redraw()
 	if game != null and game.state == OverPlay.State.AFTER:
 		_board.queue_redraw()
+	if game != null:
+		# A ball high in the air is more important than the board in front of it.
+		var b := game.view.ball
+		var under := false
+		if game.state == OverPlay.State.AFTER and b.visible and not game.cam.is_position_behind(b.position):
+			var p := game.cam.unproject_position(b.position)
+			under = Rect2(0, 0, size.x, top + WALL + 16).has_point(p)
+		_board.modulate.a = move_toward(_board.modulate.a, 0.30 if under else 1.0, dt * 6.0)
 
 
 func _draw_board() -> void:
@@ -630,6 +641,8 @@ var _glow: GradientTexture2D
 
 
 func _draw_street() -> void:
+	if count_in > 0 and _again == "" and _summary.is_empty():
+		_text(str(count_in), Vector2(size.x * 0.5, size.y * 0.42), 92, Ui.GOLD, 1.0)
 	if game.opening or game.on_him or not _summary.is_empty() or _again != "":
 		return
 	var h := 132.0
@@ -659,9 +672,10 @@ func _draw_street() -> void:
 			_glow.width = 128
 			_glow.height = 256
 		_over.draw_texture_rect(_glow, Rect2(Vector2(), size), false, Color(Ui.GOLD, (0.62 + 0.22 * beat) * (1.0 - shade)))
-	if _fire < 2.2:
-		var a := clampf(_fire / 0.12, 0.0, 1.0) * clampf((2.2 - _fire) / 0.4, 0.0, 1.0)
+	if _fire < 3.2:
+		var a := clampf(_fire / 0.12, 0.0, 1.0) * clampf((3.2 - _fire) / 0.4, 0.0, 1.0)
 		_text(Words.say("with_you"), Vector2(size.x * 0.5, size.y * 0.55), 32, Color(Ui.GOLD, a), 0.8)
+		_text(Words.say("with_you_line"), Vector2(size.x * 0.5, size.y * 0.55 + 32), 20, Color(Color.WHITE, a), 0.8)
 
 
 func _draw_rays(at: Vector2, k: float) -> void:

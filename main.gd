@@ -79,7 +79,10 @@ func _ready() -> void:
 	sheet = Sheet.new()
 	sheet.main = self
 	_layer.add_child(sheet)
-	hud.open_settings.connect(sheet.open)
+	hud.open_settings.connect(func() -> void:
+		# Between the last ball and its result nothing else may open.
+		if over.state != OverPlay.State.DONE or (over.plan.is_empty() and not over.opening):
+			sheet.open())
 	ask = AskCard.new()
 	ask.theme = hud.theme
 	ask.closed.connect(_play_on)
@@ -271,6 +274,7 @@ func play_match(i: int, again := false) -> void:
 			_keep_match()
 			if over.finished():
 				_match_over()
+		_show_hint()
 	if was.is_empty() and not again and not Career.seen(m.id):
 		tell(m.id, start, {"small": Words.say("episode") % (i + 1), "big": m.name})
 	else:
@@ -391,7 +395,9 @@ func take_settings() -> void:
 
 func _show_hint() -> void:
 	var text := ""
-	if over.balls_ever < 5:
+	if not over.plan.is_empty() and int(over.plan.get("lost", 0)) > 0 and over.results.size() < 2:
+		text = Words.say("easier_today") % Career.name_of(over.plan.vs)
+	elif over.balls_ever < 5:
 		text = Words.say(["how_flick_aid" if over.aid else "how_flick", "how_hold", "how_easy"][over.thumb.mode])
 	elif over.balls_ever < 10 and over.aid and over.thumb.mode == Thumb.Mode.FLICK:
 		text = Words.say("how_gap")
@@ -412,9 +418,10 @@ func _ball_done(r: Dictionary) -> void:
 		print("CC: ball %d stroke %d t %.0f contact %d runs %d out %d" % [over.balls_ever, r.touch.stroke, r.t, r.contact, r.runs, r.out])
 	if walker != null and over.balls_ever in [1, 3, 5]:
 		_look_at_myself()
-	Career.count("runs", int(r.runs))
-	Career.count("fours", int(r.four))
-	Career.count("perfect", int(r.contact == BallRule.Contact.PERFECT))
+	if not over.plan.is_empty():               # goals are for matches, not for practice
+		Career.count("runs", int(r.runs))
+		Career.count("fours", int(r.four))
+		Career.count("perfect", int(r.contact == BallRule.Contact.PERFECT))
 	Store.put("log", over.log_)
 	Store.put("balls", over.balls_ever)
 	Store.put("fit", over.fit.save())

@@ -100,7 +100,7 @@ func close() -> void:
 
 
 func _layout() -> void:
-	var low := 14.0
+	var low := Ui.low_edge(self)
 	_nav.position = Vector2(4, size.y - 70 - low)
 	_nav.size = Vector2(size.x - 8, 68)
 	var back: Panel = get_node("navback")

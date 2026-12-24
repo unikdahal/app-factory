@@ -135,6 +135,7 @@ func set_hand(h: float) -> void:
 
 func start_over(seed_value: int) -> void:
 	_bigs = 0
+	_sixes = 0
 	_film_this = false
 	_wants_replay = false
 	_owed = false
@@ -155,6 +156,10 @@ func again() -> void:
 		return
 	if not finished():
 		next_ball(true)
+		_ready_in = 2.1                        # three, two, one: nobody is thrown into the next ball
+
+
+var _ready_in := 0.0
 
 
 ## A ball that has been hit counts, also when the game is left while it still rolls. Nobody gets it back by closing the game.
@@ -291,6 +296,7 @@ func next_ball(first := false) -> void:
 				_tell("need%d" % k)
 	view.bowler.face(0)
 	hud.quiet()
+	_ready_in = 0.0
 	_go(State.WAIT)
 
 
@@ -585,7 +591,9 @@ func _process(real_dt: float) -> void:
 			_idle_people(dt)
 			_bowler_waits()
 			_batter_waits(dt)
-			if _since() > 0.30:
+			hud.count_in = ceili((_ready_in - _since()) / 0.7) if _ready_in > 0.0 else 0
+			if _since() > 0.30 + _ready_in:
+				hud.count_in = 0
 				_release = Phone.now_ms() + _run_up * 1000.0
 				_go(State.RUN_UP)
 			_go_home(dt)
@@ -745,8 +753,10 @@ func _play(t: float, now: float, dt: float) -> void:
 			# Once it is about the boy, once about the shot.
 			_film_this = false
 			if (_result.six or (_result.four and _last_perfect)) and not calm and not opening and not _early_tap and not driver.is_valid():
-				_film_this = _bigs % 2 == 1 and balls_ever > 6
-				_bigs += 1
+				# Not every good ball again: each six but the first, and every third of the perfect fours.
+				_film_this = balls_ever > 6 and (_sixes > 0 if _result.six else _bigs % 3 == 1)
+				_bigs += int(not _result.six)
+				_sixes += int(_result.six)
 			_say_result()
 		if _said and _cut <= 0.0 and t - _said_at > (0.25 if _early_tap else _time_to_look()):
 			_finish_ball()
@@ -780,7 +790,7 @@ func _time_to_look() -> float:
 		return 2.05 if not calm else 1.6
 	if _result.four:
 		return 1.45
-	return 0.85 if _called else (0.60 if _result.runs > 0 else 0.45)
+	return 0.75 if _called else (0.42 if _result.runs > 0 else 0.40)
 
 
 var _said_at := 0.0
@@ -800,7 +810,9 @@ func _before_bat(t: float, dt: float) -> void:
 	var at: float = _ball["bounce_at"]
 	var from := at - 0.32
 	var b: Array = _ball["bounce"]
-	view.show_mark(view.world(b[0], 0, b[2]), clampf((t - from) / 0.32, 0.0, 1.0),
+	# The place where it will land is clear at the beginning. From part to part one has to read it more from his hand.
+	var clear := lerpf(1.0, 0.30, clampf(float(_ground.level) / 0.20, 0.0, 1.0)) if aid else 0.30
+	view.show_mark(view.world(b[0], 0, b[2]), clampf((t - from) / 0.32, 0.0, 1.0), clear *
 		clampf((t - from) / 0.09, 0.0, 1.0) * clampf((at + 0.13 - t) / 0.13, 0.0, 1.0))
 	if t >= at and _once("bounce"):
 		sounds.play("ground_%d" % (_ball["seed"] % 3), -5.0)
@@ -867,6 +879,8 @@ func _past_the_bat(t: float) -> void:
 			if vibrate:
 				Phone.soften()
 		view.break_stumps(s, _ball["to"][0])
+		# Down to the stumps: one sees them fly.
+		_glide(Vector3(0.75 * view.hand, 1.15, 4.0), Vector3(0.0, 0.42, BallRule.STUMPS_Z - 0.2), 36.0, 0.55, 0.40, Clock.delta(get_process_delta_time()))
 		var p := _ball_place(there)
 		view.place_ball(p + Vector3(0.5 * s, maxf(-p.y + 0.04, 1.2 * s - 4.9 * s * s), 3.0 * s), s < 1.2)
 	else:
@@ -1749,6 +1763,10 @@ func _follow(ball: Vector3, s: float, dt: float) -> void:
 
 func _aim_camera() -> void:
 	cam.position = _cam_pos
+	# A perfect hit goes through the picture for a moment.
+	var shake := 0.010 * _kick * _kick if not calm and _last_perfect and state == State.AFTER else 0.0
+	cam.h_offset = shake * sin(_seen_ms * 0.13)
+	cam.v_offset = shake * sin(_seen_ms * 0.17 + 1.0)
 	cam.fov = _cam_fov * (1.0 + (0.012 * _kick if not calm else 0.0))
 	if _cam_pos.distance_to(_cam_look) > 0.1:
 		cam.look_at(_cam_look, Vector3.UP)
@@ -2006,6 +2024,7 @@ func _picture_clock(dt: float) -> float:
 ## A good hit again, slowly.
 var _film := Replay.new()
 var _film_this := false                   # after this ball comes a short replay
+var _sixes := 0
 var _bigs := 0                            # fours and sixes that were worth to be shown
 
 

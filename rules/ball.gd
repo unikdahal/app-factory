@@ -262,7 +262,7 @@ static func strike(b: Dictionary, touch: Dictionary, player: Dictionary, ground:
 	if b["testing"]:
 		q *= 0.90
 	r.quality = q
-	var spread := 2.0 + 3.0 * (1.0 - q)
+	var spread := 5.0 + 3.0 * (1.0 - q)
 	match stroke:
 		Stroke.PUSH:
 			r.speed = tune.push_v + tune.push_q * q
@@ -270,11 +270,11 @@ static func strike(b: Dictionary, touch: Dictionary, player: Dictionary, ground:
 		Stroke.NORMAL:
 			r.speed = tune.normal_v + tune.normal_q * q + 3.0 * player.power
 			r.rise = 5.0
-			spread = 2.0 + 11.0 * (1.0 - q)
+			spread = 6.0 + 9.0 * (1.0 - q)
 		Stroke.BIG:
 			r.speed = tune.big_v + tune.big_q * q + 3.5 * player.power
 			r.rise = 35.0
-			spread = 4.0 + 16.0 * (1.0 - q)
+			spread = 8.0 + 14.0 * (1.0 - q)
 	# The wrong shot for this ball, or a thick edge: little of the swing gets into the ball,
 	# and a big swing sends it up instead of far. Grounds are more and more strict about it.
 	var strict: float = ground.get("strict", 1.0)
