@@ -402,7 +402,8 @@ func _reach_out(ball: Vector3) -> Array:
 		var there := p.bat_at + p.bat_down * lerpf(SWEET, 0.36, smoothstep(0.55, 1.18, ball.y)) + p.bat_face * 0.055
 		var by := ball - there
 		var rise := clampf(by.y * 0.34, -0.12, 0.09)
-		return [Vector3(by.x, rise, by.z), Quaternion(), by.y - rise]
+		var aside := clampf(by.z * 0.2, -0.12, 0.12)
+		return [Vector3(by.x, rise, by.z - aside), Quaternion(), Vector3(0, by.y - rise, aside)]
 	var body := Vector3(ball.x - _hit.x, clampf((ball.y - _hit.y) * 0.34, -0.12, 0.07), ball.z - _hit.z)
 	var turn := Quaternion()
 	for again in 12:
@@ -416,7 +417,7 @@ func _reach_out(ball: Vector3) -> Array:
 		var miss := v1 - v1.normalized() * v0.length()
 		body += Vector3(miss.x, clampf(miss.y, -0.02, 0.02), miss.z) * 0.8
 		body.y = clampf(body.y, -0.17, 0.10)
-	return [body, turn, 0.0]
+	return [body, turn, Vector3()]
 
 
 ## A higher or lower ball: arms and bat turn together about the shoulders, as one swings lower or higher. So no wrist and no elbow changes.
@@ -424,7 +425,7 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 	var reach := _reach_out(ball)
 	var body: Vector3 = reach[0]
 	var turn: Quaternion = reach[1]
-	var lift: float = reach[2]
+	var lift: Vector3 = reach[2]
 	var axis := turn.get_axis().normalized() if turn.get_angle() > 0.0005 else Vector3.RIGHT
 	var angle := turn.get_angle()
 	var ready_ := old.at(-0.56)
@@ -445,8 +446,8 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 		_shift(p, body - Vector3(0, minf(body.y, 0.0) * 0.85 * smoothstep(0.04, 0.38, t) * (0.0 if how.film == "slog_sweep" else 1.0), 0), true)
 		var a := angle * (smoothstep(-0.26, -0.03, t) if t < 0.0 else 1.0 - smoothstep(0.02, 0.165, t))
 		_swing(p, _between_shoulders(p), Basis(axis, a))
-		if lift != 0.0:
-			var up := Vector3(0, lift * smoothstep(-0.26, -0.03, t) * (1.0 - 0.5 * smoothstep(0.05, 0.45, t)), 0)
+		if lift != Vector3():
+			var up := lift * smoothstep(-0.26, -0.03, t) * (1.0 - 0.5 * smoothstep(0.05, 0.45, t))
 			for k: String in ["bat_at", "hand_l", "hand_r"]:
 				p.set(k, (p.get(k) as Vector3) + up)
 			# Both elbows come up with the hands, the front one points at the bowler.
