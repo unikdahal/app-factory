@@ -259,6 +259,8 @@ The owner said that the bat was still held wrong, that no human moves his arms l
 
 The icon on the phone was still the first cartoon. It is now the same boy in the same night as the title (`tools/icon.py`).
 
+A script of the game may never use a class from `tools/`, `tests/` or `look/make/`: those folders don't go to the phone. The hands did, and the app had no match on it. `test_the_game_needs_no_tools` watches it now.
+
 A late swing leaves the feet where they are, and the trunk has a highest speed (`StreetView.pose_batter`): in three times 150 balls his head never moved faster than 14.3 m/s, without one jump.
 
 How to look: `tools/pic.sh what=film line=all angle=90 times=-0.1,0.6,0.06` draws every shot as a row, `what=play kind=play` a real ball.

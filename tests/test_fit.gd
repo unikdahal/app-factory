@@ -65,6 +65,24 @@ func test_saving_survives_a_broken_file() -> void:
 	Store.folder = "user://"
 
 
+## The folders with tools stay at home. A script of the game that asks for something from there works here and not on a phone.
+func test_the_game_needs_no_tools() -> void:
+	var home: Array[String] = []
+	for c in ProjectSettings.get_global_class_list():
+		for folder in ["res://tools/", "res://tests/", "res://look/make/"]:
+			if String(c.path).begins_with(folder):
+				home.append(c.class)
+	t.ok(home.size() > 0, "knows some tools")
+	for folder in ["", "look", "life", "match", "rules", "sound"]:
+		if folder != "" and not DirAccess.dir_exists_absolute("res://" + folder):
+			continue
+		for file in DirAccess.get_files_at("res://" + folder):
+			if file.ends_with(".gd"):
+				var text := FileAccess.get_file_as_string(("res://" + folder).path_join(file))
+				for c in home:
+					t.ok(RegEx.create_from_string("\\b%s\\b" % c).search(text) == null, "%s needs %s" % [file, c])
+
+
 func test_every_text_exists() -> void:
 	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/en.json"))
 	var finder := RegEx.create_from_string("Words\\.say\\(\"([a-z_]+)\"\\)")

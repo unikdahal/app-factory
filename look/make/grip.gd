@@ -6,12 +6,12 @@ class_name GripMaker
 ## A handle doesn't lie straight across a hand. It goes from the middle of the first finger down to the heel of the hand, so the hand
 ## leans toward the blade. `TILTS` says by how much.
 
-const TILTS := [-0.30, 0.0, 0.25, 0.50, 0.75]
+const TILTS := Rig.GRIP_TILTS                            # lives in the rig, because this folder doesn't go to the phone
 const THICK := [0.0092, 0.0085, 0.0088, 0.0082, 0.0072]
 const GROW := 1.03
 const WRAP := 0.0185                                     # half of the thickness of a bat handle
 static var miss := 0.0
-const ROW := 20                                          # thumb over the palm, 3 joints for each of 5 fingers, 4 fingers sideways
+const ROW := Rig.GRIP_ROW
 
 ## `rest`: the joints as they were made. Returns ROW angles for each side and tilt, then ROW for the fist of each side.
 static func table(rest: PackedVector3Array) -> PackedFloat32Array:

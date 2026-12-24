@@ -687,6 +687,12 @@ func _arm(first: int, shoulder_: Vector3, target: Vector3, pole: Vector3, grip: 
 	return Transform3D(_g[first + 2], wrist)
 
 
+## The angles of the fingers around a handle, worked out by look/make/grip.gd: for five ways the handle can lie across the hand,
+## thumb over the palm, 3 joints for each of 5 fingers, 4 fingers sideways.
+const GRIP_TILTS := [-0.30, 0.0, 0.25, 0.50, 0.75]
+const GRIP_ROW := 20
+
+
 ## Closes the fingers: 0 loose, 1 a fist. Around a handle they take the angles that were worked out for it.
 func _hand(side: int, k: float, grip := Vector3(), point := Vector3()) -> void:
 	var h: Basis = _g[7 + side * 3]
@@ -698,13 +704,13 @@ func _hand(side: int, k: float, grip := Vector3(), point := Vector3()) -> void:
 		# How far the handle lies across the hand.
 		var lies := 0.0 if point.length_squared() < 0.001 else asin(clampf(point.normalized().dot(grip.normalized()), -1.0, 1.0))
 		var t := 0
-		while t < 3 and lies > GripMaker.TILTS[t + 1]:
+		while t < 3 and lies > GRIP_TILTS[t + 1]:
 			t += 1
-		row = (side * 5 + t) * GripMaker.ROW
-		next = row + GripMaker.ROW
-		part = clampf((lies - GripMaker.TILTS[t]) / (GripMaker.TILTS[t + 1] - GripMaker.TILTS[t]), 0.0, 1.0)
+		row = (side * 5 + t) * GRIP_ROW
+		next = row + GRIP_ROW
+		part = clampf((lies - GRIP_TILTS[t]) / (GRIP_TILTS[t + 1] - GRIP_TILTS[t]), 0.0, 1.0)
 	else:
-		next = (10 + side) * GripMaker.ROW
+		next = (10 + side) * GRIP_ROW
 		part = k
 	for f in 5:
 		var first := 23 + side * 15 + f * 3

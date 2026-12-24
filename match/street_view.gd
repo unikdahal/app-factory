@@ -501,7 +501,7 @@ func _arm_cost(r: Rig, side: int, from: Vector3, at: Vector3, down: Vector3, fac
 		j = Rig.bend(from, _wrist, r.upper, r.fore, pole)
 		arm = (_wrist - j[0]).normalized()
 		if again == 0:
-			lean = clampf(0.40 + 0.5 * (asin(clampf(arm.dot(down), -1.0, 1.0)) - 0.55), GripMaker.TILTS[0], GripMaker.TILTS[4])
+			lean = clampf(0.40 + 0.5 * (asin(clampf(arm.dot(down), -1.0, 1.0)) - 0.55), Rig.GRIP_TILTS[0], Rig.GRIP_TILTS[4])
 	var thumb := (down - _dir * down.dot(_dir)).normalized()
 	var palm := _dir.cross(thumb) if side == 0 else thumb.cross(_dir)
 	var bend_ := asin(clampf(-arm.dot(palm), -1.0, 1.0))
