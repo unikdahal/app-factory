@@ -276,6 +276,12 @@ func poster(o: OverPlay) -> void:
 	if a.line == "bat":                                                     # before the last ball
 		r.transform = Transform3D(Basis(Vector3.UP, -0.35) * Basis(Vector3(0, 0, -1), Vector3.UP, Vector3(1, 0, 0)), Vector3(0.50, 0, 0.15))
 		o.view.pose_batter(Moves.ready(), false)
+	elif a.line == "icon":                                                  # for the icon: his face, the bat on his shoulder
+		r.transform = Transform3D(Basis(Vector3.UP, 0.42 + PI), Vector3())
+		p.look = Vector3(-1.2, 1.62, 9.0)
+		p.chest_turn = Vector3(-0.02, 0.10, 0.0)
+		r.face(1)
+		o.view.pose_runner(r, o.view.bat, p)
 	else:
 		o.view.pose_runner(r, o.view.bat, p)
 	for s in r._spots:
@@ -283,6 +289,14 @@ func poster(o: OverPlay) -> void:
 	o.cam.fov = 22.0
 	o.cam.position = Vector3(0.0, 1.05, 5.3)
 	o.cam.look_at(Vector3(0.0, 0.93, 0))
+	if a.line == "icon":
+		r._face = {"smile": 0.55, "up": 0.45}
+		for i in 40:
+			r._blink = 3.0
+			await process_frame
+		o.cam.fov = 12.4
+		o.cam.position = Vector3(0.075, 1.40, -4.2)
+		o.cam.look_at(Vector3(0.075, 1.475, 0))
 	for i in 4:
 		await process_frame
 	await grab("0")

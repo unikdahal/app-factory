@@ -257,6 +257,8 @@ The owner said that the bat was still held wrong, that no human moves his arms l
 | The title and the dream | Everything equally sharp, an empty ground | A ground as a fast lens sees it: only he is sharp, sixty thousand people are light (`stadium.py`, `tools/poster.py`). The second picture of the dream shows him at the bat |
 | The replay | One flat side view | `match/replay.gd`: the whole movement, very slow at the hit, then from the other side, then the ball's way |
 
+The icon on the phone was still the first cartoon. It is now the same boy in the same night as the title (`tools/icon.py`).
+
 A late swing leaves the feet where they are, and the trunk has a highest speed (`StreetView.pose_batter`): in three times 150 balls his head never moved faster than 14.3 m/s, without one jump.
 
 How to look: `tools/pic.sh what=film line=all angle=90 times=-0.1,0.6,0.06` draws every shot as a row, `what=play kind=play` a real ball.
