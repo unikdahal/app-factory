@@ -23,9 +23,9 @@ const FROM := {
 	"back_punch": {"film": "cover_drive", "up": 1, "way": 20.0, "turn": 0.75, "after": [0.060, 0.11], "soft": 0.85, "short": 0.42, "tall": 0.10, "lean": 0.16, "stay": -0.26},
 	"slog_sweep": {"film": "slog_sweep"},
 	"sweep": {"film": "slog_sweep", "way": -98.0, "turn": 0.6, "after": [0.22, 0.20]},
-	"cut": {"film": "cut", "stay": -0.18, "tall": 0.09},
-	"slash": {"film": "cut", "stay": -0.10, "way": 84.0, "turn": 0.8, "tall": 0.12, "quick": 1.15, "high": 0.35, "lean": 0.10},
-	"upper_cut": {"film": "cut", "stay": 0.0, "way": 118.0, "turn": 0.35, "tall": 0.15, "lean": 0.24, "high": 0.5},
+	"cut": {"film": "cut", "end": 0.27, "stay": -0.18, "tall": 0.09},
+	"slash": {"film": "cut", "end": 0.25, "stay": -0.10, "way": 84.0, "turn": 0.8, "tall": 0.12, "quick": 1.15, "high": 0.35, "lean": 0.10},
+	"upper_cut": {"film": "cut", "end": 0.17, "stay": 0.0, "way": 118.0, "turn": 0.35, "tall": 0.15, "lean": 0.24, "high": 0.5},
 	"late_cut": {"film": "cut", "stay": -0.02, "way": 125.0, "turn": 0.35, "tall": 0.05, "soft": 0.7, "after": [0.085, 0.10]},
 	"pull": {"film": "pull", "stay": -0.12, "wide": 0.10, "plant": 0.02},
 	"hook": {"film": "pull", "stay": -0.18, "wide": 0.12, "plant": 0.02, "way": -112.0, "turn": 0.8, "lean": 0.12, "quick": 1.12, "high": 0.10},
@@ -190,7 +190,10 @@ func _when(t: float) -> float:
 	if t > 0.0:
 		if how.has("after"):
 			return how.after[0] * (1.0 - exp(-t / float(how.after[1])))
-		return t * lerpf(float(how.get("quick", 1.0)), 1.0, smoothstep(0.08, 0.35, t))
+		var u := t * lerpf(float(how.get("quick", 1.0)), 1.0, smoothstep(0.08, 0.35, t))
+		if how.has("end") and u > float(how.end) - 0.10:
+			u = float(how.end) - 0.10 * exp(-(u - float(how.end) + 0.10) / 0.10)      # he comes to rest there
+		return u
 	# Soft hands: the bat comes to the ball and is already slow there.
 	var v: float = how.get("soft", how.get("quick", 1.0))
 	return t * lerpf(v, 1.0, smoothstep(0.05, 0.30, -t))
