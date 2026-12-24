@@ -294,6 +294,34 @@ func pose_batter(p: Pose, soft := true, fix := Vector3.ZERO) -> void:
 		if again == 1 or (a == Vector3() and b == Vector3()):
 			break
 		q.bat_at -= a if a.length() > b.length() else b
+	_present(q)
+
+
+## A finished pose: hands, elbows and bat are already worked out. Only the feet stand on this ground, and what a hand lacks to the
+## handle comes from the body.
+func pose_solved(q: Pose) -> void:
+	batter.careful = true
+	batter.plant(q, hand)
+	batter.stand(q)
+	for again in 2:
+		for side in 2:
+			var e := _short(batter, q, side)
+			if e != Vector3():
+				q.hips += e * Vector3(1.0, 0.6, 1.0)
+	for side in 2:
+		var e := _short(batter, q, side)
+		if e != Vector3():
+			q.bat_at -= e
+			q.hand_l -= e
+			q.hand_r -= e
+	_present(q)
+
+
+var batter_solved: Pose                   # what one sees, as for a right-hander
+
+
+func _present(q: Pose) -> void:
+	batter_solved = q
 	if hand < 0.0:
 		q = q.mirrored()
 	batter_shown = q
@@ -309,6 +337,10 @@ func pose_batter(p: Pose, soft := true, fix := Vector3.ZERO) -> void:
 var _from_shoulder := Vector3()
 
 
+## By how much an arm may be stretched. The workshop sets it to nothing.
+var slack := 0.045
+
+
 ## How far the place of a hand on the handle lies outside of what its arm can do: away from the shoulder if it is too far, toward it if
 ## it is too near.
 func _strain(r: Rig, q: Pose, down: Vector3, side: int) -> Vector3:
@@ -317,8 +349,8 @@ func _strain(r: Rig, q: Pose, down: Vector3, side: int) -> Vector3:
 	_from_shoulder = at - r.shoulder(q, 1.0 if side == 0 else -1.0)
 	var far := _from_shoulder.length()
 	var arm := r.upper + r.fore
-	if far > arm + 0.045:
-		return _from_shoulder * (1.0 - (arm + 0.045) / far)
+	if far > arm + slack:
+		return _from_shoulder * (1.0 - (arm + slack) / far)
 	var least := arm * (0.58 if side == 1 else maxf(0.58, q.open))
 	if far < least:
 		var out := (_from_shoulder / maxf(far, 0.01) + r.ahead() * 0.7).normalized()

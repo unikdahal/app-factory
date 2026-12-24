@@ -63,7 +63,7 @@ func step(over: OverPlay) -> bool:
 		o._ball = c[1]
 		_stroke = c[2]
 		_angle = c[3]
-		o._bowl = Moves.bowl(o._ball["kind"])
+		o._bowl = Motion.of("bowl/%d" % o._ball["kind"])
 	if o.state == OverPlay.State.FLIGHT and _sent != o._release:
 		var ideal: float = o._release + o._ball["flight"] * 1000.0 - BallRule.LEAD_MS + float(now_[2])
 		if Clock.ms() >= ideal:

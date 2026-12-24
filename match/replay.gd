@@ -4,7 +4,7 @@ extends RefCounted
 ## follow-through from another place, and at the end the way of the ball.
 
 var g: OverPlay
-var strip: Strip
+var swing: Swing
 var shots: Array[Dictionary] = []
 var n := -1
 var s := 0.0                              # film time, 0 is the moment of the hit
@@ -18,7 +18,8 @@ var _held := 0.0
 func begin(over: OverPlay, long: bool) -> void:
 	g = over
 	var a: Array = g._shot_args
-	strip = Batting.whole(a[0], a[1], a[2], a[3], a[4])
+	swing = Swing.new()
+	swing.aim(a[3], a[0])
 	var angle: float = a[1]
 	var off := angle > 12.0 and angle < 140.0
 	# First from the off side, where one sees his face and his hands. Not from the place the ball flies to.
@@ -79,7 +80,7 @@ func step(dt: float) -> bool:
 	g.view.show_mark(Vector3(), 0, 0)
 	g.view.batter.pace = _speed() if _held <= 0.0 else 0.0
 	if s < 0.80:
-		g.view.pose_batter(strip.at(s), false)
+		g.view.pose_solved(swing.at(s))
 	else:
 		g._lets_go(s, false)
 	_ball(t)

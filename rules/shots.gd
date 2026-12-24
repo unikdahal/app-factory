@@ -21,8 +21,8 @@ static func way(name_: String) -> float:
 
 
 static func name_of(b: Dictionary, stroke: int, angle: float) -> String:
-	var short_: bool = b["length"] == BallRule.Length.SHORT
 	var high: float = b["to"][1]
+	var short_: bool = b["length"] == BallRule.Length.SHORT and high > 0.45          # a ball that stays low is played like a full one
 	var big := stroke == BallRule.Stroke.BIG
 	if stroke == BallRule.Stroke.NONE:
 		return ""
@@ -36,11 +36,11 @@ static func name_of(b: Dictionary, stroke: int, angle: float) -> String:
 	if big and high < 0.25 and a > -78.0 and a < 30.0:
 		return "helicopter"
 	if a > 104.0:
-		return "upper_cut" if big else "late_cut"
+		return ("upper_cut" if high > 0.60 else "slash") if big else "late_cut"
 	if a > 72.0:
 		if short_:
 			return "upper_cut" if big else "cut"
-		return "slash" if big else ("reverse_sweep" if b["length"] == BallRule.Length.FULL else "cut")
+		return "slash" if big else ("reverse_sweep" if b["length"] == BallRule.Length.FULL else ("cut" if high > 0.45 else "late_cut"))
 	if a > 50.0:
 		if short_:
 			return "slash" if big else "cut"

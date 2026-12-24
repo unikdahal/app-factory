@@ -1,9 +1,14 @@
 extends SceneTree
 ## Turns the files that look/make/people/export.py writes into meshes of the game.
-## godot --headless --path . -s look/make/people.gd -- /folder/with/man/files
+## godot --headless --path . -s look/make/people.gd -- /folder/with/man/files [cloth]
+## With a name behind the folder only that part is written.
+
+var only := ""
 
 func _initialize() -> void:
 	var from := OS.get_cmdline_user_args()[0]
+	if OS.get_cmdline_user_args().size() > 1:
+		only = OS.get_cmdline_user_args()[1]
 	DirAccess.make_dir_recursive_absolute("res://look/people")
 	for f in DirAccess.get_files_at(from):
 		if f.ends_with(".man"):
@@ -70,7 +75,17 @@ func _one(path: String, who: String) -> void:
 				d[1] = a[Mesh.ARRAY_NORMAL]
 				d[2] = a[Mesh.ARRAY_TANGENT]
 				shapes.append(d)
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, shapes, {} if part.name == "skin" else lods)      # a face stays whole: far people have a body of their own
+		if not only.is_empty() and part.name != only:
+			continue
+		var flags := 0
+		if part.name == "cloth":
+			# Where each point of the cloth lies on a person who stands still: folds are drawn there (see cloth.gdshader).
+			var lies := PackedFloat32Array()
+			for v: Vector3 in a[Mesh.ARRAY_VERTEX]:
+				lies.append_array([v.x, v.y, v.z])
+			a[Mesh.ARRAY_CUSTOM0] = lies
+			flags = Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, shapes, {} if part.name == "skin" else lods, flags)      # a face stays whole: far people have a body of their own
 		if part.name == "skin":
 			m.set_meta("bones", PackedStringArray(head.bones))
 			var rest := PackedVector3Array()
@@ -81,6 +96,7 @@ func _one(path: String, who: String) -> void:
 			m.set_meta("sole", head.sole)
 			m.set_meta("top", head.top)
 		ResourceSaver.save(m, "res://look/people/%s_%s.res" % [who, part.name], ResourceSaver.FLAG_COMPRESS)
+		a[Mesh.ARRAY_CUSTOM0] = null
 		if not lods.is_empty() and part.name != "eyes":
 			_far(a, lods.values()[{"skin": 0, "cloth": 0, "hair": 1}[part.name]], who, part.name)
 	print("%s: %d parts, %d bytes left" % [who, head.parts.size(), b.size() - at[0]])

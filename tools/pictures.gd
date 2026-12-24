@@ -74,6 +74,8 @@ func run() -> void:
 			await each(o)
 		"ends":
 			await ends(o)
+		"library":
+			await library(o)
 		"play":
 			await play(o)
 		"shots":
@@ -114,7 +116,7 @@ func run() -> void:
 ## Time stands still between two pictures: the clock of the game is moved by hand.
 func strip(o: OverPlay) -> void:
 	o._ball = BallRule.make(o.ground, int(a.kind), int(a.length), float(a.line), false, 5)
-	o._bowl = Moves.bowl(int(a.kind))
+	o._bowl = Motion.of("bowl/%d" % int(a.kind))
 	o._ground = o.ground
 	var times: Array = []
 	if a.times == "":
@@ -447,8 +449,11 @@ func close_(o: OverPlay) -> void:
 				"ready": pose = Moves.ready()
 				"full": pose = Moves.set_feet(0, 0.16)
 				"short": pose = Moves.set_feet(2, 0.16)
-				_: pose = (_a_shot(q[0])[0] as Strip).at(float(q[1]))
-			o.view.pose_batter(pose, false)
+				_: pose = (_a_shot(q[0])[0] as Swing).at(float(q[1]))
+			if q.size() > 1:
+				o.view.pose_solved(pose)
+			else:
+				o.view.pose_batter(pose, false)
 		for i in 2:
 			await process_frame
 		var hands: Vector3 = (r.to_global(r.holds(0)) + r.to_global(r.holds(1))) * 0.5
@@ -482,7 +487,7 @@ func film_(o: OverPlay) -> void:
 		o.set_hand(float(a.hand))
 		Rig.cut()
 		var made := _a_shot(name_)
-		var st: Strip = made[0]
+		var st: Swing = made[0]
 		var ball: Vector3 = made[1]
 		var way := deg_to_rad(Shots.way(name_))
 		var next := float(span[0])
@@ -491,7 +496,7 @@ func film_(o: OverPlay) -> void:
 		RenderingServer.render_loop_enabled = false
 		while next <= float(span[1]) + 0.0001:
 			Clock.now += 1000.0 / 60.0
-			o.view.pose_batter(st.at(t), false)
+			o.view.pose_solved(st.at(t))
 			await process_frame
 			if t >= next - 0.0001:
 				var b := ball + (Vector3(1, -0.02, 0) * -9.0 * t * -1.0 if t < 0.0 else Vector3(cos(way), 0.25, sin(way)) * 14.0 * t)
@@ -534,12 +539,12 @@ func book_(o: OverPlay) -> void:
 	Clock.fixed = true
 	for name_: String in Shots.ALL:
 		Rig.cut()
-		var st: Strip = _a_shot(name_)[0]
+		var st: Swing = _a_shot(name_)[0]
 		var t := -0.12
 		while t < BEST[name_]:
 			Clock.now += 1000.0 / 60.0
 			t += 1.0 / 60.0
-			o.view.pose_batter(st.at(t), false)
+			o.view.pose_solved(st.at(t))
 			await process_frame
 		for s in r._spots:
 			s.visible = false
@@ -566,7 +571,7 @@ func action_(o: OverPlay) -> void:
 	r.position = Vector3(0, 0, -8)
 	r.rotation = Vector3.ZERO
 	var line: String = a.line
-	var st: Strip = {"bowl": Moves.bowl(int(a.kind)), "throw": Moves.throw_in(), "catch": Moves.catch_ball(2.0), "low": Moves.catch_ball(0.6), "dive": Moves.dive(0.7)}.get(line)
+	var st: Motion = {"bowl": Motion.of("bowl/%d" % int(a.kind)), "throw": Motion.of("throw"), "catch": Motion.between("catch", MoveLibrary.CATCH, 2.4), "low": Motion.between("catch", MoveLibrary.CATCH, 0.6), "dive": Motion.between("dive", MoveLibrary.DIVE, 0.7)}.get(line)
 	var span: Array = String(a.times).split(",") if a.times != "" else (["-0.60", "0.96", "0.12"] if line == "bowl" else ["0", "1", "0.125"])
 	var t := float(span[0])
 	var way := deg_to_rad(float(a.angle))
@@ -602,14 +607,14 @@ func shots_(o: OverPlay) -> void:
 		f.visible = false
 	for name_: String in (Shots.ALL if a.line == "0.5" else a.line.split(",")):
 		var made := _a_shot(name_)
-		var st: Strip = made[0]
+		var st: Swing = made[0]
 		var ball: Vector3 = made[1]
 		o.cam.fov = 34.0
 		o.cam.position = Vector3(3.1, 1.15, -2.3)
 		o.cam.look_at(Vector3(0.0, 0.92, -0.25))
 		for q: float in [-0.10, 0.0, 0.16, 0.42]:
 			Rig.cut()
-			o.view.pose_batter(st.at(q), false)
+			o.view.pose_solved(st.at(q))
 			o.view.place_ball(Vector3(-ball.z, ball.y, ball.x) if false else Vector3(ball.x, ball.y, -ball.z) if q <= 0.0 else Vector3(0, -3, 0))
 			for i in 2:
 				await process_frame
@@ -800,6 +805,54 @@ func hits(o: OverPlay) -> void:
 			if k > 0:
 				ball += 1
 			k = 99
+	RenderingServer.render_loop_enabled = true
+
+
+## Every finished shot of the library for every height, at the same moments. line = names or all, angle = where the eye stands
+func library(o: OverPlay) -> void:
+	main.hud.visible = false
+	o.paused = true
+	o.set_process(false)
+	Hours.set_to("day")
+	Hours.film(true, 2.0)
+	o.view.show_mark(Vector3(), 0, 0)
+	for r: Rig in o.view.fielders + o.view.watchers + [o.view.bowler, o.view.partner]:
+		r.visible = false
+	Clock.fixed = true
+	if float(a.hand) < 0.0:
+		o.view.set_hand(-1.0)
+	RenderingServer.render_loop_enabled = false
+	var at: Array = Array(String(a.times).split(",")).map(func(x: String) -> float: return float(x))
+	var n := 0
+	for name_: String in (Shots.ALL if a.line in ["all", "0.5"] else Array(String(a.line).split(","))):
+		for h in Swing.HEIGHTS.size():
+			if MoveLibrary.shot(name_, h, 1) == null or (a.has("h") and int(a.h) != h):
+				continue
+			var ball := Vector3(0.12, Swing.HEIGHTS[h], float(a.get("z", {"glance": -0.1, "pull": -0.1, "hook": -0.1, "sweep": -0.1, "slog_sweep": -0.1, "flick": -0.15, "pick_up": -0.15, "on_drive": -0.05, "lofted_on": -0.05}.get(name_, 0.16))))
+			var sw := Swing.new()
+			sw.aim(name_, ball)
+			Rig.cut()
+			var t := -0.9
+			var k := 0
+			while k < at.size():
+				Clock.now += 1000.0 / 120.0
+				t += 1.0 / 120.0
+				await process_frame
+				o.view.pose_solved(sw.at(t))
+				o.view.place_ball(Vector3(ball.z * o.view.hand, ball.y, -ball.x) + Vector3(0, 0, -5.0 * maxf(0.0, -t)), t <= 0.01)
+				if t < float(at[k]):
+					continue
+				var d := deg_to_rad(float(a.angle))
+				var mid := Vector3(-0.5 * o.view.hand, 0.92, 0.15)
+				o.cam.fov = 40.0
+				o.cam.position = mid + Vector3(sin(d) * o.view.hand, 0.10, -cos(d)) * float(a.get("far", "3.1"))
+				o.cam.look_at(mid, Vector3.UP)
+				RenderingServer.render_loop_enabled = true
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_jpg("res://%s_%02d_%s_%d_%02d.jpg" % [a.out, n, name_, roundi(Swing.HEIGHTS[h] * 100.0), k], 0.9)
+				RenderingServer.render_loop_enabled = false
+				k += 1
+			n += 1
 	RenderingServer.render_loop_enabled = true
 
 
@@ -1095,9 +1148,8 @@ func tour(o: OverPlay) -> void:
 
 ## A shot as it is played to a ball that suits it, and where that ball is met.
 func _a_shot(name_: String) -> Array:
-	var length: int = {"back_punch": 2, "cut": 2, "late_cut": 1, "slash": 1, "pull": 2, "hook": 2, "upper_cut": 2}.get(name_, 0)
 	var y: float = {"helicopter": 0.14, "sweep": 0.35, "slog_sweep": 0.35, "reverse_sweep": 0.35, "hook": 1.15, "pull": 1.0, "upper_cut": 1.15, "cut": 0.85, "back_punch": 0.85, "slash": 0.75}.get(name_, 0.45)
-	var stroke: int = BallRule.Stroke.BLOCK if name_ == "block" else BallRule.Stroke.PUSH if name_ in ["push", "glance"] else BallRule.Stroke.BIG if name_ in ["slash", "lofted_straight", "lofted_on", "inside_out", "pick_up", "hook", "upper_cut", "slog_sweep", "scoop", "helicopter"] else BallRule.Stroke.NORMAL
 	var ball := Vector3(0.10 if Shots.way(name_) < 0 else 0.22, y, 0.16)
-	var st := Batting.shot(Moves.set_feet(length, 0.16), 0.11, ball, Shots.way(name_), stroke, false, name_)
+	var st := Swing.new()
+	st.aim(name_, ball)
 	return [st, ball]

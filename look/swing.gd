@@ -1,0 +1,88 @@
+class_name Swing
+extends RefCounted
+## One stroke of the bat, played from the library of finished shots. The nearest finished movements are blended for the line of this
+## ball, and the last centimetres are made up so that the bat really meets it. Nothing else is worked out here.
+
+const LEAD := 0.21                       # the way down of the bat in the library
+const LINES := [-0.30, 0.0, 0.32]        # as in look/make/library.gd
+const HEIGHTS := [0.16, 0.40, 0.70, 1.18]
+
+var lead := LEAD
+var _a: Clip
+var _b: Clip
+var _k := 0.0
+var _by := Vector3()                     # from the ball of the library to this one
+var _gap := PackedFloat32Array()         # what he was doing when it began
+var _gap_from := 0.0
+var _gap_time := 0.1
+var _key := ""
+
+
+## False when the library doesn't know the shot.
+func aim(name_: String, ball: Vector3, missed := false) -> bool:
+	var h := 0
+	for i in HEIGHTS.size():
+		if absf(HEIGHTS[i] - ball.y) < absf(HEIGHTS[h] - ball.y):
+			h = i
+	var found := -1
+	for d: int in [0, 1, -1, 2, -2, 3, -3]:
+		if found < 0 and h + d >= 0 and h + d < HEIGHTS.size() and MoveLibrary.shot(name_, h + d, 1) != null:
+			found = h + d
+	if found < 0:
+		return false
+	var i := 0 if ball.z < LINES[1] else 1
+	_a = MoveLibrary.shot(name_, found, i)
+	_b = MoveLibrary.shot(name_, found, i + 1)
+	_k = clampf((ball.z - LINES[i]) / (LINES[i + 1] - LINES[i]), 0.0, 1.0)
+	_by = ball - _a.ball.lerp(_b.ball, _k)
+	_key = "%s/%d/%s" % [name_, found, missed]
+	return true
+
+
+## How far the ball of the library is from this one.
+func off() -> float:
+	return _by.length()
+
+
+## He comes from this pose, `s` seconds from the ball (negative), and has `time` to be in the movement.
+func come_from(was: PackedFloat32Array, s: float, time: float) -> void:
+	_gap = PackedFloat32Array()
+	var to := _row(s)
+	for i in to.size():
+		_gap.append(was[i] - to[i])
+	_gap_from = s
+	_gap_time = maxf(time, 0.02)
+
+
+func row(s: float) -> PackedFloat32Array:
+	var r := _row(s)
+	if not _gap.is_empty():
+		var left := 1.0 - (s - _gap_from) / _gap_time
+		if left <= 0.0:
+			_gap = PackedFloat32Array()
+		else:
+			left = left * left * (3.0 - 2.0 * left)
+			for i in r.size():
+				r[i] += _gap[i] * left
+	return r
+
+
+func at(s: float) -> Pose:
+	return Clip.pose(row(s))
+
+
+func _row(s: float) -> PackedFloat32Array:
+	var u := s * LEAD / lead if s < 0.0 else s
+	var r := Clip.between(_a.at(u), _b.at(u), _k)
+	# The body goes most of the way to the ball and stays there, the bat does the rest and only around the hit.
+	var body := Vector3(_by.x * 0.55, _by.y * 0.22, _by.z * 0.85) * smoothstep(-0.30, -0.02, u)
+	var w := exp(-pow(u / (0.13 if u < 0.0 else 0.17), 2.0))
+	var bat := body + (_by - body) * w
+	var feet := body * Vector3(1, 0, 1)
+	for c in 3:
+		r[c] += body[c]
+		r[9 + c] += body[c]
+		r[12 + c] += feet[c]
+		r[15 + c] += feet[c]
+		r[30 + c] += bat[c]
+	return r

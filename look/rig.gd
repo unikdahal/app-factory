@@ -117,6 +117,10 @@ func setup(name_: String, with_shadow := true, near := true) -> Rig:
 	cloth.set_shader_parameter("colours", tex.call("cloth_c"))
 	cloth.set_shader_parameter("bumps", tex.call("cloth_n"))
 	_part("cloth", load(far + "cloth.res"), cloth)
+	if near:
+		_folds = cloth
+		cloth.set_shader_parameter("joints", Vector4(rest[11].y, rest[2].y, rest[12].y, absf(rest[12].x)))
+		cloth.set_shader_parameter("own", float(who.hash() % 100) * 0.13)
 	var eye := Looks.shader("eye")
 	eye.set_shader_parameter("colours", tex.call("eye_c"))
 	_part("eyes", load(path + "eyes.res"), eye)
@@ -475,6 +479,8 @@ func plant(p: Pose, mirror := 1.0) -> void:
 		else:
 			p.foot_r = foot
 			p.toe_r = toe
+	# It holds for one picture only: who gets up after a dive stands on his feet again.
+	slides = false
 
 
 ## An elbow or a knee turns round the line of its limb only as fast as a joint can. Without that it may stand on the other side of the
@@ -589,6 +595,27 @@ func apply_now(p: Pose) -> void:
 		var q := _g[i] if parent < 0 else _g[parent].inverse() * _g[i]
 		skeleton.set_bone_pose_rotation(i, q.get_rotation_quaternion())
 	_posed = true
+	_fold()
+
+
+var _folds: ShaderMaterial = null
+
+
+## The cloth hears how the body stands, and lies in folds where it is squeezed or pulled.
+func _fold() -> void:
+	if _folds == null:
+		return
+	var turned := (_g[0].inverse() * _g[2]).get_euler(EULER_ORDER_YXZ)
+	_folds.set_shader_parameter("trunk", Vector4(turned.y, turned.x, -turned.z, 1.0))
+	var v := Vector4()
+	for s in 2:
+		v[s] = (_g[11 + s * 3].y).angle_to(_g[12 + s * 3].y)
+		v[2 + s] = (_g[0].y).angle_to(_g[11 + s * 3].y)
+	_folds.set_shader_parameter("limbs", v)
+	var up := Vector2()
+	for s in 2:
+		up[s] = smoothstep(-0.25, 0.75, (_g[5 + s * 3] * (rest[6 + s * 3] - rest[5 + s * 3])).normalized().dot(_g[2].y))
+	_folds.set_shader_parameter("arms", up)
 
 
 ## The dark place under each shoe. It gets smaller when the foot leaves the ground.

@@ -43,8 +43,9 @@ vec3 air(vec3 c, float distance_m) {
 
 // Soft light for people and things that move.
 vec3 around(vec3 n) {
-	vec3 side = SKY_SIDE * (0.72 + 0.55 * dot(n, vec3(-0.848, 0.0, -0.530)));
-	return mix(mix(GROUND_BACK, side, smoothstep(-0.9, 0.15, n.y)), SKY_UP * 1.15, smoothstep(0.0, 1.1, n.y)) * 0.70;
+	// The bright walls and the sunny sand throw light back at the side that looks away from the sun.
+	vec3 side = SKY_SIDE * (0.86 + 0.40 * dot(n, vec3(-0.848, 0.0, -0.530))) + GROUND_BACK * 0.16;
+	return mix(mix(GROUND_BACK * 1.25, side, smoothstep(-0.9, 0.25, n.y)), SKY_UP * 1.15, smoothstep(0.0, 1.1, n.y)) * 0.74;
 }
 
 // Is this place in the shade of a house? Follow the sunlight down to the ground and look there.

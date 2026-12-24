@@ -57,9 +57,8 @@ var _run_up := RUN_UP
 var _state_at := 0.0
 var _held := 0.0                          # ms of freeze since the release
 var _hold_until := 0.0
-var _bowl: Strip
-var _shot: Strip
-var _shot_from: Pose
+var _bowl: Motion
+var _shot: Swing
 var _swing := false                       # the flick has begun
 var _swing_ms := 0.0
 var _decided := false
@@ -199,7 +198,7 @@ func next_ball(first := false) -> void:
 		_ball = BallRule.make(g, BallRule.Kind.STRAIGHT, [0, 1, 0][balls_ever], [0.5, -0.6, -0.2][balls_ever], false, Dice.mix(_seed, n))
 	else:
 		_ball = BallRule.bowl(g, g.level, kinds, Dice.mix(_seed, n))
-	_bowl = Moves.bowl(_ball["kind"])
+	_bowl = Motion.of("bowl/%d" % _ball["kind"])
 	_result = {}
 	_shot = null
 	_swing = false
@@ -207,7 +206,6 @@ func next_ball(first := false) -> void:
 	_said = false
 	_held = 0.0
 	_waited = 0.0
-	_twist = null
 	waits = false
 	_tap_t = 0.0
 	_hold_until = 0.0
@@ -353,7 +351,6 @@ func _begin_swing(at_ms: float) -> void:
 	_swing = true
 	_swing_ms = _rel(at_ms) if not waits else _ball["flight"] * 1000.0 - BallRule.LEAD_MS + fit.used()
 	_decide_at = at_ms + BallRule.READ_MS
-	_shot_from = view.batter.shown()
 	var s := _swing_ms / 1000.0
 	var ideal_hit := s + BallRule.LEAD_MS / 1000.0 - fit.used() / 1000.0
 	var flight: float = _ball["flight"]
@@ -404,11 +401,25 @@ func _build_shot(stroke: int, angle: float, missed: bool) -> void:
 		at += Vector3(0.05, 0.10 if p[1] < 0.7 else -0.16, -0.10)
 	var lead := maxf(0.05, _contact - _swing_ms / 1000.0)
 	var name_ := Shots.name_of(_ball, stroke, angle)
-	_shot = Batting.shot(_shot_from, lead, at, angle, stroke, missed, name_)
+	var s := _t(_seen_ms) - _contact
+	var key := "%s %s" % [name_, missed]
+	if _shot == null:
+		_shot = Swing.new()
+		_shot.lead = lead
+		_shot.aim(name_, at, missed)
+		if view.batter_solved != null:
+			_shot.come_from(Clip.row(view.batter_solved), minf(s, -0.01), clampf(-s * 0.9, 0.05, 0.16))
+	elif key != _shot_key:
+		# The flick turned out different from its beginning: he changes over softly.
+		var was := _shot.row(s)
+		_shot.aim(name_, at, missed)
+		_shot.come_from(was, s, 0.09)
+	_shot_key = key
 	_shot_args = [at, angle, stroke, name_, int(_ball["length"])]
 
 
 var _shot_args := []
+var _shot_key := ""
 
 
 func _decide(s: Dictionary) -> void:
@@ -420,14 +431,7 @@ func _decide(s: Dictionary) -> void:
 	_result = BallRule.play(_ball, touch_, player, _ground, field, tune)
 	_result.touch = touch_
 	_result.size = s.size
-	var was := _shot
-	var hit_at := _contact
 	_build_shot(s.stroke, touch_.angle, _result.contact == BallRule.Contact.MISSED)
-	# The flick turned out different from its beginning: the body changes over softly, only the bat goes at once where the ball is.
-	_twist = null
-	if was != null:
-		_twist_at = _t(_seen_ms)
-		_twist = Pose.gap(was.at(_twist_at - hit_at), _shot.at(_twist_at - _contact))
 	_plan_throw()
 	if s.stroke != BallRule.Stroke.BLOCK:
 		fit.add_error(_result.t + player.fit_ms)
@@ -1251,23 +1255,12 @@ func _batter_waits(dt: float, show := true) -> void:
 var _tap_t := 0.0
 
 
-var _twist: Pose
-var _twist_at := 0.0
 
 
 func _show_batter(t: float) -> void:
 	if _shot != null:
 		var s := t - _contact
 		var p := _shot.at(s)
-		if _twist != null:
-			var left := 1.0 - (t - _twist_at) / 0.20
-			if left > 0.0:
-				left = left * left * (3.0 - 2.0 * left)
-				p = p.copy()
-				for part: String in ["hips", "hips_turn", "chest_turn", "foot_l", "foot_r", "toe_l", "toe_r", "knee_l", "knee_r"]:
-					p.set(part, p.get(part) + _twist.get(part) * left)
-			else:
-				_twist = null
 		_bat_pose = p
 		if _his_moment(t):
 			return
@@ -1277,7 +1270,7 @@ func _show_batter(t: float) -> void:
 		if s > (0.62 if calm_shot else 0.80):
 			_lets_go(s)
 		else:
-			view.pose_batter(p, s > 0.12)
+			view.pose_solved(p)
 		return
 	# He let it go, or it went past him: he looks round and stands up. When it hits the sticks, he knows it at once.
 	if state == State.AFTER and _decided and t > BallRule.time_at_stumps(_ball) + (0.10 if _result.out == BallRule.Out.BOWLED else 0.30):
@@ -1310,7 +1303,6 @@ func _lets_go(s: float, joy := true) -> void:
 		_ease_at = s
 		_joy_at = -1.0
 		_let_from = view.batter_shown.hips
-		_twist = null
 	var u := s - _ease_at
 	var beaten: bool = joy and (_result.out != BallRule.Out.NO or _result.contact == BallRule.Contact.MISSED)
 	var p := Moves.let_down(u, 0 if _result.out in [BallRule.Out.BOWLED, BallRule.Out.OVER_ROOF] or _ball["seed"] % 2 == 0 else 1, sin(_breath)) if beaten else Moves.at_ease(u, sin(_breath))
@@ -1500,27 +1492,27 @@ func _chase(s: float, ball: Vector3, dt: float) -> void:
 
 
 var _bowler_home := Vector3()
-var _throw := Moves.throw_in()
-var _catch: Strip
+var _throw := Motion.of("throw")
+var _catch: Motion
 var _catch_high := -1.0
 var _near_seed := -1
 var _near := 0
 
 
-func _catch_strip(high: float) -> Strip:
+func _catch_strip(high: float) -> Motion:
 	if absf(high - _catch_high) > 0.001:
 		_catch_high = high
-		_catch = Moves.catch_ball(clampf(high, 0.55, 2.5))
+		_catch = Motion.between("catch", MoveLibrary.CATCH, high)
 	return _catch
 
 
-var _dive: Strip
+var _dive: Motion
 var _dive_high := -1.0
 
-func _dive_strip(high: float) -> Strip:
+func _dive_strip(high: float) -> Motion:
 	if absf(high - _dive_high) > 0.001:
 		_dive_high = high
-		_dive = Moves.dive(high)
+		_dive = Motion.between("dive", MoveLibrary.DIVE, high)
 	return _dive
 
 

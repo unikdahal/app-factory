@@ -415,6 +415,17 @@ static func shot(from: Pose, lead: float, ball: Vector3, angle: float, stroke: i
 		var top := 1.07 if kind != Kind.PUNCH else 1.24
 		if soft or kind == Kind.BLOCK:
 			top = maxf(top, minf(y + 0.30, 1.32))                  # a dead bat stays upright, the elbow is high
+			# To a ball at his chest he stands up tall in the crease, on his toes, and drops the bat before his eyes.
+			var tall := smoothstep(0.86, 1.14, y)
+			top = lerpf(top, 1.47, tall)
+			sweet = lerpf(sweet, 0.35, tall)
+			hit.hips.y += 0.10 * tall
+			hit.hips.x -= 0.10 * tall
+			hit.chest_turn.x -= 0.26 * tall
+			foot_l.x -= 0.34 * tall
+			foot_l.y += 0.03 * tall
+			foot_r.x -= 0.10 * tall
+			hit.elbow_l = hit.elbow_l.lerp(Vector3(0.75, 0.35, 0.45), tall)
 		var least := clampf((top - y) / sweet, 0.30, 1.0)
 		if -upright.y > least:
 			var wide := smoothstep(-0.20, 0.15, z)                  # to the off side there is room for it, on his legs the hands go ahead

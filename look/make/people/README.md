@@ -4,7 +4,7 @@ Every person in the game is an invented adult or child of the story, always mode
 
 1. `cast.py name` builds one person in Blender (as a Python library): body, painted skin, single hairs of the brows, strand hair, cloth that is really draped, shoes. About two minutes each.
 2. `export.py` makes it light: fewer triangles, folds and shadows baked into pictures, 55 bones, six expressions. Result: `out/name.man` and seven pictures.
-3. `collar.py` lays the collar on the neck. Then `lods.py` adds lighter versions for people far away.
+3. `collar.py` lays the collar on the neck. Then `lods.py` adds lighter versions for people far away, and `mend.py` takes small dark slits out of the cloth.
 4. Copy the pictures to `look/people/`, then `godot --headless --path . -s look/make/people.gd -- <folder out>`.
 
 Needs: `pip install bpy trimesh embreex scipy opencv-python meshoptimizer`, `gcc -O3 -shared -fPIC raster.c -o raster.so -lm`,

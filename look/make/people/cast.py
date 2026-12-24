@@ -18,7 +18,7 @@ def fit(k, neck=.3):
             '*lowerarm-muscle-incr': .75 * k, '*lowerarm-scale-horiz-incr': .20 * k, '*hand-scale-incr': .08 * k, '*hand-fingers-diameter-incr': .25 * k, 'neck-scale-horiz-incr': .42 * k, 'neck-scale-vert-decr': .15 + .3 * neck, 'measure-waist-circ-decr': .10 * k,
             '*upperleg-muscle-incr': .45 * k, '*lowerleg-muscle-incr': .45 * k, 'buttocks-volume-incr': .15 * k}
 # A cricket shirt: it lies on the shoulders and falls from there, wide at the waist, with wide sleeves down to the elbow. The trousers are straight and rest on the shoe.
-SPORT = dict(shirt=dict(loose=.0185, sleeve=.72, hem=.045, skirt=.128, cut=[1.9, 1.85, 1.65, 1.15, .45, .10], extra=.060, straight=.02), trousers=dict(loose=.020, cut=[1.25, 1.15, 1.10, .95, .60, .10], extra=.045, up=.028))
+SPORT = dict(shirt=dict(loose=.0185, sleeve=.72, hem=.045, skirt=.082, cut=[1.9, 1.85, 1.65, 1.15, .45, .10], extra=.060, straight=.02), trousers=dict(loose=.020, cut=[1.25, 1.15, 1.10, .95, .60, .10], extra=.045, up=.028))
 P_ = {
  'you': (dict(seed=3, skin=(.56, .395, .285), body=body(1, .42, .70, .45, .56, .74), brow=1.5, details={**fit(1.0), 'nose-scale-horiz-incr':.15,'nose-scale-depth-incr':.25,'nose-hump-incr':.15,'*eye-scale-incr':.2,'eyebrows-trans-forward':.45,'head-square':.35,'chin-width-incr':.35,'chin-prominent-incr':.25,'chin-jaw-drop-incr':.2,'chin-height-incr':.2,'mouth-lowerlip-volume-incr':.15}), CROP,
    dict(shirt=(.04, .44, .47), second=(.94, .93, .88), panel=(.075, .15, .27), pattern='sport', number='14', trousers=(.17, .21, .33), pipe=(.90, .90, .87), twice=True, shoes=(.92, .92, .90), shoe2=(.05, .42, .45), sleeve=.72, dirt=.05, worn=.5, fine=2.4, tex=2048, skin_ratio=1.0, hands=1.0), dict(SPORT['shirt'], legs=SPORT['trousers'])),

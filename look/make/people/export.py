@@ -47,6 +47,8 @@ def weights(o, vi, P, fore):
         C = cos(o); d, i = LOWER['t'].query(C, k=4); q = LOWER['w'][i].mean(1); k = (1 - ss(LOWER['z'], LOWER['z'] + .10, C[:, 2])) * (1 - ss(.05, .10, d[:, 0])); W = W * (1 - k[:, None]) + q * k[:, None]
         # the end of a shirt is one piece round both legs: it goes over from one leg to the other little by little, and never tears in the middle
         LS = [BONES.index('leg_' + q) for q in 'lr']; T = W[:, LS].sum(1); r_ = ss(-.17, .17, C[:, 0]); W[:, LS[0]], W[:, LS[1]] = T * r_, T * (1 - r_)
+        # it hangs from the hips: a leg only pushes it a little from inside, and before the seat it hangs straight down
+        k = .42 * ss(.015, .11, np.abs(C[:, 0])); W[:, BONES.index('pelvis')] += W[:, LS].sum(1) * (1 - k); W[:, LS] *= k[:, None]
     if o.name.startswith(('shirt', 'trousers')):                              # the waist turns little by little, and shirt and trousers turn alike
         z = cos(o)[:, 2]; f = 1 - ss(fore['z'][0] - .01, fore['z'][0] + .10, z); LG = [BONES.index('leg_' + q) for q in 'lr']; T = W[:, :3].sum(1) + W[:, LG].sum(1) * (1 - f); W[:, LG] *= f[:, None]; a = ss(fore['z'][1] - .11, fore['z'][1] + .11, z); b = np.minimum(a, ss(fore['z'][2] - .11, fore['z'][2] + .11, z)); W[:, 0] = T * (1 - a); W[:, 1] = T * (a - b); W[:, 2] = T * b
     W = halves(W, cos(o)); W = W[vi]
