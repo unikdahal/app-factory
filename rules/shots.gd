@@ -30,6 +30,8 @@ static func name_of(b: Dictionary, stroke: int, angle: float) -> String:
 		return "block"
 	var a := DMath.wrap_deg(angle)
 	if stroke == BallRule.Stroke.PUSH:
+		if a < -60.0 and short_:
+			return "pull"                      # a ball at the ribs is rolled down along the ground
 		return "glance" if a < -60.0 else ("late_cut" if a > 104.0 else "push")
 	if absf(a) > 152.0:
 		return "scoop" if big else "ramp"

@@ -10,26 +10,26 @@ extends SceneTree
 const FROM := {
 	"cover_drive": {"film": "cover_drive"},
 	"straight_drive": {"film": "cover_drive", "way": 0.0, "turn": 0.72, "high": 0.10},
-	"on_drive": {"film": "cover_drive", "way": -28.0, "turn": 0.62, "high": -0.12},
+	"on_drive": {"film": "cover_drive", "way": -28.0, "turn": 0.66, "high": -0.12},
 	"square_drive": {"film": "cover_drive", "way": 74.0, "turn": 0.8, "low": 0.55},
 	"push": {"film": "cover_drive", "up": 1, "way": 30.0, "turn": 0.75, "after": [0.045, 0.10], "soft": 0.62},
 	"block": {"film": "cover_drive", "up": 1, "way": 8.0, "turn": 0.7, "after": [0.012, 0.05], "soft": 0.40, "close": 0.10},
 	"lofted_straight": {"film": "cover_drive", "way": 0.0, "turn": 0.70, "lean": 0.20, "quick": 1.22, "high": 0.22},
-	"lofted_on": {"film": "cover_drive", "way": -30.0, "turn": 0.62, "lean": 0.18, "quick": 1.22, "round": 0.5},
+	"lofted_on": {"film": "cover_drive", "way": -30.0, "turn": 0.64, "lean": 0.18, "quick": 1.22, "round": 0.5},
 	"inside_out": {"film": "cover_drive", "way": 40.0, "turn": 0.7, "lean": 0.16, "quick": 1.20, "room": 0.16},
-	"flick": {"film": "cover_drive", "way": -60.0, "turn": 0.50, "after": [0.20, 0.16], "short": 0.8, "tall": 0.03},
-	"pick_up": {"film": "cover_drive", "way": -62.0, "turn": 0.50, "lean": 0.16, "quick": 1.2, "short": 0.8, "tall": 0.03},
-	"glance": {"film": "cover_drive", "up": 1, "enter": [-0.55, -0.19], "steps": [Vector2(-0.46, -0.12), Vector2(-0.54, -0.18)], "way": -74.0, "turn": 0.52, "after": [0.050, 0.10], "soft": 0.62, "short": 0.6, "tall": 0.05},
+	"flick": {"film": "cover_drive", "way": -60.0, "turn": 0.68, "after": [0.20, 0.16], "short": 0.8, "tall": 0.03},
+	"pick_up": {"film": "cover_drive", "way": -62.0, "turn": 0.68, "lean": 0.16, "quick": 1.2, "short": 0.8, "tall": 0.03},
+	"glance": {"film": "cover_drive", "up": 2, "enter": [-0.55, -0.19], "steps": [Vector2(-0.46, -0.12), Vector2(-0.54, -0.18)], "way": -74.0, "turn": 0.60, "after": [0.050, 0.10], "soft": 0.62, "short": 0.6, "tall": 0.05},
 	"back_punch": {"film": "cover_drive", "up": 1, "way": 20.0, "turn": 0.75, "after": [0.060, 0.11], "soft": 0.85, "short": 0.42, "tall": 0.10, "lean": 0.16, "stay": -0.26},
-	"helicopter": {"film": "cover_drive", "way": -38.0, "turn": 0.60, "lean": 0.14, "quick": 1.30, "spin": 1.0, "tall": 0.05},
+	"helicopter": {"film": "cover_drive", "way": -38.0, "turn": 0.68, "lean": 0.14, "quick": 1.30, "spin": 1.0, "tall": 0.05},
 	"slog_sweep": {"film": "slog_sweep"},
 	"sweep": {"film": "slog_sweep", "way": -98.0, "turn": 0.6, "after": [0.22, 0.20]},
 	"cut": {"film": "cut", "end": 0.27, "stay": -0.18, "tall": 0.09},
 	"slash": {"film": "cut", "end": 0.25, "stay": -0.10, "way": 84.0, "turn": 0.8, "tall": 0.12, "quick": 1.15, "high": 0.35, "lean": 0.10},
 	"upper_cut": {"film": "cut", "end": 0.17, "stay": 0.0, "way": 118.0, "turn": 0.35, "tall": 0.15, "lean": 0.24, "high": 0.5},
 	"late_cut": {"film": "cut", "stay": -0.02, "way": 125.0, "turn": 0.35, "tall": 0.05, "soft": 0.7, "after": [0.085, 0.10]},
-	"pull": {"film": "pull", "stay": -0.12, "wide": 0.10, "plant": 0.02},
-	"hook": {"film": "pull", "stay": -0.18, "wide": 0.12, "plant": 0.02, "way": -112.0, "turn": 0.8, "lean": 0.12, "quick": 1.12, "high": 0.10},
+	"pull": {"film": "pull", "stay": -0.12, "wide": 0.10, "plant": 0.02, "stands": -0.30},
+	"hook": {"film": "pull", "stay": -0.18, "wide": 0.12, "plant": 0.02, "stands": -0.30, "way": -112.0, "turn": 0.8, "lean": 0.12, "quick": 1.12, "high": 0.10},
 }
 
 const Workshop := preload("res://look/make/library.gd")
@@ -100,6 +100,13 @@ func go() -> void:
 			clips[key] = m.clip
 			print("%-16s x=%.2f y=%.2f z=%5.2f  wrist %.2f  tip %.2f  ribs %.3f  short %.3f  shake %.0f  %s" % [j.name, ball.x, ball.y, ball.z, m.wrist, m.tip, m.ribs, m.short, m.shake, str(m.when)])
 	shop.free()
+	# What no ball asks for any more is thrown away.
+	var asked := {}
+	for j: Dictionary in Workshop.jobs():
+		asked["%s/%d/%d" % [j.name, j.h, j.z]] = true
+	for key: String in clips.keys():
+		if not asked.has(key):
+			clips.erase(key)
 	var out := MoveLibrary.new()
 	out.clips = clips
 	ResourceSaver.save(out, "res://look/library/shots.res", ResourceSaver.FLAG_COMPRESS)
@@ -271,6 +278,14 @@ func _recut() -> void:
 		for i in range(at_ + 1, out.size()):
 			for e: int in [15, 17]:
 				out[i][e] = out[at_][e]
+	# And the front foot stands from here on.
+	if how.has("stands"):
+		var at_ := 0
+		while _t[at_] < float(how.stands):
+			at_ += 1
+		for i in range(at_ + 1, out.size()):
+			for e: int in [12, 13, 14]:
+				out[i][e] = lerpf(out[i][e], out[at_][e], smoothstep(float(how.stands), float(how.stands) + 0.05, _t[i]))
 	_rows = out
 	var mid := Clip.pose(_film(0.0))
 	_hit = _sweet(mid)
@@ -396,7 +411,7 @@ func _forward() -> float:
 ## Where his body goes and how far the arms turn so that the bat is at this ball.
 func _reach_out(ball: Vector3) -> Array:
 	var mid := Clip.pose(_film(0.0))
-	if how.has("up") and ball.y > _hit.y:
+	if int(how.get("up", 0)) == 1 and ball.y > _hit.y:
 		# A straight bat stays straight: the hands go up, and a high ball is met nearer to them.
 		var p := mid.copy()
 		var there := p.bat_at + p.bat_down * lerpf(SWEET, 0.36, smoothstep(0.55, 1.18, ball.y)) + p.bat_face * 0.055
@@ -522,8 +537,12 @@ func _hands_off(all: Array[Pose], times: PackedFloat32Array) -> void:
 			sum += push[o] * k
 			w += k
 		var t := times[i]
-		sum *= smoothstep(-0.50, -0.36, t) * (1.0 - smoothstep(-0.10, -0.035, t) * (1.0 - smoothstep(0.02, 0.10, t))) / w
+		sum *= smoothstep(-0.50, -0.36, t) / w
+		# Around the hit the bat has to stay where the ball is. There his body goes away from his arms instead.
+		var hit := smoothstep(-0.10, -0.035, t) * (1.0 - smoothstep(0.02, 0.10, t))
 		var p := all[i]
+		p.hips -= sum * hit * Vector3(1, 0, 1)
+		sum *= 1.0 - hit
 		for k: String in ["bat_at", "hand_l", "hand_r"]:
 			p.set(k, (p.get(k) as Vector3) + sum)
 

@@ -147,7 +147,8 @@ func setup(name_: String, with_shadow := true, near := true) -> Rig:
 func _lashes(path: String) -> void:
 	var lash := Looks.shader("hair")
 	lash.set_shader_parameter("strands", load("res://look/people/lash_c.png"))
-	lash.set_shader_parameter("cut", 0.42)
+	lash.set_shader_parameter("cut", 0.40)
+	lash.set_shader_parameter("thin", 0.24)
 	lash.set_shader_parameter("colour", Vector3(0.030, 0.020, 0.016))
 	_part("lashes", load(path + "lashes.res"), lash)
 

@@ -133,7 +133,7 @@ class Person:
         if low: arc = np.interp(X, [0, .022, .040, .052, .061, .070], [.855, .843, .805, .755, .68, .56]) - low; line = arc + (line - arc) * ss(.24, .40, t)      # one round line from ear to ear
         line = line - .035 * (1 - min(1, low * 18)) * ss(.028, 0, X) * (t < .2) + .02 * (low == 0) * ss(.03, .055, X) * (t < .2)
         w = ss(line - .02, line + .035, z + (noise(P, 260, 2) - .5) * .045 * rough)
-        return w * (X < .1)
+        return w * ss(hx * 1.17, hx * 1.06, X)                                                # nothing grows on the ears
 
     def brows(s, col, black, P, N, mask, hgt):
         """Every hair of the eyebrows drawn as its own stroke, following the bone above the eye."""

@@ -4,6 +4,7 @@ render_mode unshaded, fog_disabled, shadows_disabled, cull_disabled, alpha_to_co
 uniform sampler2D strands : filter_linear_mipmap, repeat_disable;
 uniform vec3 colour = vec3(0.012, 0.009, 0.008);
 uniform float cut = 0.38;
+uniform float thin = 0.0;           // how much finer it gets with every metre: lashes are gone before they turn into dirt
 
 void vertex() {
 	SPREAD
@@ -29,5 +30,5 @@ void fragment() {
 	o += around(n) * pow(1.0 - abs(dot(n, v)), 3.0) * 0.006 * root;
 	ALBEDO = to_screen(air(o, length(VERTEX)));
 	ALPHA = t.a;
-	ALPHA_SCISSOR_THRESHOLD = cut;
+	ALPHA_SCISSOR_THRESHOLD = min(cut + thin * length(VERTEX), 0.98);
 }
