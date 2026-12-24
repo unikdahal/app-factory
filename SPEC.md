@@ -294,3 +294,11 @@ How to look: `tools/pic.sh what=close line=stance,ready,cover_drive@0.0,salute1 
 - While it gets dark between two balls nobody freezes.
 - **`tests/glitch.gd`** looks at the bones in every picture of a real match: feet that slide, feet or bat in the ground, hands off the bat, bat or arms in the body, wrists, joints that pop. `each=all` plays all 25 shots three times, with their replays. A bad finding, or more than 4.5 small ones in 100 pictures, breaks the build.
 - To see it: `tools/pic.sh what=each line=pull times=... film=...` films a shot live and through the cameras of its replay, `what=hits` many random balls, `near=who,angle,distance` puts the eye next to a person in a real match.
+
+## 24 December 2026, night: the player understands every ball
+
+- **The ring round the thumb** (`Hud._draw_field`, `_draw_flick`): a red dot for each fielder as seen from the bat. Its size is `BIG_FROM_DP`, so a flick across the ring goes into the air and one inside stays on the ground. After the flick it shows the flick (teal, gold, orange for soft, along the ground, in the air) and, as a white dot, where the ball really went. The dots show only with the timing help on; the flick is always shown.
+- **He reacts:** bowled, beaten or caught behind he looks round, then his shoulders fall and a hand goes to his head or hip (`Moves.let_down`).
+- **High balls:** a ring on the ground where the ball will come down (`OverPlay._mark_landing`), and the eye goes close to the catch.
+- **Shot map** on the result card (`life/shot_map.gd`): every ball of the match keeps its shot, angle and distance in `results`.
+- `tools/pic.sh what=ends line=bowled,behind,caught,runout,roof,six,four,dropped times=from,to,step` plays until an ending comes and films it.

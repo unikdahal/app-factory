@@ -72,6 +72,8 @@ func run() -> void:
 			await hits(o)
 		"each":
 			await each(o)
+		"ends":
+			await ends(o)
 		"play":
 			await play(o)
 		"shots":
@@ -368,9 +370,11 @@ func life(o: OverPlay) -> void:
 			o.plan = Career.matches()[3]
 			main._match = 3
 			for q in [4, 0, 6, 1, 4, 4, 6]:
-				o.results.append({"runs": q, "out": 0, "contact": 0, "four": q == 4, "six": q == 6})
+				var i := o.results.size()
+				o.results.append({"runs": q, "out": 0, "contact": i % 3, "four": q == 4, "six": q == 6, "shot": ["cover_drive", "pull", "lofted_on"][i % 3], "angle": [44.0, -20.0, -58.0, 100.0, 18.0, -100.0, 5.0][i], "far": [32.0, 9.0, 32.0, 15.0, 32.0, 32.0, 32.0][i]})
 			main.hud.visible = false
 			var d := Career.judge(o.plan, o.results)
+			d.map = o.results.duplicate()
 			d.miles = Career.add_and_reach(d)
 			main.done.show_result(o.plan, d)
 			await _wait(200)
@@ -796,6 +800,90 @@ func hits(o: OverPlay) -> void:
 			if k > 0:
 				ball += 1
 			k = 99
+	RenderingServer.render_loop_enabled = true
+
+
+## Plays until each wanted ending has come, and films it as the player sees it. line = bowled,caught,behind,runout,roof,six,four,dropped
+## times = from,to,step in seconds after the hit
+func ends(o: OverPlay) -> void:
+	Clock.fixed = true
+	Clock.now = 100000.0
+	Clock.step = 1.0 / 60.0
+	main.story.visible = false
+	main.practice()
+	o = main.over
+	Hours.set_to(a.get("hour", "day"))
+	if float(a.hand) < 0.0:
+		o.set_hand(-1.0)
+	var d := Dice.new(int(a.get("seed", "3")))
+	var span: PackedFloat64Array = String(a.times).split_floats(",")
+	if a.has("near"):
+		_last_eye(func() -> void: _near(main.over, String(a.near)))
+	RenderingServer.render_loop_enabled = false
+	for want: String in String(a.line).split(","):
+		var sent := -1.0
+		var next := span[0]
+		var found := false
+		var n := 0
+		var late := 0.0
+		var tries := 0
+		while tries < 400 and (n == 0 or found):
+			Clock.now += 1000.0 / 60.0
+			await process_frame
+			o = main.over
+			if o.state == OverPlay.State.DONE:
+				main.hud.leave_summary()
+				main.practice()
+				continue
+			if want == "roof":
+				o._ground.rule = "roof"
+			if want in ["bowled", "behind"]:
+				# A hard school, or it would take hours.
+				o._ground.ease = 0.42
+				o._ground.hands = 3.0
+				if o.state == OverPlay.State.WAIT and want == "bowled":
+					o._ball = BallRule.make(o._ground, 0, 0 + tries % 2, -0.12, false, 30 + tries)
+			var ideal: float = o._release + o._ball["flight"] * 1000.0 - BallRule.LEAD_MS
+			if o.state == OverPlay.State.FLIGHT and sent != o._release and Clock.ms() >= ideal - 90.0:
+				if late == 0.0:
+					late = d.between(-85.0, 100.0) if want in ["bowled", "behind", "caught", "dropped"] else d.between(-20.0, 20.0) + 0.01
+				if want == "bowled":
+					sent = o._release                             # he leaves it, and it was straight
+					tries += 1
+				elif Clock.ms() >= ideal + late:
+					sent = o._release
+					tries += 1
+					var side := deg_to_rad(float(BallRule.natural_sides(o._ball, o._move_to)[0]) + d.between(-45.0, 45.0))
+					var dir := Vector2(sin(side) * o.view.hand, -cos(side)) * o.thumb.dp
+					var size := 150.0 if want in ["caught", "six", "roof", "dropped"] else 80.0
+					o.touch(0, ideal + late - 300.0, Vector2(300, 900))
+					for j in 8:
+						o.touch(2, ideal + late + j * 9.0, Vector2(300, 900) + dir * lerpf(10.0, size, j / 7.0))
+					o.touch(1, ideal + late + 80.0, Vector2(300, 900) + dir * size)
+					late = 0.0
+			if want == "runout" and o._offered > 0.02 and o._offered < 0.45:
+				o.call_run()
+			if not o._decided or o._result.is_empty() or sent != o._release and n == 0:
+				if n > 0: break
+				continue
+			var r: Dictionary = o._result
+			found = {"bowled": r.out == 1, "caught": r.out == 2, "behind": r.out == 3, "runout": r.out == 4, "roof": r.out == 5,
+				"six": r.six, "four": r.four, "dropped": r.get("dropped", false)}[want]
+			var t := o._t(Clock.ms()) - o._contact
+			if found and (t >= next or o.state == OverPlay.State.CUT) and o.state != OverPlay.State.WAIT:
+				if t > span[1] or o.state in [OverPlay.State.REPLAY, OverPlay.State.CUT]:
+					break
+				RenderingServer.render_loop_enabled = true
+				await process_frame
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_jpg("res://%s_%s_%02d.jpg" % [a.out, want, n], 0.92)
+				RenderingServer.render_loop_enabled = false
+				n += 1
+				next += span[2]
+		print("END ", want, " ", n, " pictures after ", tries, " balls")
+		while o.state != OverPlay.State.WAIT and o.state != OverPlay.State.DONE:
+			Clock.now += 1000.0 / 60.0
+			await process_frame
 	RenderingServer.render_loop_enabled = true
 
 

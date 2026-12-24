@@ -489,7 +489,7 @@ func _draw_over() -> void:
 		_over.draw_style_box(Ui.box(Color(Ui.DEEP, 0.80 * _hint_a), 14), Rect2((size.x - hw) * 0.5 - 18.0, size.y - 97.0, hw + 36.0, 42.0))
 		_over.draw_string(hf, Vector2((size.x - hw) * 0.5, size.y - 69.0), _hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hp, Color(Color.WHITE, _hint_a))
 		if game == null or not game.aid or not game.state in [OverPlay.State.FLIGHT, OverPlay.State.AFTER]:
-			_draw_thumb(Vector2(size.x * 0.5, size.y - 128), _hint_a)
+			_draw_thumb(thumb_place(), _hint_a)
 	if game != null and game.waits:
 		_text(Words.say("now"), Vector2(size.x * 0.5, size.y * 0.30), int(54.0 + 6.0 * sin(Time.get_ticks_msec() * 0.012)), GOLD, 0.8)
 	if _say != "" and _say_t < 2.2:
@@ -501,9 +501,13 @@ func _draw_over() -> void:
 ## Where this ball likes to go, drawn on the ground, and a ring that closes on the ball. When it is gold: now!
 func _draw_help() -> void:
 	var g := game
-	if not g.aid or g.state not in [OverPlay.State.FLIGHT, OverPlay.State.AFTER] or g._ball.is_empty() or g.paused:
+	if g.state not in [OverPlay.State.FLIGHT, OverPlay.State.AFTER] or g._ball.is_empty() or g.paused:
 		return
 	var t := g._t(g._seen_ms)
+	var at := thumb_place()
+	_draw_flick(at, t)
+	if not g.aid:
+		return
 	var ideal: float = (g._ball["flight"] * 1000.0 - BallRule.LEAD_MS + g.fit.used()) / 1000.0
 	var left := ideal - t
 	var show := clampf((t - 0.05) / 0.16, 0.0, 1.0)
@@ -513,10 +517,10 @@ func _draw_help() -> void:
 		show *= clampf(1.0 + (left + 0.16) / 0.10, 0.0, 1.0)
 	if show <= 0.0:
 		return
-	var at := Vector2(size.x * 0.5, size.y - 128.0)
 	_over.draw_arc(at, 17.0, 0, TAU, 36, Color(DARK, 0.4 * show), 5.0, true)
 	_over.draw_arc(at, 17.0, 0, TAU, 36, Color(Color.WHITE, 0.85 * show), 2.6, true)
 	if g.thumb.mode != Thumb.Mode.EASY:
+		_draw_field(at, show)
 		for side: float in BallRule.natural_sides(g._ball, g._move_to):
 			_way(at, side * g.view.hand, Color(GOLD, 0.90 * show))
 	if g.thumb.mode == Thumb.Mode.HOLD and g.thumb.down and g.thumb.size > 12.0:
@@ -533,6 +537,75 @@ func _draw_help() -> void:
 	_over.draw_arc(p, 17.0, 0, TAU, 40, Color(c, 0.85 * show), 2.4, true)
 	_over.draw_arc(p, r, 0, TAU, 64, Color(DARK, 0.30 * show), 7.0, true)
 	_over.draw_arc(p, r, 0, TAU, 64, Color(c, (0.95 if near else 0.62) * show), 5.0 if now else 3.4, true)
+
+
+## The ring lies on the ground, so it is a little flat.
+const LIE := Vector2(1.0, 0.86)
+
+
+## The middle of the ring for the thumb.
+func thumb_place() -> Vector2:
+	return Vector2(size.x * 0.5, size.y - 165.0)
+
+
+## How many units of this page one dp of the thumb is. The ring is as large as the flick must be for a hit in the air.
+func _dp() -> float:
+	return game.thumb.dp * size.x / maxf(1.0, DisplayServer.window_get_size().x)
+
+
+## Round the thumb: a red dot where a fielder stands, seen from the bat. Between the dots are the gaps.
+## A flick inside the ring stays on the ground, one across it goes into the air.
+func _draw_field(at: Vector2, a: float) -> void:
+	var r := BallRule.BIG_FROM_DP * _dp()
+	var ring := PackedVector2Array()
+	for i in 49:
+		var u := TAU * i / 48.0
+		ring.append(at + Vector2(sin(u), -cos(u)) * r * LIE)
+	_over.draw_polyline(ring, Color(DARK, 0.30 * a), 5.0, true)
+	_over.draw_polyline(ring, Color(Color.WHITE, 0.50 * a), 2.0, true)
+	for f: Array in game.field:
+		var u := deg_to_rad(float(f[0]) * game.view.hand)
+		var p := at + Vector2(sin(u), -cos(u)) * r * LIE
+		_over.draw_circle(p, 9.0, Color(DARK, 0.55 * a), true, -1.0, true)
+		_over.draw_circle(p, 6.5, Color(Ui.RED, a), true, -1.0, true)
+
+
+## What the thumb has done, and what the ball made of it: the flick as a stroke of chalk, the ball as a white dot that runs to the ring.
+func _draw_flick(at: Vector2, t: float) -> void:
+	var g := game
+	if not g._swing or g.thumb.mode == Thumb.Mode.EASY or _run.visible:
+		return
+	var known: bool = g._decided and not g._result.is_empty()
+	if known and g._result.get("contact", 0) == BallRule.Contact.LEFT:
+		return
+	var s := t - g._swing_ms / 1000.0
+	var a := clampf(s / 0.05, 0.0, 1.0) * clampf((1.15 - s) / 0.30, 0.0, 1.0)
+	if a <= 0.0:
+		return
+	if g.aid:
+		_draw_field(at, a * 0.75)
+	var flick := g.thumb.stroke()
+	var long: float = g._result.get("size", 0.0) if known else flick.size
+	var stroke: int = g._result.stroke if known else flick.stroke
+	if stroke <= BallRule.Stroke.BLOCK:
+		return
+	var way: float = float(g._result.touch.angle) * g.view.hand if known else flick.angle
+	var u := deg_to_rad(way)
+	var d := Vector2(sin(u), -cos(u))
+	var to := at + d * minf(long, 150.0) * _dp() * LIE
+	var across := Vector2(-d.y, d.x)
+	var c: Color = {BallRule.Stroke.PUSH: Ui.TEAL, BallRule.Stroke.NORMAL: Ui.GOLD, BallRule.Stroke.BIG: Color("#FF9A3C")}[stroke]
+	_over.draw_colored_polygon(PackedVector2Array([at, to + across * 8.0, to + d * 5.0, to - across * 8.0]), Color(DARK, 0.40 * a))
+	_over.draw_colored_polygon(PackedVector2Array([at, to + across * 5.5, to + d * 3.0, to - across * 5.5]), Color(c, 0.92 * a))
+	if not known or g.state != OverPlay.State.AFTER or g._result.contact == BallRule.Contact.MISSED or g._result.speed <= 0.0:
+		return
+	var v := deg_to_rad(float(g._result.angle) * g.view.hand)
+	var e := Vector2(sin(v), -cos(v))
+	var k := 1.0 - pow(1.0 - clampf((t - g._contact) / 0.35, 0.0, 1.0), 3.0)
+	var ball := at + e * BallRule.BIG_FROM_DP * _dp() * k * LIE
+	_over.draw_line(at, ball, Color(Color.WHITE, 0.55 * a), 2.4, true)
+	_over.draw_circle(ball, 9.0, Color(DARK, 0.55 * a), true, -1.0, true)
+	_over.draw_circle(ball, 7.0, Color(Color.WHITE, a), true, -1.0, true)
 
 
 ## An arrow in the sand, where the thumb is: flick like this.

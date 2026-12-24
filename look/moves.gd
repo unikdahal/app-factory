@@ -785,3 +785,19 @@ static func at_ease(t: float, breath := 0.0) -> Pose:
 	p.hand_l = Vector3(0.24, 1.04, 0.24).lerp(Vector3(0.275, 0.835, 0.08), smoothstep(0.0, 0.55, t))
 	p.hips.y += 0.004 * breath
 	return p
+
+
+## Beaten, bowled, caught: the shoulders fall, one hand goes to the head (0) or to the hip (1). `t` counts from the moment he let the bat go.
+static func let_down(t: float, kind: int, breath := 0.0) -> Pose:
+	var p := at_ease(t, breath)
+	var k := smoothstep(0.18, 0.72, t)
+	var sad := smoothstep(0.7, 1.4, t)
+	p.hips.y -= 0.018 * k
+	p.chest_turn.x += 0.10 * k + 0.12 * sad
+	if kind == 0:
+		p.hand_l = p.hand_l.lerp(Vector3(0.105, 1.575 - 0.03 * sad, 0.085 + 0.06 * sad), k)
+		p.elbow_l = p.elbow_l.lerp(Vector3(1.0, 0.0, 0.45), k)
+	else:
+		p.hand_l = p.hand_l.lerp(Vector3(0.205, 0.985, 0.01), k)
+		p.elbow_l = p.elbow_l.lerp(Vector3(1.0, 0.0, -0.35), k)
+	return p

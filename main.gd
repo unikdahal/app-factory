@@ -278,6 +278,7 @@ func _match_over() -> void:
 	var m: Dictionary = Career.matches()[_match]
 	var d := Career.judge(m, over.results)
 	d.before = Career.step_part()
+	d.map = over.results.duplicate()
 	d.miles = Career.add_and_reach(d)
 	Career.earn(d.coins)
 	Career.set_stars(m.id, d.stars)
@@ -344,7 +345,9 @@ func _show_hint() -> void:
 	var text := ""
 	if over.balls_ever < 5:
 		text = Words.say(["how_flick_aid" if over.aid else "how_flick", "how_hold", "how_easy"][over.thumb.mode])
-	elif over.balls_ever < 14 and over.thumb.mode != Thumb.Mode.EASY:
+	elif over.balls_ever < 10 and over.aid and over.thumb.mode == Thumb.Mode.FLICK:
+		text = Words.say("how_gap")
+	elif over.balls_ever < 16 and over.thumb.mode != Thumb.Mode.EASY:
 		text = Words.say("how_move")
 	hud.hint(text)
 

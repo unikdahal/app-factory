@@ -219,6 +219,7 @@ func next_ball(first := false) -> void:
 	_pace.fill(0.0)
 	_feet = 0.0
 	_cut = 0.0
+	_lands = -1.0
 	view.batter.soft = Rig.SOFT
 	view.batter.pace = 1.0
 	_run_up = RUN_UP if first or not _early_tap else RUN_UP_QUICK
@@ -816,6 +817,7 @@ func _after_bat(t: float, dt: float) -> void:
 	else:
 		p = _beyond(s, n)
 	view.place_ball(p, not _heard.has("gone"))
+	_mark_landing(s)
 	for e: Array in _result.events:
 		if s >= e[0] and _once("e%.3f%s" % [e[0], e[1]]):
 			_event(e, p)
@@ -831,6 +833,25 @@ func _after_bat(t: float, dt: float) -> void:
 		_show_him(t - _said_at - 0.62, dt)
 	else:
 		_follow(p, s, dt)
+
+
+## A high ball: a ring on the ground where it will come down, and it closes until the ball is there. Will somebody be under it?
+func _mark_landing(s: float) -> void:
+	if _lands < 0.0:
+		_lands = 0.0
+		var top := 0.0
+		for i in _path.size():
+			top = maxf(top, _path[i].y)
+			if top > 3.2 and (_path[i].y < 0.12 or i == _path.size() - 1) and i > 20 and not _result.six:
+				_lands = i / 60.0
+				_lands_at = _path[i] * Vector3(1, 0, 1)
+				break
+	if _lands > 0.0 and s < _lands + 0.12:
+		view.show_mark(_lands_at, clampf(s / _lands, 0.0, 1.0), smoothstep(0.15, 0.45, s) * clampf((_lands + 0.12 - s) / 0.12, 0.0, 1.0), 2.4)
+
+
+var _lands := -1.0
+var _lands_at := Vector3()
 
 
 ## After the rope: the ball rolls against a house, or comes down on a roof.
@@ -998,7 +1019,9 @@ func _clap_along(t: float) -> void:
 ## The ball is over. The picture goes dark for a moment, and the next one begins.
 func _finish_ball() -> void:
 	var r := _result
-	results.append({"runs": r.runs, "out": r.out, "contact": r.contact, "four": r.four, "six": r.six})
+	var n := _path.size()
+	results.append({"runs": r.runs, "out": r.out, "contact": r.contact, "four": r.four, "six": r.six, "shot": r.get("shot", ""),
+		"angle": snappedf(float(r.angle) * view.hand, 0.1), "far": snappedf(Vector2(_path[n - 1].x, _path[n - 1].z).length() if n > 0 else 0.0, 0.1)})
 	balls_ever += 1
 	fit.add_ball(r.runs, r.out != BallRule.Out.NO)
 	log_.append([_ball["kind"], _ball["length"], snappedf(_ball["line"], 0.01), r.touch.stroke, r.touch.angle, snappedf(r.t, 0.1), r.contact, r.runs, r.out, thumb.mode, roundi(_ball["flight"] * 1000.0)])
@@ -1249,10 +1272,16 @@ func _show_batter(t: float) -> void:
 		if _his_moment(t):
 			return
 		var calm_shot: bool = _result.get("contact", 0) == BallRule.Contact.BLOCKED or int(_result.get("touch", {}).get("stroke", 0)) in [BallRule.Stroke.PUSH, BallRule.Stroke.BLOCK]
+		if _result.get("out", 0) == BallRule.Out.BOWLED:
+			calm_shot = true
 		if s > (0.62 if calm_shot else 0.80):
 			_lets_go(s)
 		else:
 			view.pose_batter(p, s > 0.12)
+		return
+	# He let it go, or it went past him: he looks round and stands up. When it hits the sticks, he knows it at once.
+	if state == State.AFTER and _decided and t > BallRule.time_at_stumps(_ball) + (0.10 if _result.out == BallRule.Out.BOWLED else 0.30):
+		_lets_go(t - _contact)
 		return
 	# He is posed once in a picture, never twice: two wishes at the same time would pull his feet through the ground.
 	_batter_waits(Clock.delta(get_process_delta_time()), _feet <= 0.0)
@@ -1282,7 +1311,9 @@ func _lets_go(s: float, joy := true) -> void:
 		_joy_at = -1.0
 		_let_from = view.batter_shown.hips
 		_twist = null
-	var p := Moves.at_ease(s - _ease_at, sin(_breath))
+	var u := s - _ease_at
+	var beaten: bool = joy and (_result.out != BallRule.Out.NO or _result.contact == BallRule.Contact.MISSED)
+	var p := Moves.let_down(u, 0 if _result.out in [BallRule.Out.BOWLED, BallRule.Out.OVER_ROOF] or _ball["seed"] % 2 == 0 else 1, sin(_breath)) if beaten else Moves.at_ease(u, sin(_breath))
 	if joy and _said and (_result.four or _result.six):
 		if _joy_at < 0.0:
 			_joy_at = s
@@ -1296,6 +1327,11 @@ func _lets_go(s: float, joy := true) -> void:
 	p = p.shifted(-by)
 	var ball := r.to_local(view.ball.position)
 	p.look = ball if view.ball.visible else p.look
+	if beaten and _result.contact in [BallRule.Contact.MISSED, BallRule.Contact.LEFT] or _result.out == BallRule.Out.CAUGHT_BEHIND:
+		# First he looks round at what is behind him, then at the ground.
+		var back := r.to_local(Vector3(0.1, 0.35, BallRule.STUMPS_Z))
+		var down := Vector3(0, -0.4, 2.0).rotated(Vector3.UP, a)
+		p.look = back.lerp(down, smoothstep(0.75, 1.25, u))
 	view.pose_runner(r, view.bat, p)
 
 
@@ -1578,13 +1614,17 @@ func _follow(ball: Vector3, s: float, dt: float) -> void:
 	var far := Vector2(ball.x, ball.z).length()
 	at2 += Vector3(ball.x, 0, ball.z) * 0.24
 	var goal := Vector3(ball.x, maxf(0.4, ball.y * 0.86) + far * 0.045, ball.z)
-	if _result.out == BallRule.Out.CAUGHT and _path.size() > 1 and s > _result.gather_at - 1.5:
+	if _result.out == BallRule.Out.CAUGHT and _path.size() > 1 and s > _result.gather_at - 1.8:
 		# Will he get there? The eye runs along behind the ball, down to the height of a man.
 		var place := _path[_path.size() - 1] * Vector3(1, 0, 1)
 		var out_ := place.normalized()
 		var side_ := Vector3(-out_.z, 0, out_.x) * signf(a if a != 0.0 else 1.0)
-		var room := maxf(minf(8.0, place.length() * 0.75), place.length() - 15.0)
-		_glide(place - out_ * room + side_ * room * 0.28 + Vector3(0, 2.0, 0), ball.lerp(place + Vector3(0, 0.75, 0), 0.62), 38.0, 1.15, 0.42, dt)
+		var room := maxf(minf(6.4, place.length() * 0.6), place.length() - 19.0)
+		var eye := place - out_ * room + side_ * room * 0.30 + Vector3(0, 1.35, 0)
+		# As near as it can be with the ball and the man both in the picture.
+		var man := place + Vector3(0, 0.9, 0)
+		var wide := rad_to_deg((ball - eye).angle_to(man - eye))
+		_glide(eye, ball.lerp(man, 0.55), clampf(wide * 1.25 + 14.0, 24.0, 58.0), clampf(place.length() * 0.056, 0.85, 1.45), 0.36, dt)
 		return
 	if _result.six:
 		# Stay low, let the ball rise out of the picture, then find it again.

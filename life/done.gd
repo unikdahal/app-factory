@@ -74,8 +74,8 @@ func _process(dt: float) -> void:
 	if not visible:
 		return
 	_t += dt
-	var h := 372.0
-	_row.position = Vector2(20, size.y * 0.5 + h * 0.5 + 18)
+	var h := _tall()
+	_row.position = Vector2(20, size.y * 0.5 + h * 0.5 + 18 + (12.0 if _has_map() else 0.0))
 	_row.size = Vector2(size.x - 40, 66)
 	_help.position = Vector2(20, _row.position.y + 80)
 	_help.size = Vector2(size.x - 40, 56)
@@ -96,6 +96,18 @@ func _process(dt: float) -> void:
 	_paint.queue_redraw()
 
 
+## The card has room for the map of the shots, except on a very short phone.
+func _tall() -> float:
+	return 372.0 + (MAP if _has_map() else 0.0)
+
+
+const MAP := 108.0
+
+
+func _has_map() -> bool:
+	return size.y > 770.0 and not _help.visible and _d.get("map", []).any(func(b: Dictionary) -> bool: return b.has("far"))
+
+
 func _mid(text: String, y: float, px: int, c: Color, heavy := true) -> void:
 	var f := Ui.font(heavy)
 	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
@@ -107,8 +119,8 @@ func _draw_all() -> void:
 		return
 	var k := 1.0 - pow(1.0 - clampf(_t / 0.3, 0.0, 1.0), 3.0)
 	_paint.draw_rect(Rect2(Vector2(), size), Color(Ui.DEEP, 0.72 * k))
-	var h := 372.0
-	var y := size.y * 0.5 - h * 0.5 + (1.0 - k) * 60.0
+	var h := _tall()
+	var y := size.y * 0.5 - h * 0.5 + (1.0 - k) * 60.0 + (12.0 if _has_map() else 0.0)
 	if _d.won:
 		# Slow rays of light behind the card.
 		for i in 14:
@@ -158,6 +170,14 @@ func _draw_all() -> void:
 		else:
 			_paint.draw_circle(Vector2(56, yy - 6), 3.5, Color(Ui.SOFT, 0.6), true, -1.0, true)
 		_paint.draw_string(f, Vector2(76, yy), rows[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(f, rows[i][1], size.x - 130, 18), Color.WHITE if got else Ui.SOFT)
+	if _has_map():
+		var my := y + 208 + 3 * 28 - 10
+		_paint.draw_line(Vector2(40, my), Vector2(size.x - 40, my), Color(1, 1, 1, 0.12), 1.5)
+		ShotMap.paint(_paint, Vector2(98, my + 57), 44.0, _d.map, smoothstep(0.9, 2.0, _t))
+		_paint.draw_string(Ui.font(true), Vector2(162, my + 28), Words.say("map_title"), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Ui.GOLD)
+		var lines := ShotMap.lines(_d.map)
+		for i in lines.size():
+			_paint.draw_string(f, Vector2(162, my + 50 + i * 20), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(f, lines[i], size.x - 162 - 40, 16), Color.WHITE)
 	_paint.draw_style_box(Ui.box(Color(0, 0, 0, 0.30), 18), Rect2(40, y + h - 78, size.x - 80, 56))
 	Draw.paint(_paint, "coin", Vector2(size.x * 0.5 - 40, y + h - 50), 18, Color.WHITE)
 	_paint.draw_string(Ui.font(true), Vector2(size.x * 0.5 - 12, y + h - 40), "+%d" % _shown, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Ui.GOLD)

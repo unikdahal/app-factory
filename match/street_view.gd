@@ -579,14 +579,15 @@ func place_ball(at: Vector3, seen := true) -> void:
 	var eye := get_viewport().get_camera_3d()
 	if eye != null:
 		var far := eye.global_position.distance_to(at) * tan(deg_to_rad(eye.fov * 0.5))
-		ball.scale = Vector3.ONE * clampf(far / 5.4, 0.85, 2.6)
+		ball.scale = Vector3.ONE * clampf(far / 4.6, 0.85, 3.4)
 		ball_shadow.scale = ball.scale
 	ball.rotation = Vector3(at.z * 3.0, 0, at.x * 3.0)
 	# Its shadow is the ball pressed flat along the sun, like everyone's.
 	ball_shadow.position = at
 
 
-func show_mark(at: Vector3, grow: float, fade: float) -> void:
+func show_mark(at: Vector3, grow: float, fade: float, size := 0.62) -> void:
+	mark.scale = Vector3(size, 1.0, size)
 	mark.visible = fade > 0.01
 	mark.position = Vector3(at.x, 0.03, at.z)
 	_mark_mat.set_shader_parameter("grow", grow)
