@@ -98,8 +98,10 @@ func step(dt: float) -> bool:
 
 
 func _ball(t: float) -> void:
-	if s < 0.0:
+	if s < 0.0 or g._path.size() < 2:
 		g.view.place_ball(g._ball_place(t))
+		g._trail.clear()
+		g.view.draw_streak(g._trail, Vector3(), 0.0, Color.WHITE)
 		return
 	var f := s * 60.0
 	var i := int(f)
@@ -109,8 +111,9 @@ func _ball(t: float) -> void:
 	else:
 		p = g._path[g._path.size() - 1] + (g._path[g._path.size() - 1] - g._path[g._path.size() - 2]) * (f - g._path.size() + 1) - Vector3(0, 4.9 * pow((f - g._path.size() + 1) / 60.0, 2.0) if g._result.six else 0.0, 0)
 	g.view.place_ball(p, p.y > -0.5)
+	# The line begins at the bat. In the pictures near him it is short, so it never lies over his body.
 	g._trail.append(p)
-	if g._trail.size() > 40:
+	if g._trail.size() > (40 if shots[n].kind == "ball" else 7):
 		g._trail.remove_at(0)
 	var wide := 0.035 * clampf(g.cam.global_position.distance_to(p) * tan(deg_to_rad(g.cam.fov * 0.5)) / 3.0, 1.0, 4.0)
 	g.view.draw_streak(g._trail, g.cam.global_position, wide, Color(1.0, 0.95, 0.75, 0.8))

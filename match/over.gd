@@ -1669,6 +1669,10 @@ func _glide(at: Vector3, look: Vector3, fov: float, time: float, look_time: floa
 ## No cut while the ball is alive: the eye rises, turns with the ball and comes back for the end of a run.
 func _follow(ball: Vector3, s: float, dt: float) -> void:
 	var home := _home_eye()
+	# First the man who hit it: one sees how his bat comes round. Then the eye goes after the ball.
+	if s < (0.36 if _result.four or _result.six else 0.17):
+		_glide(home[0], home[1].lerp(ball, 0.10), home[2], 0.5, 0.5, dt)
+		return
 	var a := deg_to_rad(_result.angle * view.hand)
 	var in_field: bool = _result.gather_at >= 0.0 and _result.out in [BallRule.Out.NO, BallRule.Out.RUN_OUT]
 	var soft := lerpf(0.75, 0.34, smoothstep(0.0, 0.7, s))
@@ -1721,6 +1725,9 @@ func _aim_camera() -> void:
 	cam.fov = _cam_fov * (1.0 + (0.012 * _kick if not calm else 0.0))
 	if _cam_pos.distance_to(_cam_look) > 0.1:
 		cam.look_at(_cam_look, Vector3.UP)
+	# A ball far away is drawn a little larger than it is, or nobody would find it: never under a hundredth of the width.
+	var one := 2.0 * _cam_pos.distance_to(view.ball.position) * tan(deg_to_rad(cam.fov * 0.5)) / maxf(1.0, hud.size.y) * hud.size.x
+	view.ball.scale = Vector3.ONE * maxf(view.ball.scale.x, clampf(one * 0.0125 / (2.0 * BallRule.BALL_R), 1.0, 5.0))
 
 
 func _punch(dt: float) -> void:
