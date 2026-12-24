@@ -180,6 +180,20 @@ static func next() -> int:
 	return matches().size() - 1
 
 
+## After the last part: the first match that still hides a star, or one that changes from day to day.
+static func street_match(today := "") -> int:
+	for i in matches().size():
+		if stars(matches()[i].id) < 3:
+			return i
+	var day := today if today != "" else Time.get_date_string_from_system()
+	return absi(day.hash()) % matches().size()
+
+
+static func street_line(i: int) -> String:
+	var left := 3 - stars(matches()[i].id)
+	return Words.say("star_left_one") if left == 1 else Words.say("star_left") % left if left > 0 else Words.say("end_question")
+
+
 static func open_to(i: int) -> bool:
 	return i <= next()
 

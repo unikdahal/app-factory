@@ -205,18 +205,22 @@ func _home() -> void:
 	var i := Career.next()
 	var m: Dictionary = Career.matches()[i]
 	var over_ := Career.stars(m.id) > 0
+	if over_:
+		# The story of the street is told. The street itself goes on: first where a star is still missing, then another match every day.
+		i = Career.street_match()
+		m = Career.matches()[i]
 	_body.add_child(_road_strip())
 	var c := _card(Color(Ui.PANEL, 0.94))
 	var card: PanelContainer = c[0]
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = SIZE_EXPAND_FILL
 	v.add_theme_constant_override("separation", 1)
-	c[1].add_child(Ui.face("sister" if over_ else m.vs, 66, Ui.GOLD))
+	c[1].add_child(Ui.face(m.vs, 66, Ui.GOLD))
 	v.custom_minimum_size.x = size.x - 28 - 28 - 66 - 14
 	v.add_child(Ui.label(Words.say("story_end") if over_ else Words.say("episode") % (i + 1), 15, true, Ui.GOLD))
-	v.add_child(Ui.label(Words.say("next_part") if over_ else m.name, 23, true, Color.WHITE))
+	v.add_child(Ui.label(m.name, 23, true, Color.WHITE))
 	# The question that is still open. It was asked at the end of the last scene.
-	var open_: String = Career.matches()[i - 1].tease if i > 0 and not over_ else (Words.say("end_question") if over_ else Words.say("first_question"))
+	var open_: String = Career.matches()[i - 1].tease if i > 0 and not over_ else (Career.street_line(i) if over_ else Words.say("first_question"))
 	v.add_child(Ui.label(open_, 17, false, Ui.SOFT))
 	for l: Label in v.get_children():
 		l.custom_minimum_size.x = v.custom_minimum_size.x
