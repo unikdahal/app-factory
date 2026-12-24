@@ -12,12 +12,23 @@ const FROM := {
 	"straight_drive": {"film": "cover_drive", "way": 0.0, "turn": 0.72, "high": 0.10},
 	"on_drive": {"film": "cover_drive", "way": -28.0, "turn": 0.62, "high": -0.12},
 	"square_drive": {"film": "cover_drive", "way": 74.0, "turn": 0.8, "low": 0.55},
-	"push": {"film": "cover_drive", "way": 30.0, "turn": 0.75, "after": [0.055, 0.10], "soft": 0.62},
-	"block": {"film": "cover_drive", "way": 8.0, "turn": 0.7, "after": [0.012, 0.05], "soft": 0.40, "close": 0.10},
+	"push": {"film": "cover_drive", "up": 1, "way": 30.0, "turn": 0.75, "after": [0.045, 0.10], "soft": 0.62},
+	"block": {"film": "cover_drive", "up": 1, "way": 8.0, "turn": 0.7, "after": [0.012, 0.05], "soft": 0.40, "close": 0.10},
 	"lofted_straight": {"film": "cover_drive", "way": 0.0, "turn": 0.70, "lean": 0.20, "quick": 1.22, "high": 0.22},
 	"lofted_on": {"film": "cover_drive", "way": -30.0, "turn": 0.62, "lean": 0.18, "quick": 1.22, "round": 0.5},
 	"inside_out": {"film": "cover_drive", "way": 40.0, "turn": 0.7, "lean": 0.16, "quick": 1.20, "room": 0.16},
+	"flick": {"film": "cover_drive", "way": -60.0, "turn": 0.50, "after": [0.20, 0.16], "short": 0.8, "tall": 0.03},
+	"pick_up": {"film": "cover_drive", "way": -62.0, "turn": 0.50, "lean": 0.16, "quick": 1.2, "short": 0.8, "tall": 0.03},
+	"glance": {"film": "cover_drive", "way": -74.0, "turn": 0.52, "after": [0.050, 0.10], "soft": 0.62, "short": 0.6, "tall": 0.05},
+	"back_punch": {"film": "cover_drive", "up": 1, "way": 20.0, "turn": 0.75, "after": [0.060, 0.11], "soft": 0.85, "short": 0.42, "tall": 0.10, "lean": 0.16, "stay": -0.26},
 	"slog_sweep": {"film": "slog_sweep"},
+	"sweep": {"film": "slog_sweep", "way": -98.0, "turn": 0.6, "after": [0.22, 0.20]},
+	"cut": {"film": "cut", "stay": -0.18, "tall": 0.09},
+	"slash": {"film": "cut", "stay": -0.10, "way": 84.0, "turn": 0.8, "tall": 0.12, "quick": 1.15, "high": 0.35, "lean": 0.10},
+	"upper_cut": {"film": "cut", "stay": 0.0, "way": 118.0, "turn": 0.35, "tall": 0.15, "lean": 0.24, "high": 0.5},
+	"late_cut": {"film": "cut", "stay": -0.02, "way": 125.0, "turn": 0.35, "tall": 0.05, "soft": 0.7, "after": [0.085, 0.10]},
+	"pull": {"film": "pull", "stay": -0.12, "wide": 0.10, "plant": 0.02},
+	"hook": {"film": "pull", "stay": -0.18, "wide": 0.12, "plant": 0.02, "way": -112.0, "turn": 0.8, "lean": 0.12, "quick": 1.12, "high": 0.10},
 }
 
 const Workshop := preload("res://look/make/library.gd")
@@ -68,12 +79,25 @@ func go() -> void:
 			if j.name != name_:
 				continue
 			var key := "%s/%d/%d" % [j.name, j.h, j.z]
-			var ball := Vector3(0.12, Workshop.HEIGHTS[j.h], Workshop.LINES[j.z])
+			if how.has("up"):
+				# To a high ball he doesn't go forward: he stands up tall on his back foot.
+				var k: float = [0.0, 0.0, 0.45, 1.0][j.h]
+				how = FROM[name_].duplicate()
+				if k > 0.0:
+					how.tall = lerpf(float(how.get("tall", 0.0)), 0.13, k)
+					how.unbow = 0.42 * k
+					how.short = lerpf(float(how.get("short", 1.0)), 0.45, k)
+					how.stay = lerpf(0.10, -0.20, k)
+					how.steps = [Vector2(-0.38, -0.17), Vector2(-0.52, -0.31)]
+				_rows = _first.duplicate()
+				_recut()
+			var ball := Vector3(0, Workshop.HEIGHTS[j.h], Workshop.LINES[j.z])
+			ball.x = _forward() - _reach_out(ball)[0].x
 			var was := MoveLibrary.shot(j.name, j.h, j.z)
 			var poses := make(was if was != null else MoveLibrary.shot("cover_drive", 1, 1), ball)
 			var m: Dictionary = shop.measure(poses, ball, poses[_mid()])
 			clips[key] = m.clip
-			print("%-16s y=%.2f z=%5.2f  wrist %.2f  tip %.2f  ribs %.3f  short %.3f  shake %.0f  %s" % [j.name, ball.y, ball.z, m.wrist, m.tip, m.ribs, m.short, m.shake, str(m.when)])
+			print("%-16s x=%.2f y=%.2f z=%5.2f  wrist %.2f  tip %.2f  ribs %.3f  short %.3f  shake %.0f  %s" % [j.name, ball.x, ball.y, ball.z, m.wrist, m.tip, m.ribs, m.short, m.shake, str(m.when)])
 	shop.free()
 	var out := MoveLibrary.new()
 	out.clips = clips
@@ -158,7 +182,7 @@ func read(path: String) -> void:
 
 var how := {}
 var _first: Array = []
-const FILM_WAY := {"cover_drive": 48.0, "slog_sweep": -72.0}
+const FILM_WAY := {"cover_drive": 48.0, "slog_sweep": -72.0, "pull": -90.0, "cut": 95.0}
 
 
 ## The time of the film for a time of the shot.
@@ -185,11 +209,34 @@ func _recut() -> void:
 		p = p.turned(body)
 		p.blades = 1.0
 		_shift(p, c, true)
+		# The feet turn less than what is above them.
+		var back := Basis(Vector3.UP, -body * float(how.get("feet", 0.55)))
+		var under := Vector3(p.hips.x, 0, p.hips.z)
+		for k: String in ["foot_l", "foot_r"]:
+			var f: Vector3 = p.get(k)
+			p.set(k, under + back * (f - under))
+		for k: String in ["toe_l", "toe_r", "knee_l", "knee_r"]:
+			p.set(k, back * (p.get(k) as Vector3))
+		var short := float(how.get("short", 1.0))
+		if short != 1.0:
+			for k: String in ["foot_l", "foot_r"]:
+				var f: Vector3 = p.get(k)
+				var by_ := (f - under) * (short - 1.0)
+				p.set(k, f + Vector3(by_.x, 0, by_.z * 0.5))
+		var wide := float(how.get("wide", 0.0))
+		p.foot_l.z -= wide
+		p.foot_r.z += wide * 0.7
 		var t := _t[i]
 		var near := smoothstep(-0.22, -0.02, t) * (1.0 - smoothstep(0.03, 0.165, t))
+		var tall := float(how.get("tall", 0.0))
+		if tall != 0.0:
+			_shift(p, Vector3(0, tall, 0), false)
 		var lean := float(how.get("lean", 0.0)) * smoothstep(-0.16, 0.10, t)
 		if lean != 0.0:
 			_bow(p, -lean)
+		var unbow := float(how.get("unbow", 0.0)) * smoothstep(-0.34, -0.08, t)
+		if unbow != 0.0:
+			_bow(p, -unbow)
 		var low := float(how.get("low", 0.0)) * smoothstep(-0.20, -0.01, t) * (1.0 - smoothstep(0.10, 0.45, t))
 		if low != 0.0:
 			_swing(p, _between_shoulders(p), Basis(Vector3(1, 0, 0), -low * 0.55))      # the bat flatter, out to the side
@@ -199,6 +246,14 @@ func _recut() -> void:
 		if high != 0.0:
 			_swing(p, _between_shoulders(p), Basis(Vector3(0, 0, 1), high))
 		out.append(Clip.row(p))
+	# His back foot turns on its toe where it stands, it doesn't walk behind the other one.
+	if how.has("plant"):
+		var at_ := 0
+		while _t[at_] < float(how.plant):
+			at_ += 1
+		for i in range(at_ + 1, out.size()):
+			for e: int in [15, 17]:
+				out[i][e] = out[at_][e]
 	_rows = out
 	var mid := Clip.pose(_film(0.0))
 	_hit = _sweet(mid)
@@ -314,9 +369,23 @@ func _soft_elbows(all: Array[Pose], times: PackedFloat32Array) -> void:
 				all[i].elbow_r = sum.normalized()
 
 
-## A higher or lower ball: arms and bat turn together about the shoulders, as one swings lower or higher. So no wrist and no elbow changes.
-func make(old: Clip, ball: Vector3) -> Array[Pose]:
+## Where on the pitch he plays it. His back foot stays where it was in the stance, or his hips are at the place that the recipe says: the
+## ball is met wherever the film met it from there.
+func _forward() -> float:
 	var mid := Clip.pose(_film(0.0))
+	return float(how.stay) - mid.hips.x if how.has("stay") else -0.24 - mid.foot_r.x
+
+
+## Where his body goes and how far the arms turn so that the bat is at this ball.
+func _reach_out(ball: Vector3) -> Array:
+	var mid := Clip.pose(_film(0.0))
+	if how.has("up") and ball.y > _hit.y:
+		# A straight bat stays straight: the hands go up, and a high ball is met nearer to them.
+		var p := mid.copy()
+		var there := p.bat_at + p.bat_down * lerpf(SWEET, 0.36, smoothstep(0.55, 1.18, ball.y)) + p.bat_face * 0.055
+		var by := ball - there
+		var rise := clampf(by.y * 0.34, -0.12, 0.09)
+		return [Vector3(by.x, rise, by.z), Quaternion(), by.y - rise]
 	var body := Vector3(ball.x - _hit.x, clampf((ball.y - _hit.y) * 0.34, -0.12, 0.07), ball.z - _hit.z)
 	var turn := Quaternion()
 	for again in 12:
@@ -330,6 +399,15 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 		var miss := v1 - v1.normalized() * v0.length()
 		body += Vector3(miss.x, clampf(miss.y, -0.02, 0.02), miss.z) * 0.8
 		body.y = clampf(body.y, -0.17, 0.10)
+	return [body, turn, 0.0]
+
+
+## A higher or lower ball: arms and bat turn together about the shoulders, as one swings lower or higher. So no wrist and no elbow changes.
+func make(old: Clip, ball: Vector3) -> Array[Pose]:
+	var reach := _reach_out(ball)
+	var body: Vector3 = reach[0]
+	var turn: Quaternion = reach[1]
+	var lift: float = reach[2]
 	var axis := turn.get_axis().normalized() if turn.get_angle() > 0.0005 else Vector3.RIGHT
 	var angle := turn.get_angle()
 	var ready_ := old.at(-0.56)
@@ -339,6 +417,8 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 		if w.y - w.x < 0.07:
 			w = Vector2(-0.50, -0.37) if s == 1 else Vector2(-0.40, -0.24)
 		steps.append(Vector2(clampf(w.x, -0.56, -0.24), clampf(w.y, -0.40, 0.0)))
+	if how.has("steps"):
+		steps = how.steps
 	var out: Array[Pose] = []
 	var times := Clip.moments()
 	var shots: Array[Pose] = []
@@ -348,6 +428,12 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 		# Low balls are played low from the step on, and he comes up after it.
 		var a := angle * (smoothstep(-0.26, -0.03, t) if t < 0.0 else 1.0 - smoothstep(0.02, 0.165, t))
 		_swing(p, _between_shoulders(p), Basis(axis, a))
+		if lift != 0.0:
+			var up := Vector3(0, lift * smoothstep(-0.26, -0.03, t) * (1.0 - 0.5 * smoothstep(0.05, 0.45, t)), 0)
+			for k: String in ["bat_at", "hand_l", "hand_r"]:
+				p.set(k, (p.get(k) as Vector3) + up)
+			# Both elbows come up with the hands, the front one points at the bowler.
+			p.elbow_l += Vector3(0.10, 0.12, 0) * smoothstep(0.0, 0.35, up.y)
 		shots.append(p)
 	_soft_elbows(shots, times)
 	for i in times.size():
@@ -388,28 +474,86 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 				p.elbow_r = e
 	_soft_elbows(out, times)
 	_free_ribs(out, times)
+	_hands_off(out, times)
 	return out
+
+
+## And where turning the elbow isn't enough, the hands go a little away from the chest, never while the bat meets the ball.
+func _hands_off(all: Array[Pose], times: PackedFloat32Array) -> void:
+	var push: Array[Vector3] = []
+	for p in all:
+		var sum := Vector3()
+		for side in 2:
+			var from := r.shoulder(p, 1.0 if side == 0 else -1.0)
+			var hand: Vector3 = p.hand_l if side == 0 else p.hand_r
+			var e: Vector3 = p.elbow_l if side == 0 else p.elbow_r
+			var deep := maxf(0.0, r.in_ribs(from, hand, e) - 0.020)
+			if deep > 0.0:
+				var j: Vector3 = Rig.bend(from, hand, r.upper, r.fore, e)[0]
+				var l := r._chest.inverse() * (j.lerp(hand, 0.3) - r._ribs)
+				var out_ := Vector3(l.x, 0, l.z - r._ribs_z)
+				out_.z = maxf(out_.z, 0.05)
+				sum += r._chest * out_.normalized() * deep * 1.7
+		push.append(sum.limit_length(0.11))
+	for i in all.size():
+		var sum := Vector3()
+		var w := 0.0
+		for o in range(maxi(0, i - 20), mini(all.size(), i + 21)):
+			var k := exp(-0.5 * pow((times[o] - times[i]) / 0.040, 2.0))
+			sum += push[o] * k
+			w += k
+		var t := times[i]
+		sum *= smoothstep(-0.50, -0.36, t) * (1.0 - smoothstep(-0.10, -0.035, t) * (1.0 - smoothstep(0.02, 0.10, t))) / w
+		var p := all[i]
+		for k: String in ["bat_at", "hand_l", "hand_r"]:
+			p.set(k, (p.get(k) as Vector3) + sum)
 
 
 ## His chest was not ours: where an upper arm would lie in our ribs, its elbow goes a little out, softly over the whole movement.
 func _free_ribs(all: Array[Pose], times: PackedFloat32Array) -> void:
 	for side in 2:
-		var off := PackedFloat32Array()
-		for p in all:
+		# The best way through all moments together, so the elbow never changes the side it goes out to.
+		const N := 37
+		var costs := []
+		var from_ := []
+		for i in all.size():
+			var p := all[i]
 			var from := r.shoulder(p, 1.0 if side == 0 else -1.0)
 			var hand: Vector3 = p.hand_l if side == 0 else p.hand_r
 			var line := (hand - from).normalized()
 			var e: Vector3 = p.elbow_l if side == 0 else p.elbow_r
-			var best := 0.0
-			var least := 1e9
-			for k in range(-14, 15):
-				var a := k * 0.075
+			var palm := p.point_l if side == 0 else p.point_r
+			var now := PackedFloat32Array()
+			var back := PackedInt32Array()
+			var dt := maxf(0.004, times[i] - times[i - 1]) if i > 0 else 0.01
+			for k in N:
+				var a := (k - (N >> 1)) * 0.075
 				var deep := maxf(0.0, r.in_ribs(from, hand, e.rotated(line, a)) - 0.012)
-				var c := 90.0 * deep * deep + 4.0 * deep + 0.09 * a * a
-				if c < least:
-					least = c
-					best = a
-			off.append(best)
+				var arm := (hand - (Rig.bend(from, hand, r.upper, r.fore, e.rotated(line, a))[0] as Vector3)).normalized()
+				var bent := maxf(0.0, arm.angle_to(palm) - 0.95)
+				var c := (90.0 * deep * deep + 4.0 * deep + 0.05 * a * a + 1.2 * bent * bent) * dt
+				var least := 0.0
+				var who := k
+				if i > 0:
+					least = 1e9
+					for o in range(maxi(0, k - 5), mini(N, k + 6)):
+						var v: float = costs[i - 1][o] + 0.00035 * pow((k - o) * 0.075, 2.0) / dt
+						if v < least:
+							least = v
+							who = o
+				now.append(c + least)
+				back.append(who)
+			costs.append(now)
+			from_.append(back)
+		var at_ := 0
+		for k in N:
+			if costs[-1][k] < costs[-1][at_]:
+				at_ = k
+		var off := PackedFloat32Array()
+		off.resize(all.size())
+		for i in range(all.size() - 1, -1, -1):
+			off[i] = (at_ - (N >> 1)) * 0.075
+			at_ = from_[i][at_]
 		for i in all.size():
 			var sum := 0.0
 			var w := 0.0

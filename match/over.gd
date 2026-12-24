@@ -199,6 +199,12 @@ func next_ball(first := false) -> void:
 	else:
 		_ball = BallRule.bowl(g, g.level, kinds, Dice.mix(_seed, n))
 	_bowl = Motion.of("bowl/%d" % _ball["kind"])
+	_late_name = ""
+	_late_a = 0.0
+	_late_b = 0.0
+	_late_from = 0.0
+	_late_to = 0.01
+	_waits_for(FULL_SHOT if _ball["length"] != BallRule.Length.SHORT else "pull", _ball["bounce_at"], float(_ball["flight"]) - 0.05)
 	_result = {}
 	_shot = null
 	_swing = false
@@ -391,19 +397,52 @@ func _ball_place(t: float) -> Vector3:
 		u = flight + (t - flight) * 0.55              # the eye forgives this, the bat gets its time
 		if _swing:
 			u = minf(u, flight + LATEST)              # a phone that stumbles must not send him after the ball
-	var p := BallRule.at(_ball, u)
+	var p := BallRule.at(_ball, u - _late(t))
 	return view.world(p[0], p[1], p[2])
 
 
+## The rules count to the crease. But a drive meets the ball a step in front of it and a cut behind it, and then the ball has to be
+## there when the bat is. So it comes a few hundredths of a second later or earlier than counted, and nobody sees where that begins.
+var _late_a := 0.0
+var _late_b := 0.0
+var _late_from := 0.0
+var _late_to := 1.0
+
+
+func _late(t: float) -> float:
+	return lerpf(_late_a, _late_b, smoothstep(_late_from, _late_to, t))
+
+
+func _time_of(far: float) -> float:
+	return far * (float(_ball["flight"]) - float(_ball["bounce_at"])) / -float(_ball["bounce"][2])
+
+
+func _waits_for(name_: String, from: float, to: float) -> void:
+	var e: Array = _ball["to"]
+	var b := _time_of(Swing.meets(name_, Vector3(0.0, e[1], float(e[0]) - _move_to * STEP_ASIDE)))
+	_late_a = _late(from)
+	_late_from = from
+	_late_to = maxf(to, from + 0.02)
+	_late_b = b
+
+
+## When the ball is at the stumps in the picture.
+func _at_stumps() -> float:
+	return BallRule.time_at_stumps(_ball) + _late(10.0)
+
+
 func _build_shot(stroke: int, angle: float, missed: bool) -> void:
-	var p := BallRule.at(_ball, _contact if _contact < _ball["flight"] else _ball["flight"] + minf((_contact - _ball["flight"]) * 0.55, LATEST))
+	var name_ := Shots.name_of(_ball, stroke, angle)
+	var key := "%s %s" % [name_, missed]
+	if name_ != _late_name:
+		_late_name = name_
+		_waits_for(name_, _t(_seen_ms), _contact)
+	var p := BallRule.at(_ball, (_contact if _contact < _ball["flight"] else _ball["flight"] + minf((_contact - _ball["flight"]) * 0.55, LATEST)) - _late_b)
 	var at := Vector3(-p[2], p[1], p[0] - _move_to * STEP_ASIDE)   # batting space
 	if missed:
 		at += Vector3(0.05, 0.10 if p[1] < 0.7 else -0.16, -0.10)
 	var lead := maxf(0.05, _contact - _swing_ms / 1000.0)
-	var name_ := Shots.name_of(_ball, stroke, angle)
 	var s := _t(_seen_ms) - _contact
-	var key := "%s %s" % [name_, missed]
 	if _shot == null:
 		_shot = Swing.new()
 		_shot.lead = lead
@@ -421,6 +460,7 @@ func _build_shot(stroke: int, angle: float, missed: bool) -> void:
 
 var _shot_args := []
 var _shot_key := ""
+var _late_name := ""
 
 
 func _decide(s: Dictionary) -> void:
@@ -680,13 +720,13 @@ func _play(t: float, now: float, dt: float) -> void:
 ## The moment at which everyone knows what this ball was worth.
 func _known_at() -> float:
 	match _result.out:
-		BallRule.Out.BOWLED: return BallRule.time_at_stumps(_ball) + 0.36
+		BallRule.Out.BOWLED: return _at_stumps() + 0.36
 		BallRule.Out.CAUGHT_BEHIND: return _contact + 0.55
 		BallRule.Out.CAUGHT: return _contact + _result.gather_at + 0.10
 		BallRule.Out.RUN_OUT: return _contact + _arrive + 0.05
 		BallRule.Out.OVER_ROOF: return _contact + maxf(_result.rope_at - 0.1, 0.8)
 	if _result.contact in [BallRule.Contact.MISSED, BallRule.Contact.LEFT]:
-		return BallRule.time_at_stumps(_ball) + 0.30
+		return _at_stumps() + 0.30
 	if _result.four or _result.six:
 		return _contact + _result.rope_at + (0.05 if _result.four else -0.25)
 	var legs: Array = _result.get("legs", [])
@@ -774,7 +814,7 @@ func _bat_meets_ball(t: float) -> void:
 func _past_the_bat(t: float) -> void:
 	if state == State.FLIGHT and t > _ball["flight"] - 0.02 and _once("air") and _result.contact == BallRule.Contact.MISSED:
 		sounds.play("air", -2.0)
-	var there := BallRule.time_at_stumps(_ball)
+	var there := _at_stumps()
 	if t < there:
 		return
 	if state == State.FLIGHT:
@@ -1255,6 +1295,7 @@ func _batter_waits(dt: float, show := true) -> void:
 
 var _tap_t := 0.0
 var _step: Swing                         # how he goes to meet a full ball
+const FULL_SHOT := "straight_drive"      # what a ball looks like it asks for, before he has decided
 const STEP_FROM := -0.47
 const STEP_TO := -0.205
 
@@ -1277,7 +1318,7 @@ func _show_batter(t: float) -> void:
 			view.pose_solved(p)
 		return
 	# He let it go, or it went past him: he looks round and stands up. When it hits the sticks, he knows it at once.
-	if state == State.AFTER and _decided and t > BallRule.time_at_stumps(_ball) + (0.10 if _result.out == BallRule.Out.BOWLED else 0.30):
+	if state == State.AFTER and _decided and t > _at_stumps() + (0.10 if _result.out == BallRule.Out.BOWLED else 0.30):
 		_lets_go(t - _contact)
 		return
 	# He is posed once in a picture, never twice: two wishes at the same time would pull his feet through the ground.
@@ -1289,7 +1330,7 @@ func _show_batter(t: float) -> void:
 			# The step to a full ball is the one of the real shot. So whatever he plays, he is already on his way.
 			if _step == null:
 				_step = Swing.new()
-				_step.aim("straight_drive", Vector3(0.12, _ball["to"][1], ball_z))
+				_step.aim(FULL_SHOT, Vector3(Swing.meets(FULL_SHOT, Vector3(0, _ball["to"][1], ball_z)), _ball["to"][1], ball_z))
 				if view.batter_solved != null:
 					_step.come_from(Clip.row(view.batter_solved), STEP_FROM, 0.20)
 			q = _step.at(lerpf(STEP_FROM, STEP_TO, _feet))

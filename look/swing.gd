@@ -39,6 +39,12 @@ func aim(name_: String, ball: Vector3, missed := false) -> bool:
 	return true
 
 
+## How far in front of the crease this shot meets its ball: a drive far in front of him, a cut beside his hips.
+static func meets(name_: String, ball: Vector3) -> float:
+	var sw := Swing.new()
+	return sw._a.ball.lerp(sw._b.ball, sw._k).x if sw.aim(name_, ball) else 0.12
+
+
 ## How far the ball of the library is from this one.
 func off() -> float:
 	return _by.length()

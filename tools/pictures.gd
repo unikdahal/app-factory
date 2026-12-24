@@ -828,7 +828,8 @@ func library(o: OverPlay) -> void:
 		for h in Swing.HEIGHTS.size():
 			if MoveLibrary.shot(name_, h, 1) == null or (a.has("h") and int(a.h) != h):
 				continue
-			var ball := Vector3(0.12, Swing.HEIGHTS[h], float(a.get("z", {"glance": -0.1, "pull": -0.1, "hook": -0.1, "sweep": -0.1, "slog_sweep": -0.1, "flick": -0.15, "pick_up": -0.15, "on_drive": -0.05, "lofted_on": -0.05}.get(name_, 0.16))))
+			var ball := Vector3(0.0, Swing.HEIGHTS[h], float(a.get("z", {"glance": -0.1, "pull": -0.1, "hook": -0.1, "sweep": -0.1, "slog_sweep": -0.1, "flick": -0.15, "pick_up": -0.15, "on_drive": -0.05, "lofted_on": -0.05}.get(name_, 0.16))))
+			ball.x = Swing.meets(name_, ball)
 			var sw := Swing.new()
 			sw.aim(name_, ball)
 			Rig.cut()
@@ -1151,5 +1152,6 @@ func _a_shot(name_: String) -> Array:
 	var y: float = {"helicopter": 0.14, "sweep": 0.35, "slog_sweep": 0.35, "reverse_sweep": 0.35, "hook": 1.15, "pull": 1.0, "upper_cut": 1.15, "cut": 0.85, "back_punch": 0.85, "slash": 0.75}.get(name_, 0.45)
 	var ball := Vector3(0.10 if Shots.way(name_) < 0 else 0.22, y, 0.16)
 	var st := Swing.new()
+	ball.x = Swing.meets(name_, ball)
 	st.aim(name_, ball)
 	return [st, ball]
