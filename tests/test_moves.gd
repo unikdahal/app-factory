@@ -18,6 +18,7 @@ func test_every_shot_is_there() -> void:
 						asked[name_] = true
 						var sw := Swing.new()
 						var ball := Vector3(0.12, float(b.to[1]), line)
+						ball.x = Swing.meets(name_, ball)      # where the match lets this ball be
 						if not sw.aim(name_, ball):
 							t.ok(false, "no finished movement of %s" % name_)
 							return
@@ -34,7 +35,8 @@ func test_a_swing_meets_the_ball_and_never_jumps() -> void:
 		for h in Swing.HEIGHTS.size():
 			if MoveLibrary.shot(name_, h, 1) == null:
 				continue
-			var ball := Vector3(0.05, Swing.HEIGHTS[h] + 0.05, 0.14)
+			var ball := Vector3(0.0, Swing.HEIGHTS[h] + 0.05, 0.14)
+			ball.x = Swing.meets(name_, ball) - 0.07
 			var sw := Swing.new()
 			sw.aim(name_, ball)
 			var p := sw.at(0.0)

@@ -19,7 +19,7 @@ const FROM := {
 	"inside_out": {"film": "cover_drive", "way": 40.0, "turn": 0.7, "lean": 0.16, "quick": 1.20, "room": 0.16},
 	"flick": {"film": "cover_drive", "way": -60.0, "turn": 0.50, "after": [0.20, 0.16], "short": 0.8, "tall": 0.03},
 	"pick_up": {"film": "cover_drive", "way": -62.0, "turn": 0.50, "lean": 0.16, "quick": 1.2, "short": 0.8, "tall": 0.03},
-	"glance": {"film": "cover_drive", "way": -74.0, "turn": 0.52, "after": [0.050, 0.10], "soft": 0.62, "short": 0.6, "tall": 0.05},
+	"glance": {"film": "cover_drive", "up": 1, "enter": [-0.55, -0.19], "steps": [Vector2(-0.46, -0.12), Vector2(-0.54, -0.18)], "way": -74.0, "turn": 0.52, "after": [0.050, 0.10], "soft": 0.62, "short": 0.6, "tall": 0.05},
 	"back_punch": {"film": "cover_drive", "up": 1, "way": 20.0, "turn": 0.75, "after": [0.060, 0.11], "soft": 0.85, "short": 0.42, "tall": 0.10, "lean": 0.16, "stay": -0.26},
 	"helicopter": {"film": "cover_drive", "way": -38.0, "turn": 0.60, "lean": 0.14, "quick": 1.30, "spin": 1.0, "tall": 0.05},
 	"slog_sweep": {"film": "slog_sweep"},
@@ -433,7 +433,7 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 		var w := _stride(12 + s * 3)
 		if w.y - w.x < 0.07:
 			w = Vector2(-0.50, -0.37) if s == 1 else Vector2(-0.40, -0.24)
-		steps.append(Vector2(clampf(w.x, -0.56, -0.24), clampf(w.y, -0.40, 0.0)))
+		steps.append(Vector2(clampf(w.x, -0.56, -0.24), clampf(w.y, -0.40, -0.06)))
 	if how.has("steps"):
 		steps = how.steps
 	var out: Array[Pose] = []
@@ -457,8 +457,9 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 		var t := times[i]
 		var p := shots[i]
 		var q := Clip.row(p)
-		var k := smoothstep(ENTER[0], ENTER[1], t)
-		if k < 1.0:
+		var enter: Array = how.get("enter", ENTER)
+		var k := smoothstep(enter[0], enter[1], t)
+		if t < maxf(enter[1], maxf(steps[0].y, steps[1].y)):
 			var was := ready_ if t > -0.56 else old.at(t)
 			var film_foot := [q.slice(12, 15), q.slice(15, 18)]
 			q = Clip.between(was, q, k)
