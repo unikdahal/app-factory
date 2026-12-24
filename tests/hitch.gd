@@ -18,6 +18,8 @@ func go() -> void:
 	main.practice()
 	var o: OverPlay = main.over
 	var worst := 0.0
+	var off := 0.0
+	var when := ""
 	var balls := 0
 	var done := {}
 	var d := Dice.new(5)
@@ -41,8 +43,20 @@ func go() -> void:
 				o.touch(2, at + k * 9.0, Vector2(300, 900) + v * lerpf(10.0, [60.0, 90.0, 150.0][balls % 3], k / 7.0))
 			o.touch(1, at + 80.0, Vector2(300, 900) + v * 90.0)
 		if o.state in [OverPlay.State.FLIGHT, OverPlay.State.AFTER, OverPlay.State.RUN_UP]:
-			worst = maxf(worst, Vector2(o.view.bat.position.x, o.view.bat.position.z).length())
-	print("BAT at most %.2f m to the side of the batter" % worst)
-	if worst > 1.4:
-		print("::error title=Bat::it flew %.2f m away from him" % worst)
-	quit(int(worst > 1.4))
+			# He may step away as far as he likes: the bat goes with him. His lower hand is on the handle in every picture.
+			var r: Rig = o.view.batter
+			var t: Transform3D = o.view.bat.transform
+			var up := t.basis.y.normalized()
+			var top := t.origin - up * 0.055
+			var hand := r.holds(1 if o.view.hand > 0.0 else 0)
+			var on := hand.distance_to(top - up * clampf((top - hand).dot(up), -0.10, 0.36))
+			var far := t.origin.distance_to(r.ribs())
+			if on > off:
+				off = on
+				when = "%s s=%.2f shot=%s step=%d" % [OverPlay.State.keys()[o.state], o._t(Clock.ms()) - o._contact, o._result.get("shot"), int(step)]
+			worst = maxf(worst, far)
+	print("BAT at most %.2f m from his chest, %.3f m between hand and handle  %s" % [worst, off, when])
+	var bad := worst > 1.05 or off > 0.09
+	if bad:
+		print("::error title=Bat::%.2f m from his chest, %.3f m from his hand  %s" % [worst, off, when])
+	quit(int(bad))
