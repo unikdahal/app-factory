@@ -23,7 +23,7 @@ One street at six hours of the day, a story in twelve parts with thirteen people
 | The bowler gets a little faster from over 3 to over 14 (1,050 to 890 ms) | One over has no career around it. Without this a strong thumb has seen everything after five overs. The test text says the speed of each ball |
 | The chalk wall on top is the score board | It is the first of the five boards of chapter 11, and it hides nothing that matters |
 | Team colour is teal `#0FA3A3` | It is the strongest contrast to the orange street. Nothing else in the picture uses it |
-| Letters: Baloo 2, weights 600 and 800 (SIL licence in `look/font/OFL.txt`) | Latin and Devanagari, friendly, readable at small sizes |
+| Letters: Khand 700 for headings and numbers, Mukta 600 for text (both SIL, licence in `look/font/OFL.txt`) | Latin and Devanagari. The round letters before looked like a game for small children; the owner asked for a grown-up look |
 
 ## The sign of each ball
 | Ball | What to see |
@@ -238,6 +238,28 @@ Only the first step can be played. The road says so ("The school team is being b
 Pictures of one movement: `tools/pic.sh out=out/x what=action line=bowl|run|jog|throw|catch|low|dive|cheer angle=90 times=from,to,step`. Portraits: `what=faces`. Title picture: `look/make/stadium.py` (Blender), `what=poster`, `tools/poster.py`.
 
 Not tested by anybody: how the music and the crowd sound on a phone, and how fast the new bodies run on a cheap phone.
+
+## 24 December 2026, later: "who hits shots like this"
+
+The owner said that the bat was still held wrong, that no human moves his arms like that, and that everything looked immature. He was right on all three.
+
+| What was wrong | Why | What it is now |
+|---|---|---|
+| Both hands held the bat upside down | The thumb side pointed to the top of the handle. We had looked at small pictures and called it right twice | Thumbs are nearer to the blade, the hands touch, both Vs lie in one line. `look/make/grip.gd`, `StreetView._hold`. It is checked by the places of the bones, not by eye |
+| The front elbow stood beside his face, the forearm hung down | The front arm had half its length after the hit, so the elbow had to go somewhere | `Pose.open`: through the ball the front arm is nearly straight, it folds only when the hands have come up. `_arm_cost` knows what an arm can't do. All 25 shots are written anew in `look/batting.gd` |
+| The elbow popped out before the chest | `Rig.past_body` turned an arm round the whole chest because of three millimetres | A batter's elbows are worked out once, with the ribs in mind |
+| **His step to the ball never happened, the front foot was under the ground** | In play he was posed twice in every picture, first waiting, then stepping. The soft change between the two never came to rest | He is posed once. `_batter_waits(dt, show)`. The films of the shots alone could not show this: always film real play too |
+| Dolls: small head, long neck, balloon shoulders, tight shirts | The plain figure of the body maker is eight heads tall | Seven and a half heads, a short neck, a loose cricket shirt that falls from the shoulders, one closed hem (`cast.py` `HEAD`, `SPORT`) |
+| Everybody stood in the same way, arms hanging | One pose | Weight on one leg, four ways of standing (`Moves.stand`) |
+| A thin, empty street | Boxes with flat windows, hills behind | Windows with depth, shutters, curtains, ledges, painted lower walls, flowers, flags, bicycles, a rickshaw, the houses of the next streets, grass and stones (`street.py`). The picture has 16 % more triangles than before |
+| Toy buttons, round letters | | `Ui.plate`: plates with light on them, new letters, darker blue |
+| Dials instead of shots in the book | | A picture of you in every shot (`tools/pic.sh what=book`, `tools/book.py`) |
+| The title and the dream | Everything equally sharp, an empty ground | A ground as a fast lens sees it: only he is sharp, sixty thousand people are light (`stadium.py`, `tools/poster.py`). The second picture of the dream shows him at the bat |
+| The replay | One flat side view | `match/replay.gd`: the whole movement, very slow at the hit, then from the other side, then the ball's way |
+
+A late swing leaves the feet where they are, and the trunk has a highest speed (`StreetView.pose_batter`): in three times 150 balls his head never moved faster than 14.3 m/s, without one jump.
+
+How to look: `tools/pic.sh what=film line=all angle=90 times=-0.1,0.6,0.06` draws every shot as a row, `what=play kind=play` a real ball.
 
 ## 24 December 2026: his four screenshots
 

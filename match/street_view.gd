@@ -276,6 +276,9 @@ func pose_batter(p: Pose, soft := true, fix := Vector3.ZERO) -> void:
 		_lean = now_
 	else:
 		_lean = need
+	# A trunk is heavy. However late the swing is, it doesn't jump: the arms and the bat are the quick ones.
+	q.hips = Vector3(batter.steady("hx", q.hips.x, 7.5), batter.steady("hy", q.hips.y, 7.5), batter.steady("hz", q.hips.z, 7.5))
+	q.chest_turn = Vector3(batter.steady("cx_", q.chest_turn.x, 17.0), batter.steady("cy_", q.chest_turn.y, 20.0), batter.steady("cz_", q.chest_turn.z, 17.0))
 	batter.stand(q)
 	# What is still too far comes to him.
 	for again in 3:

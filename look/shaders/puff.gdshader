@@ -15,15 +15,20 @@ void vertex() {
 
 void fragment() {
 	vec2 p = (UV - 0.5) * 2.0;
-	float a = 0.0;
+	float a = 1.0;
 	float go = 1.0 - pow(1.0 - age, 3.0);
 	for (int i = 0; i < 6; i++) {
 		float f = float(i) + seed * 7.0;
 		float ang = f * 2.4 + 0.6;
 		vec2 c = vec2(cos(ang), sin(ang) * 0.55 + 0.25) * go * (0.35 + 0.35 * fract(f * 0.618));
 		float r = (0.16 + 0.16 * fract(f * 0.37)) * (0.35 + go) * (1.0 - age * age);
-		a = max(a, step(length(p - c), r));
+		// Soft at the edge and torn a little, like real dust.
+		vec2 q = p - c;
+		float w = atan(q.y, q.x);
+		float d = length(q) / max(r * (1.25 + 0.12 * sin(w * 3.0 + f * 5.0) + 0.08 * sin(w * 7.0 - f * 3.0)), 0.001);
+		float k = clamp(1.0 - d, 0.0, 1.0);
+		a *= 1.0 - k * k * (3.0 - 2.0 * k) * 0.80;
 	}
 	ALBEDO = to_screen(colour);
-	ALPHA = a * 0.75 * (1.0 - age * 0.5);
+	ALPHA = (1.0 - a) * 0.72 * (1.0 - age * age * 0.7);
 }
