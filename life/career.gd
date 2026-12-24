@@ -65,6 +65,12 @@ static func ground_of(plan: Dictionary) -> Dictionary:
 		g.rough = 8.0                         # the ground holds the ball
 	for k: String in ["ease", "hands", "nasty"]:
 		g[k] = plan.get(k, g[k])
+	# Direction and timing count for more and more: from a game among children to a match for a place at the school.
+	var far := clampf(float(plan.level) / 0.20, 0.0, 1.0)
+	g.wide = lerpf(0.92, 0.72, far)
+	g.vary = lerpf(0.10, 0.15, far)
+	g.soft_big = lerpf(0.70, 0.62, far)
+	g.soft = lerpf(0.86, 0.80, far)
 	# After a lost match the bowler goes easier on you. Nobody gets stuck in the story.
 	var again := mini(int(plan.get("lost", 0)), 4)
 	g.ease *= 1.0 + 0.10 * again

@@ -27,7 +27,7 @@ const PUSH_BELOW_DP := 48.0
 const BIG_FROM_DP := 110.0
 
 ## A shot that suits the ball less than this is a wrong shot. The two costs are parts of the speed.
-const WRONG_BELOW := 0.62
+const WRONG_BELOW := 0.72
 const WRONG_COST := 0.58
 const EDGE_COST := 0.34
 
@@ -59,7 +59,7 @@ const TUNING := {
 	"window_easy": 1.30, "window_level": 0.65, "window_skill": 0.35,
 	"testing_window": 0.78, "big_window": 0.72,
 	"suit_floor": 0.42, "suit_width": 50.0, "turn": 0.22,
-	"push_v": 12.0, "push_q": 8.0, "normal_v": 9.5, "normal_q": 14.6, "big_v": 11.0, "big_q": 21.6,
+	"push_v": 8.0, "push_q": 5.0, "normal_v": 9.5, "normal_q": 14.6, "big_v": 11.0, "big_q": 21.6,
 	"drag": 0.0075, "flight_ms": 0.0,
 }
 
@@ -188,9 +188,10 @@ static func natural_sides(b: Dictionary, move := 0.0) -> Array:
 	return [45.0 * (b["line"] - MOVE_LINE * move)]
 
 
-static func suit_of(b: Dictionary, angle: float, tune: Dictionary, move := 0.0) -> float:
+## `wide`: how much a ground forgives a direction that isn't quite right.
+static func suit_of(b: Dictionary, angle: float, tune: Dictionary, move := 0.0, wide := 1.0) -> float:
 	var best := 0.0
-	var width: float = tune.suit_width
+	var width: float = tune.suit_width * wide
 	for side: float in natural_sides(b, move):
 		var off := DMath.angle_between(angle, side)
 		best = maxf(best, DMath.exp_(-(off * off) / (2.0 * width * width)))
@@ -242,7 +243,7 @@ static func strike(b: Dictionary, touch: Dictionary, player: Dictionary, ground:
 			r.out = Out.CAUGHT_BEHIND
 		return r
 	var move: float = touch.get("move", 0.0)
-	var suit := suit_of(b, touch.angle, tune, move)
+	var suit := suit_of(b, touch.angle, tune, move, float(ground.get("wide", 1.0)))
 	var w := window(b, stroke, suit, player, level, tune) * (1.0 - MOVE_COST * absf(move)) * float(ground.get("ease", 1.0))
 	r.suit = suit
 	r.window = w
@@ -283,6 +284,8 @@ static func strike(b: Dictionary, touch: Dictionary, player: Dictionary, ground:
 	r.speed *= (1.0 - WRONG_COST * wrong) * (1.0 - EDGE_COST * thin)
 	# An old ball on a street doesn't jump off the bat like a new one in a stadium.
 	r.speed *= ground.get("soft_big" if stroke == Stroke.BIG else "soft", 1.0)
+	# No two hits are the same: a little nearer to the middle of the bat, a little further from it.
+	r.speed *= 1.0 + float(ground.get("vary", 0.0)) * d.bell()
 	spread *= 1.0 - 0.45 * player.placing
 	# Early goes to the leg side, late to the off side.
 	r.angle = DMath.wrap_deg(touch.angle + tune.turn * t + 0.5 * spread * d.bell())
