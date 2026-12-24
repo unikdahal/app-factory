@@ -93,19 +93,40 @@ class Place:
         self.m.poly(A[::-1], col, **k)
 
 
-def window(h, x, y, z, w, t, col, shut):
-    f = WHITE * .92
-    h.box((x - w / 2 - .09, y - .09, z), (x + w / 2 + .09, y + t + .09, z + .07), f, cast=False)
-    h.quad([(x - w / 2, y, z + .075), (x + w / 2, y, z + .075), (x + w / 2, y + t, z + .075), (x - w / 2, y + t, z + .075)], DARK, lit=False, cast=False)
-    h.box((x - w / 2 - .16, y - .16, z), (x + w / 2 + .16, y - .08, z + .20), f, cast=False)
+PINK, PINK2, SKYBLUE, MINT = map(rgb, ("#D8447E", "#B93A8C", "#7FB4C8", "#9CC4A4"))
+
+
+def window(h, x, y, z, w, t, col, shut, r=None):
+    """A frame that stands out, glass that lies deep, a cross in it, sometimes a curtain."""
+    r = r or np.random.default_rng(int(abs(x * 97 + y * 31)))
+    f, g = WHITE * .92, .085
+    for lo, hi in (((x - w / 2 - g, y - g), (x - w / 2, y + t + g)), ((x + w / 2, y - g), (x + w / 2 + g, y + t + g)), ((x - w / 2, y + t), (x + w / 2, y + t + g)), ((x - w / 2, y - g), (x + w / 2, y))):
+        h.box((*lo, z), (*hi, z + .15), f)
+    h.quad([(x - w / 2, y, z + .012), (x + w / 2, y, z + .012), (x + w / 2, y + t, z + .012), (x - w / 2, y + t, z + .012)], DARK, lit=False, cast=False)
+    h.box((x - w / 2 - .16, y - .17, z), (x + w / 2 + .16, y - .085, z + .26), f)
+    h.box((x - w / 2 - .14, y + t + g, z), (x + w / 2 + .14, y + t + g + .07, z + .22), f)
     if shut:
-        for s in (-1, 1):
-            a = x + s * w / 2
-            h.box((min(a, a + s * w * .5), y, z + .08), (max(a, a + s * w * .5), y + t, z + .13), col, cast=False, mat=WOODEN)
+        for s in (-1, 1):                                                       # shutters stand open, each at its own angle
+            a, k = x + s * (w / 2 + .02), r.uniform(.02, .16)
+            q = [(a, y, z + .16), (a + s * w * .48, y, z + .16 + k), (a + s * w * .48, y + t, z + .16 + k), (a, y + t, z + .16)]
+            h.quad(q if s > 0 else [q[1], q[0], q[3], q[2]], col, two=True, mat=WOODEN)
+            for u in np.arange(.14, t - .05, .14):                                # slats
+                e = [(a + s * w * .06, y + u, z + .170 + k * .1), (a + s * w * .42, y + u, z + .170 + k * .88), (a + s * w * .42, y + u + .03, z + .170 + k * .88), (a + s * w * .06, y + u + .03, z + .170 + k * .1)]
+                h.quad(e if s > 0 else [e[1], e[0], e[3], e[2]], col * .62, cast=False, mat=WOODEN)
+        if r.random() < .6:                                                     # a curtain on one side
+            c = [CREAM, ROSE, MINT, SKYBLUE][r.integers(0, 4)]
+            e = r.uniform(.30, .52) * w
+            for i in range(4):
+                q0, q1 = x - w / 2 + e * i / 4, x - w / 2 + e * (i + 1) / 4
+                h.quad([(q0, y, z + .03 + .03 * (i % 2)), (q1, y, z + .03 + .03 * ((i + 1) % 2)), (q1, y + t, z + .03 + .03 * ((i + 1) % 2)), (q0, y + t, z + .03 + .03 * (i % 2))], c * (.72 + .12 * (i % 2)), cast=False, mat=CLOTH)
+        h.box((x - .025, y, z + .02), (x + .025, y + t, z + .07), f * .9, cast=False)
+        h.box((x - w / 2, y + t * .62, z + .02), (x + w / 2, y + t * .62 + .05, z + .07), f * .9, cast=False)
     else:
-        for i in range(1, 4):
-            q = x - w / 2 + w * i / 4
-            h.quad([(q - .02, y, z + .085), (q + .02, y, z + .085), (q + .02, y + t, z + .085), (q - .02, y + t, z + .085)], TIN * .55, lit=False, cast=False, mat=METAL)
+        for i in range(1, 6):
+            q = x - w / 2 + w * i / 6
+            h.box((q - .014, y, z + .09), (q + .014, y + t, z + .115), TIN * .50, cast=False, mat=METAL)
+        for u in (.33, .67):
+            h.box((x - w / 2, y + t * u - .014, z + .085), (x + w / 2, y + t * u + .014, z + .12), TIN * .50, cast=False, mat=METAL)
 
 
 def house(m, x, z, yaw, w, d, floors, col, trim, door=True, tank=True, awning=False, bare=False, seed=0, door_at=None):
@@ -118,6 +139,24 @@ def house(m, x, z, yaw, w, d, floors, col, trim, door=True, tank=True, awning=Fa
     h.box((-w / 2 - .06, 0, -d - .06), (w / 2 + .06, .55, .06), trim * .85, low=.25, cast=False, mat=CONCRETE)     # foot of the wall
     for f in range(1, floors):
         h.box((-w / 2 - .10, f * fh, -d), (w / 2 + .10, f * fh + .22, .14), trim)
+    h.box((-w / 2 - .16, H - .16, -d - .16), (w / 2 + .16, H + .02, .24), trim * 1.04)                      # the ledge under the roof
+    for k in np.arange(-w / 2 + .1, w / 2, .62):
+        h.box((k, H - .30, .0), (k + .16, H - .16, .20), trim * .96, cast=False)
+    if wall == PLASTER and r.random() < .75:                                    # the lower wall has its own paint, as every street has it
+        c = [np.array([.34, .52, .56]), np.array([.62, .27, .20]), np.array([.40, .50, .36]), np.array([.72, .50, .26])][seed % 4]
+        for lo, hi in (((-w / 2, 1.0), (w / 2, 1.0)),):
+            h.quad([(-w / 2, .55, .013), (w / 2, .55, .013), (w / 2, .98, .013), (-w / 2, .98, .013)], c, cast=False)
+            h.quad([(-w / 2, .98, .016), (w / 2, .98, .016), (w / 2, 1.03, .016), (-w / 2, 1.03, .016)], WHITE * .9, cast=False)
+    if r.random() < .7:                                                          # corners of dressed stone
+        for x0 in (-w / 2 - .05, w / 2 - .33):
+            for y in np.arange(.6, H - .3, .62):
+                k = .10 if int(y / .62) % 2 else 0
+                h.box((x0 + (k if x0 > 0 else 0), y, 0), (x0 + .38 - (0 if x0 > 0 else k), y + .54, .055), trim * 1.02, cast=False)
+    if d > 6 and floors < 3 and r.random() < .7:                                 # the hut over the stairs
+        q = r.uniform(-w / 2 + 1.6, w / 2 - 1.6)
+        h.box((q - 1.2, H, -d + .6), (q + 1.2, H + 2.3, -d + 3.0), col * .97, top=SAND)
+        h.box((q - 1.35, H + 2.3, -d + .45), (q + 1.35, H + 2.42, -d + 3.25), trim)
+        h.quad([(q - .42, H, -d + 3.01), (q + .42, H, -d + 3.01), (q + .42, H + 1.9, -d + 3.01), (q - .42, H + 1.9, -d + 3.01)], WOOD, cast=False, mat=WOODEN)
     p = .75                                                                    # wall round the flat roof
     for a, b in [((-w / 2 - .08, H, -.16), (w / 2 + .08, H + p, .10)), ((-w / 2 - .08, H, -d - .1), (w / 2 + .08, H + p, -d + .16)),
                  ((-w / 2 - .08, H, -d), (-w / 2 + .16, H + p, 0)), ((w / 2 - .16, H, -d), (w / 2 + .08, H + p, 0))]:
@@ -133,9 +172,14 @@ def house(m, x, z, yaw, w, d, floors, col, trim, door=True, tank=True, awning=Fa
                 h.box((q - .72, 0, 0), (q + .72, 2.35, .08), trim * .9, cast=False)
                 h.quad([(q - .58, .06, .09), (q + .58, .06, .09), (q + .58, 2.2, .09), (q - .58, 2.2, .09)], WOOD, cast=False, mat=WOODEN)
                 h.quad([(q - .02, .06, .1), (q + .02, .06, .1), (q + .02, 2.2, .1), (q - .02, 2.2, .1)], DARK, lit=False, cast=False)
+                for s_ in (-1, 1):                                               # panels and a ring to knock with
+                    for y0, y1 in ((.22, .82), (.96, 1.52), (1.66, 2.06)):
+                        h.box((q + s_ * .30 - .17, y0, .09), (q + s_ * .30 + .17, y1, .125), WOOD * 1.16, cast=False, mat=WOODEN)
+                    h.box((q + s_ * .09 - .02, 1.06, .10), (q + s_ * .09 + .02, 1.18, .15), OCHRE, cast=False, mat=METAL)
+                h.box((q - .95, 2.42, 0), (q + .95, 2.52, .62), trim)                # a small roof over the door
                 h.box((q - .95, 0, 0), (q + .95, .16, .75), STONE, mat=CONCRETE)
             elif r.random() < .86:
-                window(h, q, f * fh + 1.05, 0, 1.05, 1.25, [SLATE, PLUM, WOOD][r.integers(0, 3)], r.random() < .55)
+                window(h, q, f * fh + 1.05, 0, 1.05, 1.25, [SKYBLUE * .8, PLUM, WOOD, MINT * .75, OCHRE * .85][(seed + (r.random() < .12)) % 5], r.random() < .62)
     if floors > 1 and r.random() < .8:                                           # balcony with its shadow below
         q = at[r.integers(0, n)]
         h.box((q - 1.35, fh - .02, 0), (q + 1.35, fh + .14, 1.05), trim)
@@ -427,6 +471,101 @@ def scooter(m, x, z, yaw, col=ROSE):
     h.box((.46, .86, -.10), (.60, 1.04, .10), WHITE)
 
 
+def tuft(m, x, z, size, col, seed, y=0.0, n=9):
+    """Grass that nobody planted."""
+    q = np.random.default_rng(seed)
+    for i in range(n):
+        a, up = q.uniform(0, 6.28), q.uniform(.55, 1.35)
+        d, k = np.array([np.cos(a), 0, np.sin(a)]), size * q.uniform(.6, 1.2)
+        o = np.array([x, y, z]) + d * size * q.uniform(0, .35)
+        s_ = np.array([-d[2], 0, d[0]]) * k * .07
+        top = o + d * k * np.cos(up) + np.array([0, k * np.sin(up), 0])
+        m.poly([o - s_, o + s_, top], col * q.uniform(.7, 1.25), two=True, cast=False, mat=PLASTER, nrm=[(d * .4 + [0, .9, 0])] * 3)
+
+
+def stone(m, x, z, r_, seed):
+    q = np.random.default_rng(seed)
+    h = Place(m, x, z, q.uniform(0, 3))
+    a, b = r_ * q.uniform(.8, 1.3), r_ * q.uniform(.6, 1.0)
+    h.tube((0, -.01, 0), (0, b * .5, 0), (a, a * .62), STONE * q.uniform(.62, 1.0), 6, cast=False, mat=CONCRETE)
+
+
+def bunting(m, a, b, sag, seed, step=.62):
+    """Small flags left over from a wedding."""
+    a, b = np.array(a, float), np.array(b, float)
+    n = int(np.linalg.norm(b - a) / step)
+    f = lambda t: a + (b - a) * t - np.array([0, sag * 4 * t * (1 - t), 0])
+    cols = [ROSE * 1.1, OCHRE * 1.08, WHITE, SKYBLUE, PINK, MINT]
+    wire(m, a, b, sag, .010)
+    for i in range(n):
+        p, q = f((i + .12) / n), f((i + .80) / n)
+        m.poly([p, q, (p + q) / 2 - [0, .46, 0]], cols[(i * 5 + seed) % 6], sway=[.02, .02, .30], two=True, cast=False, mat=CLOTH)
+
+
+def climber(m, h, x, top, w, col, seed, long=2.6):
+    """A flowering bush that hangs over the edge of a roof and down the wall, thick at the top, thin at its ends."""
+    q = np.random.default_rng(seed)
+    for i in range(int(w * 9)):
+        u, t = q.uniform(-1, 1), q.uniform(0, 1) ** 1.6
+        y = top + .75 - t * long * (1 - .55 * u * u) * q.uniform(.7, 1.1)
+        p = h.w([(x + u * w / 2 * (1 - .25 * t), y, .18 + .22 * (1 - t) * q.uniform(.4, 1))])[0]
+        blob(m, p, .44 - .16 * t, LEAF * .85 if i % 4 == 0 else (col if i % 2 else PINK2 if col is PINK else col * .88), seed * 31 + i, .85, sway=.05 + .12 * t)
+
+
+def cycle(m, x, z, yaw, col):
+    h = Place(m, x, z, yaw)
+    for q in (-.52, .52):
+        t = np.linspace(0, 2 * np.pi, 17)
+        for a, b in zip(t[:-1], t[1:]):
+            h.tube((q + .33 * np.cos(a), .34 + .33 * np.sin(a), 0), (q + .33 * np.cos(b), .34 + .33 * np.sin(b), 0), .017, DARK * .8, 4, mat=METAL)
+        for a in np.arange(0, np.pi, np.pi / 5):
+            h.tube((q - .32 * np.cos(a), .34 - .32 * np.sin(a), 0), (q + .32 * np.cos(a), .34 + .32 * np.sin(a), 0), .004, TIN, 3, cast=False, mat=METAL)
+    for a, b in (((-.52, .34), (-.16, .80)), ((-.52, .34), (-.05, .32)), ((-.05, .32), (-.20, .90)), ((-.05, .32), (.36, .80)), ((-.18, .82), (.36, .84)), ((.52, .34), (.34, .96))):
+        h.tube((*a, 0), (*b, 0), .020, col, 6, mat=METAL)
+    h.tube((.34, .96, -.26), (.34, .96, .26), .014, TIN * .7, 5, mat=METAL)
+    h.box((-.34, .90, -.08), (-.08, .96, .08), DARK, mat=CLOTH)
+
+
+def rickshaw(m, x, z, yaw):
+    """Three wheels, a yellow roof, a horn that everybody knows."""
+    h, G, Y = Place(m, x, z, yaw), np.array([.13, .36, .24]), np.array([.93, .72, .17])
+    for a, b in ((-.95, -.55), (-.95, .55), (1.05, 0)):
+        h.tube((a, .22, b - .06), (a, .22, b + .06), .22, DARK * .7, 14, mat=METAL)
+        h.tube((a, .22, b - .065), (a, .22, b + .065), .10, TIN, 10, mat=METAL)
+    h.box((-1.30, .26, -.64), (.45, .86, .64), G, mat=METAL)
+    h.box((-1.30, .80, -.655), (.45, .88, .655), Y, cast=False, mat=METAL)
+    h.quad([(.45, .26, .64), (1.22, .30, .22), (1.18, .92, .20), (.45, .92, .64)], G, two=True, mat=METAL)
+    h.quad([(1.22, .30, -.22), (.45, .26, -.64), (.45, .92, -.64), (1.18, .92, -.20)], G, two=True, mat=METAL)
+    h.quad([(1.22, .30, .22), (1.22, .30, -.22), (1.18, .92, -.20), (1.18, .92, .20)], G * 1.1, two=True, mat=METAL)
+    h.tube((1.21, .74, 0), (1.27, .74, 0), .09, WHITE, 12, cast=False, mat=METAL)
+    h.quad([(1.17, .92, .42), (1.17, .92, -.42), (.92, 1.62, -.50), (.92, 1.62, .50)], DARK, lit=False, two=True, cast=False)
+    for s_ in (-1, 1):
+        h.tube((1.17, .90, s_ * .44), (.90, 1.66, s_ * .55), .022, DARK, 5, mat=METAL)
+        h.tube((-.30, .86, s_ * .62), (-.30, 1.66, s_ * .60), .022, DARK, 5, mat=METAL)
+    h.box((-1.30, 1.62, -.62), (1.0, 1.74, .62), Y, mat=CLOTH)
+    h.box((-1.32, .86, -.62), (-1.24, 1.66, .62), Y * .92, mat=CLOTH)
+    h.box((-1.10, .86, -.55), (-.40, 1.02, .55), PLUM * .8, mat=CLOTH)
+    h.box((-1.22, .98, -.55), (-1.05, 1.42, .55), PLUM * .9, mat=CLOTH)
+
+
+def block(m, x, z, yaw, w, d, H, col, seed):
+    """A house of the next street: only seen over the roofs, so it is simple."""
+    r = np.random.default_rng(seed)
+    h = Place(m, x, z, yaw)
+    h.box((-w / 2, 0, -d), (w / 2, H, 0), col, top=SAND, cast=False)
+    h.box((-w / 2 - .12, H - .1, -d - .1), (w / 2 + .12, H + .5, .14), col * .86, cast=False)
+    n = max(2, int(w / 2.7))
+    for f in range(int(H / 3)):
+        for i in range(n):
+            if r.random() < .86:
+                q, y = -w / 2 + w * (i + .5) / n, f * 3 + 1.0
+                h.box((q - .62, y - .1, 0), (q + .62, y + 1.4, .06), WHITE * .85, cast=False)
+                h.quad([(q - .5, y, .065), (q + .5, y, .065), (q + .5, y + 1.3, .065), (q - .5, y + 1.3, .065)], DARK, lit=False, cast=False)
+    if r.random() < .6:
+        q = r.uniform(-w / 3, w / 3)
+        h.tube((q, H + .5, -d / 2), (q, H + 2.0, -d / 2), (.8, .72), TANK, 12, cast=False, mat=METAL)
+
+
 def crate(m, x, z, yaw, s=.36, y=0, col=OCHRE):
     h = Place(m, x, z, yaw)
     h.box((-s / 2, y, -s * .36), (s / 2, y + s * .8, s * .36), col * .9)
@@ -466,7 +605,8 @@ def build():
     cols = [CREAM, ROSE, BRICK, SAND, CREAM * .96, OCHRE * 1.02, ROSE * 1.05]
     # The view behind the bowler: a narrow street that runs away, houses on both sides.
     house(m, -8.6, -37.5, .18, 9.5, 8, 2, CREAM, ROSE, seed=3, awning=True, tank=False, door_at=2)
-    house(m, 9.2, -38.5, -.22, 9.0, 8, 3, BRICK, CREAM, seed=5, door_at=1)
+    hs, top = house(m, 9.2, -38.5, -.22, 9.0, 8, 3, BRICK, CREAM, seed=5, door_at=1)
+    climber(m, hs, -3.3, 6.0, 1.6, PINK, 31, 3.0)
     house(m, -7.6, -52, .55, 9, 8, 3, ROSE, CREAM, seed=8, tank=True)
     house(m, 7.0, -54, -.55, 9, 8, 2, SAND, BRICK, seed=9)
     house(m, .5, -72, 0, 11, 7, 1, CREAM, BRICK, seed=12)
@@ -476,8 +616,10 @@ def build():
         a = np.radians(deg)
         R = 36.5 + 1.8 * np.sin(deg)
         x, z = R * np.sin(a), -R * np.cos(a)
-        house(m, x, z, np.arctan2(-x, -z) + .06 * np.sin(deg * 3), 9 + 2 * np.sin(deg * 7), 8, 1 + (k * 7 + 1) % 3, cols[k % len(cols)],
+        hs, top = house(m, x, z, np.arctan2(-x, -z) + .06 * np.sin(deg * 3), 9 + 2 * np.sin(deg * 7), 8, 1 + (k * 7 + 1) % 3, cols[k % len(cols)],
               [BRICK, CREAM, ROSE][k % 3], seed=20 + k, awning=k % 4 == 1, bare=cols[k % len(cols)][2] > .5 and k % 3 == 0, tank=k % 2 == 0)
+        if k % 3 == 1:
+            climber(m, hs, [-2.9, 3.0, 2.6][k // 3 % 3], top, 2.2, [PINK, PINK, OCHRE * 1.1][k // 3 % 3], 40 + k, min(top - 1.0, 3.2))
         k += 1
     roof(m, s)
     shop(m)
@@ -518,6 +660,39 @@ def build():
     for x, z in [(11.2, -33.9), (11.5, -33.7)]:
         h = Place(m, x, z, .2)
         h.tube((0, 0, 0), (0, .22, 0), .36, DARK, 10)
+    rickshaw(m, -13.9, -33.0, -.55)
+    cycle(m, 6.6, -34.9, .12, np.array([.16, .34, .42]))
+    cycle(m, 25.5, 17.5, 2.2, BRICK)
+    cycle(m, -27.5, 17.0, .9, SLATE * .7)
+    # Wicket of the little ones, painted on the wall.
+    for q in (14.2, 14.42, 14.64):
+        m.poly([(q - .025, .02, -34.43), (q + .025, .02, -34.43), (q + .025, .74, -34.43), (q - .025, .74, -34.43)], WHITE, cast=False)
+    # The next streets, over the roofs.
+    q = np.random.default_rng(77)
+    for i, deg in enumerate(np.arange(-172, 180, 9.5)):
+        a, R = np.radians(deg + q.uniform(-2, 2)), q.uniform(56, 82)
+        if abs(deg) < 7:
+            continue
+        block(m, R * np.sin(a), -R * np.cos(a), np.arctan2(-np.sin(a), np.cos(a)) + q.uniform(-.3, .3), q.uniform(8, 13), 8, q.choice([7., 10., 10., 13., 16.]), [CREAM, SAND, ROSE, BRICK * 1.1, MINT, SKYBLUE * 1.05, OCHRE][i % 7] * q.uniform(.85, 1.0), 300 + i)
+    for i, (x, z, k) in enumerate([(-19, -47, 1.5), (18, -50, 1.45), (-3.5, -66, 1.2), (36, -38, 1.6), (-41, -32, 1.6), (47, 4, 1.7), (-47, 6, 1.7), (30, 38, 1.6), (-31, 36, 1.6), (4, 50, 1.7), (20.5, -36.0, .8)]):
+        tree(m, x, z, k, 60 + i, LEAF * .92 if i % 2 else LEAF2)
+    bunting(s, (-5.2, 5.9, -34.0), (6.2, 5.4, -36.0), .85, 1)
+    bunting(s, (-4.4, 6.4, -41.0), (6.0, 6.2, -42.5), .9, 4)
+    bunting(s, (-26.0, 6.2, -21.5), (-14.8, 5.0, -31.5), .8, 2)
+    bunting(s, (30.5, 6.4, -9), (32.0, 5.6, 6), .9, 3)
+    # Grass and stones, where no feet go.
+    for i in range(420):
+        a, R = q.uniform(0, 2 * np.pi), 34.8 - abs(q.normal(0, 1.3))
+        x, z = R * np.sin(a), -R * np.cos(a)
+        if abs(x) < 4.5 and z < 0:
+            continue
+        if i % 3:
+            tuft(m, x, z, q.uniform(.12, .34), [LEAF, LEAF2, OCHRE * .8][i % 3 if i % 7 else 2] * .9, 700 + i)
+        else:
+            stone(m, x, z, q.uniform(.03, .13), 1200 + i)
+    for i in range(70):                                                          # a few that came out onto the ground
+        a, R = q.uniform(0, 2 * np.pi), q.uniform(9, 30)
+        stone(m, R * np.sin(a), -R * np.cos(a), q.uniform(.012, .035), 2200 + i)
     # Hills far away, one behind the other, already the colour of the air.
     for R, hgt, col, f in [(150, 15, rgb("#D98F6E"), 1.0), (125, 8.5, rgb("#A96A60"), 2.1)]:
         n = 90

@@ -67,7 +67,8 @@ void fragment() {
 			// Window glass: dark inside, and the sky in it.
 			vec3 r = reflect(-v, normalize(n + vec3(0.02, 0.03, 0.0)));
 			vec3 sky = mix(SKY_SIDE, SKY_UP, smoothstep(0.0, 0.6, r.y));
-			o = vec3(0.018, 0.014, 0.020) + sky * (0.05 + 0.75 * pow(1.0 - max(dot(n, v), 0.0), 4.0)) * step(0.0, r.y + 0.2);
+			float pane = smoothstep(0.35, 0.75, fract(dot(world, t) * 0.33 + world.y * 0.45 + dot(world, n) * 0.21));
+			o = vec3(0.020, 0.022, 0.034) + sky * (0.022 + 0.055 * pane + 0.75 * pow(1.0 - max(dot(n, v), 0.0), 4.0)) * step(0.0, r.y + 0.2);
 			// In the evening somebody turns the light on, not in every room.
 			float room = fract(sin(floor(dot(world, t) / 2.1) * 12.9 + floor(world.y / 3.0) * 78.2 + floor(dot(world, n) / 3.0) * 37.7) * 43758.5);
 			o += vec3(1.9, 1.02, 0.36) * step(room, 0.62) * smoothstep(0.15, 0.75, hour_air.y) * (0.45 + 0.55 * room) * (0.7 + 0.3 * smoothstep(1.0, 2.4, mod(world.y, 3.0)));

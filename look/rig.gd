@@ -506,6 +506,11 @@ func ahead() -> Vector3:
 	return _chest.z
 
 
+## A direction as the chest sees it.
+func chest_turned(way: Vector3) -> Vector3:
+	return _chest.inverse() * way
+
+
 func ribs() -> Vector3:
 	return _ribs
 
@@ -576,6 +581,26 @@ var _wide := 0.16
 var _ribs_z := 0.045
 
 
+## Legs have a length. Whoever stands on a foot can't have his hips higher than that leg is long: he comes down as far as needed.
+func stand(p: Pose) -> void:
+	var hips := Basis.from_euler(p.hips_turn, EULER_ORDER_YXZ)
+	var root := p.hips + Vector3(0, rise - 0.03, 0) - hips * (Vector3(0, rest[11].y, rest[11].z) - rest[0])
+	var most := (thigh + shin) * 0.992
+	for s in 2:
+		var foot := p.foot_l if s == 0 else p.foot_r
+		var toe := p.toe_l if s == 0 else p.toe_r
+		if foot.y > 0.13:
+			continue
+		var d := foot + Vector3(0, lift, 0) - (root + hips * (rest[11 + s * 3] - rest[0]))
+		if d.length() > most:
+			var flat := Vector2(d.x, d.z).length()
+			var by := -d.y - sqrt(maxf(0.0, most * most - flat * flat))
+			# On the toes there is a little more room.
+			by *= 1.0 if toe.normalized().y > -0.2 else 0.4
+			p.hips.y -= by
+			root.y -= by
+
+
 ## Where a shoulder is in a pose, without moving any bone. side: 1 left, -1 right.
 func shoulder(p: Pose, side: float) -> Vector3:
 	var hips := Basis.from_euler(p.hips_turn, EULER_ORDER_YXZ)
@@ -600,9 +625,10 @@ func elbow_at(side: int) -> Vector3:
 	return _shoulder[side] + _g[5 + side * 3] * (rest[6 + side * 3] - rest[5 + side * 3])
 
 
-## Where the wrist must be, so that a hand going along `way` closes around `at` on a handle along `up`.
-static func wrist_for(at: Vector3, way: Vector3, up: Vector3, side: int) -> Vector3:
-	var palm := way.cross(up) if side == 0 else up.cross(way)
+## Where the wrist must be, so that a hand going along `way` closes around `at` on a handle. `thumb`: along the handle to the side of the
+## thumb, which on a bat is the side of the blade.
+static func wrist_for(at: Vector3, way: Vector3, thumb: Vector3, side: int) -> Vector3:
+	var palm := way.cross(thumb) if side == 0 else thumb.cross(way)
 	return at - way * HANDLE.x - palm.normalized() * HANDLE.y
 
 
@@ -631,7 +657,8 @@ static func bend(a: Vector3, b: Vector3, l1: float, l2: float, pole: Vector3) ->
 
 
 func _arm(first: int, shoulder_: Vector3, target: Vector3, pole: Vector3, grip: Vector3, point: Vector3, side: int) -> Transform3D:
-	var joints := bend(shoulder_, target, upper, fore, past_body(_g[2], _ribs, shoulder_, target, pole))
+	# A batter's elbows are already worked out, with the ribs in mind.
+	var joints := bend(shoulder_, target, upper, fore, pole if careful else past_body(_g[2], _ribs, shoulder_, target, pole))
 	var elbow := joints[0]
 	var wrist := joints[1]
 	var hint := (elbow - (shoulder_ + wrist) * 0.5)
@@ -643,7 +670,7 @@ func _arm(first: int, shoulder_: Vector3, target: Vector3, pole: Vector3, grip: 
 	# The hand goes on from the arm, or closes around a handle that lies along `grip`.
 	if grip.length_squared() > 0.001:
 		var g := grip.normalized()
-		var dir := (line - g * line.dot(g) * 0.75).normalized() if point.length_squared() < 0.001 else (point.normalized() + line * 0.25).normalized()
+		var dir := (line - g * line.dot(g) * 0.75).normalized() if point.length_squared() < 0.001 else point.normalized()
 		_g[first + 2] = _frame(dir, -g) * _r0[first + 2]
 	else:
 		_g[first + 2] = _g[first + 1]
@@ -669,13 +696,15 @@ func _hand(side: int, k: float, grip := Vector3(), point := Vector3()) -> void:
 	var part := 0.0
 	if holds_:
 		# How far the handle lies across the hand.
-		var lies := 0.0 if point.length_squared() < 0.001 else asin(clampf(-point.normalized().dot(grip.normalized()), -1.0, 1.0))
-		var t := clampf((lies + 0.42) / 0.21, 0.0, 3.999)
-		row = (side * 5 + int(t)) * 16
-		next = row + 16
-		part = t - int(t)
+		var lies := 0.0 if point.length_squared() < 0.001 else asin(clampf(point.normalized().dot(grip.normalized()), -1.0, 1.0))
+		var t := 0
+		while t < 3 and lies > GripMaker.TILTS[t + 1]:
+			t += 1
+		row = (side * 5 + t) * GripMaker.ROW
+		next = row + GripMaker.ROW
+		part = clampf((lies - GripMaker.TILTS[t]) / (GripMaker.TILTS[t + 1] - GripMaker.TILTS[t]), 0.0, 1.0)
 	else:
-		next = (10 + side) * 16
+		next = (10 + side) * GripMaker.ROW
 		part = k
 	for f in 5:
 		var first := 23 + side * 15 + f * 3
@@ -684,6 +713,8 @@ func _hand(side: int, k: float, grip := Vector3(), point := Vector3()) -> void:
 		if f == 0:
 			# The thumb first comes across the palm.
 			base = h * Basis(_way[side], (1.0 if side == 0 else -1.0) * lerpf(_grips[row] if holds_ else REST[0], _grips[next], part))
+		else:
+			base = h * Basis(_palm[side], lerpf(_grips[row + 15 + f] if holds_ else 0.0, _grips[next + 15 + f], part))
 		var sum := 0.0
 		for j in 3:
 			var n := 1 + f * 3 + j

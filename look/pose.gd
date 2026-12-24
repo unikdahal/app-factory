@@ -18,6 +18,8 @@ var point_l := Vector3()       # where the fingers go. Zero: straight on from th
 var point_r := Vector3()
 var reach_l := 0.0            # how far the shoulder follows the hand
 var reach_r := 0.0
+var loose := 0.0              # how far the wrists may roll the bat about itself: 0 the face stays as it is, 1 it goes as the hands go
+var open := 0.0               # how long the front arm of a batter must at least be, as a part of its length
 var fist := 0.0               # how far the fingers of empty hands are closed
 var foot_l := Vector3(0.11, 0.075, 0)
 var foot_r := Vector3(-0.11, 0.075, 0)
@@ -58,6 +60,8 @@ func mix(a: Pose, b: Pose, k: float) -> void:
 	reach_l = lerpf(a.reach_l, b.reach_l, k)
 	reach_r = lerpf(a.reach_r, b.reach_r, k)
 	fist = lerpf(a.fist, b.fist, k)
+	loose = lerpf(a.loose, b.loose, k)
+	open = lerpf(a.open, b.open, k)
 	foot_l = a.foot_l.lerp(b.foot_l, k)
 	foot_r = a.foot_r.lerp(b.foot_r, k)
 	toe_l = a.toe_l.lerp(b.toe_l, k)
@@ -91,6 +95,8 @@ func mirrored() -> Pose:
 	p.reach_l = reach_r
 	p.reach_r = reach_l
 	p.fist = fist
+	p.loose = loose
+	p.open = open
 	p.foot_l = foot_r * m
 	p.foot_r = foot_l * m
 	p.toe_l = toe_r * m
@@ -113,6 +119,8 @@ static func gap(a: Pose, b: Pose) -> Pose:
 	p.reach_l = a.reach_l - b.reach_l
 	p.reach_r = a.reach_r - b.reach_r
 	p.fist = a.fist - b.fist
+	p.loose = a.loose - b.loose
+	p.open = a.open - b.open
 	return p
 
 
@@ -135,6 +143,8 @@ func plus(g: Pose, k: float) -> Pose:
 	p.reach_l = reach_l + g.reach_l * k
 	p.reach_r = reach_r + g.reach_r * k
 	p.fist = fist + g.fist * k
+	p.loose = clampf(loose + g.loose * k, 0.0, 1.0)
+	p.open = open + g.open * k
 	p.foot_l = foot_l + g.foot_l * k
 	p.foot_r = foot_r + g.foot_r * k
 	p.toe_l = toe_l + g.toe_l * k

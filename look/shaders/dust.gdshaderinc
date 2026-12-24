@@ -14,9 +14,9 @@ vec3 dust(vec2 p, float body, vec3 v, float far) {
 	vec4 a = texture(surfaces, vec3(p * 0.62, 6.0));
 	vec4 b = texture(surfaces, vec3(p.yx * 0.171 + 0.37, 6.0));
 	vec4 c4 = texture(surfaces, vec3(p * 2.3 + 0.11, 6.0));
-	float tone = f.g + (b.b - 0.5) * 1.1;
-	vec3 c = mix(vec3(0.400, 0.232, 0.122), vec3(0.560, 0.350, 0.196), smoothstep(0.30, 0.52, tone));
-	c = mix(c, vec3(0.700, 0.478, 0.290), smoothstep(0.52, 0.86, tone));
+	float tone = f.g + (b.b - 0.5) * 0.72;
+	vec3 c = mix(vec3(0.440, 0.272, 0.158), vec3(0.560, 0.360, 0.212), smoothstep(0.30, 0.52, tone));
+	c = mix(c, vec3(0.672, 0.470, 0.298), smoothstep(0.50, 0.90, tone));
 	c *= (0.30 + 1.40 * a.b) * (0.55 + 0.90 * c4.b);
 	// The pitch: rolled by a hundred evenings of feet, finer and paler than the street, worn where people bat and where the ball lands.
 	float wave = (b.b - 0.5) * 0.55 + (a.b - 0.5) * 0.16;

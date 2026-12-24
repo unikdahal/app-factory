@@ -286,12 +286,14 @@ func _draw_story() -> void:
 	if _again != "":
 		var k := clampf(_again_t / 0.3, 0.0, 1.0)
 		_over.draw_rect(Rect2(0, 0, size.x, top + 44.0 * k), Color.BLACK)
-		_over.draw_rect(Rect2(0, size.y - 60.0 * k, size.x, 60.0 * k), Color.BLACK)
-		_over.draw_circle(Vector2(30, top + 72), 7, Color(Ui.RED, 0.5 + 0.5 * sin(_again_t * 5.0)), true, -1.0, true)
-		_over.draw_string(h, Vector2(46, top + 79), Words.say("again_slow"), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE)
-		var w := h.get_string_size(_again, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x
-		_over.draw_string_outline(h, Vector2((size.x - w) * 0.5, size.y - 96), _again, HORIZONTAL_ALIGNMENT_LEFT, -1, 38, 9, Color(DARK, 0.7 * k))
-		_over.draw_string(h, Vector2((size.x - w) * 0.5, size.y - 96), _again, HORIZONTAL_ALIGNMENT_LEFT, -1, 38, Color(Ui.GOLD, k))
+		_over.draw_rect(Rect2(0, size.y - 104.0 * k, size.x, 104.0 * k), Color.BLACK)
+		_over.draw_circle(Vector2(30, top + 23), 7, Color(Ui.RED, k * (0.5 + 0.5 * sin(_again_t * 5.0))), true, -1.0, true)
+		_over.draw_string(h, Vector2(46, top + 30), Words.say("again_slow"), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(Color.WHITE, k))
+		# The name of the shot slides in from the left, on a gold line.
+		var u := clampf((_again_t - 0.25) / 0.45, 0.0, 1.0)
+		u = 1.0 - pow(1.0 - u, 3.0)
+		_over.draw_rect(Rect2(24, size.y - 84.0, 5, 54.0 * k), Color(Ui.GOLD, k))
+		_over.draw_string(h, Vector2(42.0 - 40.0 * (1.0 - u), size.y - 44.0), _again, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color(Ui.GOLD, u))
 	# Where the batter has moved to.
 	if game != null and absf(game._move_to) > 0.01 and game.state in [OverPlay.State.WAIT, OverPlay.State.RUN_UP]:
 		var c := Vector2(size.x * 0.5, size.y - 54)

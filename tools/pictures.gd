@@ -90,6 +90,8 @@ func run() -> void:
 			await stance_(o)
 		"close":
 			await close_(o)
+		"film":
+			await film_(o)
 		"action":
 			await action_(o)
 		"poster":
@@ -157,7 +159,7 @@ func icon(o: OverPlay) -> void:
 	for s in o.view.stumps:
 		s.visible = false
 	var ball := Vector3(0.12, 0.62, 0.16)
-	var strip_ := Moves.shot(Moves.set_feet(0, 0.16), 0.09, ball, 24.0, 0, BallRule.Stroke.BIG)
+	var strip_ := Batting.shot(Moves.set_feet(0, 0.16), 0.11, ball, 24.0, BallRule.Stroke.BIG, false, "lofted_straight")
 	o.view.pose_batter(strip_.at(float(a.err)))
 	o.view.batter.face(1)
 	o.view.place_ball(Vector3(0.95, 1.36, -0.42))
@@ -220,7 +222,7 @@ func near(o: OverPlay) -> void:
 	o.view.ball.visible = false
 	for f in o.view.fielders + [o.view.bowler]:
 		f.visible = false
-	var s := Moves.shot(Moves.set_feet(0, 0.16), 0.09, Vector3(0.12, 0.5, 0.16), float(a.angle), 0, BallRule.Stroke.BIG)
+	var s := Batting.shot(Moves.set_feet(0, 0.16), 0.11, Vector3(0.12, 0.5, 0.16), float(a.angle), BallRule.Stroke.BIG, false, "lofted_straight")
 	o.view.pose_batter(s.at(float(a.err)), false)
 	var mid: Vector3 = o.view.batter.to_global(o.view.batter.head_at) * Vector3(1, 0, 1) + Vector3(0, 0.95, 0)
 	var hands: Vector3 = o.view.batter.to_global(o.view.batter.holds(0))
@@ -400,9 +402,6 @@ func close_(o: OverPlay) -> void:
 		f.visible = false
 	o.set_hand(float(a.hand))
 	var ball := Vector3(0.22, 0.14, 0.16)
-	var heli := Moves.shot(Moves.set_feet(0, 0.16), 0.09, ball, -30.0, 0, BallRule.Stroke.BIG, false, "helicopter")
-	var drive := Moves.shot(Moves.set_feet(0, 0.16), 0.09, Vector3(0.22, 0.45, 0.16), 35.0, 0, BallRule.Stroke.NORMAL, false, "cover_drive")
-	var pull := Moves.shot(Moves.set_feet(2, 0.16), 0.09, Vector3(0.10, 1.0, 0.16), -80.0, 2, BallRule.Stroke.NORMAL, false, "pull")
 	var r := o.view.batter
 	for name_: String in a.line.split(","):
 		Rig.cut()
@@ -420,9 +419,6 @@ func close_(o: OverPlay) -> void:
 				"ready": pose = Moves.ready()
 				"full": pose = Moves.set_feet(0, 0.16)
 				"short": pose = Moves.set_feet(2, 0.16)
-				"heli": pose = heli.at(float(q[1]))
-				"drive": pose = drive.at(float(q[1]))
-				"pull": pose = pull.at(float(q[1]))
 				_: pose = (_a_shot(q[0])[0] as Strip).at(float(q[1]))
 			o.view.pose_batter(pose, false)
 		for i in 2:
@@ -439,6 +435,55 @@ func close_(o: OverPlay) -> void:
 			for i in 2:
 				await process_frame
 			await grab("%s_%s" % [name_, w])
+
+
+## A shot as a film: every moment is posed as in the game, but only those in `times` are drawn. line = names of shots, angle = one place
+## round him to look from, kind = body, hands, up, or `slow` for the way the replay shows it.
+func film_(o: OverPlay) -> void:
+	main.hud.visible = false
+	o.paused = true
+	o.set_process(false)
+	Hours.set_to(a.get("hour", "day"))
+	for f in o.view.fielders + o.view.watchers + [o.view.bowler, o.view.partner]:
+		f.visible = false
+	o.view.show_mark(Vector3(), 0, 0)
+	var r := o.view.batter
+	var span: Array = String(a.times).split(",") if a.times != "" else ["-0.10", "0.62", "0.08"]
+	Clock.fixed = true
+	for name_: String in (Shots.ALL if a.line in ["", "all"] else a.line.split(",")):
+		o.set_hand(float(a.hand))
+		Rig.cut()
+		var made := _a_shot(name_)
+		var st: Strip = made[0]
+		var ball: Vector3 = made[1]
+		var way := deg_to_rad(Shots.way(name_))
+		var next := float(span[0])
+		var t := next - 0.05
+		var n := 0
+		RenderingServer.render_loop_enabled = false
+		while next <= float(span[1]) + 0.0001:
+			Clock.now += 1000.0 / 60.0
+			o.view.pose_batter(st.at(t), false)
+			await process_frame
+			if t >= next - 0.0001:
+				var b := ball + (Vector3(1, -0.02, 0) * -9.0 * t * -1.0 if t < 0.0 else Vector3(cos(way), 0.25, sin(way)) * 14.0 * t)
+				if t < 0.0:
+					b = ball + Vector3(9.0 * -t, 0.0, 0.0)
+				o.view.place_ball(r.global_transform * b)
+				var mid: Vector3 = (r.to_global(r.holds(0)) + r.to_global(r.holds(1))) * 0.5 if a.kind == "hands" else Vector3(0.05, 0.92, -0.10)
+				var g := deg_to_rad(float(a.angle))
+				var far := 1.1 if a.kind == "hands" else 5.4
+				o.cam.fov = 24.0
+				o.cam.position = mid + Vector3(sin(g), 0.10, -cos(g)) * far
+				o.cam.look_at(mid)
+				RenderingServer.render_loop_enabled = true
+				await process_frame
+				await grab("%s_%02d" % [name_, n])
+				RenderingServer.render_loop_enabled = false
+				n += 1
+				next += float(span[2])
+			t += 1.0 / 60.0
+		RenderingServer.render_loop_enabled = true
 
 
 ## One movement as a row of pictures. line = bowl, run, jog, sprint_bat, throw, catch, low, field. kind = the kind of ball,
@@ -754,5 +799,5 @@ func _a_shot(name_: String) -> Array:
 	var y: float = {"helicopter": 0.14, "sweep": 0.35, "slog_sweep": 0.35, "reverse_sweep": 0.35, "hook": 1.15, "pull": 1.0, "upper_cut": 1.15, "cut": 0.85, "back_punch": 0.85, "slash": 0.75}.get(name_, 0.45)
 	var stroke: int = BallRule.Stroke.BLOCK if name_ == "block" else BallRule.Stroke.PUSH if name_ in ["push", "glance"] else BallRule.Stroke.BIG if name_ in ["slash", "lofted_straight", "lofted_on", "inside_out", "pick_up", "hook", "upper_cut", "slog_sweep", "scoop", "helicopter"] else BallRule.Stroke.NORMAL
 	var ball := Vector3(0.10 if Shots.way(name_) < 0 else 0.22, y, 0.16)
-	var st := Moves.shot(Moves.set_feet(length, 0.16), 0.09, ball, Shots.way(name_), length, stroke, false, name_)
+	var st := Batting.shot(Moves.set_feet(length, 0.16), 0.11, ball, Shots.way(name_), stroke, false, name_)
 	return [st, ball]

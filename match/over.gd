@@ -135,6 +135,8 @@ func set_hand(h: float) -> void:
 
 
 func start_over(seed_value: int) -> void:
+	_bigs = 0
+	_film_this = false
 	_seed = seed_value
 	results.clear()
 	_told.clear()
@@ -397,7 +399,12 @@ func _build_shot(stroke: int, angle: float, missed: bool) -> void:
 	if missed:
 		at += Vector3(0.05, 0.10 if p[1] < 0.7 else -0.16, -0.10)
 	var lead := maxf(0.05, _contact - _swing_ms / 1000.0)
-	_shot = Moves.shot(_shot_from, lead, at, angle, _ball["length"], stroke, missed, Shots.name_of(_ball, stroke, angle))
+	var name_ := Shots.name_of(_ball, stroke, angle)
+	_shot = Batting.shot(_shot_from, lead, at, angle, stroke, missed, name_)
+	_shot_args = [at, angle, stroke, name_, int(_ball["length"])]
+
+
+var _shot_args := []
 
 
 func _decide(s: Dictionary) -> void:
@@ -646,6 +653,11 @@ func _play(t: float, now: float, dt: float) -> void:
 		if not _said and t >= known and (_offered < 0.0 or _early_tap):
 			_said = true
 			_said_at = t
+			# Once it is about the boy, once about the shot.
+			_film_this = false
+			if (_result.six or (_result.four and _last_perfect)) and not calm and not opening and not _early_tap and not driver.is_valid():
+				_film_this = _bigs % 2 == 1 and balls_ever > 6
+				_bigs += 1
 			_say_result()
 		if _said and t - _said_at > (0.25 if _early_tap else _time_to_look()):
 			_finish_ball()
@@ -673,6 +685,8 @@ func _known_at() -> float:
 func _time_to_look() -> float:
 	if _result.out != BallRule.Out.NO:
 		return 1.35
+	if _film_this:
+		return 0.95
 	if _result.six or (_result.four and _last_perfect):
 		return 2.05 if not calm else 1.6
 	if _result.four:
@@ -985,6 +999,9 @@ func _finish_ball() -> void:
 	hud.board(self)
 	if finished() and not plan.is_empty() and not opening and total() >= int(plan.need) and _shot != null and not calm and not driver.is_valid() and r.contact <= BallRule.Contact.EDGE:
 		_wants_replay = true
+		_film_this = false
+	elif _film_this:
+		_wants_replay = true
 	hud.offer_run(-1.0)
 	_cut = 0.0
 	_go(State.CUT)
@@ -1007,7 +1024,11 @@ func _after_cut() -> void:
 		hud.replay(Words.say("shot_" + r.shot))
 		_heard.clear()
 		_heard["bounce"] = true
+		_heard["release"] = true
 		Hours.film(true)
+		sounds.play("clap", -9.0)
+		_film.begin(self, not _film_this)
+		_film_this = false
 		_go(State.REPLAY)
 		return
 	_close_ball()
@@ -1203,7 +1224,7 @@ func _joy(s: float) -> void:
 
 ## After a six, or a four that was hit perfectly, one looks at him and no longer at the ball. For a second it is about the boy.
 func _his_moment(t: float) -> bool:
-	return state == State.AFTER and _said and not calm and not _early_tap and (_result.six or (_result.four and _last_perfect)) and t - _said_at > 0.62
+	return state == State.AFTER and _said and not calm and not _early_tap and not _film_this and (_result.six or (_result.four and _last_perfect)) and t - _said_at > 0.62
 
 
 func _show_him(u: float, dt: float) -> void:
@@ -1701,38 +1722,13 @@ func _picture_clock(dt: float) -> float:
 	return _seen_ms
 
 
-## The winning shot again, slowly and from the side.
+## A good hit again, slowly.
+var _film := Replay.new()
+var _film_this := false                   # after this ball comes a short replay
+var _bigs := 0                            # fours and sixes that were worth to be shown
+
+
 func _show_replay(dt: float) -> void:
 	_replay += dt
-	var s := -0.34 + _replay * 0.29
-	var t := _contact + s
-	view.show_mark(Vector3(), 0, 0)
-	_show_bowler(t)
-	_idle_people(dt)
-	var p := _shot.at(s)
-	if s < -absf(_shot.times[0]):
-		p = _shot.poses[0]
-	view.pose_batter(p)
-	if s < 0.0:
-		view.place_ball(_ball_place(t))
-		_trail.clear()
-	else:
-		if _once("again"):
-			sounds.play("bat_perfect", -2.0, 0.72)
-			_kick = 1.0
-		var f := s * 60.0
-		var i := mini(int(f), _path.size() - 2)
-		if i >= 0:
-			view.place_ball(_path[i].lerp(_path[i + 1], clampf(f - i, 0.0, 1.0)))
-			_trail.append(view.ball.position)
-			if _trail.size() > 40:
-				_trail.remove_at(0)
-			view.draw_streak(_trail, cam.global_position, 0.035, Color(1.0, 0.95, 0.75, 0.8))
-	var k := smoothstep(0.0, 1.0, clampf(_replay / 3.0, 0.0, 1.0))
-	var side := view.hand
-	_cam_pos = Vector3(lerpf(3.7, 3.0, k) * side, lerpf(0.70, 1.05, k), lerpf(-0.9, -2.5, k))
-	_cam_look = Vector3(lerpf(0.05, -0.10, k) * side + view.batter.position.x, lerpf(0.95, 1.12, k), -0.20)
-	_cam_fov = 42.0
-	_aim_camera()
-	if s > 0.56:
+	if not _film.step(dt):
 		_end_replay()

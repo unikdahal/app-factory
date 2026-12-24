@@ -59,9 +59,12 @@ def halves(W, C):
     ix = BONES.index
     for s, sg in (('l', 1), ('r', -1)):
         on = C[:, 0] * sg > -.004
-        for name, a, c in (('half_s', ['arm_' + s], ['chest', 'clav_' + s, 'spine']), ('half_e', ['fore_' + s], ['arm_' + s]), ('half_k', ['shin_' + s], ['leg_' + s]), ('half_h', ['leg_' + s], ['pelvis', 'spine'])):
+        for name, a, c in (('half_s', ['arm_' + s], ['chest', 'clav_' + s, 'spine']), ('half_e', ['fore_' + s], ['arm_' + s]), ('half_k', ['shin_' + s], ['leg_' + s])):
             a, c = [ix(x) for x in a], [ix(x) for x in c]; A, B = W[:, a].sum(1), W[:, c].sum(1); T = A + B; q = A / (T + 1e-9); k = on & (A > .004) & (B > .004)
             W[:, a] *= np.where(k, np.maximum(0, 2 * q - 1) / (q + 1e-9), 1)[:, None]; W[:, c] *= np.where(k, np.maximum(0, 1 - 2 * q) / (1 - q + 1e-9), 1)[:, None]; W[:, ix(name + s)] += np.where(k, T * (1 - np.abs(2 * q - 1)), 0)
+    # the hips: in the middle of the seat both sides have the same share, so no seam opens there when the legs stand apart
+    a, c = [ix('leg_l'), ix('leg_r')], [ix('pelvis'), ix('spine')]; A, B = W[:, a].sum(1), W[:, c].sum(1); T = A + B; q = A / (T + 1e-9); H = T * (1 - np.abs(2 * q - 1)); m = np.clip((C[:, 0] + .03) / .06, 0, 1); m = m * m * (3 - 2 * m)
+    W[:, a] *= (np.maximum(0, 2 * q - 1) / (q + 1e-9))[:, None]; W[:, c] *= (np.maximum(0, 1 - 2 * q) / (1 - q + 1e-9))[:, None]; W[:, ix('half_hl')] += H * m; W[:, ix('half_hr')] += H * (1 - m)
     return W
 
 def soften(o, W, rounds):
