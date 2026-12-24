@@ -129,7 +129,15 @@ func play(scene: String, title := {}) -> void:
 	_skipping = false
 	_wait_choice = false
 	_clear()
-	stage.set_scene(s.place, s.hour, _people(s.lines), s.get("acts", {}), s.get("late", []))
+	# Who sits with his first words has been sitting there before them.
+	var acts: Dictionary = s.get("acts", {}).duplicate()
+	var heard := {}
+	for l: Variant in _lines:
+		if l is Array and not heard.has(l[0]):
+			heard[l[0]] = true
+			if l.size() > 3 and l[3] is Dictionary and l[3].get("act", "") == "sit" and not acts.has(l[0]):
+				acts[l[0]] = "sit"
+	stage.set_scene(s.place, s.hour, _people(s.lines), acts, s.get("late", []))
 	_music = s.get("music", "soft")
 	_dreams = 0
 	if not (_lines[0] is Dictionary and _lines[0].get("show", "") == "dream"):

@@ -39,6 +39,8 @@ jobs:
       - name: No glitch in a match - feet stand, hands hold the bat, the bat goes round the body
         run: |
           timeout 900 godot --headless --fixed-fps 60 --path . -s tests/glitch.gd -- each=all 2>&1 | grep -E 'GLITCHES|::error|SCRIPT' ; exit ${PIPESTATUS[0]}
+      - name: Every face that speaks can be seen
+        run: timeout 600 godot --headless --fixed-fps 30 --path . -s tests/sight.gd -- what=life 2>&1 | grep -E 'HIDDEN|SIGHT|::error|SCRIPT' ; exit ${PIPESTATUS[0]}
       - name: The whole story, played to its last page with both kinds of answers
         run: |
           for o in 0 1; do timeout 600 godot --headless --fixed-fps 30 --path . -s tests/story.gd -- what=life option=$o > story.log 2>&1 || { tail -40 story.log; echo "::error title=Story::$(grep -m3 -E 'NEVER|STUCK|ERRORS|NOBODY|  ' story.log | tr '\n' ' ' | head -c 600)"; exit 1; }; grep -E '^(MATCHES|BALLS|STORY)' story.log; done

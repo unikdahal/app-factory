@@ -48,7 +48,7 @@ def weights(o, vi, P, fore):
         # the end of a shirt is one piece round both legs: it goes over from one leg to the other little by little, and never tears in the middle
         LS = [BONES.index('leg_' + q) for q in 'lr']; T = W[:, LS].sum(1); r_ = ss(-.17, .17, C[:, 0]); W[:, LS[0]], W[:, LS[1]] = T * r_, T * (1 - r_)
         # it hangs from the hips: a leg only pushes it a little from inside, and before the seat it hangs straight down
-        k = .42 * ss(.015, .11, np.abs(C[:, 0])); W[:, BONES.index('pelvis')] += W[:, LS].sum(1) * (1 - k); W[:, LS] *= k[:, None]
+        k = np.ones(len(C)) if LOWER['long'] else .42 * ss(.015, .11, np.abs(C[:, 0]));                       # a long shirt goes with the legs W[:, BONES.index('pelvis')] += W[:, LS].sum(1) * (1 - k); W[:, LS] *= k[:, None]
     if o.name.startswith(('shirt', 'trousers')):                              # the waist turns little by little, and shirt and trousers turn alike
         z = cos(o)[:, 2]; f = 1 - ss(fore['z'][0] - .01, fore['z'][0] + .10, z); LG = [BONES.index('leg_' + q) for q in 'lr']; T = W[:, :3].sum(1) + W[:, LG].sum(1) * (1 - f); W[:, LG] *= f[:, None]; a = ss(fore['z'][1] - .11, fore['z'][1] + .11, z); b = np.minimum(a, ss(fore['z'][2] - .11, fore['z'][2] + .11, z)); W[:, 0] = T * (1 - a); W[:, 1] = T * (a - b); W[:, 2] = T * b
     W = halves(W, cos(o)); W = W[vi]
@@ -129,7 +129,7 @@ class Game:
 
     def tuck(g, L, cloth, skin):
         """What lies under the shirt goes a little inward, so it never shows through."""
-        p = g.p; S = cos(p.shirt_o); hem = S[:, 2].min(); LOWER.clear(); LOWER['z'] = hem + .16; zc = np.percentile(S[np.abs(S[:, 0]) < .08][:, 2], 99); weights(p.trousers_o, np.arange(1), np.zeros((1, 3)), g.fore)
+        p = g.p; S = cos(p.shirt_o); hem = S[:, 2].min(); LOWER.clear(); LOWER['z'] = hem + .16; LOWER['long'] = hem < p.j['l-upper-leg'][2] - .11; zc = np.percentile(S[np.abs(S[:, 0]) < .08][:, 2], 99); weights(p.trousers_o, np.arange(1), np.zeros((1, 3)), g.fore)
         vi, P, N, U, I = cloth[1]; k = ss(hem - .015, hem + .035, P[:, 2]); back = ss(-.02, .06, P[:, 1]); P = P - N * (k * (.024 + .018 * back))[:, None]; cloth[1] = (vi, P, N, U, I)
         vi, P, N, U, I = skin; sh, el = p.j['l-shoulder'], p.j['l-elbow']; far = p.on_arm(P); near, _ = cKDTree(S).query(P); neck = ~far & (P[:, 2] < zc + .02); d = S[cKDTree(S).query(P)[1]] - P; under = (d * N).sum(1) > -.002
         k = np.where(neck & under & (P[:, 2] < zc - .012), .012, 0) + np.where(far & under & (near < .03) & (p.limb('l-shoulder', 'l-elbow', P) < g.wear.get('sleeve', .62) - .05), .008, 0)

@@ -660,7 +660,7 @@ def build():
     for x, z in [(11.2, -33.9), (11.5, -33.7)]:
         h = Place(m, x, z, .2)
         h.tube((0, 0, 0), (0, .22, 0), .36, DARK, 10)
-    rickshaw(m, -13.9, -33.0, -.55)
+    rickshaw(m, -19.4, -33.2, -.55)                                           # not before the little wall: people sit and talk there
     cycle(m, 6.6, -34.9, .12, np.array([.16, .34, .42]))
     cycle(m, 25.5, 17.5, 2.2, BRICK)
     cycle(m, -27.5, 17.0, .9, SLATE * .7)
