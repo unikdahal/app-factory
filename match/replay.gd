@@ -23,10 +23,11 @@ func begin(over: OverPlay, long: bool) -> void:
 	var off := angle > 12.0 and angle < 140.0
 	# First from the off side, where one sees his face and his hands. Not from the place the ball flies to.
 	var one := 24.0 if off else 52.0
-	var two := 292.0 if off or absf(angle) > 140.0 else 104.0
+	# Then from the other side of the bowler: the face, the chest and the bat that goes round.
+	var two := 338.0 if off or absf(angle) > 140.0 else 14.0
 	shots.clear()
-	shots.append({"from": -0.92 if long else -0.44, "to": 0.085, "kind": "hit", "at": one, "turn": 9.0, "far": [4.7, 3.7], "high": [0.75, 0.95], "fov": 34.0})
-	shots.append({"from": -0.10, "to": 0.95 if long else 0.62, "kind": "after", "at": two, "turn": -20.0 if long else -12.0, "far": [3.9, 3.5], "high": [1.15, 1.30], "fov": 38.0})
+	shots.append({"from": -0.92 if long else -0.44, "to": 0.085, "kind": "hit", "at": one, "turn": 9.0, "far": [5.3, 4.4], "high": [0.80, 0.95], "fov": 34.0})
+	shots.append({"from": -0.10, "to": 0.95 if long else 0.62, "kind": "after", "at": two, "turn": -20.0 if long else -12.0, "far": [4.5, 4.1], "high": [1.05, 1.20], "fov": 38.0})
 	if long and g._path.size() > 20 and (g._result.six or g._result.four):
 		shots.append({"from": 0.02, "to": minf(float(g._result.rope_at) + 0.55, 4.2), "kind": "ball"})
 	n = -1
@@ -45,6 +46,7 @@ func _next() -> bool:
 	g._trail.clear()
 	g._heard.erase("again")
 	g._heard.erase("swish")
+	g._heard.erase("lets_go")
 	return true
 
 
@@ -54,7 +56,7 @@ func _speed() -> float:
 		"hit":
 			return lerpf(0.13, 0.80, smoothstep(0.03, 0.26, -s)) if s < 0.0 else 0.13
 		"after":
-			return lerpf(0.16, 0.42, smoothstep(0.0, 0.16, absf(s)))
+			return lerpf(0.16, 0.42, smoothstep(0.0, 0.16, absf(s))) + 0.40 * smoothstep(0.24, 0.50, s)
 	return maxf(0.75, (float(shots[n].to) - float(shots[n].from)) / 2.1)
 
 
@@ -72,9 +74,14 @@ func step(dt: float) -> bool:
 		c = shots[n]
 	var t := g._contact + s
 	g._show_bowler(t)
+	g._partner_waits()
 	g._idle_people(dt)
 	g.view.show_mark(Vector3(), 0, 0)
-	g.view.pose_batter(strip.at(s), false)
+	g.view.batter.pace = _speed() if _held <= 0.0 else 0.0
+	if s < 0.80:
+		g.view.pose_batter(strip.at(s), false)
+	else:
+		g._lets_go(s, false)
 	_ball(t)
 	if c.kind != "ball" and s > -0.10 and g._once("swish"):
 		g.sounds.play("air", -7.0, 0.55)
@@ -115,7 +122,9 @@ func _stand(c: Dictionary) -> void:
 	var body := g.view.batter.head_at
 	var h := g.view.batter.to_global(Vector3(body.x, 0.0, body.z))
 	var tall := lerpf(0.98, 1.14, k) if c.kind == "after" else lerpf(1.0, 0.90, k)
-	var mid := Vector3(h.x * 0.6 + g.view.batter.position.x * 0.4, tall, h.z * 0.7)
+	# In the middle of the picture is not his head but he and his bat together.
+	var blade := g.view.batter.transform * (g.view.bat.transform * Vector3(0, -0.45, 0))
+	var mid := Vector3(lerpf(h.x, blade.x, 0.32), tall - 0.06, lerpf(h.z, blade.z, 0.32))
 	if past < 0.02:
 		_look = mid
 	_look = _look.lerp(mid, 0.08)

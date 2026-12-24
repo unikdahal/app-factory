@@ -33,6 +33,7 @@ static func lamp(at: Vector3, light := Vector3()) -> void:
 
 
 ## Soft light on people while a scene plays. On the pitch there is less of it, just so much that nobody is only a dark shape.
-static func film(yes: bool) -> void:
+## `much`: a replay looks at him also from the dark side, there a reflector helps.
+static func film(yes: bool, much := 1.0) -> void:
 	_scene = yes
-	RenderingServer.global_shader_parameter_set("film_light", FILM[now] * (1.0 if yes else 0.95))
+	RenderingServer.global_shader_parameter_set("film_light", FILM[now] * (much if yes else 0.95))

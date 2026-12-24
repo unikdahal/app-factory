@@ -218,6 +218,9 @@ func next_ball(first := false) -> void:
 	on_him = false
 	_pace.fill(0.0)
 	_feet = 0.0
+	_cut = 0.0
+	view.batter.soft = Rig.SOFT
+	view.batter.pace = 1.0
 	_run_up = RUN_UP if first or not _early_tap else RUN_UP_QUICK
 	_early_tap = false
 	thumb.begin()
@@ -520,6 +523,11 @@ func _process(real_dt: float) -> void:
 				_go(State.FLIGHT)
 		State.CUT:
 			_cut += dt
+			if _replay < 0.0 and _shot_args.size() > 0 and not paused:
+				# While it gets dark everybody goes on with what he does.
+				state = State.AFTER
+				_play(_t(now), now, dt)
+				state = State.CUT
 			if _cut >= CUT_OUT:
 				_after_cut()
 		State.REPLAY:
@@ -659,7 +667,7 @@ func _play(t: float, now: float, dt: float) -> void:
 				_film_this = _bigs % 2 == 1 and balls_ever > 6
 				_bigs += 1
 			_say_result()
-		if _said and t - _said_at > (0.25 if _early_tap else _time_to_look()):
+		if _said and _cut <= 0.0 and t - _said_at > (0.25 if _early_tap else _time_to_look()):
 			_finish_ball()
 
 
@@ -1015,6 +1023,7 @@ func _after_cut() -> void:
 	if _wants_replay:
 		_wants_replay = false
 		_replay = 0.0
+		_cut = 0.0
 		_run_from = null
 		view.reset_stumps()
 		view.set_hand(view.hand)
@@ -1025,7 +1034,7 @@ func _after_cut() -> void:
 		_heard.clear()
 		_heard["bounce"] = true
 		_heard["release"] = true
-		Hours.film(true)
+		Hours.film(true, 2.3)
 		sounds.play("clap", -9.0)
 		_film.begin(self, not _film_this)
 		_film_this = false
@@ -1080,23 +1089,80 @@ func total() -> int:
 
 func _bowler_waits() -> void:
 	var r := view.bowler
-	r.position = Vector3(0.52, 0, BOWLER_Z - 2.55 - 4.7 * (_run_up - 0.56))
+	r.position = Vector3(0.52, 0, BOWLER_Z - 2.55 - _run_in(0.56 - _run_up).x)
 	StreetView.turn_to(r, Vector3(-0.02, 0, 1))
+	r.apply(_holds_ball())
+	_ball_in_hand()
+
+
+## He waits with the ball in his fingers.
+func _holds_ball() -> Pose:
 	var p := Moves.stand(sin(_breath))
 	p.hand_r = Vector3(-0.14, 1.02 + 0.04 * sin(_breath * 2.0), 0.30)
 	p.hand_l = Vector3(0.05, 0.98, 0.32)
-	r.apply(p)
-	_ball_in_hand()
+	return p
+
+
+## The run of the bowler, counted back from its end: how many metres are left, how many rounds of steps, and how fast he is.
+## He begins slowly and is at full speed after two thirds of a second. `early` is negative, 0 is the last step before the jump.
+func _run_in(early: float) -> Vector3:
+	const N := 48
+	var all := _run_up - 0.56
+	if _run_table.size() != N + 1 or _run_for != _run_up:
+		_run_for = _run_up
+		_run_table.resize(N + 1)
+		var v := Vector3(0, 0, Moves.RUN_IN)
+		_run_table[0] = v
+		for i in N:
+			var left := all * (1.0 - (i + 0.5) / N)
+			var fast := Moves.RUN_IN * smoothstep(0.0, minf(0.95, all * 0.7), left)
+			var dt := all / N
+			v += Vector3(fast * dt, fast * dt / Moves.stride(fast), 0)
+			v.z = Moves.RUN_IN * smoothstep(0.0, minf(0.95, all * 0.7), all * (1.0 - (i + 1.0) / N))
+			_run_table[i + 1] = v
+	var k := clampf(-early / all, 0.0, 1.0) * N
+	var i := mini(int(k), N - 1)
+	return _run_table[i].lerp(_run_table[i + 1], k - i)
+
+
+var _run_table: Array[Vector3] = []
+var _run_for := -1.0
+
+
+## A way from 0 to 1 in `time` seconds for a body that has a weight: it needs `up` seconds to get fast and `down` seconds to stop.
+## x is the place, y the speed in ways a second.
+static func _travel(u: float, time: float, up: float, down: float) -> Vector2:
+	up = clampf(up, 0.001, time * 0.45)
+	down = clampf(down, 0.001, time * 0.45)
+	var v := 1.0 / (time - up * 0.5 - down * 0.5)
+	if u <= 0.0:
+		return Vector2()
+	if u < up:
+		return Vector2(v * u * u / (2.0 * up), v * u / up)
+	if u < time - down:
+		return Vector2(v * (u - up * 0.5), v)
+	var left := maxf(0.0, time - u)
+	return Vector2(1.0 - v * left * left / (2.0 * down), v * left / down)
+
+
+## One more moment of running for this person at the speed he really has.
+func _runs(r: Rig, speed: float, dt: float, lean := 0.0) -> Pose:
+	_phase[r] = float(_phase.get(r, r.get_index() * 0.23)) + speed * dt / Moves.stride(speed)
+	return Moves.run(_phase[r], speed, lean)
+
+
+var _phase := {}
 
 
 func _show_bowler(t: float) -> void:
 	var r := view.bowler
 	if t < -0.56:
 		var early := t + 0.56
-		r.position = Vector3(0.52, 0, BOWLER_Z - 2.55 + 4.7 * early)
-		var speed := lerpf(6.0, 2.0, clampf(-early / 1.1 - 0.15, 0.0, 1.0))
-		r.apply(Moves.run(0.12 + early * 1.55, speed))
-		var step := int(floorf(early * 3.1))
+		var run := _run_in(early)
+		r.position = Vector3(0.52, 0, BOWLER_Z - 2.55 - run.x)
+		var phase := 0.12 - run.y
+		r.apply(Moves.run(phase, run.z) if run.z > 0.3 else _holds_ball())
+		var step := int(floorf(phase * 2.0))
 		if _once("s%d" % step):
 			sounds.play("step", -16.0, 1.0 + 0.1 * (step % 2))
 		return
@@ -1108,6 +1174,8 @@ func _show_bowler(t: float) -> void:
 		# It begins with the running step he is in, so nothing has to be softened, and the arm stays as straight as it is meant.
 		var p := _bowl.at(t)
 		r.hold(p)
+		p = p.copy()
+		r.plant(p)
 		r.apply_now(p)
 		return
 	if state == State.AFTER and _result.get("gather_at", -1.0) >= 0.0 and _who(_result.fielder) == r:
@@ -1180,8 +1248,9 @@ func _show_batter(t: float) -> void:
 		_bat_pose = p
 		if _his_moment(t):
 			return
-		if s > 1.0 and _said and (_result.four or _result.six):
-			_joy(s)
+		var calm_shot: bool = _result.get("contact", 0) == BallRule.Contact.BLOCKED or int(_result.get("touch", {}).get("stroke", 0)) in [BallRule.Stroke.PUSH, BallRule.Stroke.BLOCK]
+		if s > (0.62 if calm_shot else 0.80):
+			_lets_go(s)
 		else:
 			view.pose_batter(p, s > 0.12)
 		return
@@ -1203,25 +1272,36 @@ func _show_batter(t: float) -> void:
 		view.pose_batter(q)
 
 
-## The bat goes up for a four or six. He looks after the ball.
-func _joy(s: float) -> void:
-	var a := _bat_pose.copy()
-	var b := Moves.stance()
-	b.hips = Vector3(0, 0.87, -0.50)
-	b.hips_turn = Vector3(0, 0.9, 0)
-	b.chest_turn = Vector3(-0.12, 1.0, 0)
-	b.look = Vector3(8, 2.6, 0)
-	b.foot_l = Vector3(0.14, 0.075, -0.60)
-	b.foot_r = Vector3(-0.16, 0.075, -0.46)
-	b.toe_l = Vector3(0.9, 0, 0.3)
-	b.toe_r = Vector3(0.8, 0, 0.6)
-	b.bat_at = Vector3(0.10, 1.62, -0.16)
-	b.bat_down = Vector3(0.15, 1.0, 0.18)
-	b.bat_face = Vector3(1, 0, 0)
-	var k := clampf((s - 1.0) / 0.4, 0.0, 1.0)
-	var p := Pose.new()
-	p.mix(a, b, k * k * (3.0 - 2.0 * k))
-	view.pose_batter(p)
+## The shot is over: one hand lets go, he stands up and looks after the ball. For a four or six the bat goes up.
+func _lets_go(s: float, joy := true) -> void:
+	var r := view.batter
+	if _once("lets_go"):
+		r.hold(view.batter_shown)
+		r.soft = 0.46 / maxf(r.pace, 0.2)
+		_ease_at = s
+		_joy_at = -1.0
+		_let_from = view.batter_shown.hips
+		_twist = null
+	var p := Moves.at_ease(s - _ease_at, sin(_breath))
+	if joy and _said and (_result.four or _result.six):
+		if _joy_at < 0.0:
+			_joy_at = s
+		var q := Pose.new()
+		q.mix(p, Moves.salute(0, s - _joy_at), smoothstep(0.0, 0.30, s - _joy_at))
+		p = q
+	var a := (1.15 if view.hand > 0.0 else -1.15)
+	p = p.turned(a)
+	# He stays where his front foot is, not where the stance was.
+	var by := Vector3(clampf(_let_from.x, -0.45, 0.45), 0, clampf(_let_from.z, -0.9, -0.2))
+	p = p.shifted(-by)
+	var ball := r.to_local(view.ball.position)
+	p.look = ball if view.ball.visible else p.look
+	view.pose_runner(r, view.bat, p)
+
+
+var _ease_at := 0.0
+var _joy_at := -1.0
+var _let_from := Vector3()
 
 
 ## After a six, or a four that was hit perfectly, one looks at him and no longer at the ball. For a second it is about the boy.
@@ -1262,9 +1342,9 @@ func _idle_people(_dt: float) -> void:
 	for i in view.fielders.size():
 		var r := view.fielders[i]
 		r.position = _fielder_at[i]
-		StreetView.turn_to(r, -_fielder_at[i])
 		# Two of them move in each frame. That is enough for people who only breathe.
 		if (Engine.get_process_frames() + i) % 2 == 0 or Engine.get_process_frames() <= Rig.hard_until:
+			StreetView.turn_to(r, -_fielder_at[i])
 			var w := sin(_breath * 0.9 + i * 1.7)
 			var goal := Moves.ready_to_field(w)
 			if state == State.WAIT or state == State.DONE:
@@ -1318,8 +1398,9 @@ func _chase(s: float, ball: Vector3, dt: float) -> void:
 			way = stop - home
 		var far := way.length()
 		var go: float = _result.gather_at - BallRule.FIELDER_WAIT * 0.7
-		var k := clampf((s - BallRule.FIELDER_WAIT * 0.7) / maxf(go, 0.05), 0.0, 1.0)
-		k = k * k * (2.0 - k) * 0.35 + k * 0.65
+		var travel := _travel(s - BallRule.FIELDER_WAIT * 0.7, maxf(go, 0.05), 0.42, 0.0 if flies else 0.34)
+		var k := travel.x
+		var speed := travel.y * way.length()
 		r.position = home + way * k
 		if runner == view.bowler:
 			# He runs round the batters, not through them.
@@ -1330,6 +1411,7 @@ func _chase(s: float, ball: Vector3, dt: float) -> void:
 				r.position.x += float(_round.get(b, 0.0)) * 0.55 * exp(-gap.length_squared() / 0.30) * smoothstep(0.0, 0.2, k)
 		if flies and s >= _result.gather_at - 0.38:
 			StreetView.turn_to(r, way)
+			r.slides = s > _result.gather_at - 0.2
 			r.apply(_dive_strip(high / r.scale.y).at(s - _result.gather_at))
 			r.face(4 if s > _result.gather_at + 0.3 else 3)
 		elif s >= _result.gather_at - (0.34 if catching else 0.24):
@@ -1340,7 +1422,7 @@ func _chase(s: float, ball: Vector3, dt: float) -> void:
 				r.face(4 if s > _result.gather_at + 0.3 else 3)
 			elif s < _result.gather_at + 0.02:
 				var p := Pose.new()
-				p.mix(Moves.run(s * 1.4, 3.0), Moves.pick_up(), smoothstep(-0.24, 0.0, s - _result.gather_at))
+				p.mix(_runs(r, speed, dt), Moves.pick_up(), smoothstep(-0.24, 0.0, s - _result.gather_at))
 				r.apply(p)
 			else:
 				StreetView.turn_to(r, Vector3(0, 0, BallRule.STUMPS_Z) - r.position)
@@ -1348,7 +1430,7 @@ func _chase(s: float, ball: Vector3, dt: float) -> void:
 				r.apply(_throw.at(clampf(0.55 + s - _thrown, minf(s - _result.gather_at, 0.16), 3.0)))
 		elif far > 0.6 and s > BallRule.FIELDER_WAIT * 0.7:
 			StreetView.turn_to(r, way if far > 2.5 else facing)
-			r.apply(Moves.run(s * 1.75 + who, clampf(far / maxf(go, 0.1), 1.5, 6.4)))
+			r.apply(_runs(r, speed, dt))
 			r.face(5)
 		else:
 			StreetView.turn_to(r, facing)
@@ -1370,14 +1452,12 @@ func _chase(s: float, ball: Vector3, dt: float) -> void:
 		var goes: bool = s > BallRule.FIELDER_WAIT and gone < limit and to.length() > 2.0 and not (_result.gather_at >= 0.0 and s > _result.gather_at)
 		if _pace.size() != view.fielders.size():
 			_pace.resize(view.fielders.size())
-			_round_no.resize(view.fielders.size())
 		_pace[i] = move_toward(_pace[i], (6.0 if limit > 10.0 else 3.2) if goes else 0.0, (9.0 if goes else 11.0) * dt)
-		if _pace[i] < 0.4 or goes:
+		if goes or (_pace[i] < 0.4 and (Engine.get_process_frames() + i) % 2 == 0):
 			StreetView.turn_to(r, to)
 		if _pace[i] > 0.4:
 			r.position += r.basis.z.normalized() * _pace[i] * dt
-			_round_no[i] += dt * lerpf(1.05, 1.72, clampf(_pace[i] / 6.0, 0.0, 1.0))
-			r.apply(Moves.run(_round_no[i], _pace[i]))
+			r.apply(_runs(r, _pace[i], dt))
 		elif (Engine.get_process_frames() + i) % 2 == 0:
 			r.apply(Moves.oh_no(sin(_breath + i)) if _said and (_result.four or _result.six) else Moves.stand(sin(_breath + i), (i * 3 + 2) % 4))
 	_idle_watchers()
@@ -1597,24 +1677,32 @@ func _run_between(s: float, dt: float) -> void:
 	var legs: Array = _result.legs
 	if _run_from == null:
 		_run_from = _bat_pose
-		view.batter.hold(view.batter_shown)
+		view.batter.soft = Rig.SOFT
+		if not _heard.has("lets_go"):
+			view.batter.hold(view.batter_shown)
 		_run_x = view.batter.position.x
 		_leg_no = -1
 	var leg := 0
 	for i in legs.size():
 		if s >= float(legs[i]):
 			leg = i
+	var last := leg == legs.size() - 1
 	if leg != _leg_no:
 		_leg_no = leg
+		_was_last = last
+		_run_off = Vector2()
 		_z_from = Vector2(view.batter.position.z, view.partner.position.z)
 	var u := s - float(legs[leg])
 	var time := _leg()
-	var last := leg == legs.size() - 1
-	var k := clampf(u / time, 0.0, 1.0)
-	k = lerpf(k * k * (3.0 - 2.0 * k), k, 0.55)                  # a short pull away, then full speed
+	# He pulls away, is fast until the bat is over the line, and lets himself run out. When one more comes, he brakes and turns.
+	var travel := _travel(u, time, 0.38, 0.001 if last else 0.26)
+	# "One more!" in the middle of a run: the plan changes, the runners don't jump to the new one.
+	var changed := last != _was_last
+	_was_last = last
+	if changed:
+		_off_left = maxf(time - u, 0.90)
+	_off_left = maxf(0.0, _off_left - dt)
 	var after := maxf(0.0, u - time)
-	var fast := 6.2 * exp(-after * 3.4)
-	_breath_run += dt * 2.25 * clampf(fast / 6.2, 0.0, 1.0)
 	var out: bool = _result.out == BallRule.Out.RUN_OUT
 	for i in 2:
 		var r := view.batter if i == 0 else view.partner
@@ -1623,27 +1711,50 @@ func _run_between(s: float, dt: float) -> void:
 		var a := _z_from.x if i == 0 else _z_from.y
 		var b := FAR_LINE if to_far else NEAR_LINE
 		var ahead := signf(b - a)
-		var on := 0.45 if last and _called and i == _near_runner() else 0.80
-		var z := lerpf(a, b, k) + ahead * on * (1.0 - exp(-after * 6.2 * 0.9 / on * 0.55))
+		var way := b - a
+		var fast := absf(way) * travel.y
+		var full := absf(way) / (time - 0.19)
+		var dives: bool = last and _called and i == _near_runner()
+		var on := 0.75 if dives else 1.9                      # how far he still runs after the line
+		if after > 0.0:
+			fast = full * exp(-after * full / on)
+		var z := a + way * travel.x + ahead * on * (1.0 - exp(-after * full / on))
+		if not last and after > 0.0:
+			z = b
+			fast = 0.0
+		if changed:
+			_run_off[i] = r.position.z - z
+			_off_full = _off_left
+		if absf(_run_off[i]) > 0.0:
+			z += _run_off[i] * (_off_left / maxf(_off_full, 0.01))
 		var side := (0.95 if i == 0 else -1.15) * view.hand
 		var x := side if leg > 0 or i == 1 else lerpf(_run_x, side, smoothstep(0.0, 0.45, u))
 		r.position = Vector3(x, 0, z)
 		StreetView.turn_to(r, Vector3(0, 0, ahead))
-		var diving: bool = last and _called and (i == _near_runner()) and u > time - 0.34 and after < 0.45
-		var p := Moves.run_with_bat(_breath_run + i * 0.31, fast)
-		if last and _called and i == _near_runner():
+		var diving: bool = dives and u > time - 0.34 and after < 0.45
+		_phase[r] = float(_phase.get(r, i * 0.31)) + fast * dt / Moves.stride(fast)
+		var p := Moves.run_with_bat(_phase[r], fast)
+		if not last:
+			# The bat goes down over the line, he turns on it.
+			var d := smoothstep(time - 0.36, time - 0.12, u)
+			if d > 0.0:
+				var q := Pose.new()
+				q.mix(p, Moves.touch_in(_phase[r]), d)
+				p = q
+		if dives:
 			var d := clampf((u - time + 0.34) / 0.16, 0.0, 1.0) * clampf((0.95 - after) / 0.35, 0.0, 1.0)
 			if d > 0.0:
 				var q := Pose.new()
-				q.mix(p, Moves.slide_in(_breath_run), d * d * (3.0 - 2.0 * d))
+				q.mix(p, Moves.slide_in(_phase[r]), d * d * (3.0 - 2.0 * d))
 				p = q
 		if diving and u > time - 0.10 and _once("dive%d" % leg):
 			sounds.play("chalk", -5.0, 0.9)
 			view.puff(Vector3(r.position.x, 0.1, r.position.z + 0.3 * ahead), 1.3)
 		view.pose_runner(r, stick, p)
-	if int(_breath_run * 2.0) != _step_no:
-		_step_no = int(_breath_run * 2.0)
-		if fast > 2.0:
+	var steps := int(float(_phase.get(view.batter, 0.0)) * 2.0)
+	if steps != _step_no:
+		_step_no = steps
+		if travel.y > 0.1 and after < 0.3:
 			sounds.play("step", -12.0, 1.0 + 0.06 * (_step_no % 2))
 	if out and s >= _arrive:
 		if _once("stumps"):
@@ -1657,6 +1768,10 @@ func _run_between(s: float, dt: float) -> void:
 		view.break_stumps(s - _arrive, 0.0)
 
 
+var _was_last := true
+var _run_off := Vector2()
+var _off_left := 0.0
+var _off_full := 1.0
 var _step_no := 0
 var _leg_no := -1
 var _z_from := Vector2()                 # where the two were when this run began

@@ -163,3 +163,14 @@ func shifted(v: Vector3) -> Pose:
 	for k: String in ["hips", "look", "hand_l", "hand_r", "foot_l", "foot_r", "bat_at"]:
 		p.set(k, p.get(k) - v)
 	return p
+
+
+## The same pose looking another way: everything turned by `a` about the middle of the body.
+func turned(a: float) -> Pose:
+	var p := copy()
+	var b := Basis(Vector3.UP, a)
+	for k: String in ["look", "hand_l", "hand_r", "elbow_l", "elbow_r", "grip_l", "grip_r", "point_l", "point_r", "foot_l", "foot_r", "toe_l", "toe_r", "knee_l", "knee_r", "bat_at", "bat_down", "bat_face", "hips"]:
+		p.set(k, b * (p.get(k) as Vector3))
+	p.hips_turn.y += a
+	p.chest_turn.y += a
+	return p

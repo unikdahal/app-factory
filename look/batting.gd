@@ -89,7 +89,7 @@ static func shot(from: Pose, lead: float, ball: Vector3, angle: float, stroke: i
 			round_down = d * 0.80 + Vector3(0, 0.58, 0)
 			if a > 0.30:
 				# Over the front shoulder.
-				end_at = Vector3(0.27, 0.67, 0.02)
+				end_at = Vector3(0.36, 0.56, 0.06)
 				end_down = Vector3(-0.42, 0.74, -0.52)
 			else:
 				# The full face to the bowler, the front elbow high.
@@ -115,9 +115,9 @@ static func shot(from: Pose, lead: float, ball: Vector3, angle: float, stroke: i
 				hit.hips.y += 0.03
 				long_at = d * 0.24 + Vector3(0, 0.17, 0)
 				long_down = d * 0.92 + Vector3(0, -0.10, 0)
-				round_at = Vector3(0.36, 0.74, 0.02)
+				round_at = Vector3(0.38, 0.68, 0.04)
 				round_down = d * 0.35 + Vector3(-0.10, 0.92, -0.20)
-				end_at = Vector3(0.17, 0.77, -0.10)
+				end_at = Vector3(0.25, 0.68, -0.05)
 				end_down = Vector3(-0.72, -0.10, -0.55)
 				end_hips = Vector3(0.12, 0.10, 0.02)
 				end_turn = Vector2(0.62, 1.05)
@@ -214,9 +214,9 @@ static func shot(from: Pose, lead: float, ball: Vector3, angle: float, stroke: i
 			face = _dir(a * 0.52)
 			if big:
 				face += Vector3(0, 0.30, 0)
-			foot_r = Vector3(x - 0.66, 0.085, z - 0.62)
-			foot_l = Vector3(x - 0.24, 0.10, z - 0.98)
-			hit.hips = Vector3(x - 0.62, 0.86, z - 0.74)
+			foot_r = Vector3(x - 0.78, 0.085, z - 0.71)
+			foot_l = Vector3(x - 0.36, 0.10, z - 1.07)
+			hit.hips = Vector3(x - 0.74, 0.86, z - 0.84)
 			hit.hips_turn = Vector3(0.10, 1.05, 0.0)
 			hit.chest_turn = Vector3(0.16, 0.92, 0.04)
 			hit.toe_l = Vector3(1, -0.15, 0.0)
@@ -267,7 +267,7 @@ static func shot(from: Pose, lead: float, ball: Vector3, angle: float, stroke: i
 			long_down = Vector3(0.42, -0.22, 0.86)
 			round_at = Vector3(0.34, 0.44, 0.24)
 			round_down = Vector3(0.80, 0.40, 0.20)
-			end_at = Vector3(0.20, 0.62, 0.06)
+			end_at = Vector3(0.36, 0.50, 0.16)
 			end_down = Vector3(-0.05, 0.75, -0.62)
 			end_hips = Vector3(0.05, 0.03, 0.03)
 			end_turn = Vector2(0.18, 0.62)
@@ -301,7 +301,7 @@ static func shot(from: Pose, lead: float, ball: Vector3, angle: float, stroke: i
 				long_down = Vector3(-0.42, 0.55, 0.72)
 				round_at = Vector3(0.14, 0.74, 0.22)
 				round_down = Vector3(-0.40, 0.90, 0.15)
-				end_at = Vector3(0.12, 0.76, 0.14)
+				end_at = Vector3(0.26, 0.64, 0.20)
 				end_down = Vector3(-0.45, 0.80, -0.38)
 				end_turn = Vector2(0.10, 0.25)
 				end_lean = -0.20
@@ -407,6 +407,31 @@ static func shot(from: Pose, lead: float, ball: Vector3, angle: float, stroke: i
 			end_lean = 0.0
 			end_foot_r = Vector3()
 			end_toe_r = hit.toe_r
+	if kind in [Kind.DRIVE, Kind.LOFT, Kind.HELI, Kind.PUNCH, Kind.FLICK, Kind.GLANCE, Kind.BLOCK]:
+		# A ball that comes high: with a bat that hangs straight down his hands would be before his eyes. He meets it higher up on the
+		# blade and lets the bat lie across, so that the hands stay before his chest.
+		sweet -= clampf(0.42 * (y - 0.42), 0.0, 0.20 if kind != Kind.PUNCH else 0.06)
+		var upright := down.normalized()
+		var top := 1.07 if kind != Kind.PUNCH else 1.24
+		if soft or kind == Kind.BLOCK:
+			top = maxf(top, minf(y + 0.30, 1.32))                  # a dead bat stays upright, the elbow is high
+		var least := clampf((top - y) / sweet, 0.30, 1.0)
+		if -upright.y > least:
+			var wide := smoothstep(-0.20, 0.15, z)                  # to the off side there is room for it, on his legs the hands go ahead
+			var ahead := -1.0 if kind == Kind.LOFT or kind == Kind.HELI else 1.0
+			var out := Vector3(-ahead * (1.0 - wide) + upright.x * 0.6, 0.0, 0.25 + 0.75 * wide).normalized()
+			down = out * sqrt(1.0 - least * least) - Vector3(0, least, 0)
+			var by := (down - upright) * sweet
+			by.y = 0.0
+			hit.hips -= by * 0.72
+			foot_l -= by * 0.62
+			foot_r -= by * 0.45
+			hit.chest_turn.x -= 0.10 * smoothstep(0.55, 0.95, y)
+	if kind in [Kind.CUT, Kind.LATE, Kind.UPPER, Kind.SCOOP]:
+		# Flat to a high ball, chopping down on a low one: the hands stay below the shoulders.
+		var high := clampf((y - 1.13) / sweet, -0.62, 0.22)
+		var flat := Vector3(down.x, 0, down.z).normalized() * sqrt(1.0 - high * high)
+		down = flat + Vector3(0, high, 0)
 	down = down.normalized()
 	face = (face - down * face.dot(down)).normalized()
 	hit.bat_down = down
@@ -425,6 +450,16 @@ static func shot(from: Pose, lead: float, ball: Vector3, angle: float, stroke: i
 	hit.hips += Vector3(over.x, 0, over.z) * 0.7
 	var go := Vector3(hit.hips.x - from.hips.x, 0, hit.hips.z - from.hips.z)
 	hit.hips -= go - go.limit_length(room * 0.80)
+
+	if kind in [Kind.PULL, Kind.SWEEP, Kind.REVERSE, Kind.CUT, Kind.LATE, Kind.UPPER, Kind.SCOOP]:
+		# With a bat that lies across, the arms need room. Too near to the ball he steps away from it, as far as he still can.
+		var chest_way := Vector3(sin(hit.chest_turn.y), 0, cos(hit.chest_turn.y))
+		var ahead := (hit.bat_at - hit.hips).dot(chest_way)
+		var need := 0.50 + 0.10 * hit.chest_turn.x
+		var by := -chest_way * clampf(need - ahead, 0.0, 0.34)
+		hit.hips += by
+		hit.foot_l += by * 0.85
+		hit.foot_r += by * 0.85
 
 	# The slot: legs and hips are nearly there, the chest follows, the hands drop close to the body and the bat still lags behind them.
 	slot.mix(from, hit, 0.62)
@@ -447,6 +482,9 @@ static func shot(from: Pose, lead: float, ball: Vector3, angle: float, stroke: i
 	if missed:
 		gone = Vector3(-3.0, 0.4, 0.4)
 	var calm_end := round_at == Vector3()                 # blocks and soft pushes just stop
+	if calm_end and kind != Kind.LATE:
+		# A dead bat stays the way it met the ball.
+		long_down = hit.bat_down.lerp(long_down.normalized(), 0.30)
 	var long := hit.copy()
 	long.bat_at = hit.bat_at + long_at
 	long.bat_down = long_down.normalized()
@@ -456,6 +494,12 @@ static func shot(from: Pose, lead: float, ball: Vector3, angle: float, stroke: i
 	long.hips += end_hips * 0.35
 	long.hips_turn.y += end_turn.x * 0.30
 	long.chest_turn += Vector3(end_lean * 0.15, end_turn.y * 0.22, 0)
+	if kind == Kind.PULL or kind == Kind.SWEEP or kind == Kind.REVERSE:
+		# The hands go round him in a bow, the arms stay long.
+		var out := (hit.bat_at - hit.hips) * Vector3(1, 0, 1)
+		var bow := (-0.62 if kind != Kind.REVERSE else 0.45)
+		var on := out.normalized().rotated(Vector3.UP, -bow) * maxf(out.length(), 0.50)
+		long.bat_at = Vector3(long.hips.x + on.x, hit.bat_at.y + long_at.y, long.hips.z + on.z)
 	long.look = ball if not missed else ball + Vector3(-1.5, 0, 0)
 	var turn_ := hit.copy()
 	turn_.hips += end_hips * 0.75

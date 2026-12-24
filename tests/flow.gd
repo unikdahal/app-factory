@@ -92,7 +92,7 @@ func go() -> void:
 			was.clear()
 			continue
 		o_s = o._t(Clock.ms()) - o._contact
-		var what: String = "%s ball %d %s" % [OverPlay.State.keys()[o.state], balls, "s=%.2f runs=%s out=%s legs=%s" % [o._t(Clock.ms()) - o._contact, o._result.get("runs"), o._result.get("out"), o._result.get("legs", [])]]
+		var what: String = "%s ball %d %s" % [OverPlay.State.keys()[o.state], balls, "s=%.2f gather=%s high=%.2f runs=%s out=%s legs=%s" % [o._t(Clock.ms()) - o._contact, o._result.get("gather_at"), o._path[-1].y if o._path.size() > 0 else 0.0, o._result.get("runs"), o._result.get("out"), o._result.get("legs", [])]]
 		see("batter", "batter", head(o.view.batter), was, 1.0 / 60.0, what)
 		see("partner", "partner", head(o.view.partner), was, 1.0 / 60.0, what)
 		see("bowler", "bowler", head(o.view.bowler), was, 1.0 / 60.0, what)

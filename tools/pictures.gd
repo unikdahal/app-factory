@@ -68,6 +68,10 @@ func run() -> void:
 			await scene(o)
 		"poses":
 			await poses(o)
+		"hits":
+			await hits(o)
+		"each":
+			await each(o)
 		"play":
 			await play(o)
 		"shots":
@@ -671,6 +675,8 @@ func play(o: OverPlay) -> void:
 	var moved := false
 	# Only the pictures that are kept are drawn. That is many times faster without a graphics card.
 	RenderingServer.render_loop_enabled = false
+	if a.has("near"):
+		_last_eye(_near.bind(o, String(a.near)))
 	while true:
 		Clock.now += 1000.0 / 60.0
 		await process_frame
@@ -721,6 +727,155 @@ func play(o: OverPlay) -> void:
 					await RenderingServer.frame_post_draw
 					root.get_texture().get_image().save_jpg("res://%s_x%03d.jpg" % [a.out, k], 0.92)
 	print("PLAY runs ", o._result.get("runs"), " out ", o._result.get("out"), " shot ", o._result.get("shot"), " offered ", o._offered)
+
+
+## Runs after everything else in a picture, so it has the last word about the camera.
+class Last extends Node:
+	var what: Callable
+	func _process(_dt: float) -> void:
+		what.call()
+
+
+func _last_eye(what: Callable) -> void:
+	var l := Last.new()
+	l.what = what
+	l.process_priority = 100000
+	root.add_child(l)
+
+
+## Many balls of a real match, each one at the same moments around the hit. times = seconds from the hit, near = who,angle,distance
+func hits(o: OverPlay) -> void:
+	Clock.fixed = true
+	Clock.now = 100000.0
+	Clock.step = 1.0 / 60.0
+	main.story.visible = false
+	main.practice()
+	o = main.over
+	Hours.set_to(a.get("hour", "day"))
+	if float(a.hand) < 0.0:
+		o.set_hand(-1.0)
+	o._seed = int(a.get("seed", "1"))
+	var d := Dice.new(int(a.get("seed", "1")))
+	o.next_ball()
+	_last_eye(func() -> void: _near(main.over, String(a.get("near", "you,70"))))
+	var at: Array = Array(String(a.times).split(",")).map(func(x: String) -> float: return float(x))
+	RenderingServer.render_loop_enabled = false
+	var sizes := [60.0, 90.0, 75.0, 40.0, 140.0]
+	var ball := 0
+	var sent := -1.0
+	var k := 0
+	while ball < int(a.get("balls", "8")):
+		Clock.now += 1000.0 / 60.0
+		await process_frame
+		o = main.over
+		if o.state == OverPlay.State.DONE:
+			main.practice()
+			continue
+		var ideal: float = o._release + o._ball["flight"] * 1000.0 - BallRule.LEAD_MS
+		if o.state == OverPlay.State.FLIGHT and sent != o._release and Clock.ms() >= ideal - 60.0:
+			sent = o._release
+			k = 0
+			ideal += d.between(-55.0, 55.0)
+			var side := deg_to_rad(float(BallRule.natural_sides(o._ball, o._move_to)[ball % BallRule.natural_sides(o._ball, o._move_to).size()]) + d.between(-25.0, 25.0))
+			var dir := Vector2(sin(side) * o.view.hand, -cos(side)) * o.thumb.dp
+			o.touch(0, ideal - 300.0, Vector2(300, 900))
+			for j in 8:
+				o.touch(2, ideal + j * 9.0, Vector2(300, 900) + dir * lerpf(10.0, sizes[ball % 5], j / 7.0))
+			o.touch(1, ideal + 80.0, Vector2(300, 900) + dir * sizes[ball % 5])
+		if sent == o._release and o._shot != null and k < at.size() and o._t(Clock.ms()) - o._contact >= float(at[k]):
+			RenderingServer.render_loop_enabled = true
+			await process_frame
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_jpg("res://%s_%02d_%02d.jpg" % [a.out, ball, k], 0.92)
+			RenderingServer.render_loop_enabled = false
+			k += 1
+			if k == at.size():
+				print("%d %s y=%.2f z=%.2f lead=%.2f stroke=%d" % [ball, o._result.get("shot"), o._ball["to"][1], o._ball["to"][0], o._contact - o._swing_ms / 1000.0, o._result.touch.stroke])
+				ball += 1
+		if sent == o._release and k < at.size() and (o._run_from != null or o.state == OverPlay.State.CUT):
+			if k > 0:
+				ball += 1
+			k = 99
+	RenderingServer.render_loop_enabled = true
+
+
+## Every shot of the book in a real match: line = names or all, times = seconds from the hit (live), film = seconds in its replay, through
+## the cameras of the game. near=... looks at the live part from close by.
+func each(o: OverPlay) -> void:
+	Clock.fixed = true
+	Clock.now = 100000.0
+	Clock.step = 1.0 / 60.0
+	main.story.visible = false
+	main.practice()
+	o = main.over
+	Hours.set_to(a.get("hour", "day"))
+	if float(a.hand) < 0.0:
+		o.set_hand(-1.0)
+	var e: RefCounted = load("res://tests/each_shot.gd").new()
+	e.both = a.get("long", "1") == "1"
+	e.plan(Shots.ALL if a.line in ["", "all", "0.5"] else Array(String(a.line).split(",")), int(a.get("variants", "1")), [float(a.err)] if a.err != "0" else [0.0, -45.0, 45.0])
+	if a.has("near"):
+		_last_eye(func() -> void:
+			if main.over.state != OverPlay.State.REPLAY or a.has("close"):
+				_near(main.over, String(a.near)))
+	var at: Array = Array(String(a.times).split(",", false)).map(func(x: String) -> float: return float(x))
+	var film: Array = Array(String(a.get("film", "")).split(",", false)).map(func(x: String) -> float: return float(x))
+	RenderingServer.render_loop_enabled = false
+	var k := 0
+	var j := 0
+	var n := -1
+	var was: Array = []
+	while true:
+		Clock.now += 1000.0 / 60.0
+		await process_frame
+		o = main.over
+		if o.state == OverPlay.State.DONE:
+			main.practice()
+			continue
+		if not e.step(o):
+			break
+		if e.now_ != was:
+			was = e.now_
+			n += 1
+			k = 0
+			j = 0
+		var take := ""
+		if o.state == OverPlay.State.REPLAY:
+			if o._film.n == 0:
+				j = 0 if o._film.past < 0.03 else j
+			var span: Dictionary = o._film.shots[mini(o._film.n, o._film.shots.size() - 1)]
+			if span.kind != "ball" and j < film.size() and o._film.s >= float(film[j]):
+				take = "r%d_%02d" % [o._film.n, j]
+				j += 1
+			if o._film.n >= 1 and o._film.past < 0.03:
+				j = 0
+		elif o._shot != null and k < at.size() and o._t(Clock.ms()) - o._contact >= float(at[k]):
+			take = "l_%02d" % k
+			k += 1
+		if take != "":
+			RenderingServer.render_loop_enabled = true
+			await process_frame
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_jpg("res://%s_%02d_%s_%s.jpg" % [a.out, n, e.now_[0], take], 0.92)
+			RenderingServer.render_loop_enabled = false
+	RenderingServer.render_loop_enabled = true
+
+
+## Looks at one person from close by, in the middle of a real match: near=who,angle,distance. who: you, partner, bowler, gather
+func _near(o: OverPlay, how: String) -> void:
+	var w := how.split(",")
+	var r: Rig = {"you": o.view.batter, "partner": o.view.partner, "bowler": o.view.bowler}.get(w[0], o.view.batter)
+	if w[0] == "gather" and o._result.get("fielder", -1) >= 0:
+		r = o._who(o._result.fielder)
+	elif w[0].begins_with("field"):
+		r = o.view.fielders[int(w[0].trim_prefix("field"))]
+	var at := r.transform * Vector3(r.head_at.x, 0.0, r.head_at.z)
+	var d := deg_to_rad(float(w[1]))
+	var far := float(w[2]) if w.size() > 2 else 3.2
+	o.cam.fov = 40.0
+	o.cam.position = at + Vector3(sin(d), 0, -cos(d)) * far + Vector3(0, 1.25, 0)
+	o.cam.look_at(at + Vector3(0, 0.95, 0), Vector3.UP)
+	main.hud.visible = false
 
 
 ## Whole scenes, one picture for each line. line = ids with commas, kind = which option is chosen.

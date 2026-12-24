@@ -53,13 +53,19 @@ static func ready(breath := 0.0) -> Pose:
 ## Before the shot the feet already go where the ball will be: forward to a full ball, back to a short one.
 static func set_feet(length: int, ball_z: float) -> Pose:
 	var p := ready(1.0)
+	# He makes room for a ball on his legs, and goes over to one that is wide.
+	var over_ := clampf(ball_z - 0.05, -0.45, 0.40) * 0.42
+	p.hips.z += over_
+	p.foot_l.z += over_
+	p.foot_r.z += over_ * 0.8
+	p.bat_at.z += over_
 	if length == BallRule.Length.SHORT:
 		# Back and across, tall on the back foot, the hands go up with the ball.
 		p.hips += Vector3(-0.20, 0.045, 0.04)
 		p.hips_turn = Vector3(0.24, 0.02, 0.0)
 		p.chest_turn = Vector3(0.34, -0.04, 0.02)
-		p.foot_r = Vector3(-0.45, 0.075, -0.45)
-		p.foot_l = Vector3(-0.05, 0.10, -0.53)
+		p.foot_r = Vector3(-0.45, 0.075, -0.45 + over_)
+		p.foot_l = Vector3(-0.05, 0.10, -0.53 + over_)
 		p.toe_l = Vector3(0.25, -0.35, 1)
 		p.bat_at += Vector3(-0.17, 0.10, 0.04)
 	else:
@@ -67,7 +73,7 @@ static func set_feet(length: int, ball_z: float) -> Pose:
 		# A long step to the ball: the head and the front shoulder lead, the front knee bends, the back heel comes up.
 		p.hips += Vector3(0.22, -0.075, 0.04)
 		p.hips_turn = Vector3(0.30, 0.10, 0.0)
-		p.foot_l = Vector3(step, 0.10, clampf(ball_z - 0.30, -0.6, -0.12))
+		p.foot_l = Vector3(step, 0.10, clampf(ball_z - 0.30, -0.72, -0.12))
 		p.toe_l = Vector3(0.75, 0.12, 0.7)
 		p.toe_r = Vector3(0.10, -0.18, 1)
 		p.foot_r.y = 0.09
@@ -82,8 +88,15 @@ static func set_feet(length: int, ball_z: float) -> Pose:
 
 ## Where one foot goes in one round of running, from the moment it touches the ground: place in the round, z, y, how the shoe points.
 ## It lands a little in front of the hips, rolls off far behind them, the heel comes up to the seat, the knee drives forward.
-const SPRINT := [[0.0, 0.34, 0.075, 0.16], [0.14, -0.08, 0.075, 0.0], [0.30, -0.56, 0.165, -1.0], [0.42, -0.64, 0.42, -2.2], [0.55, -0.30, 0.58, -1.6], [0.70, 0.18, 0.47, -0.45], [0.86, 0.50, 0.26, 0.12]]
-const JOG := [[0.0, 0.17, 0.075, 0.14], [0.17, -0.06, 0.075, 0.0], [0.38, -0.32, 0.145, -0.8], [0.50, -0.33, 0.25, -1.3], [0.62, -0.14, 0.29, -0.9], [0.76, 0.12, 0.22, -0.25], [0.89, 0.24, 0.13, 0.12]]
+const SPRINT := [[0.0, 0.36, 0.075, 0.16], [0.115, -0.08, 0.075, 0.0], [0.25, -0.60, 0.165, -1.0], [0.38, -0.68, 0.42, -2.2], [0.52, -0.32, 0.58, -1.6], [0.68, 0.18, 0.47, -0.45], [0.86, 0.52, 0.26, 0.12]]
+const JOG := [[0.0, 0.22, 0.075, 0.14], [0.165, -0.09, 0.075, 0.0], [0.34, -0.42, 0.145, -0.8], [0.47, -0.42, 0.25, -1.3], [0.60, -0.17, 0.29, -0.9], [0.76, 0.14, 0.22, -0.25], [0.89, 0.30, 0.13, 0.12]]
+
+
+## How many metres of ground one round of running covers at this speed. Whoever moves a runner by `v` metres a second lets `phase` go up by
+## v / stride(v) a second. Then his feet stand still on the ground while they carry him.
+static func stride(speed: float) -> float:
+	var k := clampf(speed / 6.5, 0.0, 1.0)
+	return lerpf(0.31 / 0.165, 0.44 / 0.115, smoothstep(0.30, 0.90, k)) * maxf(minf(1.0, k / 0.35), 0.12)
 
 
 static func _step(path: Array, u: float) -> Vector3:
@@ -143,6 +156,8 @@ static func run(phase: float, speed: float, lean := 0.0) -> Pose:
 
 # ---------------------------------------------------------------- bowling (right arm, +z to the batter)
 
+const RUN_IN := 4.7                      # metres a second
+
 ## The last steps and the arm. Time 0 is the moment the ball leaves the hand.
 ## style: how the arm shows what is coming. See SPEC.md, "signs".
 static func bowl(kind: int) -> Strip:
@@ -153,7 +168,7 @@ static func bowl(kind: int) -> Strip:
 		BallRule.Kind.AWAY: wide = -1.0
 		BallRule.Kind.SLOWER: early = 1.0
 	var s := Strip.new()
-	var a := run(0.12, 6.0)                                # last running step
+	var a := run(0.12, RUN_IN)                             # last running step
 	a.hips.z = -2.55
 	a.foot_l += Vector3(0, 0, -2.55)
 	a.foot_r += Vector3(0, 0, -2.55)
@@ -739,4 +754,34 @@ static func slide_in(phase: float) -> Pose:
 	p.bat_at = Vector3(-0.16, 0.42, 0.62)
 	p.bat_down = Vector3(0.0, -0.30, 0.95).normalized()
 	p.bat_face = Vector3(1, 0, 0)
+	return p
+
+
+## Between two runs: low, the bat reaches over the line.
+static func touch_in(phase: float) -> Pose:
+	var p := run_with_bat(phase, 1.2)
+	p.hips.y = 0.70
+	p.hips_turn = Vector3(0.42, 0.30, 0.0)
+	p.chest_turn = Vector3(0.78, 0.52, 0)
+	p.look = Vector3(0.4, 0.6, 6)
+	p.bat_at = Vector3(-0.12, 0.66, 0.56)
+	p.bat_down = Vector3(-0.02, -0.62, 0.86).normalized()
+	p.bat_face = Vector3(1, 0, 0)
+	p.hand_l = Vector3(0.36, 0.92, -0.02)
+	p.elbow_l = Vector3(0.7, 0.0, -0.7)
+	return p
+
+
+## After the shot: the lower hand keeps the bat, the other one lets go. The bat comes round before him and then hangs at his side, he
+## stands up, the weight on one leg, and looks after the ball. `t` is the time since he let go.
+static func at_ease(t: float, breath := 0.0) -> Pose:
+	var p := stand(breath)
+	var down := smoothstep(0.10, 0.62, t)
+	p.bat_at = Vector3(-0.17, 1.10, 0.33).lerp(Vector3(-0.285, 0.845, 0.11), down)
+	p.bat_at.z += 0.07 * sin(PI * down)
+	p.bat_down = (Vector3(-0.22, 0.62, 0.74).lerp(Vector3(-0.30, -0.12, 0.95), smoothstep(0.10, 0.36, t))).lerp(Vector3(-0.13, -0.93, 0.30), smoothstep(0.30, 0.70, t)).normalized()
+	p.bat_face = Vector3(1, 0, 0.1)
+	p.elbow_r = Vector3(-0.55, -0.45, -0.9)
+	p.hand_l = Vector3(0.24, 1.04, 0.24).lerp(Vector3(0.275, 0.835, 0.08), smoothstep(0.0, 0.55, t))
+	p.hips.y += 0.004 * breath
 	return p

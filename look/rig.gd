@@ -64,6 +64,7 @@ var _head_ms := -9999.0
 var _posed := false
 ## A body has weight. When a new movement begins far from where the body is, the difference fades out over this time.
 const SOFT := 0.24
+var soft := SOFT
 static var hard_until := -1               # until this frame everybody may jump: the picture is dark
 var _last: Pose
 var _last_ms := -1.0
@@ -250,7 +251,7 @@ func soften(p: Pose) -> Pose:
 		_last_ms = now
 		return p
 	if _gap != null:
-		_gap_t += dt / SOFT
+		_gap_t += dt / soft
 		if _gap_t >= 1.0:
 			_gap = null
 	_calm += dt
@@ -346,10 +347,171 @@ var _turn_ms := -1.0
 
 func apply(p: Pose) -> void:
 	careful = false
-	apply_now(soften(p))
+	var q := soften(p)
+	if plants:
+		q = q.copy()
+		plant(q)
+	apply_now(q)
+
+
+# ---------------------------------------------------------------- feet
+
+## A foot that stands, stands: its place in the world is kept, whatever the body above does. When the body has moved on too far, the foot
+## takes a step, one after the other, like everybody's. In the air a foot goes where the movement wants it.
+var plants := false
+## His feet may slide now: he lies on the ground.
+var slides := false
+## How fast his time goes: below 1 in a slow film.
+var pace := 1.0
+var _soles: Array[Sole] = [Sole.new(), Sole.new()]
+var _plant_ms := -9999.0
+var _hips_was := Vector3()
+var _going := 0.0
+
+
+class Sole:
+	var off := Vector3()                  # from where the movement wants it to where it is
+	var yaw := 0.0
+	var down := false
+	var on_ball := true                   # it touches the ground with the ball of the foot, or else with the heel
+	var lock := Vector3()
+	var lock_yaw := 0.0
+	var step := -1.0                      # 0 to 1 while it takes a step
+	var step_s := 0.2
+	var step_off := Vector3()
+	var step_yaw := 0.0
+	var step_up := 0.0
+
+
+static func _foot_basis(toe: Vector3) -> Basis:
+	var z := toe.normalized()
+	var x := Vector3.UP.cross(z).normalized()
+	return Basis(x, z.cross(x), z)
+
+
+## `mirror` is -1 for a pose that will be mirrored afterwards.
+func plant(p: Pose, mirror := 1.0) -> void:
+	var now := Clock.ms()
+	var dt := (now - _plant_ms) / 1000.0
+	var fresh := dt < 0.0 or dt > 0.3 or Engine.get_process_frames() <= hard_until
+	dt *= pace
+	_plant_ms = now
+	var m := Vector3(mirror, 1, 1)
+	var back := transform.affine_inverse()
+	var hips_at := transform * (p.hips * m)
+	if fresh:
+		_going = 0.0
+	elif dt > 0.0:
+		_going = lerpf(_going, Vector2(hips_at.x - _hips_was.x, hips_at.z - _hips_was.z).length() / dt, minf(1.0, dt * 14.0))
+	_hips_was = hips_at
+	var runs := smoothstep(0.9, 2.6, _going)
+	for i in 2:
+		var f := _soles[i]
+		var foot := p.foot_l if i == 0 else p.foot_r
+		var toe := p.toe_l if i == 0 else p.toe_r
+		var b := _foot_basis(toe)
+		var ball: Vector3 = rest[21 + i] - rest[13 + i * 3]
+		var heel := Vector3(0, -lift - 0.075, -0.045)
+		var gap_b := foot.y - 0.075 + (b * ball).y - ball.y
+		var gap_h := foot.y - 0.075 + (b * heel).y - heel.y
+		var low := minf(gap_b, gap_h)
+		# Never in the ground, and never just above it.
+		if low < 0.03:
+			foot.y += maxf(0.0, (low - 0.01) * 1.5) - low
+		var way := transform.basis * (toe * m)
+		var flat := Vector2(way.x, way.z).length() > 0.35 * way.length()
+		var yaw := atan2(way.x, way.z)
+		if fresh or slides:
+			f.off = Vector3()
+			f.yaw = 0.0
+			f.down = false
+			f.step = -1.0
+		if f.step >= 0.0:
+			f.step += dt / f.step_s
+			var e := smoothstep(0.0, 1.0, minf(f.step, 1.0))
+			f.off = f.step_off * (1.0 - e)
+			f.yaw = f.step_yaw * (1.0 - e)
+			foot.y += f.step_up * sin(PI * minf(f.step, 1.0))
+			if f.step >= 1.0:
+				f.step = -1.0
+				f.down = false
+		var is_down := low < (0.030 if f.down else 0.018) and f.step < 0.0 and not slides
+		if not is_down and f.step < 0.0:
+			f.down = false
+			var k := exp(-dt * 13.0) if not fresh else 0.0
+			f.off *= k
+			f.yaw *= k
+		if is_down and f.down and flat:
+			f.yaw = angle_difference(yaw, f.lock_yaw)
+		var turn := Basis(Vector3.UP, f.yaw)
+		var part := ball if gap_b <= gap_h + 0.004 else heel
+		var at := transform * (foot * m)
+		var touch := at + turn * (transform.basis * ((b * part) * m))
+		if is_down:
+			var on_ball := part == ball
+			if not f.down or on_ball != f.on_ball:
+				if not f.down:
+					f.lock_yaw = yaw + f.yaw
+				f.lock = touch + f.off
+				f.down = true
+				f.on_ball = on_ball
+			f.off = (f.lock - touch) * Vector3(1, 0, 1)
+			var other := _soles[1 - i]
+			var far := f.off.length()
+			var most := lerpf(0.045, 0.34, runs)
+			var round_ := absf(f.yaw) / lerpf(0.42, 1.2, runs)
+			if (far > most or round_ > 1.0) and (other.step < 0.0 or other.step > 0.7 or far > most * 4.0):
+				f.step = 0.0
+				f.step_off = f.off
+				f.step_yaw = f.yaw
+				f.step_s = clampf(0.17 + 0.28 * far, 0.17, 0.30)
+				f.step_up = 0.028 + 0.16 * minf(far, 0.4)
+		at += f.off
+		foot = (back * at) * m
+		toe = (back.basis * (turn * way)) * m
+		if i == 0:
+			p.foot_l = foot
+			p.toe_l = toe
+		else:
+			p.foot_r = foot
+			p.toe_r = toe
+
+
+## An elbow or a knee turns round the line of its limb only as fast as a joint can. Without that it may stand on the other side of the
+## arm from one picture to the next.
+var _sides: Array[Vector3] = [Vector3(), Vector3(), Vector3(), Vector3()]
+var _sides_was: Array[Vector3] = [Vector3(), Vector3(), Vector3(), Vector3()]
+var _sides_ms := -9999.0
+var _sides_dt := 0.0
+
+
+func _round(i: int, a: Vector3, j: Array[Vector3], most: float) -> Vector3:
+	var line := (j[1] - a).normalized()
+	var mid := a + line * (j[0] - a).dot(line)
+	var v := j[0] - mid
+	var up := v.length()
+	var was := _sides_was[i]
+	was -= line * was.dot(line)
+	if up < 0.0005:
+		return j[0]
+	v /= up
+	if _sides_dt > 0.0 and was.length_squared() > 0.01:
+		was = was.normalized()
+		var angle := was.signed_angle_to(v, line)
+		var can := most * _sides_dt
+		if absf(angle) > can:
+			v = was.rotated(line, clampf(angle, -can, can))
+	_sides[i] = v
+	return mid + v * up
 
 
 func apply_now(p: Pose) -> void:
+	var at_ms := Clock.ms()
+	if at_ms != _sides_ms:
+		var gone := (at_ms - _sides_ms) / 1000.0
+		_sides_dt = gone if gone > 0.0 and gone < 0.3 and Engine.get_process_frames() > hard_until else 0.0
+		_sides_ms = at_ms
+		_sides_was = _sides.duplicate()
 	var hips := Basis.from_euler(p.hips_turn, EULER_ORDER_YXZ)
 	var chest := Basis.from_euler(p.chest_turn, EULER_ORDER_YXZ)
 	var spine := hips.slerp(chest, 0.5).orthonormalized()
@@ -659,7 +821,7 @@ static func bend(a: Vector3, b: Vector3, l1: float, l2: float, pole: Vector3) ->
 func _arm(first: int, shoulder_: Vector3, target: Vector3, pole: Vector3, grip: Vector3, point: Vector3, side: int) -> Transform3D:
 	# A batter's elbows are already worked out, with the ribs in mind.
 	var joints := bend(shoulder_, target, upper, fore, pole if careful else past_body(_g[2], _ribs, shoulder_, target, pole))
-	var elbow := joints[0]
+	var elbow := _round(side, shoulder_, joints, 45.0 if careful else 16.0)
 	var wrist := joints[1]
 	var hint := (elbow - (shoulder_ + wrist) * 0.5)
 	if hint.length_squared() < 0.00004:
@@ -731,7 +893,7 @@ func _hand(side: int, k: float, grip := Vector3(), point := Vector3()) -> void:
 func _leg(first: int, hip: Vector3, ankle: Vector3, toe: Vector3, knee: Vector3) -> void:
 	var z := toe.normalized()
 	var joints := bend(hip, ankle + Vector3(0, lift, 0), thigh, shin, knee)
-	var k := joints[0]
+	var k := _round(2 if first == 11 else 3, hip, joints, 14.0)
 	var a := joints[1]
 	var hint := k - (hip + a) * 0.5
 	if hint.length_squared() < 0.00004:
