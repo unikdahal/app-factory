@@ -198,19 +198,47 @@ func wide() -> void:
 	var inv := Basis(Vector3.UP, _p.yaw).inverse()
 	var least := 9.0
 	var most := -9.0
+	var top := 0.0
+	var faces: Array[Vector3] = []
 	for a: String in _slots:
 		if not actors[a].visible:
 			continue
 		var x: float = (inv * (actors[a].position - _p.at) - w[1]).dot(across)
 		least = minf(least, x)
 		most = maxf(most, x)
+		if not _poses.has(a):
+			_poses[a] = _pose_of(a, actors[a])
+			actors[a].apply(_poses[a])
+		var f: Vector3 = inv * (_face_of(a) - _p.at)
+		faces.append(f)
+		top = maxf(top, f.y)
 	var look: Vector3 = w[1] + across * (least + most) * 0.5
+	var from: Vector3 = w[0] + across * (least + most) * 0.5
 	var see := get_viewport().get_visible_rect().size
-	var need := (most - least) * 0.5 + 0.42
+	var need := (most - least) * 0.5 + 0.50
 	var far: float = (w[1] - w[0]).length()
 	var fov := rad_to_deg(2.0 * atan(need / far * see.y / see.x))
-	fov = clampf(fov, w[2], 58.0)
-	_cut(w[0] + across * (least + most) * 0.5, look, fov, way * 0.09)
+	fov = clampf(fov, w[2], 60.0)
+	# Somebody who sits high up belongs into the picture too: the eye looks a little higher.
+	var over_ := top + 0.30 - (look.y + far * tan(deg_to_rad(fov * 0.5)) * 0.86)
+	if over_ > 0.0:
+		look.y += over_ * 0.75
+		from.y += over_ * 0.30
+	# If one head hides another one, the eye goes a step to the side.
+	for step: float in [0.0, 0.5, -0.5, 0.9, -0.9, 1.4, -1.4, 1.9, -1.9]:
+		var eye := from + across * step
+		var free := true
+		for f in faces:
+			for g in faces:
+				if f == g:
+					continue
+				var q := Geometry3D.get_closest_point_to_segment(g, eye, f)
+				if q.distance_to(f) > 0.2 and Vector2(q.x - g.x, q.z - g.z).length() < 0.21 and absf(q.y - g.y) < 0.24:
+					free = false
+		if free:
+			from = eye
+			break
+	_cut(from, look, fov, way * 0.09)
 
 
 func _cut(pos: Vector3, look: Vector3, fov: float, push := Vector3()) -> void:
@@ -285,7 +313,12 @@ func speak(who: String, mood: int, act := "") -> void:
 		kind = 0
 	if kind == 2:
 		# Over the shoulder, if nobody else is in the way.
+		# The one who listens is a narrow edge of the picture, never half of it.
 		var from := ear + way * 0.55 + eye * 0.60 + Vector3(0, 0.06, 0)
+		for k in 8:
+			if (head - from).angle_to(ear - from) > 0.245:
+				break
+			from += eye * 0.10 + way * 0.03
 		if head.distance_to(from) > 1.30 and _clear(who, head, from, inv, other):
 			_cut(from, head.lerp(ear, 0.04) + Vector3(0, -0.12, 0), 31.0, (head - from).normalized() * 0.06)
 			_follow(who, 0.12)
@@ -298,7 +331,9 @@ func speak(who: String, mood: int, act := "") -> void:
 		return
 	var near := 1.55 if kind == 0 else 1.24
 	var side := eye
-	for lean: float in [0.50, 0.15, -0.35]:
+	# Whoever turns his back to the usual side of the eye is seen from where he looks to, not as a profile.
+	var turned := (inv * gaze).normalized().dot(eye)
+	for lean: float in [lerpf(1.7, 0.50, smoothstep(0.0, 0.75, turned)), 0.50, 0.15, -0.35]:
 		side = (way * lean + eye).normalized()
 		if _clear(who, head, head + side * near, inv):
 			break

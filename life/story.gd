@@ -71,8 +71,7 @@ func _ready() -> void:
 	_note = Ui.label("", 22, false, Color("#F4EBD4"))
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_note.add_theme_constant_override("outline_size", 8)
-	_note.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.08, 0.75))
+	_note.add_theme_stylebox_override("normal", _band())
 	add_child(_note)
 	_choices = VBoxContainer.new()
 	_choices.add_theme_constant_override("separation", 10)
@@ -104,8 +103,6 @@ func _layout() -> void:
 	_box.position = Vector2(14, size.y - h - 40)
 	_box.size = Vector2(size.x - 28, h)
 	_name.position = _box.position + Vector2(18, -17)
-	_note.position = Vector2(30, size.y - 206)
-	_note.size = Vector2(size.x - 60, 150)
 	_more.position = Vector2(size.x - 52, size.y - 74)
 	var s: Button = get_node("skip")
 	s.position = Vector2(size.x - 98, Ui.top_notch(self) + 34)
@@ -262,20 +259,32 @@ func _next() -> void:
 		_say_note(l.note)
 
 
+## The dark soft ground under words that nobody says. They can be read on sand, on shirts and on the sky.
+static func _band() -> StyleBoxFlat:
+	var b := Ui.box(Color(Ui.DEEP, 0.80), 18, Vector4(18, 12, 18, 12))
+	b.shadow_color = Color(Ui.DEEP, 0.45)
+	b.shadow_size = 12
+	return b
+
+
 func _say_note(t: String) -> void:
 	_note.text = t
+	_note.reset_size()
+	var wide := size.x - 44.0
+	var tall := Ui.font().get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, wide - 36.0, 22).y + 30.0
+	_note.size = Vector2(wide, tall)
+	_note.position = Vector2(22, size.y - 52.0 - tall)
 	_note.visible_ratio = 0.0
 	_note.visible = true
 
 
 func _ask(l: Dictionary) -> void:
 	_wait_choice = true
-	stage.talker = ""
+	stage.quiet_mouth = true               # whoever asked goes on looking at you
 	_note.visible = false
 	var q := Ui.label(l.ask, 20, true, Ui.GOLD)
 	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	q.add_theme_constant_override("outline_size", 8)
-	q.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.08, 0.8))
+	q.add_theme_stylebox_override("normal", _band())
 	_choices.add_child(q)
 	for o: Dictionary in l.options:
 		var b := Ui.big(o.say, 1, 20)

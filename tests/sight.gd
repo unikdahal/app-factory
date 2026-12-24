@@ -54,7 +54,11 @@ func run() -> void:
 
 func _look_at(id: String) -> void:
 	var st: Stage = main.stage
-	if not st.on or st._shot < 1 or not st.actors.has(st.talker):
+	if not st.on or main.story.insert.visible:
+		return
+	if st._aim == "":
+		_whole_place(id)
+	if st._shot < 1 or not st.actors.has(st.talker):
 		return
 	lines += 1
 	var from: Vector3 = main.over.cam.global_position
@@ -76,3 +80,34 @@ func _look_at(id: String) -> void:
 	if seen < points.size():
 		var key := "%s %s at %s" % [st.place, st.talker, (hit * 4.0).round() / 4.0]
 		bad[key] = "%s, shot %d, %d of %d points seen, eye %s nose %s" % [id, st._shot, seen, points.size(), from.snapped(Vector3.ONE * 0.01), nose.snapped(Vector3.ONE * 0.01)]
+
+
+## Pictures of the whole place: every face is in the picture, above the text, and nothing and nobody stands before it.
+func _whole_place(id: String) -> void:
+	var st: Stage = main.stage
+	var cam: Camera3D = main.over.cam
+	var from := cam.global_position
+	var screen := cam.get_viewport().get_visible_rect().size
+	lines += 1
+	for a: String in st._slots:
+		if not st.actors[a].visible:
+			continue
+		var nose := st._nose(a)
+		var why := ""
+		for m in street:
+			var r := m.intersect_segment(from, nose)
+			if not r.is_empty():
+				why = "something at %s" % [((r.position as Vector3) * 4.0).round() / 4.0]
+				break
+		for b: String in st._slots:
+			if b == a or not st.actors[b].visible or why != "":
+				continue
+			var f := st._face_of(b)
+			var q := Geometry3D.get_closest_point_to_segment(f, from, nose)
+			if q.distance_to(nose) > 0.2 and Vector2(q.x - f.x, q.z - f.z).length() < 0.15 and absf(q.y - f.y) < 0.17:
+				why = "the head of " + b
+		var p := cam.unproject_position(nose) / screen
+		if why == "" and (p.x < 0.03 or p.x > 0.97 or p.y < 0.06 or p.y > 0.76):
+			why = "out of the picture %.2f %.2f" % [p.x, p.y]
+		if why != "":
+			bad["%s wide: %s behind %s" % [st.place, a, why]] = "%s, shot %d, eye %s nose %s" % [id, st._shot, from.snapped(Vector3.ONE * 0.01), nose.snapped(Vector3.ONE * 0.01)]
