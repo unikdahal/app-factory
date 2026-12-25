@@ -62,7 +62,8 @@ func _look_at(id: String) -> void:
 		return
 	lines += 1
 	var from: Vector3 = main.over.cam.global_position
-	var nose := st._nose(st.talker)
+	var who := st._aim if st._aim != "" else st.talker         # for a moment it can be the one who listens
+	var nose := st._nose(who)
 	var seen := 0
 	var hit := Vector3()
 	var side := (nose - from).cross(Vector3.UP).normalized()
@@ -75,10 +76,18 @@ func _look_at(id: String) -> void:
 				free = false
 				hit = r.position
 				break
+		for b: String in st._slots:
+			if b == who or not free or not st.actors[b].visible:
+				continue
+			var f := st._face_of(b)
+			var q := Geometry3D.get_closest_point_to_segment(f, from, nose + p)
+			if q.distance_to(nose + p) > 0.05 and Vector2(q.x - f.x, q.z - f.z).length() < 0.15 and absf(q.y - f.y) < 0.19:
+				free = false
+				hit = f
 		if free:
 			seen += 1
 	if seen < points.size():
-		var key := "%s %s at %s" % [st.place, st.talker, (hit * 4.0).round() / 4.0]
+		var key := "%s %s at %s" % [st.place, who, (hit * 4.0).round() / 4.0]
 		bad[key] = "%s, shot %d, %d of %d points seen, eye %s nose %s" % [id, st._shot, seen, points.size(), from.snapped(Vector3.ONE * 0.01), nose.snapped(Vector3.ONE * 0.01)]
 
 

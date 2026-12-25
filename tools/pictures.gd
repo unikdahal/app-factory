@@ -66,6 +66,8 @@ func run() -> void:
 			await life(o)
 		"scene":
 			await scene(o)
+		"facelight":
+			await facelight()
 		"poses":
 			await poses(o)
 		"hits":
@@ -1077,6 +1079,49 @@ func scene(_o: OverPlay) -> void:
 				main.story._choose(l.options[mini(int(a.kind), l.options.size() - 1)])
 			else:
 				main.story._next()
+
+
+## How bright the face of each speaker is, in every line of the scenes in `line` (or in all of them): printed, no pictures.
+func facelight() -> void:
+	var ids: Array = String(a.line).split(",") if String(a.line) != "all" else Career.book().scenes.keys()
+	for id: String in ids:
+		main.tell(id, func() -> void: pass)
+		var each := {}
+		for k in 70:
+			if not main.story.visible:
+				break
+			await _wait(9)
+			var st: Stage = main.stage
+			if main.story._box.visible and st.actors.has(st.talker):
+				var img := root.get_texture().get_image()
+				var cam: Camera3D = main.over.cam
+				var at := cam.unproject_position(st._nose(st.talker)) * Vector2(img.get_size()) / root.get_visible_rect().size
+				var r: float = 0.05 / (cam.global_position.distance_to(st._nose(st.talker)) * tan(deg_to_rad(cam.fov * 0.5)) * 2.0) * img.get_height()
+				var sum := 0.0
+				var n := 0
+				for x in range(-3, 4):
+					for y in range(-3, 4):
+						var q := Vector2i(at + Vector2(x, y) * r / 3.0)
+						if Rect2i(Vector2i(), img.get_size()).has_point(q):
+							sum += img.get_pixelv(q).get_luminance()
+							n += 1
+				if n > 0:
+					var v: float = sum / n
+					var was: Array = each.get(st.talker, [9.0, 0.0])
+					each[st.talker] = [minf(was[0], v), maxf(was[1], v)]
+			main.story._shown = 1000.0
+			if main.story._wait_choice:
+				var l: Dictionary = main.story._lines[main.story._at]
+				main.story._choose(l.options[0])
+			elif main.story._quiet > 0.0:
+				main.story.tap()
+			else:
+				main.story._next()
+		var out := ""
+		for w: String in each:
+			out += "  %s %.2f-%.2f" % [w, each[w][0], each[w][1]]
+		print("FACE %s %s %s%s" % [id, main.stage.place, Hours.now, out])
+		main.story.visible = false
 
 
 func _wait(n: int) -> void:

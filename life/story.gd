@@ -116,7 +116,7 @@ func play(scene: String, title := {}) -> void:
 		Career.saw(scene)
 		done.emit.call_deferred()
 		return
-	_lines = s.lines.filter(func(l: Variant) -> bool: return _fits(l))
+	_lines = _made_ready(s.lines)
 	visible = true
 	_ended = false
 	_title = title
@@ -141,7 +141,10 @@ func play(scene: String, title := {}) -> void:
 		sounds.song(_music)
 	_at = -1
 	_answers = []
+	_quiet = 0.0
+	_place_first = _lines.size() > 1
 	if _pick_up(scene):
+		_place_first = false
 		_title = {}
 		_black_to = 0.0
 		_next()
@@ -172,6 +175,41 @@ func _pick_up(scene: String) -> bool:
 func _bookmark() -> void:
 	if not Career.seen(_scene):
 		Store.put("scene", {"id": _scene, "at": _at, "answers": _answers})
+
+
+## Only what fits to the answers so far, and nothing longer than a box can hold: the rest comes with the next tap.
+func _made_ready(all: Array) -> Array:
+	var out: Array = []
+	for l: Variant in all:
+		if not _fits(l):
+			continue
+		if not l is Array or String(l[2]).length() <= LONG:
+			out.append(l)
+			continue
+		var parts := in_two(l[2])
+		for i in parts.size():
+			var one: Array = l.duplicate()
+			one[2] = parts[i]
+			out.append(one)
+	return out
+
+
+const LONG := 100
+
+
+## Cuts a long line where the speaker breathes: after a sentence, as near to the middle as possible.
+static func in_two(t: String) -> PackedStringArray:
+	var best := -1
+	for enough: String in [".!?", ",:"]:
+		for i in range(12, t.length() - 12):
+			if t[i] == " " and (t[i - 1] in enough or (t[i - 1] == "\"" and t[i - 2] in enough)):
+				if t.substr(i - 4, 4) == " ..." or maxi(i, t.length() - i) > LONG:
+					continue
+				if best < 0 or absi(i * 2 - t.length()) < absi(best * 2 - t.length()):
+					best = i
+		if best > 0:
+			return PackedStringArray([t.left(best), t.substr(best + 1)])
+	return PackedStringArray([t])
 
 
 func _fits(l: Variant) -> bool:
@@ -227,8 +265,14 @@ func _next() -> void:
 		if _skipping:
 			_next()
 			return
+		if _at == 0 and _place_first:
+			# First the place, with nobody talking.
+			_place_first = false
+			_at = -1
+			_quiet = 1.2
+			return
 		var more: Dictionary = l[3] if l.size() > 3 else {}
-		stage.speak(l[0], int(l[1]), more.get("act", ""))
+		stage.speak(l[0], int(l[1]), more.get("act", ""), l[2])
 		_name.text = Career.name_of(l[0])
 		_name.reset_size()
 		_text.text = l[2]
@@ -328,7 +372,7 @@ func _follow(o: Dictionary) -> void:
 	for i in all.size():
 		if all[i] is Dictionary and all[i].get("options", []).has(o):
 			rest = all.slice(i + 1)
-	_lines = (o.then + rest).filter(func(l: Variant) -> bool: return _fits(l))
+	_lines = _made_ready(o.then + rest)
 	_at = -1
 
 
@@ -338,6 +382,8 @@ func _skip() -> void:
 		return
 	_title = {}
 	_black_to = 0.0
+	_quiet = 0.0
+	_place_first = false
 	_skipping = true
 	_next()
 
@@ -355,9 +401,17 @@ func _finish() -> void:
 	done.emit()
 
 
+var _place_first := false
+var _quiet := 0.0                        # the place alone, before the first word
+
+
 func _process(dt: float) -> void:
 	if not visible:
 		return
+	if _quiet > 0.0 and _black < 0.6:
+		_quiet -= dt
+		if _quiet <= 0.0:
+			_next()
 	_black = move_toward(_black, _black_to, dt / 0.45)
 	_bar = move_toward(_bar, 1.0, dt / 0.5)
 	_bars.queue_redraw()
@@ -422,6 +476,10 @@ func tap() -> void:
 		_title_t = maxf(_title_t, 2.1)
 		return
 	if _wait_choice or _ended:
+		return
+	if _quiet > 0.0:
+		_quiet = 0.0
+		_next()
 		return
 	var long_: int = _text.text.length() if _box.visible else _note.text.length()
 	if _shown < long_:

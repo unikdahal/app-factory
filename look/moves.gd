@@ -616,7 +616,7 @@ static func point(sway := 0.0, down := 0.0) -> Pose:
 
 ## What the hands say while somebody talks. `k` is how far the gesture has come (0 to 1), `beat` goes up and down with the words.
 ## 1 an open hand, 2 both hands show something, 3 a hand on the chest, 4 what do I know, 5 a hand at the chin, 6 counting it out,
-## 7 back there, 8 wiping it away
+## 7 back there, 8 a flat hand: no, 9 a hand up, for a loud word
 static func say(kind: int, k: float, beat: float, sway := 0.0) -> Pose:
 	var a := stand(sway)
 	var p := stand(sway)
@@ -690,11 +690,19 @@ static func say(kind: int, k: float, beat: float, sway := 0.0) -> Pose:
 			p.chest_turn.y -= 0.12
 			p.fist = 0.50
 		8:
-			p.hand_r = Vector3(-0.255 - 0.035 * beat, 1.120, 0.300)
-			p.point_r = Vector3(0.05, 0.05, 1.0)
-			p.grip_r = Vector3(1.0, 0.25, 0.0)
-			p.elbow_r = Vector3(-0.9, -0.5, -0.2)
-			p.head_tilt += 0.04
+			p.hand_r = Vector3(-0.235 - 0.030 * beat, 1.165, 0.300)
+			p.point_r = Vector3(-0.10, 0.96, 0.24)
+			p.grip_r = Vector3(0.98, 0.10, 0.12)
+			p.elbow_r = Vector3(-0.65, -0.9, -0.2)
+			p.fist = 0.05
+		9:
+			p.hand_r = Vector3(-0.300, 1.500 + b, 0.260)
+			p.point_r = Vector3(-0.12, 0.98, 0.10)
+			p.grip_r = Vector3(0.75, 0.05, -0.62)
+			p.elbow_r = Vector3(-0.9, -0.45, 0.05)
+			p.chest_turn.x += 0.06
+			p.reach_r = 0.25
+			p.fist = 0.10
 	p.grip_l *= 0.45
 	p.grip_r *= 0.45
 	a.mix(a, p, smoothstep(0.0, 1.0, k))

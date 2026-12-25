@@ -318,6 +318,42 @@
      1,
      "That's the family from Tuesday. With all the boxes. Look at that thing, my grandmother is younger."
     ],
+    {
+     "ask": "They're all looking at your bat.",
+     "options": [
+      {
+       "say": "Hold it up",
+       "does": {
+        "proud": 1
+       },
+       "then": [
+        [
+         "you",
+         5,
+         "It still hits a ball."
+        ],
+        [
+         "rafi",
+         1,
+         "We'll see. You're holding it by the right end, that's something."
+        ]
+       ]
+      },
+      {
+       "say": "Hide it behind your back",
+       "does": {
+        "shy": 1
+       },
+       "then": [
+        [
+         "bablu",
+         1,
+         "Too late, I've seen it. It's terrible. It's beautiful. Come here."
+        ]
+       ]
+      }
+     ]
+    },
     [
      "bablu",
      1,
@@ -367,15 +403,51 @@
      1,
      "Hm. No. You came on a Tuesday. I'll call you Tuesday."
     ],
-    [
-     "you",
-     1,
-     "Please don't."
-    ],
+    {
+     "ask": "Tuesday. For the rest of your life.",
+     "options": [
+      {
+       "say": "\"Please don't.\"",
+       "does": {
+        "kept_name": 1
+       },
+       "then": [
+        [
+         "you",
+         1,
+         "Please don't."
+        ],
+        [
+         "bablu",
+         3,
+         "Too late. I've already told three people."
+        ]
+       ]
+      },
+      {
+       "say": "\"It could be worse.\"",
+       "does": {
+        "bablu": 1
+       },
+       "then": [
+        [
+         "you",
+         1,
+         "It could be worse."
+        ],
+        [
+         "bablu",
+         1,
+         "It could! My cousin is called Monday. Nobody likes Monday."
+        ]
+       ]
+      }
+     ]
+    },
     [
      "bablu",
      3,
-     "Too late. Hey, your tape is coming off. Wait, hold it up. There's something under it."
+     "Hey, your tape is coming off. Wait, hold it up. There's something under it."
     ],
     {
      "show": "bat",
@@ -424,15 +496,51 @@
      1,
      "Hm. No. You came on a Tuesday. I'll call you Tuesday."
     ],
-    [
-     "you",
-     2,
-     "I just lost you the game and I get a stupid name too?"
-    ],
+    {
+     "ask": "You lost, and now you have a new name.",
+     "options": [
+      {
+       "say": "\"A stupid name, too?\"",
+       "does": {
+        "kept_name": 1
+       },
+       "then": [
+        [
+         "you",
+         2,
+         "I just lost you the game and I get a stupid name, too?"
+        ],
+        [
+         "bablu",
+         1,
+         "That's how it works here."
+        ]
+       ]
+      },
+      {
+       "say": "\"Tuesday is fine.\"",
+       "does": {
+        "bablu": 1
+       },
+       "then": [
+        [
+         "you",
+         0,
+         "Tuesday is fine."
+        ],
+        [
+         "bablu",
+         3,
+         "Really? Nobody ever says that. I had a whole speech."
+        ]
+       ]
+      }
+     ]
+    },
     [
      "bablu",
      1,
-     "That's how it works here. Tomorrow, same time? ... Hey. Your tape is coming off. Hold it up."
+     "Tomorrow, same time? ... Hey. Your tape is coming off. Hold it up."
     ],
     {
      "show": "bat",
@@ -493,6 +601,42 @@
      1,
      "I run for you. If you hit it and I shout, just go. Don't think. I'll do the thinking."
     ],
+    {
+     "ask": "He holds out his hand. It's full of chalk.",
+     "options": [
+      {
+       "say": "Shake it",
+       "does": {
+        "bablu": 1
+       },
+       "then": [
+        [
+         "bablu",
+         1,
+         "Now we're partners. It's official. Chalk makes it official."
+        ]
+       ]
+      },
+      {
+       "say": "\"And if you shout wrong?\"",
+       "does": {
+        "careful": 1
+       },
+       "then": [
+        [
+         "you",
+         0,
+         "And if you shout wrong?"
+        ],
+        [
+         "bablu",
+         0,
+         "Then we both run, and we both look silly. That's what partners are for."
+        ]
+       ]
+      }
+     ]
+    },
     [
      "small",
      4,
@@ -659,6 +803,43 @@
       "act": "away"
      }
     ],
+    {
+     "ask": "The tea is very sweet. He's watching you drink it.",
+     "options": [
+      {
+       "say": "Drink it up",
+       "does": {
+        "das": 1
+       },
+       "then": [
+        [
+         "uncle",
+         0,
+         "Good. If the glass is empty, I don't have to talk."
+        ]
+       ]
+      },
+      {
+       "say": "\"You do know it.\"",
+       "does": {
+        "das": -1,
+        "doubts_das": 1
+       },
+       "then": [
+        [
+         "you",
+         5,
+         "You do know it."
+        ],
+        [
+         "uncle",
+         5,
+         "I know tea! Ask me about tea!"
+        ]
+       ]
+      }
+     ]
+    },
     [
      "bablu",
      0,
@@ -818,6 +999,47 @@
       "act": "book"
      }
     ],
+    {
+     "ask": "She holds up the book. There's a line with your name and nothing behind it.",
+     "options": [
+      {
+       "say": "\"Write thirteen. Now.\"",
+       "does": {
+        "asha": 1
+       },
+       "then": [
+        [
+         "you",
+         1,
+         "Write thirteen. Now."
+        ],
+        [
+         "sister",
+         3,
+         "Before it happens? That's not how books work. ... I'll use a pencil."
+        ]
+       ]
+      },
+      {
+       "say": "\"Don't write it yet.\"",
+       "does": {
+        "careful": 1
+       },
+       "then": [
+        [
+         "you",
+         0,
+         "Don't write it yet."
+        ],
+        [
+         "sister",
+         1,
+         "Good. I had a bad feeling about ink."
+        ]
+       ]
+      }
+     ]
+    },
     [
      "bablu",
      0,
@@ -954,6 +1176,47 @@
      1,
      "It WAS a door, Tara. Now it's a bat. Uncle Das was going to burn it."
     ],
+    {
+     "ask": "It weighs as much as you do.",
+     "options": [
+      {
+       "say": "\"It's perfect.\"",
+       "does": {
+        "bablu": 1
+       },
+       "then": [
+        [
+         "you",
+         1,
+         "It's perfect."
+        ],
+        [
+         "bablu",
+         4,
+         "It IS perfect! It even has a lock! It HAD a lock!"
+        ]
+       ]
+      },
+      {
+       "say": "\"Isn't there a smaller door?\"",
+       "does": {
+        "tara": 1
+       },
+       "then": [
+        [
+         "you",
+         3,
+         "Isn't there a smaller door?"
+        ],
+        [
+         "bablu",
+         3,
+         "This IS the small one. You should see the other one. People live behind it."
+        ]
+       ]
+      }
+     ]
+    },
     [
      "girl",
      1,
@@ -1016,6 +1279,38 @@
      2,
      "Papa. But he's laughing. He's laughing with his whole face."
     ],
+    {
+     "ask": "She's still holding out the paper.",
+     "options": [
+      {
+       "say": "Fold it and take it",
+       "does": {
+        "tara": 1
+       },
+       "then": [
+        [
+         "girl",
+         0,
+         "Keep it. My grandfather won't miss one. He has that whole year in the bath."
+        ]
+       ]
+      },
+      {
+       "say": "Give it back",
+       "does": {
+        "tara": -1,
+        "gave_photo": 1
+       },
+       "then": [
+        [
+         "girl",
+         1,
+         "No, you donkey. It's a present. Take it before I stop being nice."
+        ]
+       ]
+      }
+     ]
+    },
     [
      "girl",
      3,
@@ -1208,11 +1503,42 @@
      1,
      "A lot of dust, honestly."
     ],
-    [
-     "you",
-     5,
-     "Then stand a bit closer."
-    ]
+    {
+     "ask": "Everybody looks at you.",
+     "options": [
+      {
+       "say": "\"Then stand a bit closer.\"",
+       "does": {
+        "neel": 1
+       },
+       "then": [
+        [
+         "you",
+         5,
+         "Then stand a bit closer."
+        ],
+        [
+         "neel",
+         3,
+         "...All right. That was good."
+        ]
+       ]
+      },
+      {
+       "say": "Say nothing. Pick up the bat.",
+       "does": {
+        "neel": 1
+       },
+       "then": [
+        [
+         "neel",
+         0,
+         "Oh. One of the quiet ones. Coach likes the quiet ones."
+        ]
+       ]
+      }
+     ]
+    }
    ]
   },
   "e6_won": {
@@ -1483,16 +1809,45 @@
      1,
      "He was buying onions. For forty minutes. The man asked him if he's opening a restaurant."
     ],
-    [
-     "you",
-     1,
-     "How many did he buy?"
-    ],
-    [
-     "mother",
-     0,
-     "Look behind you."
-    ],
+    {
+     "ask": "She waits.",
+     "options": [
+      {
+       "say": "\"How many did he buy?\"",
+       "does": {
+        "mother": 1
+       },
+       "then": [
+        [
+         "you",
+         1,
+         "How many did he buy?"
+        ],
+        [
+         "mother",
+         0,
+         "Look behind you."
+        ]
+       ]
+      },
+      {
+       "say": "Turn around",
+       "does": {
+        "father": 1
+       },
+       "then": [
+        {
+         "note": "Three bags of onions. And a very small one, on its own, on top."
+        },
+        [
+         "mother",
+         0,
+         "That one was free. The man felt sorry for him."
+        ]
+       ]
+      }
+     ]
+    },
     [
      "mother",
      2,
@@ -1744,14 +2099,44 @@
       "act": "sit"
      }
     ],
-    [
-     "you",
-     1,
-     "Okay.",
-     {
-      "act": "sit"
-     }
-    ],
+    {
+     "ask": "The second bowl is clearly for you.",
+     "options": [
+      {
+       "say": "\"Okay.\"",
+       "does": {
+        "bablu": 1,
+        "polite": 1
+       },
+       "then": [
+        [
+         "you",
+         1,
+         "Okay.",
+         {
+          "act": "sit"
+         }
+        ]
+       ]
+      },
+      {
+       "say": "Take the smaller one",
+       "does": {
+        "bablu": 1
+       },
+       "then": [
+        [
+         "bablu",
+         3,
+         "That one's MINE. I put extra salt in it. ... Fine. Have it.",
+         {
+          "act": "sit"
+         }
+        ]
+       ]
+      }
+     ]
+    },
     [
      "bablu",
      0,
@@ -1975,6 +2360,43 @@
      "Come here, arms up. Don't move, there's a needle in it somewhere."
     ],
     {
+     "ask": "Something white is lying over her arm.",
+     "options": [
+      {
+       "say": "Close your eyes",
+       "does": {
+        "mother": 1
+       },
+       "then": [
+        [
+         "mother",
+         1,
+         "Good. No looking. You looked. I saw you look."
+        ]
+       ]
+      },
+      {
+       "say": "\"What's that?\"",
+       "does": {
+        "mother": 1,
+        "curious": 1
+       },
+       "then": [
+        [
+         "you",
+         3,
+         "What's that?"
+        ],
+        [
+         "mother",
+         0,
+         "That's patience. Your father has none of it. Stand still."
+        ]
+       ]
+      }
+     ]
+    },
+    {
      "show": "shirt",
      "text": "A white shirt, a little yellow. Twenty-two years old. It fits."
     },
@@ -2066,6 +2488,40 @@
     {
      "show": "letters",
      "text": "Eleven letters, tied with the string of a kite."
+    },
+    {
+     "ask": "His thumb is on the first knot.",
+     "options": [
+      {
+       "say": "Look away",
+       "does": {
+        "coach": 1
+       },
+       "then": [
+        {
+         "note": "You look at your shoes. When you look up again, the string is in his pocket."
+        }
+       ]
+      },
+      {
+       "say": "\"Do you want to sit down, sir?\"",
+       "does": {
+        "coach": 1
+       },
+       "then": [
+        [
+         "you",
+         0,
+         "Do you want to sit down, sir?"
+        ],
+        [
+         "coach",
+         0,
+         "I'll stand. I've had practice."
+        ]
+       ]
+      }
+     ]
     },
     [
      "coach",
@@ -2226,16 +2682,45 @@
      5,
      "If you play soft today because of me, I'll never talk to you again. I mean it."
     ],
-    [
-     "you",
-     5,
-     "Then bowl properly."
-    ],
-    [
-     "rafi",
-     1,
-     "Ha. You'll wish you hadn't said that."
-    ],
+    {
+     "ask": "He means it.",
+     "options": [
+      {
+       "say": "\"Then bowl properly.\"",
+       "does": {
+        "rafi": 1
+       },
+       "then": [
+        [
+         "you",
+         5,
+         "Then bowl properly."
+        ],
+        [
+         "rafi",
+         1,
+         "Ha. You'll wish you hadn't said that."
+        ]
+       ]
+      },
+      {
+       "say": "Hold out your hand",
+       "does": {
+        "rafi": 1
+       },
+       "then": [
+        {
+         "note": "He looks at it. Then he shakes it once, hard, like somebody closing a door."
+        },
+        [
+         "rafi",
+         1,
+         "Now go away. I'm angry with you until six o'clock."
+        ]
+       ]
+      }
+     ]
+    },
     [
      "bablu",
      1,
@@ -2406,6 +2891,42 @@
      3,
      "I have to tell you something, and you can't shout. You know I tied up the letters."
     ],
+    {
+     "ask": "She has a candle in one hand and something flat in the other.",
+     "options": [
+      {
+       "say": "\"I won't shout.\"",
+       "does": {
+        "asha": 1
+       },
+       "then": [
+        [
+         "you",
+         0,
+         "I won't shout."
+        ],
+        [
+         "sister",
+         5,
+         "You shouted about the spider."
+        ]
+       ]
+      },
+      {
+       "say": "Sit up",
+       "does": {
+        "asha": 1
+       },
+       "then": [
+        [
+         "sister",
+         3,
+         "Slowly! The mats are loud."
+        ]
+       ]
+      }
+     ]
+    },
     [
      "sister",
      3,
@@ -2710,6 +3231,42 @@
      0,
      "I tried bowling faster, after. It felt like walking off while somebody's still talking."
     ],
+    {
+     "ask": "He turns his empty glass around and around.",
+     "options": [
+      {
+       "say": "\"I'd have liked him.\"",
+       "does": {
+        "golu": 1
+       },
+       "then": [
+        [
+         "you",
+         0,
+         "I'd have liked him."
+        ],
+        [
+         "sunny",
+         1,
+         "He cheated at cards. But so nicely that you said thank you."
+        ]
+       ]
+      },
+      {
+       "say": "Order him another tea",
+       "does": {
+        "golu": 1
+       },
+       "then": [
+        [
+         "sunny",
+         1,
+         "Two teas? Careful. For three you get the story about my aunt."
+        ]
+       ]
+      }
+     ]
+    },
     [
      "sunny",
      1,
@@ -2921,6 +3478,42 @@
      2,
      "He got as far as the door. Three hours. A nurse brought him a chair. Then he came back here and paid for the tea."
     ],
+    {
+     "ask": "He's wiping a glass that's already clean.",
+     "options": [
+      {
+       "say": "\"You could still say something.\"",
+       "does": {
+        "das": 1
+       },
+       "then": [
+        [
+         "you",
+         0,
+         "You could still say something. To one of them."
+        ],
+        [
+         "uncle",
+         3,
+         "After so many years? What does one even say? Good morning?"
+        ]
+       ]
+      },
+      {
+       "say": "Put sugar in your tea",
+       "does": {
+        "das": 1
+       },
+       "then": [
+        [
+         "uncle",
+         1,
+         "There. Now it's tea. Before, it was only an excuse to sit here."
+        ]
+       ]
+      }
+     ]
+    },
     [
      "uncle",
      0,
@@ -3781,6 +4374,40 @@
      2,
      "I always thought I'd be the one standing in the lane and waving."
     ],
+    {
+     "ask": "The bag is open between you.",
+     "options": [
+      {
+       "say": "Put the old ball in",
+       "does": {
+        "bablu": 1
+       },
+       "then": [
+        [
+         "bablu",
+         1,
+         "Good. Now it's a bag. Before, it was only clothes."
+        ]
+       ]
+      },
+      {
+       "say": "Leave something here",
+       "does": {
+        "left_cap": 1
+       },
+       "then": [
+        {
+         "note": "You hang your old cap on the water tank. Somebody has to keep the place."
+        },
+        [
+         "bablu",
+         2,
+         "...I'll feed it."
+        ]
+       ]
+      }
+     ]
+    },
     [
      "you",
      0,
@@ -3840,6 +4467,48 @@
      "Who gets the post for the whole street, because the postman has his tea there?"
     ],
     {
+     "ask": "Neither of you says the name.",
+     "options": [
+      {
+       "say": "\"We'll ask him tomorrow.\"",
+       "does": {
+        "asha": 1,
+        "ask_das": 1
+       },
+       "then": [
+        [
+         "you",
+         5,
+         "We'll ask him tomorrow."
+        ],
+        [
+         "sister",
+         3,
+         "Tomorrow? I can't sleep that long!"
+        ]
+       ]
+      },
+      {
+       "say": "\"Maybe he had a reason.\"",
+       "does": {
+        "das": 1
+       },
+       "then": [
+        [
+         "you",
+         0,
+         "Maybe he had a reason."
+        ],
+        [
+         "sister",
+         0,
+         "Everybody in this book has a reason. That's the whole trouble with it."
+        ]
+       ]
+      }
+     ]
+    },
+    {
      "note": "Down in the lane, the light in the tea shop goes out. A bit too quickly."
     },
     [
@@ -3861,6 +4530,16 @@
      {
       "act": "cheer"
      }
+    ],
+    [
+     "you",
+     3,
+     "They're nine. They can't even see over the wall."
+    ],
+    [
+     "bablu",
+     1,
+     "Nine and a half. Come on. Nobody saw it. Except everybody."
     ]
    ]
   },
@@ -3873,6 +4552,16 @@
      "sunny",
      1,
      "Don't be sad. Everybody nods off the first time. Tea?"
+    ],
+    [
+     "you",
+     2,
+     "I had time to say good morning to that ball."
+    ],
+    [
+     "bablu",
+     0,
+     "That's his trick! It's so slow that you get lonely. Wait for it. Then wait again."
     ]
    ]
   },
@@ -3888,6 +4577,16 @@
      {
       "act": "book"
      }
+    ],
+    [
+     "you",
+     2,
+     "You could write that it was windy."
+    ],
+    [
+     "sister",
+     5,
+     "It wasn't windy. ... I could write that it was dark."
     ]
    ]
   },
@@ -3900,6 +4599,16 @@
      "girl",
      0,
      "For a door, that was quite good. I've got time. Again?"
+    ],
+    [
+     "you",
+     2,
+     "I've got a splinter."
+    ],
+    [
+     "bablu",
+     3,
+     "DON'T look at it! What did I say? Give me the hand. Look at the goat."
     ]
    ]
   },
@@ -3912,6 +4621,16 @@
      "bablu",
      0,
      "He's still there! He sat down! Nobody sits down if they want to go. Quick, again!"
+    ],
+    [
+     "you",
+     2,
+     "He saw all of that?"
+    ],
+    [
+     "bablu",
+     1,
+     "All of it. But so far he hasn't yawned once. That's a very good sign."
     ]
    ]
   },
@@ -3924,6 +4643,16 @@
      "neel",
      0,
      "Bad luck. That's not a joke, that last one was really bad luck."
+    ],
+    [
+     "rafi",
+     5,
+     "He's being NICE to us. I can't stand that. Get up."
+    ],
+    [
+     "you",
+     5,
+     "I'm up."
     ]
    ]
   },
@@ -3936,6 +4665,16 @@
      "girl",
      0,
      "You okay? You bat like somebody who slept on a broom."
+    ],
+    [
+     "you",
+     2,
+     "Is he still at the corner?"
+    ],
+    [
+     "bablu",
+     0,
+     "He's looking at the same onion again. He's not going anywhere. Neither are you."
     ]
    ]
   },
@@ -3948,6 +4687,16 @@
      "uncle",
      0,
      "Wet, dirty and beaten. Come in, dry your hair. Then go out again, I've got a story to tell."
+    ],
+    [
+     "you",
+     2,
+     "My shoes are full of water."
+    ],
+    [
+     "sunny",
+     1,
+     "Mine too. It's nice, no? Like two small ponds. One more?"
     ]
    ]
   },
@@ -3960,6 +4709,16 @@
      "bablu",
      5,
      "I called. You didn't hear me. ... No, I'm still not talking to you. That didn't count."
+    ],
+    [
+     "you",
+     1,
+     "What didn't count?"
+    ],
+    [
+     "bablu",
+     5,
+     "What I just said! And this, too! Imran, tell him to stand further back!"
     ]
    ]
   },
@@ -3972,6 +4731,16 @@
      "father",
      0,
      "Happens. Do you know how often I... never mind. Loose top hand. Again."
+    ],
+    [
+     "you",
+     0,
+     "How often you what, Papa?"
+    ],
+    [
+     "father",
+     1,
+     "...Got out on exactly that ball. Rana laughed so much that he fell off the wall."
     ]
    ]
   },
@@ -3984,6 +4753,16 @@
      "coach",
      0,
      "I didn't see any of that. I was reading. So it didn't happen. Again."
+    ],
+    [
+     "neel",
+     0,
+     "I don't want to win like that. You weren't here. Your head was with him."
+    ],
+    [
+     "you",
+     5,
+     "It's back now."
     ]
    ]
   },
@@ -3996,6 +4775,16 @@
      "rafi",
      0,
      "No. No, that wasn't you. Drink some water. I'll wait. I've waited two summers."
+    ],
+    [
+     "you",
+     2,
+     "What if that was all I've got?"
+    ],
+    [
+     "bablu",
+     5,
+     "Then it was all you've got in the first try. Up. My mother hasn't even unpacked the rice."
     ]
    ]
   }
