@@ -307,6 +307,8 @@ func poster(o: OverPlay) -> void:
 		r.transform = Transform3D(Basis(Vector3.UP, 0.42 + PI), Vector3())
 		p.look = Vector3(-1.2, 1.62, 9.0)
 		p.chest_turn = Vector3(-0.02, 0.10, 0.0)
+		p.bat_at = Vector3(-0.150, 1.215, 0.345)
+		p.bat_down = Vector3(-0.10, 0.80, -0.60).normalized()
 		r.face(1)
 		o.view.pose_runner(r, o.view.bat, p)
 	else:
