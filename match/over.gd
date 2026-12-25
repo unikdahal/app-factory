@@ -2310,16 +2310,16 @@ func _chase(s: float, ball: Vector3, dt: float) -> void:
 		var speed := travel.y * way.length()
 		r.position = home + way * k
 		if runner == view.bowler:
-			# He runs round the batters, not through them.
+			# He runs round the batters, not through them: on the side of his way on which there is more room, in one long bow.
+			var on := way.normalized()
+			var beside := Vector3(on.z, 0, -on.x)
 			for b: Rig in [view.batter, view.partner]:
 				var gap := (r.position - b.position) * Vector3(1, 0, 1)
-				if gap.length() < 1.6 and not _round.has(b):
-					_round[b] = 1.0 if gap.x >= 0.0 else -1.0
-				r.position.x += float(_round.get(b, 0.0)) * 0.86 * exp(-gap.length_squared() / 0.55) * smoothstep(0.0, 0.08, k)
-				# Whatever way he came: there is room for two bodies.
-				gap = (r.position - b.position) * Vector3(1, 0, 1)
-				if gap.length() < 0.75 and gap.length() > 0.001:
-					r.position = Vector3(b.position.x, r.position.y, b.position.z) + gap.normalized() * (0.45 + 0.4 * gap.length())
+				var off := gap.dot(beside)
+				if not _round.has(b):
+					_round[b] = 1.0 if off >= 0.0 else -1.0
+				var room := 0.68 - off * float(_round[b])
+				r.position += beside * float(_round[b]) * clampf(room, 0.0, 0.9) * exp(-pow(gap.dot(on), 2.0) / 0.45) * smoothstep(0.0, 0.10, k)
 		if flies and s >= _result.gather_at - 0.38:
 			StreetView.turn_to(r, way)
 			r.slides = s > _result.gather_at - 0.2
