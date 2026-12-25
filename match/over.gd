@@ -536,6 +536,15 @@ func touch(kind: int, at_ms: float, p: Vector2) -> void:
 		return
 	if state == State.CUT:
 		return
+	if state == State.REPLAY and not look.is_empty():
+		if kind == 0:
+			look.at = p
+		elif kind == 2 and look.has("at"):
+			var by: Vector2 = (p - look.at) / thumb.dp
+			look.at = p
+			look.yaw = float(look.yaw) - by.x * 0.011
+			look.pitch = clampf(float(look.pitch) + by.y * 0.006, 0.04, 1.25)
+		return
 	if state == State.REPLAY:
 		if kind == 0 and _replay > 0.3:
 			_end_replay()
@@ -863,6 +872,7 @@ func _process(real_dt: float) -> void:
 		State.RUN_UP:
 			var t := _t(now)
 			_heart()
+			_drum()
 			_show_bowler(t)
 			_batter_waits(dt)
 			_idle_people(dt)
@@ -1117,7 +1127,9 @@ func _before_bat(t: float, dt: float) -> void:
 	if t >= at and _once("bounce"):
 		var wet: bool = _ground.get("rule", "") == "wet"
 		sounds.play("ground", -5.0, 0.72 if wet else 1.0)
-		view.puff(view.world(b[0], 0.06, b[2]), 0.75 if wet else 0.55, Color("#C9D6E2") if wet else Looks.CHALK if false else Color("#E0C08A"))
+		if not sounds.on:
+			_buzz(0)                            # who plays without sound feels it
+		view.puff(view.world(b[0], 0.06, b[2]), (0.75 if wet else 0.55) * (1.0 if sounds.on else 1.7), Color("#C9D6E2") if wet else Looks.CHALK if false else Color("#E0C08A"))
 	if t > 0.0 and _once("release"):
 		view.bowler.face(4)
 	# The feet move while the ball is on its way.
@@ -1429,7 +1441,7 @@ func _lands_on() -> void:
 			if not plan.get("beats", []).any(func(b: Dictionary) -> bool: return b.when == "six" and b.who == "uncle") and not plan.is_empty():
 				said.emit({"who": "uncle", "text": Words.say("my_window"), "face": 5}))
 		return
-	var what: Array = [["roof", 1.0, 0.0], ["roof", 0.62, -2.0], ["ground", 0.8, -4.0], ["lift", 0.5, 4.0]][int(_ball["seed"]) % 4]
+	var what: Array = [["roof", 1.0, 0.0], ["brick", 1.0, 0.0], ["door", 1.0, -1.0], ["wood", 1.0, 0.0], ["ground", 0.8, -4.0], ["roof", 0.62, -2.0]][int(_ball["seed"]) % 6]
 	get_tree().create_timer(0.75).timeout.connect(func() -> void: sounds.play(what[0], what[2], what[1]))
 
 
@@ -1454,10 +1466,14 @@ func _event(e: Array, p: Vector3) -> void:
 			sounds.play("clap", -3.0, 0.97 + 0.02 * (_ball["seed"] % 4))
 			view.batter.face(1)
 		"six":
-			sounds.play("big_cheer", -2.0)
-			sounds.play("drum_six", -4.0)
-			sounds.play("clap_big", -2.0)
-			sounds.play("whistle", -7.0, 0.94 + 0.03 * (_ball["seed"] % 4))
+			# For a moment nobody breathes. Then the whole street roars.
+			sounds.hush(1.0)
+			var high := 0.94 + 0.03 * (int(_ball["seed"]) % 4)
+			get_tree().create_timer(0.30).timeout.connect(func() -> void:
+				sounds.play("big_cheer", -2.0)
+				sounds.play("drum_six", -4.0)
+				sounds.play("clap_big", -2.0)
+				sounds.play("whistle", -7.0, high))
 			view.batter.face(1)
 			_lands_on()
 		"caught":
@@ -1561,6 +1577,24 @@ func _heart() -> void:
 
 
 var _heart_no := -1
+
+
+## A soft drum in the last six balls, faster from ball to ball.
+func _drum() -> void:
+	if plan.is_empty() or opening or paused or mine != null:
+		return
+	var left := needed() - results.size()
+	if left > 6 or finished():
+		return
+	var beat := lerpf(340.0, 760.0, (left - 1) / 5.0)
+	if _seen_ms - _drum_at > beat:
+		_drum_at = _seen_ms
+		_drum_no += 1
+		sounds.play("drum", -4.0 if _drum_no % 2 == 0 else -8.0, 1.0 if _drum_no % 2 == 0 else 1.12)
+
+
+var _drum_at := 0.0
+var _drum_no := 0
 
 
 ## Hands that clap together while the bowler runs in, faster and faster.
@@ -2820,6 +2854,7 @@ var _sent_back := false
 
 
 func _end_replay() -> void:
+	look = {}
 	_cut = 0.0
 	_go(State.CUT)
 
@@ -2870,7 +2905,36 @@ var _sixes := 0
 var _bigs := 0                            # fours and sixes that were worth to be shown
 
 
+## In a replay the time can be stopped, and one finger turns the eye round him.
+var look := {}
+
+
+func look_around() -> void:
+	if state != State.REPLAY:
+		return
+	if not look.is_empty():
+		look = {}
+		return
+	var c := _look_at_him()
+	var d := cam.global_position - c
+	look = {"yaw": atan2(d.x, d.z), "pitch": clampf(asin(clampf(d.normalized().y, -1.0, 1.0)), 0.04, 1.2), "far": clampf(d.length(), 3.0, 4.6)}
+
+
+func _look_at_him() -> Vector3:
+	return view.batter.global_transform * view.batter.head_at * Vector3(1, 0, 1) + Vector3(0, 0.95, 0)
+
+
 func _show_replay(dt: float) -> void:
+	if not look.is_empty():
+		var c := _look_at_him()
+		var yaw := float(look.yaw)
+		var up := float(look.pitch)
+		_cam_pos = c + Vector3(sin(yaw) * cos(up), sin(up), cos(yaw) * cos(up)) * float(look.far)
+		_cam_pos.y = maxf(_cam_pos.y, 0.25)
+		_cam_look = c
+		_cam_fov = 34.0
+		_aim_camera()
+		return
 	_replay += dt
 	if not _film.step(dt):
 		_end_replay()

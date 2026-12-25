@@ -5,6 +5,7 @@ extends Control
 signal open_settings
 signal skip_lesson
 signal skip_bowling
+signal share_picture
 
 const WALL := 112.0
 const DARK := Color(0.04, 0.07, 0.15)
@@ -43,6 +44,8 @@ var _fire := 9.0                     # seconds since the street came with you
 var _warm := 0.0                     # what the clapping bar shows
 var _run: Button
 var _ways: Array[Button] = []          # fast, slow, turn: what you bowl next
+var _eye: Button                      # in a replay: stop and look around
+var _send: Button                     # and give the picture to a friend
 var _leave: Button                    # somebody else bowls this over
 var _run_c := -1.0
 var _faces := {}
@@ -120,6 +123,16 @@ func _ready() -> void:
 	_leave.visible = false
 	_leave.pressed.connect(func() -> void: skip_bowling.emit())
 	add_child(_leave)
+	_eye = Ui.button(Words.say("look_around"))
+	_eye.visible = false
+	_eye.pressed.connect(func() -> void:
+		game.look_around()
+		_eye.text = Words.say("look_on" if not game.look.is_empty() else "look_around"))
+	add_child(_eye)
+	_send = Ui.button(Words.say("look_send"))
+	_send.visible = false
+	_send.pressed.connect(func() -> void: share_picture.emit())
+	add_child(_send)
 	resized.connect(_layout)
 	_layout()
 
@@ -146,6 +159,10 @@ func _layout() -> void:
 	_run.position = Vector2(size.x - 126, size.y - 312)
 	_skip.size = Vector2(112, 52)
 	_skip.position = Vector2(size.x - 126, top + WALL + 96)
+	_eye.size = Vector2(168, 52)
+	_eye.position = Vector2(size.x - 184, size.y - 156)
+	_send.size = Vector2(168, 52)
+	_send.position = Vector2(16, size.y - 156)
 	for i in _ways.size():
 		_ways[i].size = Vector2(minf(118.0, (size.x - 48.0) / 3.0), 64)
 		_ways[i].position = Vector2(size.x * 0.5 + (i - 1) * (_ways[i].size.x + 8.0) - _ways[i].size.x * 0.5, size.y - 176)
@@ -165,7 +182,7 @@ func show_easy(on: bool) -> void:
 
 ## True when a finger there belongs to a button and not to the bat.
 func is_button(p: Vector2) -> bool:
-	for b in _ways + [_leave]:
+	for b in _ways + [_leave, _eye, _send]:
 		if b.visible and Rect2(b.position, b.size).has_point(p):
 			return true
 	return Rect2(_gear.position, _gear.size).has_point(p) or (_run.visible and Rect2(_run.position, _run.size).grow(12).has_point(p)) or (_air.visible and Rect2(_air.position, _air.size).has_point(p)) or (_skip.visible and Rect2(_skip.position, _skip.size).has_point(p))
@@ -485,7 +502,7 @@ func _draw_story() -> void:
 			var pl := Ui.fit(f, _again_line, size.x - 66.0, 19)
 			_over.draw_string_outline(f, at_ + Vector2(0, 29), _again_line, HORIZONTAL_ALIGNMENT_LEFT, -1, pl, 6, Color(DARK, 0.8 * u))
 			_over.draw_string(f, at_ + Vector2(0, 29), _again_line, HORIZONTAL_ALIGNMENT_LEFT, -1, pl, Color(Color.WHITE, u))
-		var tap: String = Words.say("tap_on")
+		var tap: String = Words.say("tap_on" if game.look.is_empty() else "look_hint")
 		_over.draw_string(f, Vector2((size.x - f.get_string_size(tap, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x) * 0.5, y0 + size.y * 0.025 + 5.0), tap, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(Color.WHITE, 0.75 * u))
 	if game != null:
 		_draw_feet()
@@ -581,17 +598,27 @@ func _process(real_dt: float) -> void:
 	if not _fly.is_empty():
 		_fly.age += dt
 		if _fly.age >= 0.40:
-			_landed = _fly.n
-			_fly = {}
+			# They are counted one by one: six, seven, eight, nine.
+			_landed += 1
 			_write = 0.0
 			_shown_total = str(game.total() + _landed)
-			game.sounds.play("tap", -9.0, 1.3)
+			game.sounds.play("tap", -9.0, 1.22 + 0.06 * _landed)
 			_board.queue_redraw()
+			if _landed >= int(_fly.n):
+				_fly = {}
+			else:
+				_fly.age = 0.32
+				_fly.seen = true
 	var my := game != null and game.mine != null and not game.paused and _summary.is_empty()
 	for b in _ways:
 		b.visible = my and game.state == OverPlay.State.WAIT and not game.mine.goes
 		if b.visible:
 			b.queue_redraw()
+	var films := game != null and game.state == OverPlay.State.REPLAY and not game.paused
+	if films != _eye.visible:
+		_eye.visible = films
+		_eye.text = Words.say("look_around")
+	_send.visible = films and not game.look.is_empty() and Phone.bridge() != null
 	_leave.visible = my and can_leave and game.state == OverPlay.State.WAIT and game.results.is_empty()
 	_over.queue_redraw()
 	if game != null and game.state == OverPlay.State.AFTER:
@@ -774,7 +801,7 @@ func _draw_over() -> void:
 			_text(_big.text, at, int(38.0 * pop), Color(_big.colour, clampf(k / 0.05, 0.0, 1.0)))
 		else:
 			_text(_big.text, at, int((66.0 if _big.strong else (50.0 if _big.loud else 38.0)) * pop), Color(_big.colour, clampf(k / 0.05, 0.0, 1.0)))
-	if not _fly.is_empty() and _fly.age > 0.0:
+	if not _fly.is_empty() and _fly.age > 0.0 and not _fly.has("seen"):
 		var u: float = _fly.age / 0.40
 		var e := u * u * (3.0 - 2.0 * u)
 		var goal := Vector2(48, top + 48)
@@ -845,6 +872,8 @@ func _draw_help() -> void:
 	_over.draw_arc(p, 17.0, 0, TAU, 40, Color(c, 0.85 * show), 2.4, true)
 	_over.draw_arc(p, r, 0, TAU, 64, Color(DARK, 0.30 * show), 7.0, true)
 	_over.draw_arc(p, r, 0, TAU, 64, Color(c, (0.95 if near else 0.62) * show), 5.0 if now else 3.4, true)
+	if now:
+		_now_marks(p, 30.0, Color(c, show))
 
 
 ## The ring lies on the ground, so it is a little flat.
@@ -1100,6 +1129,14 @@ func _draw_way(i: int) -> void:
 	b.draw_string(f, Vector2((b.size.x - f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) * 0.5, 54), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, c)
 
 
+## Four short lines around the ring: "now" can also be seen without its colour.
+func _now_marks(p: Vector2, r: float, c: Color) -> void:
+	for i in 4:
+		var d := Vector2.from_angle(PI * 0.25 + i * PI * 0.5)
+		_over.draw_line(p + d * r, p + d * (r + 13.0), Color(DARK, 0.5 * c.a), 7.0, true)
+		_over.draw_line(p + d * r, p + d * (r + 13.0), c, 3.6, true)
+
+
 ## The place on the ground while you aim, and the ring around the hand while he runs in: when it is closed, tap.
 func _draw_mine() -> void:
 	var g := game
@@ -1120,6 +1157,8 @@ func _draw_mine() -> void:
 		_over.draw_arc(p, 20.0, 0, TAU, 40, Color(c, 0.9 * a), 2.6, true)
 		_over.draw_arc(p, r, 0, TAU, 64, Color(DARK, 0.35 * a), 7.5, true)
 		_over.draw_arc(p, r, 0, TAU, 64, Color(c, 0.95 * a), 5.0 if gold else 3.6, true)
+		if gold:
+			_now_marks(p, 32.0, Color(c, a))
 	var catch_in := m.catch_in()
 	if catch_in < 1.15 and catch_in > -0.12 and g.view.ball.visible and not g.cam.is_position_behind(g.view.ball.position):
 		var p := g.cam.unproject_position(g.view.ball.position)
@@ -1132,6 +1171,8 @@ func _draw_mine() -> void:
 			_over.draw_arc(p, 22.0, 0, TAU, 40, Color(c, 0.9 * a), 2.6, true)
 			_over.draw_arc(p, r, 0, TAU, 64, Color(DARK, 0.35 * a), 7.5, true)
 			_over.draw_arc(p, r, 0, TAU, 64, Color(c, 0.95 * a), 5.0 if c == GOLD else 3.6, true)
+			if c == GOLD:
+				_now_marks(p, 34.0, Color(c, a))
 			_text(Words.say("catch_now"), Vector2(size.x * 0.5, size.y * 0.78), 30, Color(GOLD, a), 0.85)
 	if m.said != "":
 		var age := (g._seen_ms - m.said_at) / 1000.0

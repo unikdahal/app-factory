@@ -86,6 +86,7 @@ func enter(who: Array) -> void:
 
 func leave() -> void:
 	on = false
+	Sounds.room(0.0)
 	_film_of = ""
 	_after_ = 0
 	_is_home = false
@@ -114,6 +115,7 @@ func light(hour: String) -> void:
 	var dark: float = {"night": 1.0, "dusk": 0.55}.get(hour, 0.0)
 	Hours.lamp(world(_p.lamp), Vector3(5.6, 3.3, 1.35) * dark)
 	# Under an awning and beside a wall less light comes from the sky than on the open ground.
+	Sounds.room({"shop": 1.0, "home": 0.8}.get(place, 0.0))
 	Hours.film(true, {"shop": 4.2, "wall": 3.2, "home": 3.8, "pitch": 2.7, "roof": 1.9}.get(place, 2.5) * (1.0 if dark < 0.5 else 0.72))
 	# Faces near the eye: in full sun they must not turn to paper, at night they must not drown.
 	var k := lerpf(0.86, 1.14, clampf(dark * 1.6, 0.0, 1.0))

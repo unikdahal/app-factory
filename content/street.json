@@ -214,6 +214,13 @@
    "why": "Uncle Das is silent"
   },
   {
+   "id": "t_washing",
+   "after": 5,
+   "who": "sister",
+   "title": "Under the washing",
+   "why": "Asha waves from the roof"
+  },
+  {
    "id": "t_rafi",
    "after": 6,
    "who": "rafi",
@@ -3539,6 +3546,112 @@
      0,
      "I should have said something. To one of them. I'm a man who sells tea, I thought, what do I know. ... Drink up."
     ]
+   ]
+  },
+  "t_washing": {
+   "place": "roof",
+   "hour": "day",
+   "music": "soft",
+   "lines": [
+    [
+     "you",
+     0,
+     "It's noon. The floor burns. Why are you up here?"
+    ],
+    [
+     "sister",
+     1,
+     "Shh. Come under the sheets. It's raining here. A little."
+    ],
+    [
+     "you",
+     1,
+     "That's Mama's washing, Asha."
+    ],
+    [
+     "sister",
+     0,
+     "Drip. Drip. Every nine seconds. I counted.",
+     {
+      "act": "book"
+     }
+    ],
+    [
+     "sister",
+     1,
+     "Look through this gap. What do you see?"
+    ],
+    [
+     "you",
+     0,
+     "The pitch. All of it. You can even see the sticks."
+    ],
+    [
+     "sister",
+     0,
+     "I see every match from here. Mama thinks I fold shirts."
+    ],
+    [
+     "sister",
+     2,
+     "You know what you do when you're out? You look at the ground."
+    ],
+    [
+     "you",
+     2,
+     "...Everybody does that."
+    ],
+    [
+     "sister",
+     0,
+     "Not Chotu. He looks up, at the kites. Then he's fine again."
+    ],
+    {
+     "ask": "A wet sheet moves. For a moment the whole street is blue.",
+     "options": [
+      {
+       "say": "\"Next time I'll look up.\"",
+       "does": {
+        "asha": 1
+       },
+       "then": [
+        [
+         "you",
+         1,
+         "Next time I'll look up. Third sheet from the left?"
+        ],
+        [
+         "sister",
+         1,
+         "Fourth. The blue one. I'll wave. Only a small wave."
+        ]
+       ]
+      },
+      {
+       "say": "\"Do you want to come down?\"",
+       "does": {
+        "asha": 1
+       },
+       "then": [
+        [
+         "you",
+         0,
+         "You could stand down there, with us."
+        ],
+        [
+         "sister",
+         0,
+         "Down there I see legs. Up here I see the match."
+        ],
+        [
+         "sister",
+         1,
+         "But ask me again. I like it when you ask."
+        ]
+       ]
+      }
+     ]
+    }
    ]
   },
   "t_rafi": {

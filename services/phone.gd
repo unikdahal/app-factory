@@ -61,6 +61,11 @@ static func calm_motion() -> bool:
 	return bridge() != null and _bridge.calmMotion()
 
 
+## The picture goes to the pictures of the phone, and the person chooses where it goes from there. False: this phone can't.
+static func share_picture(png: PackedByteArray, question: String) -> bool:
+	return bridge() != null and _bridge.has_method("sharePicture") and _bridge.sharePicture(png, "cricket_%d.png" % int(Time.get_unix_time_from_system()), question)
+
+
 static func text_scale() -> float:
 	return clampf(_bridge.textScale(), 0.85, 2.0) if bridge() != null else 1.0
 

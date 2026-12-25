@@ -93,6 +93,19 @@ func _ready() -> void:
 	sheet.main = self
 	_layer.add_child(sheet)
 	hud.skip_lesson.connect(_lesson_done)
+	hud.share_picture.connect(func() -> void:
+		hud.visible = false
+		await RenderingServer.frame_post_draw
+		var png := get_viewport().get_texture().get_image().save_png_to_buffer()
+		hud.visible = true
+		if not Phone.share_picture(png, Words.say("look_send")):
+			hud.say(Words.say("look_cant")))
+	# Every button can be felt.
+	get_tree().node_added.connect(func(n: Node) -> void:
+		if n is BaseButton:
+			n.button_down.connect(func() -> void:
+				if over.vibrate:
+					Phone.tick(0)))
 	hud.open_settings.connect(func() -> void:
 		if can_stop():
 			sheet.open())
@@ -384,7 +397,8 @@ func play_match(i: int, again := false) -> void:
 		_show_hint()
 	_starts = start
 	if was.is_empty() and not again and not Career.seen(m.id):
-		tell(m.id, start, {"small": Words.say("episode") % (i + 1), "big": m.name})
+		# The last question of the street stands over its last part.
+		tell(m.id, start, {"small": Words.say("episode") % (i + 1), "big": m.name, "line": m.tease if i == Career.matches().size() - 1 else ""})
 	else:
 		start.call()
 

@@ -175,6 +175,18 @@ func _head() -> void:
 	if _coins_shown >= 0 and _coins_shown != Career.coins():
 		# The number runs to the new one.
 		var l: Label = _coins.find_child("n", true, false)
+		if Career.coins() > _coins_shown:
+			# What he got flies up into the purse.
+			var got := Ui.label("+%d" % (Career.coins() - _coins_shown), 30, true, Ui.GOLD)
+			got.autowrap_mode = TextServer.AUTOWRAP_OFF
+			got.position = Vector2(_wide * 0.5 - 30.0, 300.0)
+			got.mouse_filter = MOUSE_FILTER_IGNORE
+			_top.add_child(got)
+			var fly := create_tween()
+			fly.tween_interval(0.25)
+			fly.tween_property(got, "position", Vector2(30, 14), 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+			fly.parallel().tween_property(got, "modulate:a", 0.0, 0.12).set_delay(0.38)
+			fly.tween_callback(got.queue_free)
 		var from := _coins_shown
 		var to := Career.coins()
 		create_tween().tween_method(func(v: float) -> void:

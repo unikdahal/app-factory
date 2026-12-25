@@ -19,5 +19,8 @@ static func here(who: String) -> bool:
 static func make(who: String, with_shadow := true, near := true) -> Rig:
 	var model := who if here(who) else "boy"
 	var r := Rig.new().setup(model, with_shadow, near)
+	if who == "you":
+		r.add_to_group("you")
+		r.own_look(int(Store.fetch("own_tone", 1)), int(Store.fetch("own_hair", 0)))
 	r.scale = Vector3.ONE * float(PEOPLE[who])
 	return r

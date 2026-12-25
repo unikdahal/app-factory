@@ -115,6 +115,36 @@ func _head(text: String, line := "") -> void:
 		_list.add_child(Ui.label(line, 16, false, Ui.MUTED))
 
 
+## A row of colours to choose from. The chosen one has a ring and a tick.
+func _dots(key: String, colours: Array, usual: int, name_: String) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var all: Array[Button] = []
+	for i in colours.size():
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(52, 52)
+		b.accessibility_name = Words.say(name_) % (i + 1)
+		for st in ["normal", "hover", "pressed", "hover_pressed"]:
+			b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		b.draw.connect(func() -> void:
+			var o := b.size * 0.5
+			var on: bool = int(Store.fetch(key, usual)) == i
+			b.draw_circle(o, 20.0, colours[i], true, -1.0, true)
+			b.draw_arc(o, 24.0 if on else 20.5, 0, TAU, 40, Ui.GOLD if on else Color(1, 1, 1, 0.35), 3.4 if on else 1.6, true)
+			if on:
+				b.draw_polyline(PackedVector2Array([o + Vector2(-7, 0), o + Vector2(-2, 6), o + Vector2(8, -6)]), Color.WHITE if (colours[i] as Color).get_luminance() < 0.55 else Color("#2A1A00"), 3.4, true))
+		b.pressed.connect(func() -> void:
+			Store.put(key, i)
+			Store.save()
+			main.sounds.play("tap", -6.0)
+			get_tree().call_group("you", "own_look", int(Store.fetch("own_tone", 1)), int(Store.fetch("own_hair", 0)))
+			for o: Button in all:
+				o.queue_redraw())
+		all.append(b)
+		row.add_child(b)
+	_list.add_child(row)
+
+
 func _switch(text: String, key: String, on: bool, line := "") -> void:
 	var b := Ui.button("")
 	b.toggle_mode = true
@@ -197,6 +227,9 @@ func _fill() -> void:
 	_switch(Words.say("arrows"), "arrows", over.arrows, Words.say("arrows_line"))
 	_head(Words.say("hand"))
 	_list.add_child(Ui.choice([Words.say("right"), Words.say("left_hand")], 0 if over.view.hand > 0.0 else 1, func(i: int) -> void: _keep("hand", 1.0 if i == 0 else -1.0)))
+	_head(Words.say("own_look"))
+	_dots("own_tone", Rig.TONES.map(func(v: Vector3) -> Color: return Color(minf(1.0, 0.80 * v.x), 0.60 * v.y, 0.46 * v.z)), 1, "own_tone_name")
+	_dots("own_hair", Rig.HAIRS.map(func(v: Vector3) -> Color: return Color(sqrt(v.x), sqrt(v.y), sqrt(v.z))), 0, "own_hair_name")
 	_head(Words.say("help"))
 	var helps := ["help_me_line", "normal_line", "hard_line"]
 	var help_ := Ui.label(Words.say(helps[over.fit.help_mode]), 16, false, Ui.MUTED)

@@ -92,7 +92,7 @@ func test_talks_and_people() -> void:
 		t.ok(Career.book().scenes.has(k.id) and Career.book().people.has(k.who), "a scene for " + k.id)
 		Career.saw(k.id)
 	t.same(Career.talks(true).size(), 0)
-	t.ok(Career.hearts("rafi") >= 0 and Career.hearts("sister") == 2, "a talk brings people closer")
+	t.ok(Career.hearts("rafi") >= 0 and Career.hearts("sister") == 3, "a talk brings people closer")
 	for w: Dictionary in Career.book().who:
 		t.same(Career.known_of(w.who).size(), w.lines.size(), "everything is known at the end")
 
@@ -285,3 +285,16 @@ func test_the_road_goes_from_the_street_to_the_cup() -> void:
 	for m: Dictionary in Career.matches():
 		Career.set_stars(m.id, 1)
 	t.same(Career.step_part(), 1.0, "all matches won: the whole step is done")
+
+
+## The page with the sliders is for test phones. The store build has the word "store", and behind that word nobody gets in.
+func test_the_test_page_stays_out_of_the_store() -> void:
+	var c := ConfigFile.new()
+	t.same(c.load("res://export_presets.cfg"), OK, "the export settings can be read")
+	var found := false
+	for s in c.get_sections():
+		if c.get_value(s, "name", "") == "Store":
+			found = true
+			t.same(c.get_value(s, "custom_features", ""), "store", "the store build knows what it is")
+	t.ok(found, "there is a store build")
+	t.ok(FileAccess.get_file_as_string("res://life/sheet.gd").contains("if _taps >= 5 and not OS.has_feature(\"store\")"), "five taps open nothing there")

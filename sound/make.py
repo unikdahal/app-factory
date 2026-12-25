@@ -515,7 +515,26 @@ def beat():
     save("beat", around([(out, 0, -.7), (np.roll(out[::1], int(.006 * SR)) * .9, 0, .7)], .2), .7, 1.5)
 
 
+def later():
+    """Walls that a ball can hit, more shouts, and the drum of the last over. With their own dice, so nothing older changes."""
+    global r
+    r = np.random.default_rng(900 + VERSION)
+    k = 1 + (VERSION - 1) * .03
+    save("brick", room(ring(.22, [(240 * k, 1, .016), (610 * k, .5, .010), (1350 * k, .3, .006)]) + band(noise(.22), 500, 3600) * hit(.22, .0006, .010) * 1.3, .26, .05), .6)
+    save("door", room(ring(.9, [(148 * k, 1, .16), (233 * k, .9, .20), (389 * k, .8, .14), (642 * k, .6, .10), (1040 * k, .4, .07), (1710 * k, .3, .04)]) * hit(.9, .0008, .4) + band(noise(.9), 900, 5000) * hit(.9, .0005, .010), .20, .06), .7, 1.5)
+    save("wood", room(ring(.26, [(196 * k, 1, .034), (420 * k, .8, .022), (880 * k, .5, .012)]) + band(noise(.26), 300, 2200) * hit(.26, .0008, .009), .20), .6)
+    crowd("shout_a", 1, .55, lambda q, i: voice([(0, "o"), (.4, "a"), (1, "e")], q.uniform(230, 400) * np.array([1.0, 1.28, .92]), q.uniform(.32, .50), .15, i + 700), .55, 31)
+    crowd("shout_b", 2, .60, lambda q, i: voice([(0, "a"), (1, "i")], q.uniform(180, 340) * np.array([1.18, 1.05, .82]), q.uniform(.24, .46), .18, i + 760), .55, 47)
+    save("drum", ring(.34, [(98 * k, 1, .085), (152 * k, .5, .05), (236 * k, .22, .03)]) + .22 * band(noise(.34), 300, 1700) * hit(.34, .0015, .008), .5)
+
+
 OUT.mkdir(exist_ok=True)
+if "music" not in sys.argv:
+    for VERSION in (1, 2, 3, 4):
+        later()
+    r = np.random.default_rng(8)
+if "later" in sys.argv:
+    sys.exit()
 if "music" not in sys.argv:
     for VERSION in (1, 2, 3, 4):
         bat_perfect(); bat_good(); bat_edge(); bat_block(); miss(); gloves(); ground(); stumps(); tin(); crowds(); small(); praise(); things_of_the_story(); beat(); voices()

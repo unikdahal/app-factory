@@ -16,6 +16,16 @@ const FINGERS := ["thumb", "index", "middle", "ring", "pinky"]
 const GROW := 1.03
 ## Hair that is not black, in linear light.
 const HAIR := {"bablu": Vector3(0.020, 0.012, 0.008), "neel": Vector3(0.026, 0.015, 0.009), "girl": Vector3(0.022, 0.013, 0.009), "sister": Vector3(0.020, 0.012, 0.008), "sunny": Vector3(0.017, 0.011, 0.008), "grandpa": Vector3(0.42, 0.41, 0.40), "tailor": Vector3(0.070, 0.066, 0.062), "coach": Vector3(0.150, 0.145, 0.140), "father": Vector3(0.030, 0.027, 0.025), "mother": Vector3(0.022, 0.016, 0.014), "uncle": Vector3(0.024, 0.021, 0.019)}
+## His own look: how light his skin is, and which colour his hair has. Only "you" may choose it.
+const TONES := [Vector3(1.22, 1.20, 1.18), Vector3(1.0, 1.0, 1.0), Vector3(0.80, 0.78, 0.77), Vector3(0.60, 0.57, 0.56), Vector3(0.42, 0.39, 0.38)]
+const HAIRS := [Vector3(0.016, 0.011, 0.009), Vector3(0.045, 0.024, 0.013), Vector3(0.085, 0.040, 0.018), Vector3(0.012, 0.012, 0.016)]
+
+
+func own_look(tone: int, hair_: int) -> void:
+	material.set_shader_parameter("tone", TONES[clampi(tone, 0, TONES.size() - 1)])
+	(parts["hair"].material_override as ShaderMaterial).set_shader_parameter("colour", HAIRS[clampi(hair_, 0, HAIRS.size() - 1)])
+
+
 ## An open hand at rest: how far the thumb comes over, then three joints for thumb, index, middle, ring and small finger.
 const REST := [0.10, 0.05, 0.12, 0.12, 0.14, 0.24, 0.16, 0.19, 0.30, 0.20, 0.23, 0.34, 0.22, 0.27, 0.36, 0.24]
 ## Where the middle of the handle lies in the hand: from the wrist toward the fingers, and out of the palm.

@@ -7,6 +7,7 @@ const LEVEL := {
 	"bat_perfect": 1.0, "bat_good": -1.2, "bat_edge": -5.0, "bat_block": -4.2, "air": -6.5, "gloves": -1.9, "ground": -5.0, "stumps": 0.6, "roof": -3.4,
 	"cheer": -0.9, "big_cheer": 0.6, "ooh": -4.2, "aww": -3.4, "hey": -4.2, "breath": -9.5, "chalk": -10.7, "tap": -8.9, "lift": -14.9, "step": -12.2,
 	"drum_four": -3.2, "drum_six": -1.9, "clap": -3.2, "clap_big": -0.4, "whistle": -8.4, "beat": -2.1, "glass": -1.9, "page": -9.5,
+	"brick": -4.0, "door": -4.4, "wood": -4.6, "shout_a": -4.6, "shout_b": -4.6, "drum": -9.0,
 }
 const VOICES := ["bablu", "rafi", "small", "sunny", "girl", "boy", "neel", "sister", "mother", "father", "coach", "uncle", "you"]
 const VERSIONS := 4
@@ -35,7 +36,7 @@ var _talk := 0
 
 
 const GROUPS := ["music", "street", "play"]
-const STREET := ["cheer", "big_cheer", "ooh", "aww", "hey", "clap", "clap_big", "whistle", "beat"]
+const STREET := ["cheer", "big_cheer", "ooh", "aww", "hey", "shout_a", "shout_b", "clap", "clap_big", "whistle", "beat"]
 
 
 ## 0 silent, 1 as it was made. Three sliders in the settings.
@@ -85,6 +86,8 @@ func _ready() -> void:
 func play(name: String, db := 0.0, pitch := 1.0) -> void:
 	if not on:
 		return
+	if name == "hey":
+		name = ["hey", "shout_a", "shout_b"][randi() % 3]          # not always the same children
 	_start(name, db + LEVEL[name], pitch)
 
 
@@ -120,6 +123,22 @@ func speak(who: String, text: String, db := -13.0) -> void:
 			tone += 0.12 * (i - count + 3)
 		_start("voice_" + who, db + (4.0 if loud else 0.0) - 3.0 * along + randf_range(-1.5, 1.0), tone)
 		await get_tree().create_timer(randf_range(0.115, 0.165) + (0.16 if i % 4 == 3 else 0.0)).timeout
+
+
+## Four walls answer a voice, an open roof does not. 0 is the street.
+static func room(size: float) -> void:
+	var i := AudioServer.get_bus_index("street")
+	if i < 0:
+		return
+	if AudioServer.get_bus_effect_count(i) == 0:
+		AudioServer.add_bus_effect(i, AudioEffectReverb.new())
+	var e: AudioEffectReverb = AudioServer.get_bus_effect(i, 0)
+	e.room_size = 0.12 + 0.30 * size
+	e.damping = 0.75
+	e.wet = 0.16 * size
+	e.dry = 1.0
+	e.spread = 0.6
+	AudioServer.set_bus_effect_enabled(i, 0, size > 0.01)
 
 
 ## The street holds its breath: 1 is silence.
