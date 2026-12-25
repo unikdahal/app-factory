@@ -294,12 +294,12 @@ static func throw_in() -> Strip:
 	var s := Strip.new()
 	var m := Pose.new()                                     # the foot in the air on its way through
 	m.mix(d, e, 0.5)
-	m.foot_r = Vector3(-0.12, 0.30, 0.30)
+	m.foot_r = Vector3(-0.12, 0.23, 0.30)
 	m.toe_r = Vector3(-0.1, -0.5, 1)
 	var q := Pose.new()
 	q.mix(e, f, 0.5)
 	q.foot_l = Vector3(0.11, 0.19, 0.66)
-	s.key(0.0, a).key(0.17, up).key(0.37, b).key(0.55, c).key(0.72, d).key(0.83, m).key(0.94, e).key(1.09, q).key(1.25, f)
+	s.key(0.0, a).key(0.17, up).key(0.37, b).key(0.55, c).key(0.72, d).key(0.87, m).key(1.02, e).key(1.17, q).key(1.33, f)
 	return s
 
 

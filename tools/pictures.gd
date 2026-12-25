@@ -613,6 +613,12 @@ func life(o: OverPlay) -> void:
 				await grab(str(i + 1))
 		"pages":
 			# Every page of the menu, for a new player (length=0) or one who is far (length=1).
+			if a.length == "2":
+				for m: Dictionary in Career.matches():
+					Career.set_stars(m.id, 2)
+					Career.saw(m.id + "_won")
+				Career.saw("end")
+				Store.put("bowl_best", 6)
 			if a.length == "1":
 				for i in 7:
 					Career.set_stars(Career.matches()[i].id, 2 + i % 2)
