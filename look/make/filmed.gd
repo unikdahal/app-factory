@@ -30,17 +30,17 @@ const FROM := {
 		[0.07, Vector3(0.34, -0.20, 0.10), Vector3(0.94, 0.28, -0.12), Vector3(-0.28, 0.95, 0.0)],
 		[0.15, Vector3(0.24, 0.04, -0.02), Vector3(0.40, 0.88, -0.20), Vector3(-0.90, 0.42, 0.0)],
 		[0.27, Vector3(0.10, 0.14, -0.12), Vector3(-0.62, 0.66, -0.40), Vector3(-0.70, -0.70, 0.0)]], "arms_from": -0.40, "front": Vector3(0, 0, 0.26)},
-	"ramp": {"film": "slog_sweep", "way": -72.0, "after": [0.03, 0.12], "tall": 0.12, "arms": [
+	"ramp": {"film": "slog_sweep", "kneel": 1.0, "way": -72.0, "after": [0.03, 0.12], "tall": 0.12, "arms": [
 		[-0.13, Vector3(0.24, -0.42, 0.24), Vector3(0.90, -0.42, 0.06), Vector3(0.42, 0.90, 0.0)],
 		[0.0, Vector3(0.32, -0.34, 0.18), Vector3(0.92, -0.38, 0.0), Vector3(0.38, 0.92, 0.0)],
 		[0.09, Vector3(0.33, -0.20, 0.13), Vector3(0.97, 0.18, -0.08), Vector3(-0.18, 0.97, 0.0)],
 		[0.22, Vector3(0.28, -0.08, 0.08), Vector3(0.74, 0.64, -0.16), Vector3(-0.66, 0.74, 0.0)]], "arms_from": -0.40},
-	"reverse_sweep": {"film": "slog_sweep", "way": -72.0, "after": [0.05, 0.12], "arms": [
+	"reverse_sweep": {"film": "slog_sweep", "kneel": 1.0, "way": -72.0, "after": [0.05, 0.12], "arms": [
 		[-0.115, Vector3(0.26, -0.34, -0.10), Vector3(0.52, 0.10, -0.85), Vector3(0.60, 0.30, 0.55)],
 		[0.0, Vector3(0.40, -0.40, 0.16), Vector3(0.86, -0.42, 0.28), Vector3(-0.28, 0.05, 0.95)],
 		[0.075, Vector3(0.34, -0.28, 0.32), Vector3(0.16, 0.06, 0.98), Vector3(-0.96, 0.10, 0.16)],
 		[0.26, Vector3(0.14, -0.04, 0.30), Vector3(-0.62, 0.58, 0.52), Vector3(-0.60, -0.10, -0.75)]], "arms_from": -0.38},
-	"sweep": {"film": "slog_sweep", "still": 0.85, "way": -98.0, "turn": 0.6, "after": [0.22, 0.20]},
+	"sweep": {"film": "slog_sweep", "kneel": 1.0, "still": 0.85, "way": -98.0, "turn": 0.6, "after": [0.22, 0.20]},
 	"cut": {"film": "cut", "still": 0.55, "calm": 0.94, "quick": 1.13, "end": 0.27, "stay": -0.18, "tall": 0.09, "long": 0.04, "back": Vector3(-0.14, 0, 0.08), "eyes": 95.0, "roll": [-14.0, 0.04, 0.22], "finish": [[0.31, Vector3(0.36, -0.04, -0.10), Vector3(0.44, 0.12, -0.89), Vector3(-0.72, 0.55, -0.30)], [0.52, Vector3(0.18, 0.04, -0.26), Vector3(-0.44, 0.38, -0.81), Vector3(-0.70, 0.40, 0.55)]]},
 	"slash": {"film": "cut", "still": 0.55, "calm": 0.94, "end": 0.25, "stay": -0.10, "way": 84.0, "turn": 0.8, "tall": 0.12, "quick": 1.15, "high": 0.35, "lean": 0.10, "long": 0.02, "finish": [[0.27, Vector3(0.36, 0.14, 0.06), Vector3(0.42, 0.78, -0.45), Vector3(-0.72, 0.58, 0.38)], [0.46, Vector3(0.16, 0.32, -0.10), Vector3(-0.62, 0.66, -0.42), Vector3(-0.62, -0.72, -0.20)]], "toes": 0.05, "eyes": 84.0},
 	"upper_cut": {"film": "cut", "end": 0.17, "stay": 0.0, "way": 118.0, "turn": 0.35, "tall": 0.15, "lean": 0.24, "high": 0.5, "toes": 0.05, "back": Vector3(-0.12, 0, 0), "eyes": 118.0},
@@ -285,6 +285,13 @@ func _recut() -> void:
 		var tall := float(how.get("tall", 0.0))
 		if tall != 0.0:
 			_shift(p, Vector3(0, tall, 0), false)
+		if how.has("kneel"):
+			# Down on the back knee: the hips sink over it, the shin lies behind and the front shin stands.
+			var k_ := smoothstep(-0.36, -0.13, t) * (1.0 - smoothstep(0.55, 1.0, t)) * float(how.kneel)
+			_shift(p, Vector3(0, minf(0.0, 0.55 - p.hips.y) * k_, 0), false)
+			p.foot_l.x = lerpf(p.foot_l.x, maxf(p.foot_l.x, p.hips.x + 0.37), k_)
+			p.foot_r = p.foot_r.lerp(Vector3(p.hips.x - 0.37, 0.125, p.foot_r.z), k_)
+			p.knee_r = p.knee_r.normalized().lerp(Vector3(0.72, -0.70, 0.10), k_)
 		var lean := float(how.get("lean", 0.0)) * smoothstep(-0.16, 0.10, t)
 		if lean != 0.0:
 			_bow(p, -lean)
