@@ -52,6 +52,24 @@ def room(x, amount=.18, size=.045):
     return y
 
 
+def whole(x, name):
+    """It swings around zero, it begins with the call and not with a silence, and it rises in less than a thousandth: no click, no wait."""
+    x = sosfilt(butter(2, 45, "high", fs=SR, output="sos"), x, axis=0)
+    loud = np.abs(x) if x.ndim == 1 else np.abs(x).max(1)
+    if name not in ("breath", "air", "page"):
+        first = int(np.argmax(loud > .05 * loud.max()))
+        x = x[max(0, first - int(.002 * SR)):].copy()
+    n = int((.0007 if name.startswith(("bat_", "stumps", "glass", "tap", "coin")) else .0010) * SR)
+    up = np.sin(np.linspace(0, np.pi / 2, n)) ** 2
+    x[:n] = x[:n] * (up if x.ndim == 1 else up[:, None])
+    return x
+
+
+def snap(sec, amount, dies=.0035):
+    """The dry top of a hit: skin on wood, up where a small phone still plays."""
+    return amount * band(noise(sec), 6500, 15500) * hit(sec, .0004, dies)
+
+
 VERSION = 1
 PEAK = 10 ** (-1 / 20)
 
@@ -73,15 +91,16 @@ def ogg(name, x, rate, quality=4):
 
 def save(name, x, level=.9, soft=1.2, long_=False):
     """`level` is no longer in the file: all peaks are at -1 dB. Another version is a little higher or lower and starts a little sharper or softer."""
-    if VERSION > 1 and x.ndim == 1:
+    if 1 < VERSION < 5 and x.ndim == 1 and not name.startswith("voice_"):
         k = {2: 1.045, 3: .955, 4: 1.02}[VERSION]
         x = np.interp(np.arange(0, len(x) - 1, k), np.arange(len(x)), x)
         n = int(SR * {2: .0004, 3: .0020, 4: .0010}[VERSION])
         x[:n] *= np.linspace(.35, 1, n)
+    x = whole(x, name)
     x = np.tanh(soft * x / np.abs(x).max())
     n = min(len(x), int(.012 * SR))
     x[-n:] *= np.linspace(1, 0, n) if x.ndim == 1 else np.linspace(1, 0, n)[:, None]
-    x = x / np.abs(x).max() * PEAK
+    x = x / np.abs(x).max() * (PEAK if name != "whistle" else 10 ** (-3 / 20))
     full = f"{name}_{VERSION}"
     if long_ or len(x) > .75 * SR:
         ogg(full, x, SR)
@@ -119,14 +138,14 @@ def bat_perfect():
     # Low, but not lower than a small phone can play.
     thump = 1.25 * np.sin(2 * np.pi * (128 * x + 120 * .020 * (1 - np.exp(-x / .020)))) * np.exp(-x / .055)
     thump += .35 * np.sin(2 * np.pi * 256 * x) * np.exp(-x / .040)
-    save("bat_perfect", room(crack * 1.35 + wood * 1.15 * hit(.30, .0005, .2) + thump, .20), 1.0, 2.2)
+    save("bat_perfect", room(crack * 1.35 + snap(.30, 2.6, .006) + wood * 1.15 * hit(.30, .0005, .2) + thump, .20), 1.0, 2.2)
 
 
 def bat_good():
     k = 1 + (VERSION - 1) * .02
     crack = band(noise(.22), 1100, 5200) * hit(.22, .0006, .008) * 1.7
     wood = ring(.22, [(520 * k, 1, .026), (1110 * k, .8, .018), (1820 * k, .5, .010), (2700 * k, .25, .006)])
-    save("bat_good", room(crack + wood, .13), .78, 1.4)
+    save("bat_good", room(crack + snap(.22, 1.5, .0045) + wood, .13), .78, 1.4)
 
 
 def bat_edge():
@@ -134,7 +153,7 @@ def bat_edge():
 
 
 def bat_block():
-    save("bat_block", room(ring(.18, [(330, 1, .020), (690, .7, .013), (1200, .3, .007)]) + band(noise(.18), 300, 1800) * hit(.18, .001, .007), .06), .55)
+    save("bat_block", room(ring(.18, [(330, 1, .020), (690, .7, .013), (1200, .3, .007)]) + band(noise(.18), 300, 1800) * hit(.18, .001, .007) + snap(.18, .55, .003), .06), .55)
 
 
 def miss():
@@ -145,14 +164,22 @@ def miss():
 
 def gloves():
     x = band(noise(.24), 180, 1700) * hit(.24, .0012, .016) * 1.5 + ring(.24, [(165, 1.2, .026), (290, .6, .017)])
-    save("gloves", room(x, .10), .72)
+    save("gloves", room(x + snap(.24, .55, .006), .10), .72)
 
 
 def ground():
     f = [150, 172, 138, 161][VERSION - 1]
     x = ring(.16, [(f, 1, .018), (f * 2.1, .4, .010)]) + band(noise(.16), 400, 3000) * hit(.16, .0008, .009) * .5
-    x += band(noise(.16), 3000, 9000) * hit(.16, .004, .030) * .06                    # dust settles
+    x += band(noise(.16), 3000, 9000) * hit(.16, .004, .030) * .16 + snap(.16, .22, .004)      # dust settles
     save("ground", x, .5)
+    # The same ball on wet sand: dull, and drops that fly up.
+    w = ring(.30, [(f * .72, 1, .024), (f * 1.4, .3, .012)]) + band(noise(.30), 250, 1500) * hit(.30, .0015, .016) * .8
+    q = t(.30)
+    for i in range(7):
+        a = r.uniform(.012, .15); fr = r.uniform(1500, 4200)
+        w += .22 * np.where(q > a, np.sin(2 * np.pi * (fr * (q - a) + 2600 * (q - a) ** 2)) * np.exp(-(q - a) / .007), 0)
+    w += band(noise(.30), 2500, 9000) * np.exp(-((q - .045) / .03) ** 2) * .20
+    save("ground_wet", w, .5)
 
 
 def stumps():
@@ -206,8 +233,18 @@ def crowd(name, count, sec, make, level, seed):
     all_ = []
     for i in range(count):
         x = make(q, i + 300 * VERSION)
-        x = band(x, 180, q.uniform(3800, 9000)) * q.uniform(.55, 1)
-        all_.append((x, q.uniform(0, .16), -1 + 2 * (i + q.uniform(.2, .8)) / count))
+        k = np.minimum(1, np.convolve(np.abs(x), np.ones(400) / 400, "same") / (np.abs(x).max() * .4 + 1e-9))
+        x = band(x, 180, q.uniform(7000, 14000)) * q.uniform(.55, 1)
+        x = x + np.abs(x).max() * q.uniform(.03, .09) * band(q.normal(size=len(x)), 5000, 13000) * k      # breath
+        all_.append((x, q.uniform(0, .16) if count > 2 else 0, -1 + 2 * (i + q.uniform(.2, .8)) / count if count > 1 else q.uniform(-.4, .4)))
+    if name in ("cheer", "big_cheer"):
+        for i in range(count // 2):                                          # some clap while they shout
+            one = np.zeros(int(sec * SR)); at = q.uniform(.15, .4); pace = q.uniform(3.6, 5.2); f = q.uniform(1000, 2000)
+            while at < sec - .1:
+                n = int(.05 * SR); j = int(at * SR); kk = np.arange(n) / SR
+                c = (band(q.normal(size=n), f * .62, 12000) * np.exp(-kk / .006)) * q.uniform(.5, 1)
+                one[j:j + n] += c[: len(one) - j]; at += q.normal(1, .1) / pace
+            all_.append((one * np.abs(all_[0][0]).max() * .28, 0, q.uniform(-1, 1)))
     save(name, around(all_, sec + .3), level, 1.3, sec > 1.2)
 
 
@@ -250,10 +287,19 @@ def syllable(f0, size, vowel, sec, rise, q):
 
 
 def voices():
+    """Six pieces for everybody: open, closed, high, low, a question, a laugh."""
     q = np.random.default_rng(77 + VERSION)
     for who, (f0, size) in PEOPLE.items():
-        v = "aeiou"[(VERSION * 2 + len(who)) % 5]
-        x = band(syllable(f0 * q.uniform(.94, 1.10), size, v, q.uniform(.085, .125), [.10, -.12, .20, -.05][VERSION - 1], q), 130, 5200)
+        v = ["a", "u", "i", "o", "e", "a"][VERSION - 1]
+        high = [1.0, .93, 1.13, .87, 1.05, 1.10][VERSION - 1] * q.uniform(.97, 1.03)
+        long_ = [.125, .085, .095, .140, .165, .090][VERSION - 1] * q.uniform(.94, 1.06)
+        if VERSION < 6:
+            x = syllable(f0 * high, size, v, long_, [.06, -.14, .18, -.10, .42][VERSION - 1], q)
+        else:                                                                  # ha, ha
+            one = syllable(f0 * high, size, "a", .085, -.10, q); two = syllable(f0 * high * .92, size, "a", .080, -.16, q) * .8
+            x = np.concatenate([one, np.zeros(int(.035 * SR)), two])
+            x += np.abs(x).max() * .05 * band(q.normal(size=len(x)), 1500, 7000)
+        x = band(x, 130, 7500)
         save("voice_" + who, x, .5, 1.0)
 
 
@@ -274,12 +320,17 @@ def clapping(name, people, sec, level, seed):
 
 
 def whistle(name, notes, sec, level):
-    """Two fingers in the mouth."""
+    """Two fingers in the mouth. Four people: up and down, one short, two notes, and a long one that falls."""
+    notes, sec = [(notes, sec), ([(0, 1900), (.3, 3300), (1, 3150)], .42), ([(0, 2350), (.40, 2380), (.46, 1500), (.52, 3000), (1, 3040)], .80),
+                  ([(0, 1700), (.25, 2500), (.6, 2350), (1, 1250)], 1.15)][VERSION - 1]
+    gap = {1: .46, 3: .47}.get(VERSION, 9)
     k = t(sec); u = k / sec
     f = np.interp(u, [a for a, _ in notes], [b for _, b in notes]) * (1 + .008 * np.sin(2 * np.pi * 23 * k))
     x = np.sin(2 * np.pi * np.cumsum(f) / SR) + .22 * np.sin(4 * np.pi * np.cumsum(f) / SR) + .10 * band(noise(sec), 1800, 5200)
-    x = x * np.minimum(1, k / .03) * np.minimum(1, (sec - k) / .09) * (1 - .97 * np.exp(-((u - .46) / .035) ** 2))
-    save(name, around([(x, 0, [.7, -.6, .35, -.85][VERSION - 1])], sec), level, 1.1)
+    x = x * np.minimum(1, k / .03) * np.minimum(1, (sec - k) / .09) * (1 - .97 * np.exp(-((u - gap) / .035) ** 2))
+    x = room(x, .16, .06)                                                       # so high a tone, late in one ear, would vanish on one speaker
+    side = [.30, -.25, .12, -.35][VERSION - 1]
+    save(name, np.stack([x * (1 - side), x * (1 + side)], 1), level, 1.1)
 
 
 def praise():
@@ -414,8 +465,10 @@ def theme(name, beat, bars, root, scale, tune, chords, pluck, drum=None, level=.
     top = np.abs(x).max()
     x = np.tanh(1.1 * x / top) / np.tanh(1.1) * level
     ogg("music_" + name, x, MR, 2)
-    e = rooms(tail)
-    e = np.tanh(1.1 * e / top) / np.tanh(1.1) * level
+    # The last chord is as loud as the song before it, and it ends at zero.
+    e = sosfilt(butter(2, 40, "high", fs=MR, output="sos"), rooms(tail), axis=0)
+    was = np.sqrt((x ** 2).mean()); is_ = np.sqrt((e[: int(2.0 * MR)] ** 2).mean())
+    e = np.tanh(.9 * e / is_ * was / level) / np.tanh(1.1) * level
     n = int(1.2 * MR)
     e[-n:] *= np.linspace(1, 0, n)[:, None] ** 1.5
     ogg("end_" + name, e, MR, 2)
@@ -455,45 +508,112 @@ def things_of_the_story():
     save("page", band(noise(.42), 1400, 8200) * np.exp(-((k - .15) / .075) ** 2) * (1 + .7 * np.sin(2 * np.pi * 31 * k)) + .5 * band(noise(.42), 2600, 9000) * np.exp(-((k - .30) / .02) ** 2), .30)
 
 
-def evening():
-    """Twelve seconds that go round: warm air, swallows, a scooter far away, a pot in a kitchen."""
-    n = 12 * SR
-    x = np.arange(n) / SR
-    ring_noise = np.fft.irfft(np.fft.rfft(r.normal(size=n)) * (1 / (1 + (np.fft.rfftfreq(n, 1 / SR) / 260) ** 2)) * (np.fft.rfftfreq(n, 1 / SR) > 60), n)
-    out = ring_noise / ring_noise.std() * .035 * (1 + .3 * np.sin(2 * np.pi * x / 12))
-    for at in [.8, 1.05, 1.3, 4.6, 4.8, 7.7, 7.95, 8.15, 10.4]:                       # swallows
-        k = t(.11)
-        c = np.sin(2 * np.pi * np.cumsum(3900 + 900 * np.sin(k * 90) + r.uniform(-300, 300)) / SR) * np.hanning(len(k)) * r.uniform(.02, .05)
-        i = int(at * SR); out[i:i + len(c)] += c
-    k = t(4.6)                                                                          # scooter
-    f = 74 + 10 * np.tanh((2.2 - k) * 1.5)
-    s = band(np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) + .4 * r.normal(size=len(k)), 70, 520) * np.exp(-((k - 2.2) / 1.0) ** 2) * .05
-    i = int(5.2 * SR); out[i:i + len(s)] += s
-    for at, f in [(3.1, 1560), (3.42, 1490), (9.5, 1610)]:                               # a pot
-        c = ring(.3, [(f, .035, .07), (f * 2.4, .02, .04)]); i = int(at * SR); out[i:i + len(c)] += c
-    for j in range(9):                                                                  # children talk, far
-        v = voice([(0, "aeo"[j % 3]), (1, "iea"[j % 3])], r.uniform(260, 380) * np.array([1, 1.1, .92]), r.uniform(.18, .34), .1, 200 + j)
-        i = int(r.uniform(.2, 11.4) * SR); v = band(v, 250, 1800) / np.abs(v).max() * .035; out[i:i + len(v)] += v[: n - i]
-    m = int(.25 * SR)
-    out[:m] = out[:m] * np.linspace(0, 1, m) + out[-m:] * np.linspace(1, 0, m)
-    out = out[:-m]
-    # Two ears: the same evening, but each place in it lies somewhere else, and the air itself is wide.
+def wide(out, two=True):
+    """Two ears: the same air, but each tone in it lies somewhere else."""
     f = np.fft.rfftfreq(len(out), 1 / SR)
-    turn = np.exp(1j * 1.25 * np.sin(2 * np.pi * f / 173.0) * (f > 150))
+    turn = np.exp(1j * .9 * np.sin(2 * np.pi * f / 173.0) * (f > 400))
     left = np.fft.irfft(np.fft.rfft(out) * turn, len(out)); right = np.fft.irfft(np.fft.rfft(out) * np.conj(turn), len(out))
     x = np.arange(len(out)) / len(out)
-    side = .30 * np.sin(2 * np.pi * x) + .18 * np.sin(2 * np.pi * 3 * x + 1)
-    two = np.stack([left * (1 - side), right * (1 + side)], 1)
+    side = .26 * np.sin(2 * np.pi * x) + .14 * np.sin(2 * np.pi * 3 * x + 1)
+    return np.stack([left * (1 - side), right * (1 + side)], 1)
+
+
+def round_(out, sec=.8):
+    """The end lies over the beginning: the loop has no seam."""
+    m = int(sec * SR)
+    out[:m] = out[:m] * np.sin(np.linspace(0, np.pi / 2, m)) + out[-m:] * np.cos(np.linspace(0, np.pi / 2, m))
+    return out[:-m]
+
+
+def evening():
+    """Forty-five seconds of a street that go round: warm air, leaves, children far away. The single sounds come by themselves, see far()."""
+    n = 46 * SR
+    x = np.arange(n) / SR
+    fr = np.fft.rfftfreq(n, 1 / SR)
+    def coloured(lo, hi):
+        y = np.fft.irfft(np.fft.rfft(r.normal(size=n)) * (1 / (1 + (fr / hi) ** 2)) * (fr > lo), n)
+        return y / y.std()
+    slow = lambda: np.interp(x, np.linspace(0, 46, 24), r.uniform(.4, 1, 24))
+    out = coloured(70, 260) * .028 * slow() + band(coloured(500, 9000), 1500, 11000) * .010 * slow() ** 2          # air, and leaves in it
+    for j in range(26):                                                                  # children talk, far
+        v = voice([(0, "aeo"[j % 3]), (1, "iea"[j % 3])], r.uniform(240, 380) * np.array([1, 1.1, .92]), r.uniform(.18, .40), .1, 200 + j)
+        i = int(r.uniform(.2, 44.5) * SR); v = band(v, 250, 3200) / np.abs(v).max() * r.uniform(.014, .034); out[i:i + len(v)] += v[: n - i]
+    two = wide(round_(out))
     ogg("evening", two / np.abs(two).max() * PEAK, SR, 3)
+    # Crickets, for the night. Three of them, none in time with another.
+    n = 21 * SR; x = np.arange(n) / SR; out = np.zeros(n)
+    for f, pace, a, off in [(4150, 2.3, 1, 0), (4620, 1.7, .6, .3), (3820, 2.9, .35, .7)]:
+        u = np.mod(x * pace * (1 + .02 * np.sin(2 * np.pi * x / 21 * 3)) + off, 1)
+        out += a * np.sin(2 * np.pi * f * x) * np.clip(np.sin(2 * np.pi * 34 * x), 0, 1) ** 2 * np.clip(1 - np.abs(u - .22) / .20, 0, 1) * (.6 + .4 * np.sin(2 * np.pi * x / 21 * 2 + off * 9))
+    two = wide(round_(out, .6))
+    ogg("night", two / np.abs(two).max() * PEAK, SR, 3)
+    # Birds of the morning.
+    n = 25 * SR; out = np.zeros(n); at = .3
+    while at < 24:
+        base, kind = r.uniform(2600, 4700), r.integers(3)
+        for i in range(r.integers(2, 6)):
+            k = t(r.uniform(.05, .13)); u = k / k[-1]
+            f = base * (1 + [.22 * np.sin(u * np.pi), -.25 * u, .12 * np.sin(u * 40)][kind])
+            c = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.hanning(len(k)) * r.uniform(.25, .7)
+            j = int(at * SR); out[j:j + len(c)] += c[: n - j]; at += r.uniform(.09, .2)
+        at += r.uniform(.25, 1.5)
+    two = wide(round_(out, .3))
+    ogg("morning", two / np.abs(two).max() * PEAK, SR, 3)
+
+
+def far():
+    """What one hears once in a while from the next street: a horn, a dog, a pot, a bell of a cart."""
+    v = VERSION - 1
+    def off(x):                                                              # far away: dull, with an echo
+        return band(room(x, .5, .07), 180, 2600)
+    k = t(.5 + .3 * (v % 2)); f = [392, 440, 349, 466][v]
+    h = sum(np.sin(2 * np.pi * f * m * k + m) / m for m in range(1, 8)) + sum(np.sin(2 * np.pi * f * 1.26 * m * k) / m for m in range(1, 8))
+    h = h * np.minimum(1, k / .02) * np.minimum(1, (k[-1] - k) / .05)
+    if v % 2:
+        h[int(.32 * SR):int(.42 * SR)] *= .02
+    save("far_horn", off(h), .2)
+    x = np.zeros(int(1.3 * SR))
+    for i in range(2 + v % 3):
+        k = t(.15); u = k / k[-1]; f = (330 + 60 * v) * (1 + .7 * np.sin(np.pi * np.minimum(1, u * 1.6)) - .3 * u)
+        b = (np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) + .8 * r.normal(size=len(k))) * np.hanning(len(k)) ** .7
+        b = band(b, 380, 2100); j = int((.02 + i * r.uniform(.28, .36)) * SR); x[j:j + len(b)] += b[: len(x) - j]
+    save("far_dog", off(x), .2)
+    f = [1560, 1340, 1790, 1480][v]; x = np.zeros(int(.9 * SR))
+    for at in [0, .19 + .05 * v, .30 + .08 * v][: 2 + v % 2]:
+        c = ring(.35, [(f, 1, .07), (f * 2.41, .5, .04), (f * .53, .4, .05)]) * hit(.35, .001, .3); j = int(at * SR); x[j:j + len(c)] += c * r.uniform(.5, 1)
+    save("far_pot", off(x), .2)
+    x = np.zeros(int(1.4 * SR)); at = 0
+    while at < 1.0:
+        c = ring(.40, [(2093, 1, .10), (3340, .5, .07), (5210, .3, .04)]) * hit(.40, .001, .3); j = int(at * SR); x[j:j + len(c)] += (c * r.uniform(.4, 1))[: len(x) - j]; at += r.uniform(.12, .26)
+    save("far_bell", band(room(x, .4, .07), 400, 5200), .2)
 
 
 def small():
     save("chalk", np.concatenate([band(noise(.07), 2400, 7000) * np.hanning(int(.07 * SR)), np.zeros(int(.02 * SR)), band(noise(.10), 1900, 6000) * np.hanning(int(.10 * SR))]), .26)
-    save("tap", ring(.06, [(820, 1, .008), (1500, .4, .005)]), .32)
-    save("lift", band(noise(.09), 300, 1500) * np.hanning(int(.09 * SR)), .16)
-    save("step", band(noise(.09), 200, 1400) * hit(.09, .003, .015), .22)
+    v = VERSION - 1
+    save("tap", ring(.06, [([820, 910, 760, 1010][v], 1, [.008, .006, .011, .007][v]), ([1500, 1890, 1290, 2110][v], .4, .005)]), .32)
+    q = t([.09, .12, .07, .10][v])
+    save("lift", band(r.normal(size=len(q)), [300, 420, 240, 520][v], [1500, 2300, 1200, 2900][v]) * np.exp(-((q / q[-1] - [.5, .35, .6, .42][v]) / .22) ** 2), .16)
+    # Three floors: sand, stone, the roof. Heel, then toe.
+    for name, lo, hi, dies, modes in [("step", 200, 1700, .015, []), ("step_stone", 500, 5200, .007, [(420, .5, .010), (980, .3, .006)]), ("step_roof", 120, 1500, .018, [(118, 1.1, .040), (212, .7, .028), (460, .3, .012)])]:
+        x = np.zeros(int(.16 * SR)); k = [1, 1.14, .88, 1.06][v]
+        for at, a in [(0, 1), ([.030, .044, .024, .036][v], [.55, .75, .4, .65][v])]:
+            y = band(noise(.10), lo * k, hi * k) * hit(.10, .002, dies)
+            if modes:
+                y = y / np.abs(y).max() * .6 + ring(.10, [(f_ * k, g, d_) for f_, g, d_ in modes]) * hit(.10, .001, .2)
+            i = int(at * SR); x[i:i + len(y)] += (a * y / np.abs(y).max())[: len(x) - i]
+        save(name, x, .22)
+    k = [1.0, 1.122, 1.26, 1.335][v]                                         # each coin rings a little higher
+    save("coin", ring(.32, [(2350 * k, 1, .050), (3910 * k, .7, .036), (6230 * k, .45, .020), (8900 * k, .25, .010)]) * hit(.32, .0005, .2) + snap(.32, .3, .002), .3)
+    # Things in the hand: a glass on wood, cloth, an old hinge.
+    save("cup", room(ring(.20, [(1720 * (1 + .06 * v), .8, .030), (3260 * (1 + .05 * v), .5, .018), (310, .8, .014)]) + band(noise(.20), 400, 2600) * hit(.20, .001, .007), .08), .3)
+    q = t(.34)
+    save("cloth", band(noise(.34), 900, 6500) * (np.exp(-((q - .09) / .05) ** 2) + .6 * np.exp(-((q - .21 - .02 * v) / .045) ** 2)) * (1 + .5 * np.sin(2 * np.pi * (19 + 4 * v) * q)), .2)
+    q = t(.62); f_ = 380 * (1 + .08 * v) * (1 + .35 * q / .62 + .05 * np.sin(2 * np.pi * 7 * q))
+    c = np.sign(np.sin(2 * np.pi * np.cumsum(f_) / SR)) * (.5 + .5 * np.sin(2 * np.pi * (23 + 5 * v) * q)) * np.hanning(len(q))
+    save("hinge", room(band(c, 500, 3800), .16), .3)
     # The rope: a short rush, and a soft hand drum with two strokes.
-    tune = [1, 1.03, .97, 1.015][VERSION - 1]                                   # each time the skin is a little warmer, the hand a little later
+    tune = [1, 1.09, .92, 1.045][VERSION - 1]                                   # each time the skin is a little warmer, the hand a little later
     d = lambda f, a: a * r.uniform(.8, 1.1) * ring(.4, [(f * tune, 1, .10), (f * 1.52 * tune, .5, .06), (f * 2.3 * tune, .25, .03)]) + a * .4 * band(noise(.4), 700, 3500) * hit(.4, .0008, .006)
     x = np.zeros(int(.9 * SR))
     for at, f, a in [(0, 146, 1), (.13, 196, .7), (.26, 146, .9), (.33, 220, .6), (.40, 262, .9)]:
@@ -512,7 +632,10 @@ def beat():
     for i in range(9):
         f = q.uniform(850, 1800); n = int(.06 * SR); k = np.arange(n) / SR; j = int(q.uniform(0, .022) * SR)
         out[j:j + n] += q.uniform(.4, 1) * (band(q.normal(size=n), f * .62, min(f * 2.1, 7000)) * np.exp(-k / q.uniform(.006, .011)) + .7 * band(q.normal(size=n), 250, 800) * np.exp(-k / .014))
-    save("beat", around([(out, 0, -.7), (np.roll(out[::1], int(.006 * SR)) * .9, 0, .7)], .2), .7, 1.5)
+    two = around([(band(out, 900, 16000), 0, -.55), (band(np.roll(out, int(.004 * SR)), 900, 16000) * .9, 0, .55)], .2)
+    low_ = band(out, 0, 900)
+    two[: len(low_)] += .8 * low_[:, None]                                   # what is low comes from the middle, on one speaker as well
+    save("beat", two, .7, 1.5)
 
 
 def later():
@@ -525,19 +648,23 @@ def later():
     save("wood", room(ring(.26, [(196 * k, 1, .034), (420 * k, .8, .022), (880 * k, .5, .012)]) + band(noise(.26), 300, 2200) * hit(.26, .0008, .009), .20), .6)
     crowd("shout_a", 1, .55, lambda q, i: voice([(0, "o"), (.4, "a"), (1, "e")], q.uniform(230, 400) * np.array([1.0, 1.28, .92]), q.uniform(.32, .50), .15, i + 700), .55, 31)
     crowd("shout_b", 2, .60, lambda q, i: voice([(0, "a"), (1, "i")], q.uniform(180, 340) * np.array([1.18, 1.05, .82]), q.uniform(.24, .46), .18, i + 760), .55, 47)
-    save("drum", ring(.34, [(98 * k, 1, .085), (152 * k, .5, .05), (236 * k, .22, .03)]) + .22 * band(noise(.34), 300, 1700) * hit(.34, .0015, .008), .5)
+    v = VERSION - 1
+    k, dies, skin = [1, 1.16, .86, 1.07][v], [1, .7, 1.25, .85][v], [.22, .45, .14, .34][v]
+    save("drum", ring(.40, [(98 * k, 1, .085 * dies), (152 * k, .5, .05 * dies), (236 * k, .22 + .2 * (v == 1), .03)]) + skin * band(noise(.40), 300, 3200) * hit(.40, .0015, .008), .5)
 
 
 OUT.mkdir(exist_ok=True)
 if "music" not in sys.argv:
     for VERSION in (1, 2, 3, 4):
-        later()
+        later(); far()
     r = np.random.default_rng(8)
 if "later" in sys.argv:
     sys.exit()
 if "music" not in sys.argv:
     for VERSION in (1, 2, 3, 4):
         bat_perfect(); bat_good(); bat_edge(); bat_block(); miss(); gloves(); ground(); stumps(); tin(); crowds(); small(); praise(); things_of_the_story(); beat(); voices()
+    for VERSION in (5, 6):
+        voices()
     evening()
 if "short" not in sys.argv:
     music()

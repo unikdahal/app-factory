@@ -76,10 +76,16 @@ func _ready() -> void:
 	_choices = VBoxContainer.new()
 	_choices.add_theme_constant_override("separation", 10)
 	add_child(_choices)
-	_more = Draw.icon("back", 22, Ui.GOLD)
+	_more = Draw.icon("back", 34, Ui.GOLD)
 	_more.rotation = PI
-	_more.pivot_offset = Vector2(11, 11)
+	_more.pivot_offset = Vector2(17, 17)
 	add_child(_more)
+	_rain = Control.new()
+	_rain.mouse_filter = MOUSE_FILTER_IGNORE
+	_rain.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_rain.draw.connect(_draw_rain)
+	add_child(_rain)
+	move_child(_rain, 0)
 	_bars = Control.new()
 	_bars.mouse_filter = MOUSE_FILTER_IGNORE
 	_bars.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -103,7 +109,6 @@ func _layout() -> void:
 	_box.position = Vector2(14, size.y - h - 40)
 	_box.size = Vector2(size.x - 28, h)
 	_name.position = _box.position + Vector2(18, -17)
-	_more.position = Vector2(size.x - 52, size.y - 74)
 	var s: Button = get_node("skip")
 	s.position = Vector2(size.x - 98, Ui.top_notch(self) + 34)
 
@@ -134,12 +139,14 @@ func play(scene: String, title := {}) -> void:
 			heard[l[0]] = true
 			if l.size() > 3 and l[3] is Dictionary and l[3].get("act", "") == "sit" and not acts.has(l[0]):
 				acts[l[0]] = "sit"
-	stage.set_scene(s.place, s.hour, _people(s.lines), acts, s.get("late", []))
+	stage.set_scene(s.place, s.hour, _people(s.lines), acts, s.get("late", []), s)
+	_rain.visible = s.hour == "rain"
 	_music = s.get("music", "soft")
 	_dreams = 0
 	if not (_lines[0] is Dictionary and _lines[0].get("show", "") == "dream"):
 		sounds.song(_music)
 	_at = -1
+	_strongest = _find_strongest()
 	_answers = []
 	_quiet = 0.0
 	_place_first = _lines.size() > 1
@@ -150,6 +157,27 @@ func play(scene: String, title := {}) -> void:
 		_next()
 	elif title.is_empty():
 		_next()
+
+
+var _strongest := -1
+
+
+## The sentence for which the eye goes quite near: short, with a feeling, not at the beginning. Every scene has one.
+func _find_strongest() -> int:
+	var best := -1
+	var most := 0.0
+	for i in range(2, _lines.size()):
+		var l: Variant = _lines[i]
+		if not l is Array or l.size() > 3 and (l[3].has("see") or l[3].get("act", "") in ["cheer", "away"]):
+			continue
+		var words := String(l[2]).split(" ").size()
+		var x: float = [0.0, 0.7, 1.6, 0.9, 0.3, 1.0][clampi(int(l[1]), 0, 5)] + 1.0 - absf(words - 7.0) / 12.0 + 0.8 * float(i) / _lines.size()
+		if String(l[2]).ends_with("!"):
+			x -= 0.5
+		if x > most:
+			most = x
+			best = i
+	return best
 
 
 ## A scene counts when its last line has been heard. Whoever closes the game before comes back to the line where he stopped, and
@@ -190,6 +218,9 @@ func _made_ready(all: Array) -> Array:
 		for i in parts.size():
 			var one: Array = l.duplicate()
 			one[2] = parts[i]
+			if i > 0 and one.size() > 3 and one[3] is Dictionary and one[3].has("see"):
+				one[3] = one[3].duplicate()
+				one[3].erase("see")               # the second half has a picture of its own
 			out.append(one)
 	return out
 
@@ -272,7 +303,12 @@ func _next() -> void:
 			_quiet = 1.2
 			return
 		var more: Dictionary = l[3] if l.size() > 3 else {}
+		_takes(more)
+		stage.strong = _at == _strongest
 		stage.speak(l[0], int(l[1]), more.get("act", ""), l[2])
+		if more.has("see"):
+			stage.see(more.see)
+			stage.talker = l[0]
 		_name.text = Career.name_of(l[0])
 		_name.reset_size()
 		var met: Dictionary = Store.fetch("met", {})
@@ -284,7 +320,8 @@ func _next() -> void:
 				if w.who == l[0]:
 					_tell("%s: %s" % [_name.text, w.lines[0][1]], l[0])
 		_text.text = l[2]
-		_text.visible_characters = 0
+		_text.visible_characters = 2
+		_shown = 2.0                             # the box opens together with the first letters
 		_layout()
 		_box.visible = true
 		_name.visible = true
@@ -306,9 +343,36 @@ func _next() -> void:
 		sounds.play({"window": "glass", "trunk": "gloves", "trunk_open": "page", "letters": "page", "letter12": "page", "photo": "page", "ticket": "page"}.get(l.show, "lift"), -6.0)
 	else:
 		stage.talker = ""
-		if _at > 0:
+		_takes(l)
+		if l.has("see"):
+			stage.see(l.see)
+		elif _at > 0:
 			stage.wide()
 		_say_note(l.note)
+
+
+## What a thing sounds like when a hand closes on it.
+static func _noise_of(thing: String) -> String:
+	for x: Array in [["tea glass bowl water", "cup"], ["letter book paper ticket", "page"], ["door box broom bat", "wood"]]:
+		for w: String in String(x[0]).split(" "):
+			if thing.contains(w):
+				return x[1]
+	return "cloth"
+
+
+## Somebody takes something into his hands, or puts it down: {"hold": {"father": "broom", "you": ""}}
+func _takes(l: Dictionary) -> void:
+	for who: String in l.get("hold", {}):
+		if l.hold[who] == "":
+			stage._holds.erase(who)
+			sounds.play("cloth", -2.0)
+		else:
+			stage._holds[who] = l.hold[who]
+			sounds.play(_noise_of(l.hold[who]), -2.0)
+	for who: String in l.get("acts", {}):
+		stage.does(who, l.acts[who])
+	if l.has("sound"):
+		sounds.play(l.sound, -8.0)
 
 
 ## The dark soft ground under words that nobody says. They can be read on sand, on shirts and on the sky.
@@ -333,8 +397,20 @@ func _say_note(t: String) -> void:
 func _ask(l: Dictionary) -> void:
 	_wait_choice = true
 	stage.quiet_mouth = true               # whoever asked goes on looking at you
+	_takes(l)
+	if l.has("see"):
+		stage.see(l.see)
 	_note.visible = false
-	var q := Ui.label(l.ask, 20, true, Ui.GOLD)
+	if l.has("who"):
+		# Somebody asks. His name stands over it, as over all he says.
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		var n := Ui.label(Career.name_of(l.who), 19, true, Color("#3A2300"))
+		n.autowrap_mode = TextServer.AUTOWRAP_OFF
+		n.add_theme_stylebox_override("normal", Ui.box(Ui.GOLD, 14, Vector4(16, 2, 16, 2)))
+		row.add_child(n)
+		_choices.add_child(row)
+	var q := Ui.label(l.ask, 20, true, Ui.GOLD if not l.has("who") else Color.WHITE)
 	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	q.add_theme_stylebox_override("normal", _band())
 	_choices.add_child(q)
@@ -440,7 +516,14 @@ func _finish() -> void:
 	_clear()
 	stage.talker = ""
 	sounds.song("")
-	done.emit()
+	if _skipping or Clock.fixed or DisplayServer.get_name() == "headless":
+		done.emit()
+		return
+	# The place goes on for a breath after the last word.
+	var which := _scene
+	get_tree().create_timer(0.6).timeout.connect(func() -> void:
+		if _ended and _scene == which:
+			done.emit())
 
 
 var _place_first := false
@@ -483,7 +566,24 @@ func _process(dt: float) -> void:
 		_note.modulate.a = clampf(_shown / 5.0, 0.0, 1.0)         # no empty box before the first word
 		_note.visible_ratio = clampf(_shown / maxf(1.0, _note.text.length()), 0.0, 1.0)
 		_more.visible = _shown > _note.text.length()
-	_more.modulate.a = 0.6 + 0.4 * sin(Time.get_ticks_msec() / 180.0)
+	if _rain.visible:
+		_rain.queue_redraw()
+	_more.position = Vector2(size.x - 62 + 3.0 * sin(Time.get_ticks_msec() / 240.0), size.y - 82)
+
+
+var _rain: Control
+
+
+## It rains in front of the awning: near drops long and fast, far ones short and pale.
+func _draw_rain() -> void:
+	var now := Clock.ms() / 1000.0
+	for i in 110:
+		var z := 0.35 + 0.65 * fmod(i * 0.618, 1.0)
+		var u := fmod(now * (0.9 + 0.8 * z) + i * 0.381, 1.0)
+		var round_ := floorf(now * (0.9 + 0.8 * z) + i * 0.381)
+		var x := fmod(i * 0.731 + round_ * 0.273, 1.0) * (size.x + 60.0) - 20.0
+		var p := Vector2(x - 26.0 * u, (size.y + 90.0) * u - 60.0)
+		_rain.draw_line(p, p + Vector2(-2.6, 26.0) * (0.5 + z), Color(0.86, 0.91, 0.97, 0.10 + 0.20 * z), 0.8 + 0.9 * z, true)
 
 
 func _draw_bars() -> void:

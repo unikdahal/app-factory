@@ -4,13 +4,15 @@ class_name Store
 
 const VERSION := 1
 const PLACES := 3
-## What belongs to the phone and the hand, not to one career. A new career takes it along.
-const OF_THE_HAND := ["control", "hand", "fit", "aid", "arrows", "vibration", "calm", "sound", "loud_music", "loud_street", "loud_play", "light", "language"]
+## What belongs to the phone: every player on it finds it as it was. Hand, timing and control belong to the person.
+const OF_THE_PHONE := ["vibration", "calm", "sound", "loud_music", "loud_street", "loud_play", "light", "language"]
 
 static var folder := "user://"
 static var place := 0                     # which of the three careers
 static var data := {}
 static var rescued := ""                  # the day of the copy that saved us, or nothing
+static var lost := ""                     # "broken": no copy can be read. "newer": a later version of the game wrote it. Then nothing is written over it.
+static var full := false                  # the last time the phone had no room
 static var _turn := 0
 static var _number := 0
 
@@ -33,12 +35,15 @@ static func open() -> void:
 static func _load() -> void:
 	data = {}
 	rescued = ""
+	lost = ""
 	_number = 0
 	_turn = 0
 	var there := false
 	for i in 2:
 		there = there or FileAccess.file_exists(_path(i, place))
 		var d := _read(_path(i, place))
+		if int(d.get("version", VERSION)) > VERSION:
+			lost = "newer"
 		if not d.is_empty() and int(d.number) > _number:
 			_number = int(d.number)
 			data = d.data
@@ -50,13 +55,27 @@ static func _load() -> void:
 			data = d.data
 			_number = int(d.number)
 			rescued = String(d.get("day", "?"))
+		else:
+			lost = "broken"
+
+
+## The player wants to begin again. What could not be read is laid aside, not thrown away.
+static func begin_again() -> void:
+	for path: String in [_path(0, place), _path(1, place), _day_path(place)]:
+		if FileAccess.file_exists(path):
+			DirAccess.rename_absolute(path, path + ".old")
+	_load()
 
 
 static func save() -> bool:
+	if lost != "":
+		return false
 	_number += 1
 	var body := JSON.stringify({"version": VERSION, "number": _number, "data": data})
 	if not _write(_path(_turn, place), body):
+		full = true
 		return false
+	full = false
 	_turn = 1 - _turn
 	var day := Time.get_date_string_from_system()
 	if data.get("day_copy", "") != day and data.has("seen"):
@@ -70,8 +89,10 @@ static func _write(path: String, body: String) -> bool:
 	if f == null:
 		return false
 	f.store_string(body.sha256_text() + "\n" + body)
+	f.flush()
+	var good := f.get_error() == OK
 	f.close()
-	return true
+	return good
 
 
 static func _read(path: String) -> Dictionary:
@@ -99,21 +120,20 @@ static func peek(of: int) -> Dictionary:
 	return best.get("data", {})
 
 
-## Another career is opened. The hand and the phone stay the same.
+## Another career is opened. The phone stays as it is.
 static func choose(of: int) -> void:
 	save()
-	var hand := {}
-	for k: String in OF_THE_HAND:
+	var phone := {}
+	for k: String in OF_THE_PHONE:
 		if data.has(k):
-			hand[k] = data[k]
+			phone[k] = data[k]
 	place = clampi(of, 0, PLACES - 1)
 	var f := FileAccess.open(folder + "place.txt", FileAccess.WRITE)
 	if f != null:
 		f.store_string(str(place))
 		f.close()
 	_load()
-	if data.is_empty():
-		data = hand
+	data.merge(phone, true)
 	save()
 
 

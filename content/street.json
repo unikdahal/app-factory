@@ -333,7 +333,12 @@
     [
      "you",
      3,
-     "It's... sort of a bat."
+     "It's... sort of a bat.",
+     {
+      "hold": {
+       "you": "bat"
+      }
+     }
     ],
     [
      "rafi",
@@ -429,7 +434,7 @@
      "ask": "Tuesday. For the rest of your life.",
      "options": [
       {
-       "say": "\"Please don't.\"",
+       "say": "Fight it",
        "does": {
         "kept_name": 1
        },
@@ -447,7 +452,7 @@
        ]
       },
       {
-       "say": "\"It could be worse.\"",
+       "say": "Shrug",
        "does": {
         "bablu": 1
        },
@@ -540,7 +545,7 @@
        ]
       },
       {
-       "say": "\"Tuesday is fine.\"",
+       "say": "Take the name",
        "does": {
         "bablu": 1
        },
@@ -582,7 +587,7 @@
   },
   "e1": {
    "place": "pitch",
-   "hour": "day",
+   "hour": "morning",
    "music": "warm",
    "lines": [
     [
@@ -635,12 +640,22 @@
         [
          "bablu",
          1,
-         "Now we're partners. It's official. Chalk makes it official."
+         "Now we're partners. It's official. Chalk makes it official.",
+         {
+          "hold": {
+           "bablu": ""
+          },
+          "act": "shake",
+          "acts": {
+           "you": "shake"
+          },
+          "see": "shake:bablu,you"
+         }
         ]
        ]
       },
       {
-       "say": "\"And if you shout wrong?\"",
+       "say": "Ask what can go wrong",
        "does": {
         "careful": 1
        },
@@ -657,14 +672,21 @@
         ]
        ]
       }
-     ]
+     ],
+     "hold": {
+      "bablu": "chalk"
+     },
+     "see": "hands:bablu"
     },
     [
      "small",
      4,
      "NEW KID IS GOING HOME CRYING!",
      {
-      "act": "cheer"
+      "act": "cheer",
+      "acts": {
+       "you": ""
+      }
      }
     ]
    ]
@@ -675,7 +697,8 @@
    "music": "soft",
    "lines": [
     {
-     "note": "It's too hot to sleep inside. Everybody in the lane has carried their mats up to the roof."
+     "note": "It's too hot to sleep inside. Everybody in the lane has carried their mats up to the roof.",
+     "see": "mat"
     },
     [
      "sister",
@@ -692,7 +715,9 @@
      1,
      "You did! How many? Wait, wait, I need my pen. Slowly.",
      {
-      "act": "book"
+      "hold": {
+       "sister": "book"
+      }
      }
     ],
     [
@@ -744,10 +769,7 @@
         [
          "sister",
          5,
-         "You touched your nose. You always touch your nose. I'm writing that down.",
-         {
-          "act": "book"
-         }
+         "You touched your nose. You always touch your nose. I'm writing that down."
         ]
        ]
       }
@@ -767,6 +789,33 @@
      "sister",
      1,
      "With an M. I'm only saying."
+    ]
+   ],
+   "holds": {
+    "you": "bat"
+   },
+   "set": [
+    [
+     "mat",
+     -1.05,
+     -3.35,
+     0.035,
+     0.12
+    ],
+    [
+     "mat",
+     2.45,
+     -3.3,
+     0.035,
+     -0.18
+    ],
+    [
+     "candle",
+     -0.35,
+     -2.95,
+     0,
+     0,
+     1.3
     ]
    ]
   },
@@ -815,7 +864,9 @@
      "From home. Why? Do you know it?"
     ],
     {
-     "note": "Behind him a glass rolls off the table. He doesn't even look."
+     "note": "Behind him a glass rolls off the table. He doesn't even look.",
+     "see": "empty_glass",
+     "sound": "tap"
     },
     [
      "uncle",
@@ -842,7 +893,7 @@
        ]
       },
       {
-       "say": "\"You do know it.\"",
+       "say": "Don't believe him",
        "does": {
         "das": -1,
         "doubts_das": 1
@@ -860,12 +911,31 @@
         ]
        ]
       }
-     ]
+     ],
+     "hold": {
+      "you": "tea"
+     },
+     "see": "hands:you"
     },
     [
      "bablu",
      0,
-     "Did you see that? He counts those glasses. Every evening. He gives them NAMES."
+     "Did you see his hands? He counts those glasses. Every evening. He gives them NAMES.",
+     {
+      "hold": {
+       "you": ""
+      }
+     }
+    ]
+   ],
+   "set": [
+    [
+     "empty_glass",
+     1.02,
+     0.98,
+     0.045,
+     0.0,
+     1.2
     ]
    ]
   },
@@ -1016,16 +1086,13 @@
     [
      "sister",
      1,
-     "Mama says home before dark. I say you have time for thirteen runs. I've counted.",
-     {
-      "act": "book"
-     }
+     "Mama says home before dark. I say you have time for thirteen runs. I've counted."
     ],
     {
      "ask": "She holds up the book. There's a line with your name and nothing behind it.",
      "options": [
       {
-       "say": "\"Write thirteen. Now.\"",
+       "say": "Show off a little",
        "does": {
         "asha": 1
        },
@@ -1043,7 +1110,7 @@
        ]
       },
       {
-       "say": "\"Don't write it yet.\"",
+       "say": "Better not",
        "does": {
         "careful": 1
        },
@@ -1060,14 +1127,18 @@
         ]
        ]
       }
-     ]
+     ],
+     "see": "hands:sister"
     },
     [
      "bablu",
      0,
      "Along the ground today, Tuesday. Pretend the sky is Uncle's."
     ]
-   ]
+   ],
+   "holds": {
+    "sister": "book"
+   }
   },
   "e3_won": {
    "place": "roof",
@@ -1104,7 +1175,7 @@
      "ask": "He only looks at the bat.",
      "options": [
       {
-       "say": "\"Is it yours, Papa?\"",
+       "say": "Ask about the M",
        "does": {
         "asked": 1,
         "father": 1
@@ -1141,24 +1212,37 @@
          }
         ],
         {
-         "note": "He takes it. His fingers slide into place by themselves, one after the other."
+         "note": "He takes it. His fingers slide into place by themselves, one after the other.",
+         "hold": {
+          "father": "bat",
+          "you": ""
+         },
+         "acts": {
+          "you": "",
+          "father": ""
+         },
+         "see": "hands:father"
         },
         [
          "father",
          2,
-         "Somebody has put new tape on it. Badly.",
-         {
-          "act": "bat"
-         }
+         "Somebody has put new tape on it. Badly."
         ]
        ]
       }
-     ]
+     ],
+     "see": "hands:you"
     },
     [
      "father",
      5,
-     "It goes back in the trunk. Tonight. And we won't talk about it."
+     "It goes back in the trunk. Tonight. And we won't talk about it.",
+     {
+      "hold": {
+       "father": "bat",
+       "you": ""
+      }
+     }
     ],
     {
      "show": "trunk",
@@ -1167,7 +1251,10 @@
     {
      "note": "You lie on your mat and hear the key turn. Then nothing for a long time. Then the stairs."
     }
-   ]
+   ],
+   "holds": {
+    "you": "bat"
+   }
   },
   "e4": {
    "place": "pitch",
@@ -1190,7 +1277,10 @@
      "Oh. ... Oh, that kind of evening. All right. Stay here. Don't move."
     ],
     {
-     "note": "He comes back with something long under his arm. It still has a hinge on it."
+     "note": "He comes back with something long under his arm. It still has a hinge on it.",
+     "hold": {
+      "bablu": "door"
+     }
     },
     [
      "girl",
@@ -1206,7 +1296,7 @@
      "ask": "It weighs as much as you do.",
      "options": [
       {
-       "say": "\"It's perfect.\"",
+       "say": "Lift it anyway",
        "does": {
         "bablu": 1
        },
@@ -1224,7 +1314,7 @@
        ]
       },
       {
-       "say": "\"Isn't there a smaller door?\"",
+       "say": "Look at your arms",
        "does": {
         "tara": 1
        },
@@ -1241,7 +1331,12 @@
         ]
        ]
       }
-     ]
+     ],
+     "hold": {
+      "bablu": "",
+      "you": "door"
+     },
+     "see": "hands:you"
     },
     [
      "girl",
@@ -1283,7 +1378,9 @@
      0,
      "My grandfather never threw away a newspaper. Never. We can't open the bathroom door. Here.",
      {
-      "act": "show"
+      "hold": {
+       "girl": "paper"
+      }
      }
     ],
     {
@@ -1335,12 +1432,19 @@
         ]
        ]
       }
-     ]
+     ],
+     "see": "hands:girl"
     },
     [
      "girl",
      3,
-     "And the one next to him? I know that one. I bought tomatoes next to him on Monday."
+     "And the one next to him? I know that one. I bought tomatoes next to him on Monday.",
+     {
+      "hold": {
+       "girl": "",
+       "you": "paper"
+      }
+     }
     ]
    ]
   },
@@ -1374,6 +1478,42 @@
      3,
      "He never comes here. He takes the long way around our street. Everybody knows that. Nobody knows why."
     ],
+    {
+     "ask": "The man looks straight at you.",
+     "options": [
+      {
+       "say": "Nod to him",
+       "does": {
+        "coach": 1
+       },
+       "then": [
+        [
+         "bablu",
+         3,
+         "You NODDED? Nobody nods at him!"
+        ],
+        [
+         "bablu",
+         1,
+         "Wait. He nodded back. Did he? He did."
+        ]
+       ]
+      },
+      {
+       "say": "Look at your shoes",
+       "does": {
+        "bablu": 1
+       },
+       "then": [
+        [
+         "bablu",
+         0,
+         "Good. Shoes are good. Everybody looks at shoes when he comes."
+        ]
+       ]
+      }
+     ]
+    },
     [
      "you",
      5,
@@ -1448,7 +1588,7 @@
        ]
       },
       {
-       "say": "\"Are you R?\"",
+       "say": "Ask what you really want to know",
        "does": {
         "coach": 1,
         "asked_coach": 1
@@ -1469,7 +1609,8 @@
         ]
        ]
       }
-     ]
+     ],
+     "see": "hands:coach"
     },
     [
      "coach",
@@ -1533,7 +1674,7 @@
      "ask": "Everybody looks at you.",
      "options": [
       {
-       "say": "\"Then stand a bit closer.\"",
+       "say": "Answer him",
        "does": {
         "neel": 1
        },
@@ -1573,7 +1714,9 @@
    "music": "sad",
    "lines": [
     {
-     "note": "Everybody has gone in to eat. Only Rafi is still sitting on the wall, throwing small stones at nothing."
+     "note": "Everybody has gone in to eat. Only Rafi is still sitting on the wall, throwing small stones at nothing.",
+     "see": "hands:rafi",
+     "sound": "ground"
     },
     [
      "rafi",
@@ -1621,7 +1764,7 @@
      "ask": "Your mother calls for the second time.",
      "options": [
       {
-       "say": "\"I won't tell anybody.\"",
+       "say": "Give him your word",
        "does": {
         "rafi": 1,
         "kept_secret": 1
@@ -1697,6 +1840,9 @@
    ],
    "acts": {
     "rafi": "sit"
+   },
+   "holds": {
+    "rafi": "stone"
    }
   },
   "e7": {
@@ -1705,7 +1851,8 @@
    "music": "soft",
    "lines": [
     {
-     "note": "The power is gone again. One candle. Tomorrow at eight is the exam. Tomorrow at ten is Tara's team."
+     "note": "The power is gone again. One candle. Tomorrow at eight is the exam. Tomorrow at ten is Tara's team.",
+     "see": "candle"
     },
     [
      "sister",
@@ -1724,7 +1871,8 @@
        },
        "then": [
         {
-         "note": "You start page forty again. At some point there's a glass of tea by your elbow. You never heard who put it there."
+         "note": "You start page forty again. At some point there's a glass of tea by your elbow. You never heard who put it there.",
+         "see": "tea"
         }
        ]
       },
@@ -1736,7 +1884,13 @@
        },
        "then": [
         {
-         "note": "Only ten swings, to wake up. Then ten more. Asha stops counting at a hundred and falls asleep."
+         "note": "Only ten swings, to wake up. Then ten more. Asha stops counting at a hundred and falls asleep.",
+         "hold": {
+          "you": "broom"
+         },
+         "acts": {
+          "you": ""
+         }
         }
        ]
       }
@@ -1745,7 +1899,15 @@
     [
      "father",
      0,
-     "You're strangling it."
+     "You're strangling it.",
+     {
+      "hold": {
+       "you": "broom"
+      },
+      "acts": {
+       "you": ""
+      }
+     }
     ],
     [
      "you",
@@ -1757,7 +1919,10 @@
      0,
      "With a broom? Give me your hands. The top one is too tight. Hold it like... you once found a sparrow. Remember?",
      {
-      "act": "show"
+      "hold": {
+       "father": "broom",
+       "you": ""
+      }
      }
     ],
     [
@@ -1771,7 +1936,13 @@
      "You held it so it couldn't fall, and so it didn't hurt. Like that. There."
     ],
     {
-     "note": "You swing. It makes no sound at all."
+     "note": "You swing. It makes no sound at all.",
+     "hold": {
+      "father": "",
+      "you": "broom"
+     },
+     "see": "hands:you",
+     "sound": "air"
     },
     [
      "father",
@@ -1792,7 +1963,29 @@
    ],
    "acts": {
     "you": "sit"
-   }
+   },
+   "dark": 1,
+   "holds": {
+    "you": "book"
+   },
+   "set": [
+    [
+     "candle",
+     0.98,
+     -2.1,
+     0,
+     0,
+     1.6
+    ],
+    [
+     "tea",
+     1.6,
+     -2.55,
+     0.475,
+     0,
+     1.3
+    ]
+   ]
   },
   "e7_won": {
    "place": "home",
@@ -1839,7 +2032,7 @@
      "ask": "She waits.",
      "options": [
       {
-       "say": "\"How many did he buy?\"",
+       "say": "Ask about the onions",
        "does": {
         "mother": 1
        },
@@ -1852,7 +2045,10 @@
         [
          "mother",
          0,
-         "Look behind you."
+         "Look behind you.",
+         {
+          "see": "onions"
+         }
         ]
        ]
       },
@@ -1863,7 +2059,8 @@
        },
        "then": [
         {
-         "note": "Three bags of onions. And a very small one, on its own, on top."
+         "note": "Three bags of onions. And a very small one, on its own, on top.",
+         "see": "onions"
         },
         [
          "mother",
@@ -1879,6 +2076,16 @@
      2,
      "He ran like you, you know. Same silly elbows. ... I didn't say that. Go and wash."
     ]
+   ],
+   "set": [
+    [
+     "onions",
+     1.75,
+     0.55,
+     0,
+     -0.2,
+     1.1
+    ]
    ]
   },
   "e8": {
@@ -1887,7 +2094,8 @@
    "music": "sad",
    "lines": [
     {
-     "note": "It has rained since midnight. The whole lane smells of wet dust and frying oil."
+     "note": "It has rained since midnight. The whole lane smells of wet dust and frying oil.",
+     "see": "pan"
     },
     [
      "bablu",
@@ -1907,6 +2115,42 @@
      0,
      "It won't roll in this mud. You'll have to run for every single one. Eat something first. Not you, Bablu."
     ],
+    {
+     "ask": "There's a plate in front of you.",
+     "options": [
+      {
+       "say": "Eat first",
+       "does": {
+        "das": 1
+       },
+       "then": [
+        [
+         "uncle",
+         1,
+         "Good. Whoever eats can listen. That's an old rule. It's mine."
+        ]
+       ]
+      },
+      {
+       "say": "Push it to Bablu",
+       "does": {
+        "bablu": 1
+       },
+       "then": [
+        [
+         "bablu",
+         4,
+         "He's my best friend! I've always said it!"
+        ],
+        [
+         "uncle",
+         5,
+         "I saw that."
+        ]
+       ]
+      }
+     ]
+    },
     [
      "you",
      0,
@@ -1916,6 +2160,22 @@
      "uncle",
      2,
      "...Go and win your game. I need to think about how to say it. I've had twenty-two years, and I still need to think."
+    ]
+   ],
+   "set": [
+    [
+     "stove",
+     1.95,
+     0.85,
+     0,
+     -0.15
+    ],
+    [
+     "pan",
+     1.95,
+     0.85,
+     0.795,
+     0.4
     ]
    ]
   },
@@ -1975,7 +2235,7 @@
      "ask": "The rain is getting softer.",
      "options": [
       {
-       "say": "\"Maybe he was scared.\"",
+       "say": "He got scared",
        "does": {
         "thinks_afraid": 1,
         "das": 1
@@ -2014,7 +2274,11 @@
       }
      ]
     }
-   ]
+   ],
+   "acts": {
+    "bablu": "sit",
+    "you": "sit"
+   }
   },
   "e9": {
    "place": "pitch",
@@ -2115,7 +2379,8 @@
    "music": "soft",
    "lines": [
     {
-     "note": "You hear him on the stairs long before you see him. He's brought two bowls."
+     "note": "You hear him on the stairs long before you see him. He's brought two bowls.",
+     "see": "hands:bablu"
     },
     [
      "bablu",
@@ -2129,7 +2394,7 @@
      "ask": "The second bowl is clearly for you.",
      "options": [
       {
-       "say": "\"Okay.\"",
+       "say": "Take it",
        "does": {
         "bablu": 1,
         "polite": 1
@@ -2161,7 +2426,12 @@
         ]
        ]
       }
-     ]
+     ],
+     "hold": {
+      "bablu": "bowl",
+      "you": "bowl"
+     },
+     "see": "hands:you"
     },
     [
      "bablu",
@@ -2222,6 +2492,9 @@
    "acts": {
     "bablu": "sit",
     "you": "sit"
+   },
+   "holds": {
+    "bablu": "bowls"
    }
   },
   "e10": {
@@ -2272,7 +2545,7 @@
     [
      "father",
      0,
-     "They took him in, and I sat down, and somewhere outside I heard the train.",
+     "They took him in, and I sat down. Somewhere outside I heard the train.",
      {
       "act": "sit"
      }
@@ -2291,14 +2564,17 @@
      2,
      "I tried. Eleven times. After that... there was work, and then there was your mother, and then you.",
      {
-      "act": "sit"
+      "act": "sit",
+      "hold": {
+       "father": "letters"
+      }
      }
     ],
     {
      "ask": "He's holding them like something that could break.",
      "options": [
       {
-       "say": "\"Let me take them to him.\"",
+       "say": "Offer to carry them",
        "does": {
         "carry": 1,
         "father": 1
@@ -2333,18 +2609,28 @@
          "You take them, Papa. It's not even one kilometer."
         ],
         {
-         "note": "He starts to laugh, and has to hold his hand over his eyes for a moment."
+         "note": "He starts to laugh. Then he holds his hand over his eyes for a moment.",
+         "hold": {
+          "father": ""
+         },
+         "acts": {
+          "father": "sit_wipe"
+         }
         }
        ]
       }
-     ]
+     ],
+     "see": "hands:father"
     },
     [
      "father",
      1,
      "Who did this tape? Bablu? It's terrible. Give me the bat, I'll show you how it goes.",
      {
-      "act": "bat"
+      "act": "bat",
+      "hold": {
+       "father": ""
+      }
      }
     ]
    ],
@@ -2403,7 +2689,7 @@
        ]
       },
       {
-       "say": "\"What's that?\"",
+       "say": "Peek",
        "does": {
         "mother": 1,
         "curious": 1
@@ -2421,7 +2707,8 @@
         ]
        ]
       }
-     ]
+     ],
+     "see": "hands:mother"
     },
     {
      "show": "shirt",
@@ -2435,7 +2722,12 @@
     [
      "mother",
      2,
-     "I started the night you came home with that bat. You think I don't know what's in my own house?"
+     "I started the night you came home with that bat. You think I don't know what's in my own house?",
+     {
+      "hold": {
+       "mother": ""
+      }
+     }
     ],
     [
      "sister",
@@ -2450,7 +2742,10 @@
       "act": "wipe"
      }
     ]
-   ]
+   ],
+   "holds": {
+    "mother": "shirt_arm"
+   }
   },
   "e11": {
    "place": "wall",
@@ -2460,7 +2755,7 @@
     [
      "neel",
      5,
-     "No jokes today. I didn't sleep. If I lose to a street, my father wants to hear it from me personally.",
+     "No jokes today. I didn't sleep. If I lose to a street, my father wants to hear it from me.",
      {
       "act": "hips"
      }
@@ -2534,7 +2829,7 @@
        ]
       },
       {
-       "say": "\"Do you want to sit down, sir?\"",
+       "say": "Offer him a seat",
        "does": {
         "coach": 1
        },
@@ -2551,14 +2846,25 @@
         ]
        ]
       }
-     ]
+     ],
+     "hold": {
+      "coach": "letters"
+     },
+     "acts": {
+      "you": "",
+      "father": ""
+     },
+     "see": "hands:coach"
     },
     [
      "coach",
      5,
      "What is everybody looking at? Play! PLAY!",
      {
-      "act": "point"
+      "act": "point",
+      "hold": {
+       "coach": ""
+      }
      }
     ]
    ]
@@ -2569,7 +2875,8 @@
    "music": "sad",
    "lines": [
     {
-     "note": "The others have gone. He's still on the wall, with all the letters open around him so the wind can't take them."
+     "note": "The others have gone. He's still on the wall. All the letters lie open around him, under small stones.",
+     "see": "open_letters"
     },
     [
      "coach",
@@ -2625,7 +2932,7 @@
      "ask": "He's trying to fold a letter. His hands won't do it.",
      "options": [
       {
-       "say": "\"He's on our roof every night.\"",
+       "say": "Tell him where Papa is",
        "does": {
         "coach": 1,
         "sent_coach": 1
@@ -2649,24 +2956,45 @@
        },
        "then": [
         {
-         "note": "You take one side, he takes the other. Eleven letters. It takes until the light is gone."
+         "note": "You take one side, he takes the other. Eleven letters. It takes until the light is gone.",
+         "hold": {
+          "coach": "sheet",
+          "you": "sheet"
+         },
+         "see": "hands:coach"
         }
        ]
       }
-     ]
+     ],
+     "hold": {
+      "coach": "sheet"
+     },
+     "see": "hands:coach"
     },
     [
      "coach",
      5,
      "This changes nothing for Saturday. One place. The best one gets it.",
      {
-      "act": "crossed"
+      "act": "crossed",
+      "hold": {
+       "coach": "letters",
+       "you": ""
+      }
      }
     ],
     [
      "coach",
      0,
      "And tell your friend Rafi to eat something. He bowls like a boy who skips lunch."
+    ]
+   ],
+   "set": [
+    [
+     "open_letters",
+     -0.5,
+     0.1,
+     1.172
     ]
    ]
   },
@@ -2716,7 +3044,7 @@
      "ask": "He means it.",
      "options": [
       {
-       "say": "\"Then bowl properly.\"",
+       "say": "Answer him",
        "does": {
         "rafi": 1
        },
@@ -2740,7 +3068,13 @@
        },
        "then": [
         {
-         "note": "He looks at it. Then he shakes it once, hard, like somebody closing a door."
+         "note": "He looks at it. Then he shakes it once, hard, like somebody closing a door.",
+         "acts": {
+          "rafi": "shake",
+          "you": "shake"
+         },
+         "see": "shake:rafi,you",
+         "sound": "gloves"
         },
         [
          "rafi",
@@ -2754,7 +3088,13 @@
     [
      "bablu",
      1,
-     "I'm at the other end, Tuesday. Same as always. You hit, I shout."
+     "I'm at the other end, Tuesday. Same as always. You hit, I shout.",
+     {
+      "acts": {
+       "rafi": "",
+       "you": ""
+      }
+     }
     ]
    ]
   },
@@ -2876,7 +3216,8 @@
         ]
        ]
       }
-     ]
+     ],
+     "see": "faces:bablu,rafi"
     },
     [
      "father",
@@ -2901,15 +3242,13 @@
    "music": "hope",
    "lines": [
     {
-     "note": "They play until nobody can see the ball. They argue about a run-out from twenty-two years ago. Both of them are happy."
+     "note": "They play until nobody can see the ball. They argue about a run-out from twenty-two years ago. Both of them are happy.",
+     "see": "far"
     },
     [
      "sister",
      0,
-     "Are you asleep?",
-     {
-      "act": "book"
-     }
+     "Are you asleep?"
     ],
     [
      "you",
@@ -2925,7 +3264,7 @@
      "ask": "She has a candle in one hand and something flat in the other.",
      "options": [
       {
-       "say": "\"I won't shout.\"",
+       "say": "Promise",
        "does": {
         "asha": 1
        },
@@ -2955,7 +3294,11 @@
         ]
        ]
       }
-     ]
+     ],
+     "hold": {
+      "sister": "candle_sheet"
+     },
+     "see": "hands:sister"
     },
     [
      "sister",
@@ -2984,7 +3327,26 @@
     {
      "note": "Monday. Seven o'clock. Seat 14."
     }
-   ]
+   ],
+   "extras": [
+    [
+     "father",
+     0.0,
+     -0.4,
+     "long",
+     3.14
+    ],
+    [
+     "coach",
+     0.5,
+     -13.2,
+     "stand",
+     0.0
+    ]
+   ],
+   "holds": {
+    "father": "bat"
+   }
   },
   "e7_mid": {
    "place": "pitch",
@@ -3031,11 +3393,14 @@
      0,
      "Five minutes.",
      {
-      "act": "letters"
+      "hold": {
+       "coach": "sheet"
+      }
      }
     ],
     {
-     "note": "He's been on the same page for a while. He turns it over, as if there might be more on the back."
+     "note": "He's been on the same page for a while. He turns it over, as if there might be more on the back.",
+     "see": "hands:coach"
     },
     [
      "neel",
@@ -3060,14 +3425,22 @@
    "music": "hope",
    "lines": [
     {
-     "note": "Halfway. Your father comes walking across the pitch, past everybody, with a glass of water and a roll of tape."
+     "note": "Halfway. Your father walks across the pitch, past everybody. He has a glass of water and a roll of tape.",
+     "hold": {
+      "father": "water"
+     },
+     "see": "hands:father"
     },
     [
      "father",
      0,
      "Drink. And give me that, the tape's coming off again. I knew it. I heard it from over there.",
      {
-      "act": "bat"
+      "act": "bat",
+      "hold": {
+       "father": "",
+       "you": "water"
+      }
      }
     ],
     [
@@ -3149,7 +3522,8 @@
      "Everywhere! My mother cooks for four families, so I have four dinners. I'm growing in the wrong direction."
     ],
     {
-     "ask": "\"What do you miss? From your old street?\"",
+     "ask": "What do you miss? From your old street?",
+     "who": "bablu",
      "options": [
       {
        "say": "\"My friends.\"",
@@ -3196,7 +3570,8 @@
          4,
          "You asked CHOTU the way, right? He sends everybody to the goat! Come, I'll show you. First stop: goat.",
          {
-          "act": "cheer"
+          "act": "cheer",
+          "see": "goat"
          }
         ]
        ]
@@ -3207,6 +3582,15 @@
      "bablu",
      0,
      "Everybody rents here, you know. They come, they're nice, they go. So unpack your boxes. All of them. I'll check."
+    ]
+   ],
+   "set": [
+    [
+     "goat",
+     2.7,
+     2.25,
+     0,
+     -1.57
     ]
    ]
   },
@@ -3226,25 +3610,44 @@
     [
      "you",
      1,
-     "Here. With a biscuit."
+     "Here. With a biscuit.",
+     {
+      "hold": {
+       "you": "biscuit_tea"
+      },
+      "see": "hands:you"
+     }
     ],
     [
      "sunny",
      0,
      "With a biscuit you get the long version. My grandpa loved this game. But he had no breath left. So I bowled slowly.",
      {
-      "act": "tea"
+      "hold": {
+       "you": "",
+       "sunny": "biscuit_tea"
+      }
      }
     ],
     [
      "sunny",
      1,
-     "He couldn't run, so he hit everything along the ground and shouted FOUR. Even if it was a one. Always four."
+     "He couldn't run, so he hit everything along the ground and shouted FOUR. Even if it was a one. Always four.",
+     {
+      "hold": {
+       "sunny": "tea"
+      }
+     }
     ],
     [
      "sunny",
      0,
-     "I needed two years to get him out. He was so happy that he told the milkman."
+     "I needed two years to get him out. He was so happy that he told the milkman.",
+     {
+      "hold": {
+       "sunny": "empty_glass"
+      }
+     }
     ],
     [
      "you",
@@ -3265,7 +3668,7 @@
      "ask": "He turns his empty glass around and around.",
      "options": [
       {
-       "say": "\"I'd have liked him.\"",
+       "say": "Think of his grandpa",
        "does": {
         "golu": 1
        },
@@ -3295,7 +3698,8 @@
         ]
        ]
       }
-     ]
+     ],
+     "see": "hands:sunny"
     },
     [
      "sunny",
@@ -3317,7 +3721,13 @@
     [
      "you",
      3,
-     "This one says: M. Do not open."
+     "This one says: M. Do not open.",
+     {
+      "hold": {
+       "you": "box"
+      },
+      "see": "hands:you"
+     }
     ],
     [
      "mother",
@@ -3339,7 +3749,12 @@
         [
          "you",
          0,
-         "I'm putting it back."
+         "I'm putting it back.",
+         {
+          "hold": {
+           "you": ""
+          }
+         }
         ],
         [
          "mother",
@@ -3372,12 +3787,29 @@
         ]
        ]
       }
-     ]
+     ],
+     "see": "hands:you",
+     "sound": "ground"
     },
     [
      "mother",
      0,
-     "Don't push him. He needs twenty minutes to say good morning. But he always says it. Now take these cables away."
+     "Don't push him. He needs twenty minutes to say good morning. But he always says it. Now take these cables away.",
+     {
+      "hold": {
+       "you": "",
+       "mother": "cable"
+      }
+     }
+    ]
+   ],
+   "set": [
+    [
+     "boxes",
+     1.45,
+     0.85,
+     0,
+     -0.25
     ]
    ]
   },
@@ -3389,7 +3821,10 @@
     [
      "girl",
      0,
-     "See that hole? That's mine."
+     "See that hole? That's mine.",
+     {
+      "see": "hole"
+     }
     ],
     [
      "you",
@@ -3461,8 +3896,18 @@
         ]
        ]
       }
-     ]
+     ],
+     "see": "hole",
+     "sound": "ground"
     }
+   ],
+   "set": [
+    [
+     "hole",
+     -1.86,
+     0.168,
+     0.74
+    ]
    ]
   },
   "t_das": {
@@ -3512,7 +3957,7 @@
      "ask": "He's wiping a glass that's already clean.",
      "options": [
       {
-       "say": "\"You could still say something.\"",
+       "say": "It's not too late",
        "does": {
         "das": 1
        },
@@ -3542,12 +3987,27 @@
         ]
        ]
       }
-     ]
+     ],
+     "hold": {
+      "uncle": "wiped_glass"
+     },
+     "see": "hands:uncle"
     },
     [
      "uncle",
      0,
      "I should have said something. To one of them. I'm a man who sells tea, I thought, what do I know. ... Drink up."
+    ]
+   ],
+   "holds": {
+    "you": "spoon_tea"
+   },
+   "set": [
+    [
+     "sugar",
+     -0.35,
+     1.02,
+     1.02
     ]
    ]
   },
@@ -3576,13 +4036,15 @@
      0,
      "Drip. Drip. Every nine seconds. I counted.",
      {
-      "act": "book"
+      "hold": {
+       "sister": "book"
+      }
      }
     ],
     [
      "sister",
      1,
-     "Look through this gap. What do you see?"
+     "Look through this gap. Tell me what's out there."
     ],
     [
      "you",
@@ -3613,7 +4075,7 @@
      "ask": "A wet sheet moves. For a moment the whole street is blue.",
      "options": [
       {
-       "say": "\"Next time I'll look up.\"",
+       "say": "Promise to look up",
        "does": {
         "asha": 1
        },
@@ -3653,8 +4115,18 @@
         ]
        ]
       }
-     ]
+     ],
+     "see": "sheet_blue"
     }
+   ],
+   "set": [
+    [
+     "sheet_blue",
+     2.15,
+     -2.95,
+     0.05,
+     0.25
+    ]
    ]
   },
   "t_rafi": {
@@ -3708,7 +4180,7 @@
      "ask": "The sun is coming over the water tanks.",
      "options": [
       {
-       "say": "\"Ask him to come and watch.\"",
+       "say": "Think of his father",
        "does": {
         "rafi": 1,
         "rafis_father": 1
@@ -3738,7 +4210,12 @@
        },
        "then": [
         {
-         "note": "You hold out the bat. He looks around to make sure that nobody's watching. Then he misses four in a row."
+         "note": "You hold out the bat. He looks around to make sure that nobody's watching. Then he misses four in a row.",
+         "hold": {
+          "you": "",
+          "rafi": "bat"
+         },
+         "see": "hands:rafi"
         },
         [
          "rafi",
@@ -3749,7 +4226,10 @@
       }
      ]
     }
-   ]
+   ],
+   "holds": {
+    "you": "bat"
+   }
   },
   "t_asha": {
    "place": "roof",
@@ -3759,34 +4239,22 @@
     [
      "sister",
      1,
-     "I've got a second list now. Small lies of big people. Do you want to hear it? You do.",
-     {
-      "act": "book"
-     }
+     "I've got a second list now. Small lies of big people. Do you want to hear it? You do."
     ],
     [
      "sister",
      0,
-     "One. Papa: \"I don't care about cricket.\" He knew your score before you'd even taken your shoes off.",
-     {
-      "act": "book"
-     }
+     "One. Papa: \"I don't care about cricket.\" He knew your score before you'd even taken your shoes off."
     ],
     [
      "sister",
      0,
-     "Two. Mama: \"I'm not worried.\" Four times on Tuesday. I made a mark each time.",
-     {
-      "act": "book"
-     }
+     "Two. Mama: \"I'm not worried.\" Four times on Tuesday. I made a mark each time."
     ],
     [
      "sister",
      0,
-     "Three. You: \"It doesn't hurt.\"",
-     {
-      "act": "book"
-     }
+     "Three. You: \"It doesn't hurt.\""
     ],
     [
      "you",
@@ -3796,10 +4264,7 @@
     [
      "sister",
      1,
-     "Three B.",
-     {
-      "act": "book"
-     }
+     "Three B."
     ],
     [
      "you",
@@ -3858,9 +4323,13 @@
         ]
        ]
       }
-     ]
+     ],
+     "see": "hands:sister"
     }
-   ]
+   ],
+   "holds": {
+    "sister": "book"
+   }
   },
   "t_father": {
    "place": "home",
@@ -3868,7 +4337,8 @@
    "music": "warm",
    "lines": [
     {
-     "note": "Your father is cooking. This happens about twice a year, and usually something burns."
+     "note": "Your father is cooking. This happens about twice a year, and usually something burns.",
+     "see": "pan"
     },
     [
      "father",
@@ -3936,12 +4406,29 @@
         ]
        ]
       }
-     ]
+     ],
+     "see": "pan"
     },
     [
      "father",
      1,
      "Taste. No? ... More salt. And don't tell your mother that it stuck to the bottom."
+    ]
+   ],
+   "set": [
+    [
+     "stove",
+     1.35,
+     1.1,
+     0,
+     -0.3
+    ],
+    [
+     "pan",
+     1.35,
+     1.1,
+     0.795,
+     0.5
     ]
    ]
   },
@@ -4211,13 +4698,17 @@
        },
        "then": [
         {
-         "note": "She smells of soap and onions. She goes on sewing with one hand and doesn't tell you to sit up straight."
+         "note": "She smells of soap and onions. She goes on sewing with one hand. She doesn't tell you to sit up straight.",
+         "see": "hands:mother"
         }
        ]
       }
      ]
     }
-   ]
+   ],
+   "holds": {
+    "mother": "sewing"
+   }
   },
   "t_imran": {
    "place": "wall",
@@ -4241,7 +4732,8 @@
      }
     ],
     {
-     "note": "Minister the goat walks past, stops, looks at both of you, and walks on."
+     "note": "Minister the goat walks past, stops, looks at both of you, and walks on.",
+     "see": "goat"
     },
     [
      "boy",
@@ -4260,7 +4752,11 @@
      }
     ],
     {
-     "note": "He peels an orange in one long piece. It takes a while. He gives you the bigger half."
+     "note": "He peels an orange in one long piece. It takes a while. He gives you the bigger half.",
+     "hold": {
+      "boy": "orange"
+     },
+     "see": "hands:boy"
     },
     {
      "ask": "This may be the longest talk he's had all summer.",
@@ -4288,7 +4784,11 @@
          }
         ],
         {
-         "note": "You laugh so hard that you get orange in your nose."
+         "note": "You laugh so hard that you get orange in your nose.",
+         "hold": {
+          "boy": "",
+          "you": "orange"
+         }
         },
         [
          "boy",
@@ -4307,7 +4807,12 @@
        },
        "then": [
         {
-         "note": "You eat the orange. The sun goes down behind the water tanks. It's a really good orange."
+         "note": "You eat the orange. The sun goes down behind the water tanks. It's a really good orange.",
+         "hold": {
+          "boy": "",
+          "you": "orange"
+         },
+         "see": "hands:you"
         },
         [
          "boy",
@@ -4325,7 +4830,16 @@
    "acts": {
     "boy": "sit",
     "you": "sit"
-   }
+   },
+   "set": [
+    [
+     "goat",
+     2.7,
+     1.75,
+     0,
+     -1.57
+    ]
+   ]
   },
   "t_coach": {
    "place": "wall",
@@ -4343,7 +4857,7 @@
     [
      "coach",
      0,
-     "I made four runs in that trial. I kept looking up to say something to him, and there was some boy with a mustache.",
+     "I made four runs in that trial. I kept looking up to say something to him. And there was some boy with a mustache.",
      {
       "act": "sit"
      }
@@ -4381,7 +4895,7 @@
      "ask": "He turns the old ticket around in his fingers.",
      "options": [
       {
-       "say": "\"He'd still open with you.\"",
+       "say": "Speak for Papa",
        "does": {
         "coach": 1
        },
@@ -4402,7 +4916,7 @@
        ]
       },
       {
-       "say": "\"Why did you keep the ticket?\"",
+       "say": "Ask about the ticket",
        "does": {
         "coach": 1,
         "ticket_why": 1
@@ -4423,7 +4937,11 @@
         ]
        ]
       }
-     ]
+     ],
+     "hold": {
+      "coach": "ticket"
+     },
+     "see": "hands:coach"
     }
    ],
    "acts": {
@@ -4542,7 +5060,8 @@
         ]
        ]
       }
-     ]
+     ],
+     "see": "bag"
     },
     [
      "you",
@@ -4554,6 +5073,15 @@
      1,
      "If it's boring I'll send it back. ... Too early? Too early. Sorry."
     ]
+   ],
+   "set": [
+    [
+     "bag",
+     0.72,
+     -1.55,
+     0,
+     0.15
+    ]
    ]
   },
   "t_stamp": {
@@ -4564,10 +5092,7 @@
     [
      "sister",
      5,
-     "I borrowed Uncle's big magnifying glass. I said it was for ants. Come here. Closer.",
-     {
-      "act": "book"
-     }
+     "I borrowed Uncle's big magnifying glass. I said it was for ants. Come here. Closer."
     ],
     [
      "sister",
@@ -4584,7 +5109,7 @@
      0,
      "Look at the stamp. Three days after the trial. From another country. By one of the judges!",
      {
-      "act": "book"
+      "see": "hands:sister"
      }
     ],
     [
@@ -4600,13 +5125,13 @@
     [
      "sister",
      0,
-     "Who gets the post for the whole street, because the postman has his tea there?"
+     "Who gets the post for the whole street? The postman has his tea there."
     ],
     {
      "ask": "Neither of you says the name.",
      "options": [
       {
-       "say": "\"We'll ask him tomorrow.\"",
+       "say": "Go to him",
        "does": {
         "asha": 1,
         "ask_das": 1
@@ -4625,7 +5150,7 @@
        ]
       },
       {
-       "say": "\"Maybe he had a reason.\"",
+       "say": "Wait with him",
        "does": {
         "das": 1
        },
@@ -4652,11 +5177,14 @@
      3,
      "...He gave me a biscuit when I took the glass. He looked so sad. I thought it was about the ants."
     ]
-   ]
+   ],
+   "holds": {
+    "sister": "lens"
+   }
   },
   "e1_lost": {
    "place": "pitch",
-   "hour": "day",
+   "hour": "morning",
    "music": "soft",
    "lines": [
     [
@@ -4676,7 +5204,32 @@
      "bablu",
      1,
      "Nine and a half. Come on. Nobody saw it. Except everybody."
-    ]
+    ],
+    {
+     "ask": "The sticks are standing again.",
+     "options": [
+      {
+       "say": "Again. Now.",
+       "does": {
+        "stubborn": 1
+       },
+       "then": []
+      },
+      {
+       "say": "One minute",
+       "does": {
+        "patient": 1
+       },
+       "then": [
+        [
+         "bablu",
+         1,
+         "Take two. I'll look the other way."
+        ]
+       ]
+      }
+     ]
+    }
    ]
   },
   "e2_lost": {
@@ -4698,7 +5251,32 @@
      "bablu",
      0,
      "That's his trick! It's so slow that you get lonely. Wait for it. Then wait again."
-    ]
+    ],
+    {
+     "ask": "The sticks are standing again.",
+     "options": [
+      {
+       "say": "Again. Now.",
+       "does": {
+        "stubborn": 1
+       },
+       "then": []
+      },
+      {
+       "say": "One minute",
+       "does": {
+        "patient": 1
+       },
+       "then": [
+        [
+         "sunny",
+         1,
+         "Take ten. I'm still walking back to my mark."
+        ]
+       ]
+      }
+     ]
+    }
    ]
   },
   "e3_lost": {
@@ -4723,7 +5301,32 @@
      "sister",
      5,
      "It wasn't windy. ... I could write that it was dark."
-    ]
+    ],
+    {
+     "ask": "The sticks are standing again.",
+     "options": [
+      {
+       "say": "Again. Now.",
+       "does": {
+        "stubborn": 1
+       },
+       "then": []
+      },
+      {
+       "say": "One minute",
+       "does": {
+        "patient": 1
+       },
+       "then": [
+        [
+         "sister",
+         0,
+         "I'll write: he's thinking."
+        ]
+       ]
+      }
+     ]
+    }
    ]
   },
   "e4_lost": {
@@ -4745,12 +5348,37 @@
      "bablu",
      3,
      "DON'T look at it! What did I say? Give me the hand. Look at the goat."
-    ]
+    ],
+    {
+     "ask": "The sticks are standing again.",
+     "options": [
+      {
+       "say": "Again. Now.",
+       "does": {
+        "stubborn": 1
+       },
+       "then": []
+      },
+      {
+       "say": "One minute",
+       "does": {
+        "patient": 1
+       },
+       "then": [
+        [
+         "girl",
+         1,
+         "Sure. The door needs a break, too."
+        ]
+       ]
+      }
+     ]
+    }
    ]
   },
   "e5_lost": {
    "place": "pitch",
-   "hour": "morning",
+   "hour": "day",
    "music": "soft",
    "lines": [
     [
@@ -4767,12 +5395,37 @@
      "bablu",
      1,
      "All of it. But so far he hasn't yawned once. That's a very good sign."
-    ]
+    ],
+    {
+     "ask": "The sticks are standing again.",
+     "options": [
+      {
+       "say": "Again. Now.",
+       "does": {
+        "stubborn": 1
+       },
+       "then": []
+      },
+      {
+       "say": "One minute",
+       "does": {
+        "patient": 1
+       },
+       "then": [
+        [
+         "bablu",
+         0,
+         "One minute. Then you hit it, and he falls off that wall."
+        ]
+       ]
+      }
+     ]
+    }
    ]
   },
   "e6_lost": {
    "place": "pitch",
-   "hour": "day",
+   "hour": "gold",
    "music": "soft",
    "lines": [
     [
@@ -4789,7 +5442,32 @@
      "you",
      5,
      "I'm up."
-    ]
+    ],
+    {
+     "ask": "The sticks are standing again.",
+     "options": [
+      {
+       "say": "Again. Now.",
+       "does": {
+        "stubborn": 1
+       },
+       "then": []
+      },
+      {
+       "say": "One minute",
+       "does": {
+        "patient": 1
+       },
+       "then": [
+        [
+         "neel",
+         0,
+         "My trainer never gives me one. Take it."
+        ]
+       ]
+      }
+     ]
+    }
    ]
   },
   "e7_lost": {
@@ -4811,7 +5489,32 @@
      "bablu",
      0,
      "He's looking at the same onion again. He's not going anywhere. Neither are you."
-    ]
+    ],
+    {
+     "ask": "The sticks are standing again.",
+     "options": [
+      {
+       "say": "Again. Now.",
+       "does": {
+        "stubborn": 1
+       },
+       "then": []
+      },
+      {
+       "say": "One minute",
+       "does": {
+        "patient": 1
+       },
+       "then": [
+        [
+         "girl",
+         0,
+         "Close your eyes. Not too long, or you'll sleep."
+        ]
+       ]
+      }
+     ]
+    }
    ]
   },
   "e8_lost": {
@@ -4833,7 +5536,32 @@
      "sunny",
      1,
      "Mine too. It's nice, no? Like two small ponds. One more?"
-    ]
+    ],
+    {
+     "ask": "The sticks are standing again.",
+     "options": [
+      {
+       "say": "Again. Now.",
+       "does": {
+        "stubborn": 1
+       },
+       "then": []
+      },
+      {
+       "say": "One minute",
+       "does": {
+        "patient": 1
+       },
+       "then": [
+        [
+         "uncle",
+         0,
+         "Wring out your socks. It helps. I don't know why."
+        ]
+       ]
+      }
+     ]
+    }
    ]
   },
   "e9_lost": {
@@ -4855,7 +5583,32 @@
      "bablu",
      5,
      "What I just said! And this, too! Imran, tell him to stand further back!"
-    ]
+    ],
+    {
+     "ask": "The sticks are standing again.",
+     "options": [
+      {
+       "say": "Again. Now.",
+       "does": {
+        "stubborn": 1
+       },
+       "then": []
+      },
+      {
+       "say": "One minute",
+       "does": {
+        "patient": 1
+       },
+       "then": [
+        [
+         "bablu",
+         5,
+         "Fine. Sixty seconds. I'm counting. Not talking. Counting."
+        ]
+       ]
+      }
+     ]
+    }
    ]
   },
   "e10_lost": {
@@ -4877,7 +5630,32 @@
      "father",
      1,
      "...Got out on exactly that ball. Rana laughed so much that he fell off the wall."
-    ]
+    ],
+    {
+     "ask": "The sticks are standing again.",
+     "options": [
+      {
+       "say": "Again. Now.",
+       "does": {
+        "stubborn": 1
+       },
+       "then": []
+      },
+      {
+       "say": "One minute",
+       "does": {
+        "patient": 1
+       },
+       "then": [
+        [
+         "father",
+         1,
+         "Good. I used to need three."
+        ]
+       ]
+      }
+     ]
+    }
    ]
   },
   "e11_lost": {
@@ -4899,7 +5677,32 @@
      "you",
      5,
      "It's back now."
-    ]
+    ],
+    {
+     "ask": "The sticks are standing again.",
+     "options": [
+      {
+       "say": "Again. Now.",
+       "does": {
+        "stubborn": 1
+       },
+       "then": []
+      },
+      {
+       "say": "One minute",
+       "does": {
+        "patient": 1
+       },
+       "then": [
+        [
+         "coach",
+         0,
+         "Breathe through the nose. That's all I know about life."
+        ]
+       ]
+      }
+     ]
+    }
    ]
   },
   "e12_lost": {
@@ -4921,7 +5724,32 @@
      "bablu",
      5,
      "Then it was all you've got in the first try. Up. My mother hasn't even unpacked the rice."
-    ]
+    ],
+    {
+     "ask": "The sticks are standing again.",
+     "options": [
+      {
+       "say": "Again. Now.",
+       "does": {
+        "stubborn": 1
+       },
+       "then": []
+      },
+      {
+       "say": "One minute",
+       "does": {
+        "patient": 1
+       },
+       "then": [
+        [
+         "rafi",
+         1,
+         "Take it. I've got all evening."
+        ]
+       ]
+      }
+     ]
+    }
    ]
   }
  },
@@ -4946,7 +5774,7 @@
     1
    ],
    "coins": 40,
-   "hour": "day",
+   "hour": "morning",
    "tease": "Whose letters are on the bat?",
    "beats": [
     {
@@ -5232,7 +6060,7 @@
     1
    ],
    "coins": 80,
-   "hour": "morning",
+   "hour": "day",
    "guest": "coach",
    "tease": "What does the coach want here?",
    "beats": [
@@ -5304,7 +6132,7 @@
     2
    ],
    "coins": 100,
-   "hour": "day",
+   "hour": "gold",
    "tease": "What's wrong with Rafi?",
    "beats": [
     {
@@ -5826,7 +6654,7 @@
   {
    "id": "intro",
    "title": "May 31",
-   "text": "New street. Eleven boxes. My brother is out playing with a bat that isn't ours, and I'm not saying anything because nobody asked me. I'm starting this book so that somebody pays attention."
+   "text": "New street. Eleven boxes. My brother is out playing with a bat that isn't ours. I'm not saying anything. Nobody asked me. I'm starting this book so that somebody pays attention."
   },
   {
    "id": "e1",
@@ -5855,7 +6683,7 @@
   {
    "id": "e5",
    "title": "The man at the wall",
-   "text": "The coach with the one eye knows Papa. There's a ticket. My brother told Mama at dinner, and Papa cut the same potato for ten minutes."
+   "text": "The coach with the one eye knows Papa. There's a ticket. My brother told Mama at dinner. Papa cut the same potato for ten minutes."
   },
   {
    "id": "e6",
@@ -5885,7 +6713,7 @@
   {
    "id": "e11",
    "title": "Eleven letters",
-   "text": "The coach read all of them, and his tea got cold, and nobody dared to take the glass away. Later I took it. He said thank you to me twice."
+   "text": "The coach read all of them. His tea got cold. Nobody dared to take the glass away. Later I took it. He said thank you to me twice."
   },
   {
    "id": "e12",
@@ -6096,73 +6924,73 @@
  "shelf": [
   {
    "after": 1,
-   "icon": "bat",
+   "icon": "s_tape",
    "name": "A piece of purple tape",
    "line": "It came off the bat on the first day."
   },
   {
    "after": 2,
-   "icon": "wall",
+   "icon": "s_glass",
    "name": "Red glass",
    "line": "From Uncle's window. He gave it to you himself."
   },
   {
    "after": 3,
-   "icon": "chest",
+   "icon": "coin",
    "name": "A coin from the jar",
    "line": "The jar for broken windows. This one is yours."
   },
   {
    "after": 4,
-   "icon": "wall",
+   "icon": "s_hinge",
    "name": "A door hinge",
    "line": "The door batted fifteen balls. Then it went to the stove."
   },
   {
    "after": 5,
-   "icon": "book",
+   "icon": "s_page",
    "name": "A page with one word",
    "line": "Coach Rana wrote it: \"Hm.\""
   },
   {
    "after": 6,
-   "icon": "shoe",
+   "icon": "s_lace",
    "name": "A white shoelace",
    "line": "Neel had two. Now he has one."
   },
   {
    "after": 7,
-   "icon": "ball",
+   "icon": "s_onion",
    "name": "An onion skin",
    "line": "It still makes Bablu cry."
   },
   {
    "after": 8,
-   "icon": "ball",
+   "icon": "s_mud",
    "name": "A dry lump of mud",
    "line": "The ball sat in it. Golu signed it."
   },
   {
    "after": 9,
-   "icon": "star",
+   "icon": "s_line",
    "name": "A chalk line on paper",
    "line": "Imran drew it. He said four words that day."
   },
   {
    "after": 10,
-   "icon": "tin",
+   "icon": "s_feather",
    "name": "A sparrow's feather",
    "line": "Father found it. He said nothing and gave it to you."
   },
   {
    "after": 11,
-   "icon": "book",
+   "icon": "s_ribbon",
    "name": "A red ribbon",
    "line": "It held eleven letters together."
   },
   {
    "after": 12,
-   "icon": "medal",
+   "icon": "s_ticket",
    "name": "Ticket, seat 14",
    "line": "One way. Not valid after this day."
   }

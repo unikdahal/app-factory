@@ -541,6 +541,20 @@ func body(name_: String, strip: Strip, from: float, to: float) -> Dictionary:
 		q.foot_l.y = maxf(q.foot_l.y, 0.075)
 		q.foot_r.y = maxf(q.foot_r.y, 0.075)
 		poses.append(q)
+	if name_.begins_with("bowl"):
+		# A bowler does not throw: from the hip over the top and through the ball the arm is one straight line. The shoulder goes up with it,
+		# so its length is counted from where the shoulder really is.
+		var whole := (r.upper + r.fore) * 0.992
+		for i in poses.size():
+			var straight := smoothstep(-0.21, -0.15, times[i]) * (1.0 - smoothstep(0.075, 0.20, times[i]))
+			if straight <= 0.0:
+				continue
+			var q := poses[i]
+			var far := q.hand_r
+			for again in 6:
+				var f := r.shoulder(q, -1.0)
+				q.hand_r = f + (far - f).normalized() * whole
+			q.hand_r = far.lerp(q.hand_r, straight)
 	var worst := 0.0
 	var was := 0.0
 	for side in 2:

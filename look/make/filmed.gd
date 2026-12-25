@@ -22,9 +22,9 @@ const FROM := {
 	"glance": {"film": "cover_drive", "still": 0.55, "up": 2, "enter": [-0.55, -0.19], "steps": [Vector2(-0.46, -0.12), Vector2(-0.54, -0.18)], "way": -74.0, "turn": 0.60, "after": [0.050, 0.10], "soft": 0.62, "short": 0.6, "tall": 0.05, "relax": 0.16, "eyes": -112.0, "roll": [18.0, -0.08, 0.10], "open": [22.0, 0.0, 0.25]},
 	"back_punch": {"film": "cover_drive", "up": 1, "way": 20.0, "turn": 0.75, "after": [0.060, 0.11], "soft": 0.85, "short": 0.42, "tall": 0.10, "lean": 0.16, "stay": -0.26, "back": Vector3(-0.14, 0, 0), "relax": 0.10, "eyes": 20.0},
 	"helicopter": {"film": "cover_drive", "still": 0.6, "way": -38.0, "turn": 0.68, "lean": 0.14, "quick": 1.30, "spin": 1.0, "tall": 0.05, "front": Vector3(0, 0, -0.22)},
-	"slog_sweep": {"film": "slog_sweep", "still": 0.95, "end": 0.24, "relax": 0.06},
+	"slog_sweep": {"film": "slog_sweep", "stand": 0.0, "still": 0.95, "end": 0.24, "relax": 0.06},
 	# Down on the back knee as in the sweep, but the bat goes its own way: under the ball and over the front shoulder, or from leg to off.
-	"scoop": {"film": "slog_sweep", "way": -72.0, "after": [0.05, 0.12], "tall": 0.04, "arms": [
+	"scoop": {"film": "slog_sweep", "stand": 0.55, "way": -72.0, "after": [0.05, 0.12], "tall": 0.04, "arms": [
 		[-0.13, Vector3(0.24, -0.46, 0.26), Vector3(0.86, -0.50, 0.06), Vector3(0.50, 0.86, 0.0)],
 		[0.0, Vector3(0.32, -0.40, 0.18), Vector3(0.87, -0.49, 0.0), Vector3(0.49, 0.87, 0.0)],
 		[0.07, Vector3(0.34, -0.20, 0.10), Vector3(0.94, 0.28, -0.12), Vector3(-0.28, 0.95, 0.0)],
@@ -632,6 +632,18 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 		steps.append(Vector2(clampf(w.x, -0.56, -0.24), clampf(w.y, -0.40, -0.06)))
 	if how.has("steps"):
 		steps = how.steps
+	# A foot is never faster than a foot: a long step begins earlier, and if that is not enough it lands later.
+	steps = steps.duplicate()
+	var land := Clip.pose(_film(clampf(_when(0.0), _t[0], _t[_t.size() - 1])))
+	for s in 2:
+		var from_ := Vector3(ready_[12 + s * 3], 0.0, ready_[14 + s * 3])
+		var to_: Vector3 = (land.foot_l if s == 0 else land.foot_r) + body
+		var need := 1.5 * Vector2(to_.x - from_.x, to_.z - from_.z).length() / 4.4
+		var w: Vector2 = steps[s]
+		if w.y - w.x < need:
+			w.x = maxf(-0.56, w.y - need)
+			w.y = minf(-0.035, maxf(w.y, w.x + need))
+		steps[s] = w
 	var out: Array[Pose] = []
 	var times := Clip.moments()
 	var shots: Array[Pose] = []
@@ -655,14 +667,30 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 		var rest := smoothstep(0.22, 1.05, t) if not how.has("relax") else smoothstep(0.10, 0.62, t)
 		if how.has("relax") and rest > 0.0:
 			_bow(p, -float(how.relax) * rest)
+		if how.has("stand") and t > -0.35:
+			# The film has him fall to the side here, on one knee. Whoever stays on his feet has his weight over them.
+			var mid_f := (p.foot_l + p.foot_r) * 0.5
+			var c_ := p.hips * 0.5 + (p.hips + Basis.from_euler(p.chest_turn, EULER_ORDER_YXZ).y * 0.42) * 0.5
+			var off_ := Vector3(mid_f.x - c_.x, 0, mid_f.z - c_.z)
+			var by_ := off_ * (float(how.stand) * smoothstep(-0.35, -0.05, t) * (1.0 - rest) + 0.85 * rest)
+			_shift(p, by_, false)
+			# The bat stays where the ball is.
+			for k: String in ["bat_at", "hand_l", "hand_r"]:
+				p.set(k, (p.get(k) as Vector3) - by_ * (1.0 - smoothstep(0.04, 0.30, t)))
 		if rest > 0.0 and how.film != "slog_sweep":
 			var between := (p.foot_l + p.foot_r) * 0.5
-			var by := Vector3(between.x - p.hips.x, 0, between.z - p.hips.z) * 0.22 * rest
+			# Nobody can lean out of his own feet for long: at the end the weight is over them.
+			var away := Vector2(between.x - p.hips.x, between.z - p.hips.z).length()
+			var by := Vector3(between.x - p.hips.x, 0, between.z - p.hips.z) * maxf(0.22, 1.0 - 0.14 / maxf(away, 0.14)) * rest
 			_shift(p, by + Vector3(0, 0.02 * rest, 0), false)
 		if rest > 0.0:
 			var chest_ := Basis.from_euler(p.chest_turn, EULER_ORDER_YXZ)
 			# After a pull the bat lies over the shoulder: there the hands may only go up and away from it.
-			var sink := (Vector3(0, -0.085, 0) + chest_.z * 0.03) * rest if how.film != "pull" else (Vector3(0, 0.030, 0) + chest_.z * 0.075) * smoothstep(0.35, 0.80, t)
+			# He breathes out: the chest rises, the shoulders fall.
+			var out_ := smoothstep(0.42, 1.05, t)
+			p.chest_turn.x -= 0.09 * out_
+			p.hips.y += 0.014 * out_
+			var sink := (Vector3(0, -0.085 - 0.050 * out_, 0) + chest_.z * 0.03) * rest if how.film != "pull" else (Vector3(0, 0.030, 0) + chest_.z * 0.075) * smoothstep(0.35, 0.80, t)
 			for k: String in ["bat_at", "hand_l", "hand_r"]:
 				p.set(k, (p.get(k) as Vector3) + sink)
 		# Nobody freezes: the arms come down slowly until he lets go.
@@ -711,6 +739,7 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 	for p in out:
 		view.batter.stand(p)
 	_steady(out, times)
+	_quiet_head(out, times)
 	for p in out:
 		view.batter.stand(p)
 		for side in 2:
@@ -728,6 +757,8 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 	for again in 6:
 		_clear(out, times)
 		_free_ribs(out, times)
+	_past_the_face(out, times)
+	_free_ribs(out, times)
 	for again in 3:
 		_own_wrists(out, times)
 	# Whoever turns further than half round goes on counting. Otherwise he spins back through himself between two moments.
@@ -788,7 +819,16 @@ func _clear(all: Array[Pose], times: PackedFloat32Array) -> void:
 			if short_ > 0.0:
 				var way := (to.normalized() + c.basis.z * (0.9 if to.length() < 0.14 else 0.35)).normalized()
 				room += way * short_
-		arms.append(push + off + room.limit_length(0.12))
+		# And no hand goes through a face: a palm and a chin need their room.
+		var face_ := Vector3()
+		for side in 2:
+			for i: int in [7 + side * 3, -1]:
+				var h: Vector3 = bone.call(i) if i > 0 else b.holds(side)
+				var gap := h - b.head_at
+				var short2 := (0.155 if i > 0 else 0.150) - gap.length()
+				if short2 > 0.0:
+					face_ += (gap.normalized() + c.basis.z * 0.45 + Vector3(0, 0.25 if gap.y > 0.0 else -0.25, 0)).normalized() * short2
+		arms.append(push + off + room.limit_length(0.12) + face_.limit_length(0.10))
 	for i in all.size():
 		var sum := Vector3()
 		var w := 0.0
@@ -805,6 +845,47 @@ func _clear(all: Array[Pose], times: PackedFloat32Array) -> void:
 		p.hips -= sum * hit * Vector3(1, 0, 1)
 		for k: String in ["bat_at", "hand_l", "hand_r"]:
 			p.set(k, (p.get(k) as Vector3) + sum * (1.0 - hit))
+	Rig.hard_until = -1
+	b.on_bat = false
+
+
+## The hands come up in front of the face and go over the shoulder: past the head, never through it. The place where they are nearest is
+## found, and the whole way is bent there, softly and always to the same side.
+func _past_the_face(all: Array[Pose], times: PackedFloat32Array) -> void:
+	const ROOM := 0.160
+	var b: Rig = view.batter
+	Rig.hard_until = 1 << 60
+	b.careful = true
+	b.on_bat = true
+	for again in 4:
+		var at: Array[Vector3] = []           # the nearest of both hands, seen from the middle of the face
+		var fore: Array[Vector3] = []
+		for p in all:
+			b.apply_now(p)
+			var best := Vector3(9, 9, 9)
+			for side in 2:
+				for h: Vector3 in [b.skeleton.get_bone_global_pose(7 + side * 3).origin, b.holds(side)]:
+					for c: Vector3 in [b.head_at, b.head_at - Vector3(0, 0.11, 0.0)]:          # the face, and the throat under it
+						if (h - c).length() < best.length():
+							best = h - c
+			at.append(best)
+			fore.append(b.skeleton.get_bone_global_pose(2).basis.z)
+		var near := -1
+		for i in all.size():
+			if times[i] > 0.05 and at[i].length() < ROOM - 0.004 and (near < 0 or at[i].length() < at[near].length()):
+				near = i
+		if near < 0:
+			break
+		var way := (at[mini(near + 2, all.size() - 1)] - at[maxi(near - 2, 0)]).normalized()
+		var out_ := at[near] - way * at[near].dot(way)
+		var to := (out_.normalized() * smoothstep(0.0, 0.08, out_.length()) + fore[near] * 0.75 + Vector3(0, 0.45, 0))
+		to = (to - way * to.dot(way) * 0.8).normalized()
+		var much := minf((ROOM - at[near].length()) * 1.05, 0.12)
+		for i in all.size():
+			var k := much * exp(-pow((times[i] - times[near]) / 0.060, 2.0)) * smoothstep(0.02, 0.07, times[i])
+			if k > 0.0005:
+				for q: String in ["bat_at", "hand_l", "hand_r"]:
+					all[i].set(q, (all[i].get(q) as Vector3) + to * k)
 	Rig.hard_until = -1
 	b.on_bat = false
 
@@ -901,6 +982,21 @@ func _steady(all: Array[Pose], times: PackedFloat32Array) -> void:
 			p.set(k, (p.get(k) as Vector3) + by * (1.0 - hit))
 		p.hips_turn = Basis.from_euler(p.hips_turn, EULER_ORDER_YXZ).slerp(Basis.from_euler(turns[i][0], EULER_ORDER_YXZ), go).get_euler(EULER_ORDER_YXZ)
 		p.chest_turn = Basis.from_euler(p.chest_turn, EULER_ORDER_YXZ).slerp(Basis.from_euler(turns[i][1], EULER_ORDER_YXZ), go).get_euler(EULER_ORDER_YXZ)
+
+
+## The head is still while bat and ball meet. The trunk keeps on going under it.
+func _quiet_head(all: Array[Pose], times: PackedFloat32Array) -> void:
+	var m := _mid()
+	var a := all[maxi(m - 3, 0)].hips
+	var b := all[mini(m + 3, all.size() - 1)].hips
+	var v := (b - a) / maxf(times[mini(m + 3, all.size() - 1)] - times[maxi(m - 3, 0)], 0.004)
+	var fast := v.length()
+	if fast < 1.1:
+		return
+	var much := 0.62 * smoothstep(1.1, 2.4, fast)
+	var there := all[m].hips
+	for i in all.size():
+		all[i].hips += (there - all[i].hips) * much * exp(-pow(times[i] / 0.055, 2.0))
 
 
 ## And where turning the elbow isn't enough, the hands go a little away from the chest, never while the bat meets the ball.

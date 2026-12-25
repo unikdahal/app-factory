@@ -21,24 +21,6 @@ static func width(text: String, h: float) -> float:
 	return text.length() * h * 0.78 - h * 0.155
 
 
-## Draws a number. `grow` from 0 to 1 writes it, like a hand would.
-static func write(on: CanvasItem, text: String, at: Vector2, h: float, colour: Color, grow := 1.0, seed_value := 1) -> void:
-	var x := at.x
-	var k := h / 16.0
-	var n := text.length()
-	for i in n:
-		var part := clampf(grow * n - i, 0.0, 1.0)
-		if part <= 0.0:
-			return
-		var strokes: Array = FIGURES.get(text[i], [])
-		var count := strokes.size()
-		for s in count:
-			var some := clampf(part * count - s, 0.0, 1.0)
-			if some > 0.0:
-				_stroke(on, strokes[s], Vector2(x, at.y), k, colour, some, seed_value + i * 7 + s)
-		x += h * 0.78
-
-
 static func _stroke(on: CanvasItem, raw: Array, at: Vector2, k: float, colour: Color, some: float, seed_value: int) -> void:
 	var pts := PackedVector2Array()
 	var n := raw.size() / 2

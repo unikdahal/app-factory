@@ -85,17 +85,19 @@ func show_result(m: Dictionary, d: Dictionary) -> void:
 	_paint.custom_minimum_size = Vector2(0, 74)
 	_paint.accessibility_name = Words.say("stars_got") % int(d.stars)
 	v.add_child(_paint)
+	# Under every star what it was for.
 	var rows := [[d.won, Words.say("star_win")], [d.clean, Words.say(Career.clean_rule(m))], [d.goal, Words.goal(m.goal[0], int(m.goal[1]))]]
+	var under := HBoxContainer.new()
+	under.add_theme_constant_override("separation", 6)
 	for r: Array in rows:
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 10)
-		var i := Draw.icon("tick" if r[0] else "star_off", 18, Ui.TEAL)
-		i.size_flags_vertical = SIZE_SHRINK_CENTER
-		h.add_child(i)
-		var l := Ui.label(r[1], 17, false, Color.WHITE if r[0] else Color("#B9C7E6"))
+		var l := Ui.label(r[1], 15, r[0], Color.WHITE if r[0] else Color("#8FA3CC"))
 		l.size_flags_horizontal = SIZE_EXPAND_FILL
-		h.add_child(l)
-		v.add_child(h)
+		l.size_flags_stretch_ratio = 1.0
+		l.custom_minimum_size.x = 60
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_constant_override("line_spacing", -3)
+		under.add_child(l)
+	v.add_child(under)
 	# Every ball. A touch says what it was.
 	_balls = Control.new()
 	var per := floori((_wide - 24 - 32) / 28.0)
@@ -123,7 +125,7 @@ func show_result(m: Dictionary, d: Dictionary) -> void:
 			var l := Ui.label("%s +%d" % [Words.say("pay_" + p[0]), int(p[1])], 16, false, Color("#D3DDF2"))
 			l.autowrap_mode = TextServer.AUTOWRAP_OFF
 			pay.add_child(l)
-	v.add_child(pay)
+	pay.visible = false                       # the sum says enough. A touch on it says what it is made of.
 	var c := HBoxContainer.new()
 	c.alignment = BoxContainer.ALIGNMENT_CENTER
 	c.add_theme_constant_override("separation", 8)
@@ -131,7 +133,24 @@ func show_result(m: Dictionary, d: Dictionary) -> void:
 	_sum = Ui.label("+0", 28, true, Ui.GOLD)
 	_sum.autowrap_mode = TextServer.AUTOWRAP_OFF
 	c.add_child(_sum)
-	v.add_child(c)
+	var i_ := Ui.label("?", 17, true, Ui.GOLD)
+	i_.autowrap_mode = TextServer.AUTOWRAP_OFF
+	i_.size_flags_vertical = SIZE_SHRINK_CENTER
+	i_.add_theme_stylebox_override("normal", Ui.box(Color(1, 1, 1, 0.10), 12, Vector4(9, 0, 9, 0)))
+	c.add_child(i_)
+	c.custom_minimum_size.y = 44
+	var over_ := Button.new()
+	for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		over_.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	over_.accessibility_name = Words.say("coins_name") % int(d.coins)
+	over_.pressed.connect(func() -> void:
+		sounds.play("tap", -9.0)
+		pay.visible = not pay.visible)
+	var line_ := MarginContainer.new()
+	line_.add_child(c)
+	line_.add_child(over_)
+	v.add_child(line_)
+	v.add_child(pay)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	var a := Ui.big(Words.say("try_again"), 1 if d.won else 0, 20)
@@ -168,7 +187,7 @@ func _lay() -> void:
 	_road.position = Vector2(x + 12, Ui.top_notch(self) + 4)
 	_road.size = Vector2(_wide - 24, 130)
 	if stage != null:
-		stage.free = Vector2(_road.position.y + 76.0, size.y - _card.size.y - Ui.low_edge(self)) / size.y
+		stage.free = Vector2(_road.position.y + 14.0, size.y - _card.size.y - Ui.low_edge(self)) / size.y
 
 
 func _leave(s: Signal) -> void:
@@ -196,7 +215,7 @@ func _process(dt: float) -> void:
 	var to := int(float(_d.coins) * clampf((_t - 1.5) / 0.7, 0.0, 1.0))
 	if to != _shown:
 		if to / 8 != _shown / 8:
-			sounds.play("tap", -14.0, 1.6)
+			sounds.play("coin", -3.0, 1.0 + 0.25 * float(to) / maxf(1.0, float(_d.coins)))
 		_shown = to
 		_sum.text = "+%d" % to
 	_paint.queue_redraw()
@@ -205,7 +224,7 @@ func _process(dt: float) -> void:
 
 func _draw_stars() -> void:
 	for i in 3:
-		var c := Vector2(_paint.size.x * 0.5 + (i - 1) * 84.0, 38 - (6 if i == 1 else 0))
+		var c := Vector2(_paint.size.x * (i + 0.5) / 3.0, 38 - (6 if i == 1 else 0))
 		Draw.paint(_paint, "star_off", c, 31, Color.WHITE)
 		if i < int(_d.stars):
 			var s := clampf((_t - 0.55 - i * 0.32) / 0.22, 0.0, 1.0)
@@ -261,20 +280,12 @@ static func advice(all: Array) -> String:
 	return Words.say("advice_" + most) % ([n[most]] if most == "left" else [n[most], tried])
 
 
-## Where this match has brought you on the way to the cup, and above it a milestone when there is one.
+## Over the card a milestone, when there is one.
 func _draw_road() -> void:
 	if _d.is_empty():
 		return
-	var k := clampf(_t / 0.4, 0.0, 1.0)
 	var f := Ui.font(true)
-	var now := Career.step_part()
-	var part := lerpf(float(_d.get("before", now)), now, smoothstep(1.6, 2.4, _t))
-	var way := Rect2(0, 0, _road.size.x, 74)
-	_road.draw_style_box(Ui.box(Color(Ui.DEEP, 0.88 * k), 20), way)
-	_road.draw_string(f, Vector2(16, 25), Words.say("road_step") % [Career.step() + 1, Road.text(Career.step())], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
-	var won_ := Words.say("n_wins") + " %d/%d" % [roundi(part * Career.matches().size()), Career.matches().size()]
-	_road.draw_string(f, Vector2(way.end.x - 16 - f.get_string_size(won_, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, 25), won_, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Ui.GOLD)
-	Road.strip(_road, Rect2(Vector2(10, 34), Vector2(way.size.x - 20, 34)), Career.step(), part)
+	var way := Rect2(0, 0, _road.size.x, 0)
 	var reached: Array = _d.get("miles", [])
 	if not reached.is_empty() and _t > 1.0:
 		var q := 1.0 - pow(1.0 - clampf((_t - 1.0) / 0.35, 0.0, 1.0), 3.0)

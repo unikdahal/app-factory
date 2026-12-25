@@ -38,7 +38,8 @@ vec3 to_screen(vec3 c) {
 }
 
 vec3 air(vec3 c, float distance_m) {
-	return mix(c, HAZE, 1.0 - exp(-max(distance_m - 16.0, 0.0) * 0.0036 * hour_air.x));
+	// In the rain the air is thick, but only behind the field.
+	return mix(c, HAZE, 1.0 - exp(-max(distance_m - mix(16.0, 30.0, hour_air.z), 0.0) * 0.0036 * hour_air.x));
 }
 
 // Soft light for people and things that move.
@@ -64,6 +65,21 @@ vec3 lean(vec3 n, vec3 t, vec3 b, vec2 slope, float strength) {
 vec3 film(vec3 n, mat4 inv_view, float wrap) {
 	vec3 from = normalize(inv_view[2].xyz * 0.62 + inv_view[0].xyz * 0.66 + vec3(0.0, 0.42, 0.0));
 	return film_light * max((dot(n, from) + wrap) / (1.0 + wrap), 0.0);
+}
+
+// Two lamps on the poles and the one of the tea shop. When it is dark each makes its own circle on the ground.
+vec3 street_lamps(vec3 world, vec3 n) {
+	float on = smoothstep(0.45, 0.95, hour_air.y);
+	vec3 sum = vec3(0.0);
+	if (on > 0.0) {
+		for (int i = 0; i < 3; i++) {
+			vec4 l = vec4[3](vec4(-5.05, 5.6, -32.8, 1.0), vec4(14.1, 5.6, -30.1, 1.0), vec4(-8.6, 2.3, -35.9, 0.30))[i];
+			vec3 d = l.xyz - world;
+			float q = dot(d, d);
+			sum += vec3(15.0, 8.4, 3.2) * l.w * max(dot(n, d) / sqrt(q + 0.01), 0.0) / (0.8 + q) * exp(-q * 0.012);
+		}
+	}
+	return sum * on;
 }
 
 // One warm lamp near the people. Light falls off, and wraps a little around soft things.

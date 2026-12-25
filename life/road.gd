@@ -119,6 +119,10 @@ static func strip(on: CanvasItem, r: Rect2, at_: int, part: float) -> void:
 	var x0 := r.position.x + 9.0
 	on.draw_line(Vector2(x0, y), Vector2(x0 + step * (n - 1), y), Color(1, 1, 1, 0.20), 4.0, true)
 	on.draw_line(Vector2(x0, y), Vector2(x0 + step * (at_ + part), y), Ui.GOLD, 4.0, true)
+	for i in range(1, 12):
+		# Twelve parts in the step you are on: one small mark for each.
+		var x := x0 + step * (at_ + i / 12.0)
+		on.draw_line(Vector2(x, y - 5.0), Vector2(x, y + 5.0), Ui.GOLD if i <= roundi(part * 12.0) else Color(1, 1, 1, 0.30), 1.4, true)
 	for i in n:
 		var p := Vector2(x0 + step * i, y)
 		if i == n - 1:

@@ -54,8 +54,9 @@ func begin(over: OverPlay, long: bool) -> void:
 	if long:
 		# And as the bowler has seen it.
 		shots.append({"from": -0.30, "to": 0.42, "kind": "bowler"})
-	if long and g._path.size() > 20 and (g._result.six or g._result.four):
-		shots.append({"from": 0.02, "to": minf(float(g._result.rope_at) + 0.55, 4.2), "kind": "ball"})
+	if g._path.size() > 20 and (g._result.six or g._result.four):
+		# And where it went.
+		shots.append({"from": 0.02, "to": minf(float(g._result.rope_at) + 0.55, 4.2), "kind": "ball", "time": 2.1 if long else 1.5})
 	n = -1
 	_next()
 
@@ -86,7 +87,7 @@ func _speed() -> float:
 			return lerpf(0.16, 0.62, smoothstep(0.02, 0.22, absf(s - (_sticks_at() if shots[n].kind == "sticks" else 0.0))))
 		"after":
 			return lerpf(0.16, 0.42, smoothstep(0.0, 0.16, absf(s))) + 0.45 * smoothstep(0.24, 0.60, s)
-	return maxf(0.75, (float(shots[n].to) - float(shots[n].from)) / 2.1)
+	return maxf(0.75, (float(shots[n].to) - float(shots[n].from)) / float(shots[n].get("time", 2.1)))
 
 
 ## Goes on by dt. False when it is over.
@@ -107,12 +108,16 @@ func step(dt: float) -> bool:
 	g._idle_people(dt)
 	g.view.show_mark(Vector3(), 0, 0)
 	g.view.batter.pace = _speed() if _held <= 0.0 else 0.0
-	if swing == null:
+	if swing == null and s > _sticks_at() + 0.08 and out != BallRule.Out.NO:
+		g._lets_go(s, true)                       # he looks round at what is left of his sticks
+	elif swing == null:
 		g._batter_waits(dt)
 	elif s < 0.80:
 		g.view.pose_solved(swing.at(s))
 	else:
 		g._lets_go(s, false)
+	if s > 0.30 and not missed and out == BallRule.Out.NO and g._once("smile"):
+		g.view.batter.face(4)
 	_ball(t)
 	if c.kind != "ball" and s > -0.10 and g._once("swish"):
 		g.sounds.play("air", -7.0, 0.55)
@@ -172,7 +177,7 @@ func _ball(t: float) -> void:
 				p0.y = maxf(BallRule.BALL_R, minf(p0.y, 0.42) - 4.9 * q * q)
 			g.view.place_ball(p0)
 		else:
-			g.view.place_ball(Vector3(0.05 + 0.5 * u, maxf(BallRule.BALL_R, 0.34 + 0.8 * u - 4.9 * u * u), BallRule.STUMPS_Z + 2.2 * u))
+			g.view.place_ball(Vector3(0.05 + 0.8 * u, maxf(BallRule.BALL_R, 0.34 + 0.8 * u - 4.9 * u * u), BallRule.STUMPS_Z + 1.5 * u))
 		g.view.draw_streak(PackedVector3Array(), Vector3(), 0.0, Color.WHITE)
 		return
 	if s < 0.0 or g._path.size() < 2:

@@ -20,6 +20,25 @@ static func way(name_: String) -> float:
 		"slog_sweep": -84.0, "scoop": -170.0, "helicopter": -18.0}.get(name_, 0.0)
 
 
+## A ball to which this shot belongs: how it comes, where, and with which stroke. For whoever wants to try one from the shot book.
+static func ball_for(name_: String, ground: Dictionary, ball_seed: int) -> Dictionary:
+	var best := {}
+	var most := -1.0
+	var a := way(name_)
+	for kind: int in [BallRule.Kind.STRAIGHT, BallRule.Kind.YORKER]:
+		for long: int in [BallRule.Length.FULL, BallRule.Length.GOOD, BallRule.Length.SHORT]:
+			for line: float in [-0.8, -0.4, 0.0, 0.4, 0.8, 1.2]:
+				var b := BallRule.make(ground, kind, long, line, false, ball_seed)
+				for stroke: int in [BallRule.Stroke.BLOCK, BallRule.Stroke.PUSH, BallRule.Stroke.NORMAL, BallRule.Stroke.BIG]:
+					if name_of(b, stroke, a) != name_:
+						continue
+					var good := BallRule.suit_of(b, a, BallRule.TUNING)
+					if good > most:
+						most = good
+						best = b
+	return best
+
+
 static func name_of(b: Dictionary, stroke: int, angle: float) -> String:
 	var high: float = b["to"][1]
 	var short_: bool = b["length"] == BallRule.Length.SHORT and high > 0.45          # a ball that stays low is played like a full one

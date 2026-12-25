@@ -1,0 +1,348 @@
+class_name Props
+## Small things of the story that people hold, or that stand beside them. Each is built once out of a few round and square pieces.
+## What is held in one hand has its middle in the hand; what stands somewhere stands on y = 0.
+
+static var _made := {}
+
+
+class Clay:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+
+	func tri(a: Vector3, b: Vector3, d: Vector3, na: Vector3, nb: Vector3, nd: Vector3, col: Color) -> void:
+		v.append_array([a, b, d])
+		n.append_array([na, nb, nd])
+		c.append_array([col, col, col])
+
+	## An egg: `r` its three half sizes.
+	func egg(at: Vector3, r: Vector3, col: Color, turn := Basis(), low := Color(0, 0, 0, 0), fine := 12) -> void:
+		var under := col if low.a == 0.0 else low
+		for i in fine / 2:
+			for j in fine:
+				var q := []
+				for k: Array in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]:
+					var a := PI * float(k[0]) / (fine / 2)
+					var b := TAU * float(k[1]) / fine
+					q.append(Vector3(sin(a) * cos(b), cos(a), sin(a) * sin(b)))
+				var p := q.map(func(u: Vector3) -> Vector3: return at + turn * (u * r))
+				var m := q.map(func(u: Vector3) -> Vector3: return (turn * (u / r)).normalized())
+				var co := col.lerp(under, clampf(float(i) / (fine / 2 - 1), 0.0, 1.0))
+				tri(p[0], p[2], p[1], m[0], m[2], m[1], co)
+				tri(p[0], p[3], p[2], m[0], m[3], m[2], co)
+
+	## A round stick from a to b, r0 thick at a and r1 at b.
+	func rod(a: Vector3, b: Vector3, r0: float, r1: float, col: Color, round_ := 10, ends := true) -> void:
+		var y := (b - a).normalized()
+		var x := (Vector3.RIGHT if absf(y.x) < 0.9 else Vector3.UP).cross(y).normalized()
+		var z := x.cross(y)
+		for i in round_:
+			var u := TAU * i / round_
+			var w := TAU * (i + 1) / round_
+			var e := x * cos(u) + z * sin(u)
+			var f := x * cos(w) + z * sin(w)
+			tri(a + e * r0, b + f * r1, b + e * r1, e, f, e, col)
+			tri(a + e * r0, a + f * r0, b + f * r1, e, f, f, col)
+			if ends:
+				tri(b, b + e * r1, b + f * r1, y, y, y, col)
+				tri(a, a + f * r0, a + e * r0, -y, -y, -y, col)
+
+	func box(a: Vector3, b: Vector3, col: Color, top: Color, turn := Basis(), at := Vector3()) -> void:
+		var from := v.size()
+		Things._box(a, b, col, top, v, n, c, turn)
+		for i in range(from, v.size()):
+			v[i] += at
+
+	func done() -> ArrayMesh:
+		return Things._mesh(v, n, c)
+
+
+static func thing(kind: String) -> ArrayMesh:
+	if not _made.has(kind):
+		_made[kind] = _make(kind)
+	return _made[kind]
+
+
+static func _make(kind: String) -> ArrayMesh:
+	var m := Clay.new()
+	var wood := Color("#8A5A33")
+	var card := Color("#B98A56")
+	var paper := Color("#F1EAD6")
+	match kind:
+		"tea": return Things.tea()
+		"book": return Things.book()
+		"letters": return Things.letters()
+		"bat": return Things.bat()
+		"biscuit_tea":
+			_glass(m, true)
+			m.rod(Vector3(0.004, 0.050, 0.0), Vector3(0.004, 0.060, 0.0), 0.034, 0.034, Color("#C98F4A"), 14)
+			m.rod(Vector3(0.006, 0.060, 0.004), Vector3(0.006, 0.069, 0.004), 0.033, 0.033, Color("#D9A35C"), 14)
+		"empty_glass": _glass(m, false)
+		"spoon_tea":
+			_glass(m, true)
+			m.rod(Vector3(0.010, 0.0, 0.0), Vector3(-0.022, 0.125, 0.012), 0.0022, 0.0022, Color("#D8DDE0"), 6)
+		"wiped_glass":
+			_glass(m, false)
+			m.egg(Vector3(0.030, 0.010, 0.012), Vector3(0.024, 0.045, 0.040), Color("#E8E4D8"), Basis(Vector3.UP, 0.4), Color("#B9C3CC"))
+			m.box(Vector3(-0.030, -0.105, -0.004), Vector3(0.030, 0.0, 0.004), Color("#DCD8CC"), Color("#DCD8CC"), Basis(Vector3(0, 0, 1), 0.25), Vector3(0.040, -0.010, 0.022))
+			m.box(Vector3(-0.030, -0.085, -0.0045), Vector3(0.030, -0.075, 0.0045), Color("#4C7FA8"), Color("#4C7FA8"), Basis(Vector3(0, 0, 1), 0.25), Vector3(0.040, -0.010, 0.022))
+		"water":
+			_glass(m, false)
+			m.rod(Vector3(0, -0.036, 0), Vector3(0, 0.026, 0), 0.0225, 0.0275, Color("#8FC4DA"), 10)
+		"tape":
+			for i in 14:
+				var a := TAU * i / 14.0
+				var b := TAU * (i + 1) / 14.0
+				m.rod(Vector3(cos(a) * 0.036, 0, sin(a) * 0.036), Vector3(cos(b) * 0.036, 0, sin(b) * 0.036), 0.013, 0.013, Color("#3E3557"), 6)
+		"broom":
+			# It is held like a bat: the end of the stick at 0, the brush far below.
+			m.rod(Vector3(0, 0.02, 0), Vector3(0, -0.92, 0), 0.0125, 0.0135, Color("#C08B4C"), 10)
+			m.rod(Vector3(0, -0.86, 0), Vector3(0, -0.96, 0), 0.020, 0.034, Color("#A33A2E"), 10)
+			for i in 26:
+				var a := i * 2.4
+				var r := 0.004 + 0.026 * sqrt(i / 26.0)
+				m.rod(Vector3(cos(a) * r, -0.94, sin(a) * r * 0.7), Vector3(cos(a) * r * 3.4, -1.20 - 0.02 * sin(i * 1.7), sin(a) * r * 1.8), 0.0045, 0.0022, Color("#D9B45F") if i % 3 else Color("#B98F42"), 5)
+		"door":
+			# Half a kitchen door: planks, two cross pieces and a hinge.
+			var blue := Color("#4E8296")
+			for i in 3:
+				m.box(Vector3(-0.115 + i * 0.078, -1.02, -0.012), Vector3(-0.041 + i * 0.078, -0.16 - 0.03 * (i % 2), 0.012), blue * (0.90 + 0.09 * i), blue, Basis())
+			m.box(Vector3(-0.115, -0.34, 0.012), Vector3(0.115, -0.26, 0.026), blue * 0.80, blue * 0.80)
+			m.box(Vector3(-0.115, -0.94, 0.012), Vector3(0.115, -0.86, 0.026), blue * 0.80, blue * 0.80)
+			m.box(Vector3(-0.022, -0.40, -0.014), Vector3(0.022, 0.01, 0.014), wood, wood * 1.1)
+			m.box(Vector3(0.060, -0.325, 0.026), Vector3(0.150, -0.275, 0.031), Color("#6A5A50"), Color("#6A5A50"))
+			m.rod(Vector3(0.122, -0.350, 0.030), Vector3(0.122, -0.250, 0.030), 0.009, 0.009, Color("#8C7B6E"), 8)
+			for y: float in [-0.315, -0.285]:
+				m.egg(Vector3(0.078, y, 0.032), Vector3(0.006, 0.006, 0.003), Color("#D8CDB8"), Basis(), Color(0, 0, 0, 0), 8)
+		"box":
+			_carton(m, Vector3(0.30, 0.20, 0.22), card)
+			m.box(Vector3(-0.045, -0.055, 0.110), Vector3(-0.033, 0.045, 0.1125), Color("#2B2320"), Color("#2B2320"))
+			m.box(Vector3(0.033, -0.055, 0.110), Vector3(0.045, 0.045, 0.1125), Color("#2B2320"), Color("#2B2320"))
+			for s: float in [-1.0, 1.0]:
+				m.box(Vector3(-0.006, -0.056, 0.110), Vector3(0.006, 0.0, 0.1125), Color("#2B2320"), Color("#2B2320"), Basis(Vector3(0, 0, 1), 0.62 * s), Vector3(0.036 * s, 0.045, 0.0))
+		"boxes":
+			var at := [[Vector3(0, 0.15, 0), 0.05, 0.34], [Vector3(0.42, 0.13, 0.05), -0.2, 0.30], [Vector3(0.06, 0.43, -0.01), 0.22, 0.28], [Vector3(0.40, 0.37, 0.02), 0.1, 0.24]]
+			for b: Array in at:
+				var part := Clay.new()
+				_carton(part, Vector3(float(b[2]) * 1.2, 0.26 if b[0].y < 0.2 else 0.22, float(b[2])), card * (0.92 + 0.06 * at.find(b)))
+				var turn := Basis(Vector3.UP, float(b[1]))
+				for i in part.v.size():
+					m.v.append(turn * part.v[i] + b[0])
+					m.n.append(turn * part.n[i])
+					m.c.append(part.c[i])
+		"paper":
+			m.box(Vector3(-0.085, -0.004, -0.060), Vector3(0.085, 0.0, 0.060), paper * 0.86, paper * 0.93)
+			m.box(Vector3(-0.085, 0.0, -0.058), Vector3(0.083, 0.004, 0.059), paper * 0.80, paper * 0.90, Basis(Vector3(0, 0, 1), 0.03))
+			m.box(Vector3(-0.070, 0.0046, -0.045), Vector3(0.005, 0.0052, 0.035), Color("#8D8577"), Color("#8D8577"), Basis(Vector3(0, 0, 1), 0.03))
+			for i in 6:
+				m.box(Vector3(0.015, 0.0046, -0.045 + i * 0.015), Vector3(0.072, 0.0052, -0.039 + i * 0.015), Color("#A39A8A"), Color("#A39A8A"), Basis(Vector3(0, 0, 1), 0.03))
+		"sheet":
+			m.box(Vector3(-0.085, -0.0015, -0.060), Vector3(0.085, 0.0015, 0.060), paper * 0.90, paper)
+			for i in 7:
+				m.box(Vector3(-0.070, 0.0015, -0.046 + i * 0.014), Vector3(0.070 - 0.03 * (i % 3), 0.0021, -0.0425 + i * 0.014), Color("#5B6485"), Color("#5B6485"))
+		"open_letters":
+			# Eleven sheets on the wall, each with a small stone on it.
+			for i in 11:
+				var turn := Basis(Vector3.UP, sin(i * 2.3) * 0.5)
+				var at := Vector3(-1.15 + i * 0.23 + (0.55 if i > 4 else 0.0), 0.004 + 0.002 * (i % 3), 0.05 * sin(i * 1.7))
+				m.box(Vector3(-0.085, 0.0, -0.060), Vector3(0.085, 0.0025, 0.060), paper * 0.90, paper * (0.95 + 0.05 * (i % 2)), turn, at)
+				for k in 5:
+					m.box(Vector3(-0.066, 0.0025, -0.042 + k * 0.018), Vector3(0.060 - 0.03 * (k % 2), 0.0030, -0.038 + k * 0.018), Color("#6A7396"), Color("#6A7396"), turn, at)
+				m.egg(at + turn * Vector3(0.035, 0.016, 0.02), Vector3(0.022, 0.014, 0.017), Color("#8E8378"), turn, Color(0, 0, 0, 0), 8)
+		"candle":
+			m.rod(Vector3(0, -0.055, 0), Vector3(0, -0.049, 0), 0.044, 0.046, Color("#C7B08A"), 14)
+			m.rod(Vector3(0, -0.050, 0), Vector3(0, 0.045, 0), 0.013, 0.012, Color("#F4E9CC"), 10)
+			m.egg(Vector3(0.010, 0.012, 0.004), Vector3(0.006, 0.022, 0.006), Color("#FFF4DA"), Basis(), Color(0, 0, 0, 0), 8)
+			m.rod(Vector3(0, 0.045, 0), Vector3(0.001, 0.055, 0), 0.0015, 0.0012, Color("#2A211B"), 5)
+		"flame":
+			m.egg(Vector3(0, 0.014, 0), Vector3(0.0075, 0.020, 0.0075), Color("#FFE9A8"), Basis(), Color("#FF9A3A"), 10)
+		"bowl":
+			_bowl(m, Vector3())
+		"bowls":
+			_bowl(m, Vector3(-0.092, 0, 0))
+			_bowl(m, Vector3(0.092, 0, 0))
+		"orange":
+			m.egg(Vector3(), Vector3(0.036, 0.034, 0.036), Color("#F0902A"), Basis(), Color("#D97718"))
+			m.rod(Vector3(0, 0.033, 0), Vector3(0, 0.038, 0), 0.004, 0.003, Color("#5E7A33"), 6)
+			for i in 16:                                                # the peel hangs down in one long piece
+				var a := i * 0.55
+				var b := (i + 1) * 0.55
+				m.rod(Vector3(cos(a) * 0.028 + 0.030, -0.030 - i * 0.008, sin(a) * 0.028), Vector3(cos(b) * 0.028 + 0.030, -0.030 - (i + 1) * 0.008, sin(b) * 0.028), 0.0055, 0.0055, Color("#F2A23C"), 5)
+		"ticket":
+			m.box(Vector3(-0.045, -0.0012, -0.024), Vector3(0.045, 0.0012, 0.024), Color("#C9B27E"), Color("#DCC793"))
+			m.box(Vector3(-0.036, 0.0012, -0.014), Vector3(0.010, 0.0016, -0.006), Color("#7A3B30"), Color("#7A3B30"))
+			m.box(Vector3(-0.036, 0.0012, 0.002), Vector3(0.030, 0.0016, 0.007), Color("#6B6250"), Color("#6B6250"))
+		"onions":
+			# Three bags against the wall, and a very small one on top.
+			for b: Array in [[Vector3(-0.22, 0, 0), 1.0], [Vector3(0.10, 0, 0.04), 1.08], [Vector3(0.40, 0, -0.02), 0.94]]:
+				_sack(m, b[0], float(b[1]))
+			_sack(m, Vector3(0.10, 0.36, 0.03), 0.46)
+		"onion_bag": _sack(m, Vector3(0, -0.36, 0), 0.9)
+		"onion":
+			_onion(m, Vector3(), 0.036)
+		"pan":
+			m.rod(Vector3(0, -0.03, 0), Vector3(0, 0.05, 0), 0.115, 0.125, Color("#4A4E52"), 18)
+			m.rod(Vector3(0, 0.046, 0), Vector3(0, 0.0505, 0), 0.116, 0.116, Color("#C77A33"), 18)
+			for i in 7:
+				m.egg(Vector3(cos(i * 2.4) * 0.03 * sqrt(i), 0.052, sin(i * 2.4) * 0.03 * sqrt(i)), Vector3(0.020, 0.008, 0.016), Color("#E3B568"), Basis(), Color(0, 0, 0, 0), 8)
+			m.rod(Vector3(-0.12, 0.030, 0), Vector3(-0.31, 0.045, 0), 0.012, 0.014, Color("#3A2A20"), 8)
+			m.rod(Vector3(0.02, 0.045, 0.02), Vector3(0.17, 0.27, 0.10), 0.007, 0.008, Color("#B98A56"), 8)
+		"stove":
+			m.box(Vector3(-0.26, 0.0, -0.20), Vector3(0.26, 0.74, 0.20), Color("#A9523B"), Color("#8E4430"))
+			m.box(Vector3(-0.12, 0.10, 0.20), Vector3(0.12, 0.34, 0.205), Color("#1E1512"), Color("#1E1512"))
+			m.egg(Vector3(0, 0.16, 0.19), Vector3(0.09, 0.05, 0.03), Color("#FF9A3A"), Basis(), Color("#E2521E"))
+			m.rod(Vector3(0, 0.74, 0), Vector3(0, 0.765, 0), 0.10, 0.10, Color("#2B2B2E"), 14)
+		"sugar":
+			m.rod(Vector3(0, 0, 0), Vector3(0, 0.085, 0), 0.042, 0.046, Color("#DCE6E8"), 14)
+			m.rod(Vector3(0, 0.085, 0), Vector3(0, 0.092, 0), 0.040, 0.034, Color("#FFFFFF"), 14)
+			m.rod(Vector3(0.01, 0.07, 0), Vector3(0.05, 0.16, 0.02), 0.0026, 0.0026, Color("#C8CED2"), 6)
+		"bag":
+			# A school bag that stands open: shirts, a pan and a ball look out.
+			m.box(Vector3(-0.21, 0.0, -0.12), Vector3(0.21, 0.26, 0.12), Color("#3F5E86"), Color("#263A55"))
+			m.box(Vector3(-0.215, 0.24, -0.125), Vector3(0.215, 0.275, -0.105), Color("#4C6F9C"), Color("#4C6F9C"))
+			m.box(Vector3(-0.215, 0.24, 0.105), Vector3(0.215, 0.275, 0.125), Color("#4C6F9C"), Color("#4C6F9C"))
+			m.box(Vector3(-0.17, 0.05, 0.12), Vector3(0.17, 0.17, 0.145), Color("#35507A"), Color("#4C6F9C"))
+			m.box(Vector3(-0.17, 0.22, -0.09), Vector3(0.02, 0.29, 0.08), Color("#E9E4D6"), Color("#F4F0E4"), Basis(Vector3.UP, 0.06))
+			m.box(Vector3(-0.16, 0.29, -0.08), Vector3(0.0, 0.32, 0.07), Color("#3F8E8A"), Color("#52A8A2"), Basis(Vector3.UP, -0.04))
+			m.rod(Vector3(0.10, 0.20, 0.0), Vector3(0.10, 0.31, 0.01), 0.075, 0.080, Color("#5A5E62"), 14)
+			m.egg(Vector3(0.10, 0.325, 0.01), Vector3(0.033, 0.033, 0.033), Color("#CFE04A"))
+		"mat":
+			for i in 7:
+				m.box(Vector3(-0.38 + i * 0.109, 0.0, -0.92), Vector3(-0.275 + i * 0.109, 0.012, 0.92), Color("#B9803F") if i % 2 else Color("#C9553F"), Color("#C99350") if i % 2 else Color("#D5684E"))
+			m.egg(Vector3(0, 0.055, -0.74), Vector3(0.21, 0.055, 0.12), Color("#E8DFC8"), Basis(), Color("#C9BEA2"))
+		"cable":
+			for i in 5:
+				for k in 14:
+					var a := TAU * k / 14.0
+					var b := TAU * (k + 1) / 14.0
+					var r := 0.105 + 0.007 * sin(i * 2.0)
+					m.rod(Vector3(cos(a) * r, sin(a) * r * 1.25 - 0.10, -0.022 + i * 0.011), Vector3(cos(b) * r, sin(b) * r * 1.25 - 0.10, -0.022 + i * 0.011), 0.0055, 0.0055, Color("#23252A") if i != 2 else Color("#D9A23A"), 5)
+		"sewing":
+			m.egg(Vector3(0.0, -0.030, 0.02), Vector3(0.105, 0.030, 0.085), Color("#F2EDDD"), Basis(Vector3(0, 0, 1), 0.12), Color("#CFC8B4"))
+			m.egg(Vector3(0.05, -0.070, 0.05), Vector3(0.060, 0.070, 0.028), Color("#EAE4D2"), Basis(), Color("#C6BEA8"))
+			m.rod(Vector3(-0.030, 0.004, 0.02), Vector3(0.012, 0.030, 0.02), 0.0009, 0.0009, Color("#E8EEF2"), 5)
+		"shirt_arm":
+			# A shirt that hangs over a forearm: soft folds, longer on one side.
+			var p := func(a: int, b: int) -> Vector3:
+				var x := -0.125 + a * 0.0208
+				var v_ := -1.0 + b * 0.125
+				var fall := pow(absf(v_), 1.35) * (0.30 if v_ > 0.0 else 0.19)
+				var out := (0.042 + 0.016 * absf(v_)) * signf(v_) * minf(1.0, absf(v_) * 4.0)
+				return Vector3(x * (1.0 - 0.10 * absf(v_)), 0.034 - fall, out + 0.012 * sin(a * 1.35 + signf(v_)) * absf(v_))
+			for a in 12:
+				for b in 16:
+					var q: Array[Vector3] = [p.call(a, b), p.call(a + 1, b), p.call(a + 1, b + 1), p.call(a, b + 1)]
+					var up := (q[3] - q[0]).cross(q[1] - q[0]).normalized()
+					var col := Color("#EFE8D4") * (0.93 + 0.07 * cos(a * 1.35))
+					m.tri(q[0], q[1], q[2], up, up, up, col)
+					m.tri(q[0], q[2], q[3], up, up, up, col)
+					m.tri(q[0], q[2], q[1], -up, -up, -up, col * 0.86)
+					m.tri(q[0], q[3], q[2], -up, -up, -up, col * 0.86)
+			for a in 4:
+				m.egg(Vector3(-0.075 + a * 0.05, -0.08, 0.062), Vector3(0.0045, 0.0045, 0.0030), Color("#B9A889"), Basis(), Color(0, 0, 0, 0), 8)
+		"cap":
+			m.egg(Vector3(0, 0.02, 0), Vector3(0.095, 0.072, 0.105), Color("#2F6E8E"), Basis(), Color("#255A76"))
+			m.box(Vector3(-0.065, 0.0, 0.07), Vector3(0.065, 0.010, 0.17), Color("#255A76"), Color("#2F6E8E"), Basis(Vector3.RIGHT, 0.16))
+		"lens":
+			for i in 20:
+				var a := TAU * i / 20.0
+				var b := TAU * (i + 1) / 20.0
+				m.rod(Vector3(cos(a) * 0.052, sin(a) * 0.052 + 0.12, 0), Vector3(cos(b) * 0.052, sin(b) * 0.052 + 0.12, 0), 0.0055, 0.0055, Color("#C9A24A"), 6)
+			m.rod(Vector3(0, 0.120, -0.002), Vector3(0, 0.120, 0.002), 0.050, 0.050, Color("#CFE3EA"), 18)
+			m.rod(Vector3(0, 0.065, 0), Vector3(0, -0.05, 0), 0.0075, 0.010, wood, 8)
+		"sheet_blue":
+			# A bed sheet on the line, already moving in the wind.
+			for i in 14:
+				for k in 8:
+					var at := func(a: int, b: int) -> Vector3: return Vector3(-0.85 + a * 0.1214, 1.95 - b * 0.19, 0.055 * sin(a * 0.9 + b * 0.35) * (0.3 + b * 0.16))
+					var p: Array[Vector3] = [at.call(i, k), at.call(i + 1, k), at.call(i + 1, k + 1), at.call(i, k + 1)]
+					var up := (p[1] - p[0]).cross(p[3] - p[0]).normalized()
+					var col := Color("#4F86C6") * (0.92 + 0.10 * sin(i * 0.9 + k * 0.35))
+					m.tri(p[0], p[1], p[2], up, up, up, col)
+					m.tri(p[0], p[2], p[3], up, up, up, col)
+					m.tri(p[0], p[2], p[1], -up, -up, -up, col)
+					m.tri(p[0], p[3], p[2], -up, -up, -up, col)
+		"chalk":
+			m.egg(Vector3(0.0, 0.004, 0.0), Vector3(0.034, 0.010, 0.040), Color("#F7F5EE"), Basis(), Color("#E4DFD2"), 10)
+			m.rod(Vector3(-0.030, 0.016, -0.010), Vector3(0.026, 0.017, 0.016), 0.0068, 0.0068, Color("#FFFFFF"), 8)
+		"stone":
+			m.egg(Vector3(0.0, 0.004, 0.0), Vector3(0.021, 0.014, 0.017), Color("#9A8F84"), Basis(Vector3.UP, 0.4), Color("#7E746B"), 8)
+			m.egg(Vector3(0.022, -0.002, 0.012), Vector3(0.013, 0.010, 0.012), Color("#8A7F75"), Basis(), Color("#6E655D"), 8)
+		"hole":
+			# Two bricks are gone and a third is broken: deep and dark inside, light red where it is freshly broken, crumbs below.
+			for b: Array in [[-0.125, -0.052, 0.120, 0.046], [-0.055, 0.046, 0.150, 0.118], [-0.160, -0.030, -0.110, 0.030]]:
+				m.box(Vector3(b[0], b[1], -0.004), Vector3(b[2], b[3], 0.003), Color("#180C0A"), Color("#180C0A"))
+			var shards := [[-0.135, -0.056, 0.35], [-0.080, -0.062, -0.2], [-0.015, -0.058, 0.1], [0.055, -0.064, -0.35], [0.112, -0.050, 0.5], [0.132, 0.000, 1.2], [0.150, 0.060, 1.6], [0.120, 0.122, 0.2], [0.040, 0.126, -0.1], [-0.040, 0.112, 0.4], [-0.072, 0.066, 1.3], [-0.118, 0.052, 0.1], [-0.166, 0.022, 1.1]]
+			for q: Array in shards:
+				m.box(Vector3(-0.034, -0.013, -0.010), Vector3(0.034, 0.013, 0.012), Color("#C96F4C"), Color("#E09470"), Basis(Vector3(0, 0, 1), float(q[2])) * Basis(Vector3.RIGHT, 0.35 + 0.5 * float(q[2])), Vector3(q[0], q[1], 0.002))
+			for i in 14:
+				var at := Vector3(-0.11 + 0.017 * i, -0.600 + 0.004 * (i % 3), 0.05 + 0.045 * sin(i * 2.3))
+				m.box(Vector3(-0.011, -0.007, -0.009), Vector3(0.011, 0.007, 0.009), Color("#B9623F"), Color("#D27C58"), Basis(Vector3.UP, i * 1.1), at)
+		"goat":
+			var coat := Color("#E9E1D0")
+			var spot := Color("#7A5134")
+			m.egg(Vector3(0, 0.50, 0), Vector3(0.125, 0.145, 0.30), coat, Basis(), Color("#D8CDB6"), 16)
+			m.egg(Vector3(0.035, 0.545, -0.12), Vector3(0.110, 0.115, 0.15), spot, Basis(), Color("#6A4530"), 14)
+			m.egg(Vector3(0, 0.62, 0.27), Vector3(0.062, 0.150, 0.080), coat, Basis(Vector3.RIGHT, 0.55), Color("#D8CDB6"), 14)
+			m.egg(Vector3(0, 0.765, 0.385), Vector3(0.050, 0.055, 0.105), spot, Basis(Vector3.RIGHT, 0.42), Color("#6A4530"), 14)
+			m.egg(Vector3(0, 0.725, 0.470), Vector3(0.033, 0.032, 0.036), Color("#E0D2BC"), Basis(), Color("#C9A999"), 10)
+			for s: float in [-1.0, 1.0]:
+				m.egg(Vector3(0.045 * s, 0.785, 0.395), Vector3(0.007, 0.010, 0.011), Color("#1C1512"), Basis(), Color(0, 0, 0, 0), 8)
+				m.egg(Vector3(0.080 * s, 0.775, 0.325), Vector3(0.046, 0.012, 0.022), coat, Basis(Vector3(0, 0, 1), -0.45 * s), Color("#D9B7A6"), 8)
+				var was := Vector3(0.022 * s, 0.815, 0.350)
+				for i in 5:
+					var to := was + Vector3(0.006 * s, 0.026 - 0.005 * i, -0.012 - 0.006 * i)
+					m.rod(was, to, 0.0105 - 0.0016 * i, 0.0090 - 0.0016 * i, Color("#8D8069"), 8)
+					was = to
+			m.rod(Vector3(0, 0.700, 0.440), Vector3(0, 0.620, 0.425), 0.016, 0.003, Color("#EDE6D6"), 8)
+			m.rod(Vector3(0, 0.575, -0.285), Vector3(0, 0.625, -0.345), 0.022, 0.008, coat, 8)
+			m.egg(Vector3(0, 0.60, 0.215), Vector3(0.075, 0.022, 0.085), Color("#B5382E"), Basis(Vector3.RIGHT, 0.55), Color(0, 0, 0, 0), 12)
+		"goat_leg":
+			m.rod(Vector3(0, 0.02, 0), Vector3(0.0, -0.20, 0.006), 0.040, 0.022, Color("#DDD2BC"), 9)
+			m.rod(Vector3(0, -0.20, 0.006), Vector3(0, -0.385, -0.004), 0.021, 0.015, Color("#CFC3AB"), 8)
+			m.rod(Vector3(0, -0.385, -0.004), Vector3(0, -0.425, 0.006), 0.018, 0.022, Color("#3B2F27"), 8)
+	return m.done()
+
+
+static func _glass(m: Clay, full: bool) -> void:
+	var glass := Color("#C9D6D8")
+	m.rod(Vector3(0, -0.045, 0), Vector3(0, -0.035, 0), 0.022, 0.023, glass, 12)
+	m.rod(Vector3(0, -0.035, 0), Vector3(0, 0.022, 0), 0.023, 0.028, Color("#B9793F") if full else Color("#B4C6CA"), 12)
+	m.rod(Vector3(0, 0.022, 0), Vector3(0, 0.045, 0), 0.028, 0.030, glass, 12)
+
+
+static func _bowl(m: Clay, at: Vector3) -> void:
+	m.rod(at + Vector3(0, -0.026, 0), at + Vector3(0, -0.018, 0), 0.030, 0.036, Color("#9FB6BE"), 14)
+	m.rod(at + Vector3(0, -0.018, 0), at + Vector3(0, 0.030, 0), 0.038, 0.070, Color("#D9E2E2"), 16)
+	m.rod(at + Vector3(0, 0.030, 0), at + Vector3(0, 0.036, 0), 0.071, 0.072, Color("#3F7FA0"), 16)
+	m.egg(at + Vector3(0, 0.034, 0), Vector3(0.062, 0.022, 0.062), Color("#F4EFE0"), Basis(), Color("#D9B36A"), 12)
+	for i in 4:
+		m.egg(at + Vector3(cos(i * 1.9) * 0.028, 0.052, sin(i * 1.9) * 0.028), Vector3(0.010, 0.006, 0.010), Color("#C8662E") if i % 2 else Color("#5E8A3C"), Basis(), Color(0, 0, 0, 0), 8)
+
+
+static func _onion(m: Clay, at: Vector3, r: float) -> void:
+	m.egg(at, Vector3(r, r * 0.88, r), Color("#C07A4A"), Basis(), Color("#A85A3C"), 10)
+	m.rod(at + Vector3(0, r * 0.7, 0), at + Vector3(0, r * 1.5, 0), r * 0.30, r * 0.06, Color("#D9A874"), 7)
+
+
+static func _sack(m: Clay, at: Vector3, k: float) -> void:
+	m.egg(at + Vector3(0, 0.17, 0) * k, Vector3(0.150, 0.185, 0.125) * k, Color("#8E3F22"), Basis(), Color("#6E2E1B"), 14)
+	m.rod(at + Vector3(0, 0.33, 0) * k, at + Vector3(0, 0.375, 0) * k, 0.040 * k, 0.030 * k, Color("#C9A24A"), 10)
+	m.rod(at + Vector3(0, 0.375, 0) * k, at + Vector3(0, 0.44, 0) * k, 0.030 * k, 0.062 * k, Color("#B5552F"), 10)
+	# The round shapes press through the net.
+	for i in 16:
+		var a := i * 2.399
+		var y := 0.06 + 0.24 * fmod(i * 0.618, 1.0)
+		var out := sqrt(maxf(0.05, 1.0 - pow((y - 0.17) / 0.185, 2.0)))
+		_onion_skin(m, at + Vector3(cos(a) * 0.138 * out, y, sin(a) * 0.114 * out) * k, 0.030 * k)
+
+
+static func _onion_skin(m: Clay, at: Vector3, r: float) -> void:
+	m.egg(at, Vector3(r, r, r), Color("#A4552C"), Basis(), Color("#7E3B20"), 8)
+
+
+static func _carton(m: Clay, s: Vector3, col: Color) -> void:
+	var h := s * 0.5
+	m.box(-h, h, col, col * 1.10)
+	m.box(Vector3(-h.x - 0.001, h.y - 0.001, -0.022), Vector3(h.x + 0.001, h.y + 0.0012, 0.022), Color("#D9C79A"), Color("#E6D7AE"))
+	m.box(Vector3(-0.022, -h.y * 0.2, h.z - 0.0005), Vector3(0.022, h.y, h.z + 0.0010), Color("#D9C79A"), Color("#D9C79A"))

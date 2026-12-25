@@ -376,10 +376,6 @@ static func book() -> ArrayMesh:
 	return _mesh(v, n, c)
 
 
-static func pen() -> ArrayMesh:
-	return stick(0.14, 0.004, Color("#2A56A8"), Color("#F0F0F0"))
-
-
 ## A small glass of milk tea.
 ## An empty tin of oil or paint, with a stripe.
 static func tin() -> ArrayMesh:

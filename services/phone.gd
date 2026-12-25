@@ -66,7 +66,12 @@ static func share_picture(png: PackedByteArray, question: String) -> bool:
 	return bridge() != null and _bridge.has_method("sharePicture") and _bridge.sharePicture(png, "cricket_%d.png" % int(Time.get_unix_time_from_system()), question)
 
 
+static var wish_scale := 0.0              # pictures and tests ask for large letters here
+
+
 static func text_scale() -> float:
+	if wish_scale > 0.0:
+		return wish_scale
 	return clampf(_bridge.textScale(), 0.85, 2.0) if bridge() != null else 1.0
 
 

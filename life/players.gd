@@ -72,6 +72,11 @@ func _row(i: int, d: Dictionary) -> Control:
 			stars += n
 			part += int(n > 0)
 		v.add_child(Ui.label(Words.say("player_line") % [mini(part + 1, Career.matches().size()), stars], 16, false, Color("#D3DDF2")))
+	# A face, or a grey shape where nobody plays yet.
+	var f := Ui.face("you" if there else "nobody", 48, Ui.GOLD if i == Store.place else Ui.EDGE)
+	if there:
+		Ui.colour_of(f, int(d.get("own_tone", 1)), int(d.get("own_hair", 0)))
+	h.add_child(f)
 	h.add_child(v)
 	var go := Ui.big(Words.say("play" if there else "player_new"), 0 if i == Store.place else 1, 17)
 	go.size_flags_vertical = SIZE_SHRINK_CENTER
@@ -92,7 +97,7 @@ func _row(i: int, d: Dictionary) -> Control:
 		x.pressed.connect(func() -> void:
 			ask.open(Words.say("player_delete") % name_of(i, d), Words.say("player_delete_line"), Words.say("keep"), Words.say("delete"), func() -> void:
 				Store.erase(i)
-				open()))
+				open(), true))
 		h.add_child(x)
 	p.add_child(h)
 	return p

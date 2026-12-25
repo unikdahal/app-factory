@@ -18,8 +18,9 @@ def rgb(h):
 
 
 BRICK, BRICK2, CREAM, ROSE, SAND, OCHRE = map(rgb, ("#B5563C", "#A24A35", "#F0D6A8", "#DE9A78", "#E3B98C", "#E0A04E"))
-WOOD, DARK, TIN, TANK, LEAF, LEAF2 = map(rgb, ("#7A4A38", "#3A2C46", "#C9B4A6", "#4A4560", "#5C7538", "#6A7E3C"))
+WOOD, DARK, TIN, TANK, LEAF, LEAF2 = map(rgb, ("#76503A", "#2F2B33", "#C9B4A6", "#2D2D31", "#5C7538", "#6A7E3C"))
 WHITE, SLATE, PLUM, STONE = map(rgb, ("#F6F0E2", "#8C93AD", "#7B4A62", "#CDA887"))
+BARK, MORTAR, RUBBER, MOSS = map(rgb, ("#6F6152", "#A79C8E", "#232124", "#5F6A40"))
 LIT = np.array([1.06, .985, .88])
 SHADE = np.array([.60, .47, .66])
 LIFT = np.array([.030, .012, .070])
@@ -108,14 +109,19 @@ def window(h, x, y, z, w, t, col, shut, r=None):
     if shut:
         for s in (-1, 1):                                                       # shutters stand open, each at its own angle
             a, k = x + s * (w / 2 + .02), r.uniform(.02, .34)
+            if r.random() < .22:                                                # half closed: it leans over the window
+                e_, zz_ = a - s * w * .36, z + .16 + w * .30
+                q = [(a, y, z + .16), (e_, y, zz_), (e_, y + t, zz_), (a, y + t, z + .16)]
+                h.quad(q if s < 0 else [q[1], q[0], q[3], q[2]], col, two=True, mat=WOODEN)
+                continue
             q = [(a, y, z + .16), (a + s * w * .48, y, z + .16 + k), (a + s * w * .48, y + t, z + .16 + k), (a, y + t, z + .16)]
             h.quad(q if s > 0 else [q[1], q[0], q[3], q[2]], col, two=True, mat=WOODEN)
             for u in np.arange(.14, t - .05, .14):                                # slats
                 e = [(a + s * w * .06, y + u, z + .170 + k * .1), (a + s * w * .42, y + u, z + .170 + k * .88), (a + s * w * .42, y + u + .03, z + .170 + k * .88), (a + s * w * .06, y + u + .03, z + .170 + k * .1)]
                 h.quad(e if s > 0 else [e[1], e[0], e[3], e[2]], col * .62, cast=False, mat=WOODEN)
-        if r.random() < .6:                                                     # a curtain on one side
+        if r.random() < .8:                                                     # a curtain, on one side or all the way
             c = [CREAM, ROSE, MINT, SKYBLUE][r.integers(0, 4)]
-            e = r.uniform(.30, .52) * w
+            e = r.uniform(.30, .52) * w if r.random() < .75 else w
             for i in range(4):
                 q0, q1 = x - w / 2 + e * i / 4, x - w / 2 + e * (i + 1) / 4
                 h.quad([(q0, y, z + .03 + .03 * (i % 2)), (q1, y, z + .03 + .03 * ((i + 1) % 2)), (q1, y + t, z + .03 + .03 * ((i + 1) % 2)), (q0, y + t, z + .03 + .03 * (i % 2))], c * (.72 + .12 * (i % 2)), cast=False, mat=CLOTH)
@@ -157,10 +163,11 @@ def house(m, x, z, yaw, w, d, floors, col, trim, door=True, tank=True, awning=Fa
         h.box((q - 1.2, H, -d + .6), (q + 1.2, H + 2.3, -d + 3.0), col * .97, top=SAND)
         h.box((q - 1.35, H + 2.3, -d + .45), (q + 1.35, H + 2.42, -d + 3.25), trim)
         h.quad([(q - .42, H, -d + 3.01), (q + .42, H, -d + 3.01), (q + .42, H + 1.9, -d + 3.01), (q - .42, H + 1.9, -d + 3.01)], WOOD, cast=False, mat=WOODEN)
-    p = .75                                                                    # wall round the flat roof
+    p = .75                                                                    # wall round the flat roof, one colour, so its corners are closed
+    edge_ = col if r.random() < .5 else trim
     for a, b in [((-w / 2 - .08, H, -.16), (w / 2 + .08, H + p, .10)), ((-w / 2 - .08, H, -d - .1), (w / 2 + .08, H + p, -d + .16)),
-                 ((-w / 2 - .08, H, -d), (-w / 2 + .16, H + p, 0)), ((w / 2 - .16, H, -d), (w / 2 + .08, H + p, 0))]:
-        h.box(a, b, col if r.random() < .5 else trim)
+                 ((-w / 2 - .08, H, -d + .16), (-w / 2 + .16, H + p, -.16)), ((w / 2 - .16, H, -d + .16), (w / 2 + .08, H + p, -.16))]:
+        h.box(a, b, edge_)
     n = max(2, int(w / 2.6))
     at = [(-w / 2 + w * (i + .5) / n) for i in range(n)]
     door_i = r.integers(0, n) if door else -1
@@ -186,6 +193,19 @@ def house(m, x, z, yaw, w, d, floors, col, trim, door=True, tank=True, awning=Fa
         for k in np.linspace(-1.3, 1.3, 9):
             h.box((q + k - .025, fh + .14, .98), (q + k + .025, fh + 1.0, 1.03), DARK, cast=False)
         h.box((q - 1.35, fh + .98, .95), (q + 1.35, fh + 1.05, 1.05), DARK)
+        if seed % 3 == 0:                                                       # plants, or washing over the rail, or a chair
+            for u in (-1.1, -.55, 1.05):
+                pot(h, q + u, fh + .14, .80, seed + int(u * 10), 1.1, BRICK)
+        elif seed % 3 == 1:
+            for u, c in ((-.8, WHITE), (.1, SKYBLUE), (.75, ROSE)):
+                for i in range(3):
+                    a, b = q + u + i * .18, q + u + (i + 1) * .18
+                    h.quad([(a, fh + .38 + .05 * (i % 2), 1.075 + .03 * (i % 2)), (b, fh + .38 + .05 * ((i + 1) % 2), 1.075 + .03 * ((i + 1) % 2)), (b, fh + 1.06, 1.06), (a, fh + 1.06, 1.06)], c * (1 - .08 * (i % 2)), two=True, mat=CLOTH)
+        else:
+            h.box((q + .5, fh + .52, .30), (q + .95, fh + .57, .72), WOOD * 1.2, mat=WOODEN)
+            h.box((q + .5, fh + .57, .28), (q + .95, fh + 1.05, .32), WOOD * 1.2, mat=WOODEN)
+            for u, v in ((.54, .34), (.91, .34), (.54, .68), (.91, .68)):
+                h.box((q + u - .02, fh + .14, v - .02), (q + u + .02, fh + .52, v + .02), WOOD, cast=False, mat=WOODEN)
     details(h, w, d, floors, fh, at, door_i, trim, col, seed)
     if seed % 3 != 2 and seed not in (3, 5):
         q = at[door_i] if door_i >= 0 else at[0]
@@ -210,13 +230,31 @@ def house(m, x, z, yaw, w, d, floors, col, trim, door=True, tank=True, awning=Fa
             for u in (-.5, .5):
                 h.box((q + s - .06, H, e + u - .06), (q + s + .06, H + 1.0, e + u + .06), DARK)
         h.box((q - .8, H + 1.0, e - .8), (q + .8, H + 1.1, e + .8), STONE)
-        h.tube((q, H + 1.1, e), (q, H + 2.3, e), (.72, .66), TANK, 16, mat=METAL)
-        h.tube((q, H + 2.3, e), (q, H + 2.55, e), (.5, .22), TANK, 16, mat=METAL)
+        water_tank(h, q, H + 1.1, e, .72, 1.2)
     if r.random() < .6:                                                          # a dish and a pole
         q = r.uniform(-w / 2 + .6, w / 2 - .6)
-        h.tube((q, H, -.8), (q, H + 2.2, -.8), .03, DARK, 4)
-        h.tube((q, H + 2.0, -.8), (q + .5, H + 2.0, -.8), .02, DARK, 4)
+        e = -d * .72                                                             # at the back edge, thin and grey: nobody looks through it
+        h.tube((q, H, e), (q, H + 2.2, e), .016, TIN * .62, 6, mat=METAL)
+        h.tube((q, H + 2.0, e), (q + .5, H + 2.0, e), .010, TIN * .62, 5, mat=METAL)
     return h, H
+
+
+def water_tank(h, x, y, z, r_, hgt):
+    """Black plastic that has stood in the sun: ribs, a dusty pale top, white lines where the water ran over."""
+    n = 5
+    for i in range(n):
+        a, b = y + hgt * i / n, y + hgt * (i + 1) / n
+        k = 1 - .08 * i / n
+        h.tube((x, a, z), (x, b - .04, z), (r_ * k, r_ * k), TANK * (1 + .10 * i), 18, mat=DUSTY)
+        h.tube((x, b - .04, z), (x, b, z), (r_ * k * 1.035, r_ * k * 1.035), TANK * (1.35 + .12 * i), 18, mat=DUSTY)
+    h.tube((x, y + hgt, z), (x, y + hgt + .20, z), (r_ * .90, r_ * .34), TANK * 2.3, 18, mat=DUSTY)
+    h.tube((x, y + hgt + .20, z), (x, y + hgt + .27, z), (r_ * .30, r_ * .28), TANK * 1.6, 12, cast=False, mat=DUSTY)
+    for a in (.4, .7, 1.3, 2.0):
+        c, s_ = np.cos(a) * r_ * 1.045, np.sin(a) * r_ * 1.045
+        t = np.array([-np.sin(a), 0, np.cos(a)]) * .018
+        o = np.array([x + c, 0, z + s_])
+        lo = y + hgt * (.25 + .15 * np.sin(a * 9))
+        h.quad([o - t + [0, lo, 0], o + t + [0, lo, 0], o + t * 1.6 + [0, y + hgt, 0], o - t * 1.6 + [0, y + hgt, 0]], STONE * .55, two=True, cast=False, mat=DUSTY)
 
 
 def details(h, w, d, floors, fh, at, door_i, trim, col, seed):
@@ -323,7 +361,11 @@ def stain(h, x, y, w, t, col, seed):
 
 def trunk(h, x, y, z, open_=False):
     """Father's trunk: old tin over wood, iron bands, and the lock of brass."""
-    T = np.array([.17, .27, .30])
+    T = np.array([.20, .34, .27])
+    q_ = np.random.default_rng(12)
+    for i in range(22):                                                          # scratches, most of them at the corners
+        a = (-1 if i % 2 else 1) * (.50 - q_.uniform(0, 1) ** 2 * .34); b = q_.uniform(.03, .33); l_ = q_.uniform(.02, .07); u = q_.uniform(-.6, .6)
+        h.quad([(x + a, y + b, z + .283), (x + a + l_, y + b + l_ * u, z + .283), (x + a + l_, y + b + l_ * u + .004, z + .283), (x + a, y + b + .006, z + .283)], T * 2.0 if i % 4 else rgb('#7A4A2C'), two=True, cast=False, mat=METAL)
     h.box((x - .50, y, z - .28), (x + .50, y + .36, z + .28), T, mat=METAL)
     for q in (-.42, 0, .42):
         h.box((x + q - .035, y - .01, z - .295), (x + q + .035, y + .37, z + .295), TIN * .5, mat=METAL)
@@ -353,7 +395,12 @@ def cart(m, x, z, yaw):
     h = Place(m, x, z, yaw)
     for a in (-.62, .62):
         for b in (-.40, .40):
-            h.tube((a, .26, b - .03), (a, .26, b + .03), .26, DARK * .9, 12, mat=METAL)
+            t = np.linspace(0, 2 * np.pi, 15)
+            for p, q in zip(t[:-1], t[1:]):
+                h.tube((a + .245 * np.cos(p), .26 + .245 * np.sin(p), b), (a + .245 * np.cos(q), .26 + .245 * np.sin(q), b), .028, RUBBER, 5, mat=DUSTY)
+            for p in np.arange(0, np.pi, np.pi / 4):
+                h.tube((a - .23 * np.cos(p), .26 - .23 * np.sin(p), b), (a + .23 * np.cos(p), .26 + .23 * np.sin(p), b), .009, TIN * .7, 4, cast=False, mat=METAL)
+            h.tube((a, .26, b - .05), (a, .26, b + .05), .035, TIN * .5, 8, cast=False, mat=METAL)
     h.box((-1.05, .62, -.55), (1.05, .72, .55), WOOD * 1.1, mat=WOODEN)
     for b in (-.55, .52):
         h.box((-1.05, .72, b), (1.05, .86, b + .03), WOOD, mat=WOODEN)
@@ -393,16 +440,59 @@ def shoes(h, x, z, col, y=0.0, turn=.1):
 
 
 def dog(m, x, z, yaw, col):
-    """It sleeps in the shade."""
+    """It lies in the shade with its head up: ears, a long nose, the tail round its side."""
+    import solid as F
     h = Place(m, x, z, yaw)
-    h.tube((-.30, .11, 0), (.24, .12, 0), (.11, .125), col, 10, mat=CLOTH)
-    h.tube((.24, .12, 0), (.46, .10, .10), (.085, .060), col, 9, mat=CLOTH)
-    h.tube((.46, .10, .10), (.60, .055, .15), (.058, .030), col * .9, 8, mat=CLOTH)
-    for q in (.03, .15):
-        h.quad([(.42, .15, .05 + q), (.36, .13, .08 + q), (.40, .07, .10 + q)], col * .7, two=True, cast=False, mat=CLOTH)
-    for a, b in ((-.22, .16), (.14, .17)):
-        h.tube((a, .06, .06), (a + .18, .03, b + .08), (.045, .028), col * .95, 7, mat=CLOTH)
-    h.tube((-.30, .10, 0), (-.52, .035, .16), (.030, .014), col * .85, 6, cast=False, mat=CLOTH)
+    def f(p):
+        q = F.mir(p)
+        d = F.cone(p, (0, .16, -.26), (0, .19, .20), .125, .13, (1, .95, 1))
+        d = F.su(d, F.ell(q, (.11, .11, -.27), (.09, .11, .15)), .05)
+        d = F.su(d, F.cone(p, (0, .24, .22), (0, .42, .33), .085, .062), .06)
+        d = F.su(d, F.ell(p, (0, .475, .36), (.070, .066, .085)), .03)
+        d = F.su(d, F.cone(p, (0, .458, .40), (0, .435, .525), .043, .026), .025)
+        d = F.su(d, F.cone(q, (.040, .52, .33), (.066, .600, .315), .026, .008, (1, 1, .55)), .012)
+        d = F.su(d, F.cone(q, (.09, .12, .20), (.085, .035, .30), .048, .034), .04)
+        d = F.su(d, F.cone(q, (.085, .034, .30), (.080, .030, .52), .032, .030), .02)
+        d = F.su(d, F.cone(q, (.17, .045, -.24), (.17, .032, -.05), .040, .030), .03)
+        d = F.su(d, F.cone(p, (0, .12, -.38), (.16, .040, -.46), .028, .022), .02)
+        return F.su(d, F.cone(p, (.16, .040, -.46), (.30, .035, -.33), .022, .012), .02)
+    def paint(c):
+        if c[2] > .515 and c[1] > .40:
+            return np.array([.08, .06, .06])
+        belly = np.clip((.10 - c[1]) * 9, 0, 1) if c[2] < .25 else 0
+        return (col * (1 - .35 * belly) + WHITE * .30 * belly) * (.78 if c[1] > .555 else 1)
+    _solid(m, h, f, (-.35, -.02, -.62), (.40, .66, .60), .017, 700, paint)
+    for s_ in (-1, 1):
+        h.tube((s_ * .050, .487, .432), (s_ * .056, .488, .440), (.011, .007), np.array([.05, .04, .04]), 7, cast=False, mat=METAL)
+
+
+def low_wall(m, x, z, yaw, w, seed):
+    """An old garden wall, half fallen."""
+    h, q = Place(m, x, z, yaw), np.random.default_rng(seed)
+    n = int(w / .5)
+    for i in range(n):
+        t = .75 + .30 * np.sin(i * .7 + seed) - (.4 if i > n - 3 else 0)
+        h.box((-w / 2 + i * .5, 0, -.14), (-w / 2 + (i + 1) * .5, t, .14), [CREAM, ROSE, STONE][seed % 3] * q.uniform(.80, .92), top=MORTAR, mat=PLASTER if i % 4 else BRICKS)
+
+
+def heap(m, x, z, yaw, r_, col, seed):
+    """Sand or gravel that a builder has left, with his shovel in it."""
+    import solid as F
+    h = Place(m, x, z, yaw)
+    q = np.random.default_rng(seed).uniform(-1, 1, (4, 2)) * r_ * .45
+    f = lambda p: F.su(F.su(F.ell(p, (0, -.05, 0), (r_, r_ * .62, r_ * .9)), F.ell(p, (q[0, 0], 0, q[0, 1]), (r_ * .6, r_ * .5, r_ * .6)), .2), F.ell(p, (q[1, 0], 0, q[1, 1]), (r_ * .7, r_ * .36, r_ * .6)), .2)
+    _solid(m, h, f, (-r_ * 1.3, -.02, -r_ * 1.3), (r_ * 1.3, r_ * .9, r_ * 1.3), r_ * .07, 420, lambda c: col * (.9 + .1 * np.sin(c[0] * 9)))
+    h.tube((.25 * r_, .35 * r_, 0), (.55 * r_, 1.35, .1), .018, WOOD * 1.3, 6, mat=WOODEN)
+
+
+def pump(m, x, z, yaw):
+    """The hand pump of the street, and the wet place in front of it."""
+    h, c = Place(m, x, z, yaw), np.array([.22, .42, .36])
+    h.box((-.55, 0, -.55), (.55, .10, .75), MORTAR, mat=CONCRETE)
+    h.tube((0, .10, 0), (0, .85, 0), .055, c, 10, mat=METAL); h.tube((0, .85, 0), (0, 1.12, 0), (.085, .075), c, 10, mat=METAL)
+    h.tube((0, .78, .04), (0, .74, .30), .030, c, 8, mat=METAL); h.tube((0, .74, .30), (0, .66, .33), .030, c, 8, cast=False, mat=METAL)
+    h.tube((0, 1.10, 0), (0, 1.02, -.75), .018, c * 1.2, 6, mat=METAL)
+    h.tube((.02, .10, .33), (.02, .38, .33), (.13, .17), SKYBLUE * .8, 12, mat=METAL)
 
 
 def edges(m):
@@ -425,6 +515,45 @@ def edges(m):
         bench(h, 1.2, 2.8, .1)
     for x, z, a in ((7.2, -32.9, 0), (7.6, -32.7, 1), (-6.9, -32.8, 2)):
         shoes(Place(m, x, z, a), 0, 0, [WHITE, BRICK, SLATE][a])
+    # Something stands every few steps, all round, so that the ground is a place and not a plain.
+    for x, z, w, k in ((-25.2, 21.8, 4.5, 0), (24.6, 22.6, 5.0, 1), (31.8, -16.4, 3.5, 2), (-33.4, 3.6, 3.0, 3), (-3.8, 33.6, 5.0, 4), (15.6, 30.4, 3.5, 5)):
+        low_wall(m, x, z, np.arctan2(-x, -z), w, k)
+    heap(m, 27.4, 18.6, .3, 1.15, OCHRE * .92, 1); heap(m, -30.2, -15.9, 1.0, .95, MORTAR * .85, 2); heap(m, -14.6, 30.2, 2.0, 1.25, OCHRE * .85, 3)
+    pump(m, 33.0, -2.2, -1.5); pump(m, -24.6, -24.2, .7)
+    scooter(m, 21.0, 26.6, 2.4, MINT * .8); scooter(m, 32.6, 11.2, -1.4, np.array([.20, .34, .52]))
+    for x, z in ((-33.2, -5.4), (30.4, -14.6), (8.8, 32.8), (-28.4, 18.0)):
+        h = Place(m, x, z, .4)
+        for i, c in enumerate((SKYBLUE * .55, BRICK * .8, SKYBLUE * .5)[: 2 + int(x > 0)]):
+            h.tube((i * .66, 0, .12 * (i % 2)), (i * .66, .86, .12 * (i % 2)), (.30, .30), c, 14, mat=METAL)
+            for y in (.28, .58):
+                h.tube((i * .66, y, .12 * (i % 2)), (i * .66, y + .03, .12 * (i % 2)), .312, c * .8, 14, cast=False, mat=METAL)
+    # Bottles, paper and an old tyre in the grass.
+    r_ = np.random.default_rng(88)
+    for i in range(34):
+        a, R = r_.uniform(0, 6.28), r_.uniform(32.6, 34.6)
+        h = Place(m, R * np.sin(a), -R * np.cos(a), r_.uniform(0, 6))
+        if abs(R * np.sin(a)) < 5 and np.cos(a) > 0:
+            continue
+        if i % 3 == 0:
+            h.tube((0, .035, -.09), (0, .035, .07), .035, [SKYBLUE, MINT, WHITE][i % 9 // 3] * .9, 8, cast=False, mat=METAL); h.tube((0, .035, .07), (0, .035, .13), (.030, .012), WHITE, 7, cast=False)
+        elif i % 3 == 1:
+            h.quad([(-.10, .012, -.07), (.09, .03, -.08), (.11, .014, .07), (-.08, .05, .08)], WHITE * .92, two=True, cast=False, mat=CLOTH)
+        else:
+            stone(m, R * np.sin(a) + .3, -R * np.cos(a), .10, 4000 + i)
+    for x, z in ((-26.6, 20.6), (30.9, 16.9)):
+        h = Place(m, x, z, .8); t = np.linspace(0, 2 * np.pi, 15)
+        for a, b in zip(t[:-1], t[1:]):
+            h.tube((.27 * np.cos(a), .08, .27 * np.sin(a)), (.27 * np.cos(b), .08, .27 * np.sin(b)), .078, RUBBER, 7, mat=DUSTY)
+    # The edge of the field: painted stones and a few bricks, as streets do it.
+    for i in range(64):
+        a = 2 * np.pi * i / 64 + .02 * np.sin(i * 5)
+        x, z = 32.0 * np.sin(a), -32.0 * np.cos(a)
+        h = Place(m, x, z, a + .6 * np.sin(i * 3.1))
+        if i % 5 == 2:
+            h.box((-.12, 0, -.055), (.12, .075, .055), BRICK * .9, cast=False, mat=CONCRETE)
+        else:
+            k = .085 + .03 * np.sin(i * 7)
+            h.tube((0, -.01, 0), (0, k * .75, 0), (k * 1.25, k * .85), WHITE * (.86 + .08 * np.sin(i)), 7, cast=False, mat=CONCRETE)
     # A barrel, sacks, a ladder against a wall.
     for x, z in ((-28.2, -20.0), (33.0, 6.0), (-31.9, 12.4)):
         h = Place(m, x, z, .3)
@@ -499,11 +628,16 @@ def scene_things(m):
     h.box((.80, 1.12, .02), (1.08, 1.46, .14), np.array([.70, .16, .12]), cast=False, mat=METAL)
     h.box((.83, 1.36, .14), (1.05, 1.385, .150), DARK * .5, cast=False, mat=METAL)
     h.box((.80, 1.46, 0), (1.08, 1.485, .17), np.array([.60, .13, .10]), cast=False, mat=METAL)
-    for q, y, k in ((-1.55, 1.55, .42), (2.85, 1.30, .36)):
-        n = 12
-        h.quad([(q + k * (1 + .30 * np.sin(3.1 * i + y)) * np.cos(2 * np.pi * i / n), y + .75 * k * (1 + .28 * np.sin(2.3 * i)) * np.sin(2 * np.pi * i / n), .014) for i in range(n)], CREAM * .86, cast=False)
-    for a, b in (((-1.35, 1.92), (-1.18, 2.30)), ((-1.18, 2.30), (-1.26, 2.62)), ((2.72, 1.60), (2.58, 1.95))):
-        h.quad([(a[0], a[1], .016), (a[0] + .018, a[1], .016), (b[0] + .012, b[1], .016), (b[0], b[1], .016)], DARK, cast=False)
+    # A paper kite with a tail on a nail: somebody has made it here.
+    kx, ky = -1.50, 1.85
+    h.quad([(kx - .24, ky, .03), (kx, ky - .30, .03), (kx, ky + .30, .03)], np.array([.86, .30, .22]), two=True, cast=False, mat=CLOTH)
+    h.quad([(kx, ky - .30, .03), (kx + .24, ky, .03), (kx, ky + .30, .03)], OCHRE * 1.12, two=True, cast=False, mat=CLOTH)
+    for i in range(6):
+        a, b = kx + .03 * np.sin(i * 1.4), kx + .03 * np.sin((i + 1) * 1.4)
+        h.quad([(b - .010, ky - .30 - (i + 1) * .10, .03), (b + .010, ky - .30 - (i + 1) * .10, .03), (a + .010, ky - .30 - i * .10, .03), (a - .010, ky - .30 - i * .10, .03)], WHITE, two=True, cast=False, mat=CLOTH)
+        if i % 2:
+            h.quad([(b - .06, ky - .36 - i * .10, .034), (b, ky - .33 - i * .10, .034), (b - .06, ky - .30 - i * .10, .034)], SKYBLUE, two=True, cast=False, mat=CLOTH)
+            h.quad([(b + .06, ky - .36 - i * .10, .034), (b, ky - .33 - i * .10, .034), (b + .06, ky - .30 - i * .10, .034)], SKYBLUE, two=True, cast=False, mat=CLOTH)
     # The roof: an antenna, a blanket over the wall, a candle in a glass.
     h, y = Place(m, -8.6, -37.5, .18), 6.3
     h.tube((-2.35, y, -4.9), (-2.35, y + 2.5, -4.9), .022, TIN * .7, 6, mat=METAL)
@@ -568,8 +702,7 @@ def roof(m, s):
         for b in (-.5, .5):
             h.box((3.4 + a - .06, y, -6.6 + b - .06), (3.4 + a + .06, y + .9, -6.6 + b + .06), DARK)
     h.box((2.7, y + .9, -7.3), (4.1, y + 1.0, -5.9), STONE)
-    h.tube((3.4, y + 1.0, -6.6), (3.4, y + 2.1, -6.6), (.66, .61), TANK, 18, mat=METAL)
-    h.tube((3.4, y + 2.1, -6.6), (3.4, y + 2.3, -6.6), (.48, .20), TANK, 18, mat=METAL)
+    water_tank(h, 3.4, y + 1.0, -6.6, .66, 1.1)
     for i, (a, b) in enumerate([(-3.9, -.55), (-3.4, -.52), (-2.95, -.58), (3.0, -.55), (3.5, -.52), (4.0, -.6), (-1.7, -7.4), (-1.1, -7.45), (.2, -7.4)]):
         pot(h, a, y, b, i, .9 + .25 * (i % 3) / 2, [TIN, BRICK, OCHRE][i % 3])
     # the pole with the lamp
@@ -600,7 +733,7 @@ def shop(m):
         h.tube((x, 1.54, .18), (x, 1.80, .18), .115, c, 12, mat=METAL)
         h.tube((x, 1.80, .18), (x, 1.86, .18), .10, BRICK, 12, cast=False, mat=METAL)
     h.box((.15, 1.45, .02), (.95, 2.02, .42), DARK * .8, mat=WOODEN)                                         # the one television of the street
-    h.quad([(.21, 1.52, .425), (.76, 1.52, .425), (.76, 1.96, .425), (.21, 1.96, .425)], DARK, lit=False, cast=False)
+    h.quad([(.21, 1.52, .425), (.76, 1.52, .425), (.76, 1.96, .425), (.21, 1.96, .425)], np.array([.10, .45, .95]), cast=False, mat=GLASS)
     h.box((.05, 1.40, .02), (1.05, 1.45, .46), WOOD, mat=WOODEN)
     bench(h, .75, 2.65, 1.75)
     bench(h, -2.4, -.6, 2.35)
@@ -611,7 +744,7 @@ def shop(m):
     bulb(h, .15, 2.0, 1.15, .75)
     for i in range(9):                                                                                         # a string of small flags
         a = -4.2 + i * 1.0
-        h.quad([(a, 2.05, 1.52), (a + .34, 2.05, 1.52), (a + .17, 1.78, 1.52)], [ROSE, OCHRE, WHITE, SLATE][i % 4], two=True, cast=False, mat=CLOTH)
+        h.quad([(a, 2.62, 1.58), (a + .34, 2.62, 1.58), (a + .17, 2.38, 1.60)], [ROSE, OCHRE, WHITE, SLATE][i % 4], two=True, cast=False, mat=CLOTH)
 
 
 def doorstep(m):
@@ -627,7 +760,13 @@ def doorstep(m):
     h.box((1.50, .82, .61), (1.56, .98, .69), DARK * .9, mat=METAL)
     h.tube((1.97, .98, .65), (2.00, .98, .65), .085, TIN, 14, mat=METAL)
     h.quad([(1.18, .745, .40), (1.62, .745, .40), (1.62, .745, .92), (1.18, .745, .92)], WHITE, cast=False, mat=CLOTH)
-    h.quad([(1.18, .30, .945), (1.62, .24, .955), (1.62, .745, .945), (1.18, .745, .945)], WHITE, two=True, mat=CLOTH)
+    n = 8
+    for i in range(n):                                                          # it hangs over the edge in folds
+        a, b = 1.18 + .44 * i / n, 1.18 + .44 * (i + 1) / n
+        za, zb = .045 * (.5 + .5 * np.sin(i * 1.9)), .045 * (.5 + .5 * np.sin((i + 1) * 1.9))
+        la, lb = .32 - .05 * np.sin(i * .9), .32 - .05 * np.sin((i + 1) * .9)
+        h.quad([(a, la, .955 + za), (b, lb, .955 + zb), (b, .725, .952), (a, .725, .952)], WHITE * (.97 - .07 * (i % 2)), two=True, mat=CLOTH)
+        h.quad([(a, .725, .952), (b, .725, .952), (b, .746, .925), (a, .746, .925)], WHITE, cast=False, mat=CLOTH)
     bench(h, -2.75, -1.15, .55)
     for i, (a, b) in enumerate([(-.98, .30), (.98, .30), (-3.2, .35), (3.0, .35), (3.45, .4)]):
         pot(h, a, 0, b, 20 + i, 1.0 + .3 * (i % 2), [BRICK, TIN, OCHRE][i % 3])
@@ -660,9 +799,16 @@ def blob(m, c, r, col, seed, flat=.8, sway=0.0, n=2, dark=None):
 def tree(m, x, z, s, seed, leaf=LEAF):
     r = np.random.default_rng(seed)
     h = Place(m, x, z, 0)
-    h.tube((0, 0, 0), (.1 * s, 2.3 * s, .05), (.30 * s, .20 * s), WOOD, 9, mat=WOODEN)
+    c = BARK * r.uniform(.9, 1.1)
+    for (y0, r0), (y1, r1) in (((0, .46), (.22, .33)), ((.22, .33), (.8, .27)), ((.8, .27), (1.6, .235)), ((1.6, .235), (2.35, .20))):
+        lean_ = lambda y: (.1 * s * (y / 2.3) + .05 * s * np.sin(y * 2.1 + seed), y * s, .05 * s * np.sin(y * 1.7))
+        h.tube(lean_(y0), lean_(y1), (r0 * s, r1 * s), c, 11, mat=WOODEN)
+    for a in r.uniform(0, 6.28) + np.array([0, 2.3, 4.0]):                       # roots
+        h.tube((.24 * s * np.cos(a), .20 * s, .24 * s * np.sin(a)), (.85 * s * np.cos(a + .2), -.03, .85 * s * np.sin(a + .2)), (.13 * s, .035 * s), c * .95, 7, mat=WOODEN)
     for a in r.uniform(0, 6.28, 4):
-        h.tube((.1 * s, 2.1 * s, 0), (1.3 * s * np.cos(a), 3.6 * s, 1.3 * s * np.sin(a)), (.15 * s, .07 * s), WOOD, 6, mat=WOODEN)
+        end = np.array([1.3 * s * np.cos(a), 3.6 * s, 1.3 * s * np.sin(a)])
+        h.tube((.1 * s, 2.1 * s, 0), end, (.15 * s, .05 * s), c, 7, mat=WOODEN)
+        blob(m, np.array([x, 0, z]) + end, .55 * s, leaf, seed * 7 + int(a * 10), .8, sway=.2)          # no branch ends in a cut
     for i in range(7):
         a = i * 2.4 + r.uniform(0, .5)
         q = (0 if i == 0 else r.uniform(1.1, 1.8)) * s
@@ -681,12 +827,15 @@ def wire(m, a, b, sag, th=.011, col=SLATE * .62):
     return pts
 
 
-def pole(m, x, z, hgt=7.2):
+def pole(m, x, z, hgt=7.2, lamp=None):
     h = Place(m, x, z, 0)
     h.tube((0, 0, 0), (0, hgt, 0), (.14, .09), STONE * .9, 6)
     h.box((-.9, hgt - .7, -.05), (.9, hgt - .58, .05), WOOD)
     for q in (-.8, 0, .8):
         h.tube((q, hgt - .58, 0), (q, hgt - .36, 0), .05, WHITE, 5)
+    if lamp:                                                                     # an arm over the ground, a tin hat, a warm bulb
+        h.tube((0, 5.7, 0), (lamp[0], 5.9, lamp[1]), .025, TIN * .5, 6, mat=METAL)
+        bulb(h, lamp[0], 5.62, lamp[1], .28)
     return [np.array([x + q, hgt - .36, z]) for q in (-.8, 0, .8)]
 
 
@@ -699,20 +848,33 @@ def washing(m, a, b, seed):
         wd, ht = r.uniform(.6, 1.3), r.uniform(.7, 1.35)
         e = min(s + wd / L, .97)
         col = [ROSE, WHITE, OCHRE, SLATE, PLUM, CREAM][r.integers(0, 6)]
-        n = 4
+        n, kind = 6, r.integers(0, 3)                                             # a sheet, a long cloth, a shirt on two pegs
+        if kind == 1:
+            ht = min(1.9, ht * 1.6); e = min(e, s + .55 / L)
+        elif kind == 2:
+            ht = .78; e = min(e, s + .82 / L)
+        along = np.array(b) - np.array(a); side = np.cross(along / L, [0, 1, 0]); side /= np.linalg.norm(side)
+        f0 = r.uniform(0, 6)
+        def at(u, j):
+            t = np.array([np.interp(s + (e - s) * u, np.linspace(0, 1, 13), pts[:, k]) for k in range(3)])
+            hang = np.sin(np.pi * u * 2 + f0) * .5 + np.sin(np.pi * u * 5 + f0 * 2) * .5
+            low = ht * j / 3 * (1 + (.05 * np.sin(u * 7 + f0) if j == 3 else 0)) + (.05 * np.sin(np.pi * u) if j else .025 * np.sin(np.pi * u))
+            return t + side * hang * .075 * j / 3 - np.array([0, low, 0])
         for i in range(n):
-            u0, u1 = s + (e - s) * i / n, s + (e - s) * (i + 1) / n
-            t0, t1 = [np.array([np.interp(u, np.linspace(0, 1, 13), pts[:, k]) for k in range(3)]) for u in (u0, u1)]
+            if kind == 2 and i in (0, n - 1):                                    # sleeves
+                u0, u1 = i / n, (i + 1) / n
+                p = [at(u0, 0) - [0, .02, 0], at(u1, 0), at(u1, 0) - [0, .26, 0], at(u0, 0) - [0, .34, 0]]
+                m.poly(p[::-1], col * .95, sway=[.35, .3, .05, .05], two=True)
+                continue
             for j in range(3):
-                d0, d1 = np.array([0, ht * j / 3, 0]), np.array([0, ht * (j + 1) / 3, 0])
-                m.poly([t0 - d1, t1 - d1, t1 - d0, t0 - d0], col, sway=[(j + 1) / 3, (j + 1) / 3, j / 3, j / 3], two=True, lit=i % 2 == 0)
+                m.poly([at(i / n, j + 1), at((i + 1) / n, j + 1), at((i + 1) / n, j), at(i / n, j)], col * (.94 + .06 * (i % 2)), sway=[(j + 1) / 3, (j + 1) / 3, j / 3, j / 3], two=True, lit=i % 2 == 0)
         s = e + r.uniform(.02, .08)
 
 
 def scooter(m, x, z, yaw, col=ROSE):
     h = Place(m, x, z, yaw)
     for q in (-.62, .62):
-        h.tube((q, .24, -.07), (q, .24, .07), .24, DARK, 12)
+        h.tube((q, .24, -.07), (q, .24, .07), .24, RUBBER, 14, mat=DUSTY)
         h.tube((q, .24, -.08), (q, .24, .08), .12, TIN, 8)
     h.box((-.95, .34, -.17), (-.25, .72, .17), col)
     h.box((-.95, .72, -.15), (-.10, .84, .15), DARK)
@@ -761,7 +923,7 @@ def climber(m, h, x, top, w, col, seed, long=2.6):
         u, t = q.uniform(-1, 1), q.uniform(0, 1) ** 1.6
         y = top + .75 - t * long * (1 - .55 * u * u) * q.uniform(.7, 1.1)
         p = h.w([(x + u * w / 2 * (1 - .25 * t), y, .18 + .22 * (1 - t) * q.uniform(.4, 1))])[0]
-        blob(m, p, .44 - .16 * t, LEAF * .85 if i % 4 == 0 else (col if i % 2 else PINK2 if col is PINK else col * .88), seed * 31 + i, .85, sway=.05 + .12 * t)
+        blob(m, p, .40 - .22 * t, LEAF * (.75 + .3 * q.random()) if i % 5 < 2 else (col * .92 if i % 2 else PINK2 if col is PINK else col * .88), seed * 31 + i, .85, sway=.05 + .12 * t)
 
 
 def cycle(m, x, z, yaw, col):
@@ -769,7 +931,7 @@ def cycle(m, x, z, yaw, col):
     for q in (-.52, .52):
         t = np.linspace(0, 2 * np.pi, 17)
         for a, b in zip(t[:-1], t[1:]):
-            h.tube((q + .33 * np.cos(a), .34 + .33 * np.sin(a), 0), (q + .33 * np.cos(b), .34 + .33 * np.sin(b), 0), .017, DARK * .8, 4, mat=METAL)
+            h.tube((q + .33 * np.cos(a), .34 + .33 * np.sin(a), 0), (q + .33 * np.cos(b), .34 + .33 * np.sin(b), 0), .017, RUBBER, 4, mat=DUSTY)
         for a in np.arange(0, np.pi, np.pi / 5):
             h.tube((q - .32 * np.cos(a), .34 - .32 * np.sin(a), 0), (q + .32 * np.cos(a), .34 + .32 * np.sin(a), 0), .004, TIN, 3, cast=False, mat=METAL)
     for a, b in (((-.52, .34), (-.16, .80)), ((-.52, .34), (-.05, .32)), ((-.05, .32), (-.20, .90)), ((-.05, .32), (.36, .80)), ((-.18, .82), (.36, .84)), ((.52, .34), (.34, .96))):
@@ -782,7 +944,7 @@ def rickshaw(m, x, z, yaw):
     """Three wheels, a yellow roof, a horn that everybody knows."""
     h, G, Y = Place(m, x, z, yaw), np.array([.13, .36, .24]), np.array([.93, .72, .17])
     for a, b in ((-.95, -.55), (-.95, .55), (1.05, 0)):
-        h.tube((a, .22, b - .06), (a, .22, b + .06), .22, DARK * .7, 14, mat=METAL)
+        h.tube((a, .22, b - .06), (a, .22, b + .06), .22, RUBBER, 14, mat=DUSTY)
         h.tube((a, .22, b - .065), (a, .22, b + .065), .10, TIN, 10, mat=METAL)
     h.box((-1.30, .26, -.64), (.45, .86, .64), G, mat=METAL)
     h.box((-1.30, .80, -.655), (.45, .88, .655), Y, cast=False, mat=METAL)
@@ -813,9 +975,19 @@ def block(m, x, z, yaw, w, d, H, col, seed):
                 q, y = -w / 2 + w * (i + .5) / n, f * 3 + 1.0
                 h.box((q - .62, y - .1, 0), (q + .62, y + 1.4, .06), WHITE * .85, cast=False)
                 h.quad([(q - .5, y, .065), (q + .5, y, .065), (q + .5, y + 1.3, .065), (q - .5, y + 1.3, .065)], DARK, lit=False, cast=False)
+    if seed % 3 == 0 and H > 8:                                                  # every third one has balconies and stairs up to the roof
+        for f in range(1, int(H / 3)):
+            q = -w / 2 + w * ((f * 2 + seed) % n + .5) / n
+            h.box((q - 1.1, f * 3 + .75, 0), (q + 1.1, f * 3 + .9, .9), col * .8, cast=False)
+            h.box((q - 1.1, f * 3 + .9, .82), (q + 1.1, f * 3 + 1.5, .9), col * .62, cast=False)
+        h.box((w * .12, H + .5, -d + 1), (w * .12 + 2.4, H + 2.9, -d + 4), col * .94, top=SAND, cast=False)
+    elif seed % 3 == 1:                                                          # and some a big painted wall
+        h.quad([(-w * .36, H - 2.6, .08), (w * .10, H - 2.6, .08), (w * .10, H - .7, .08), (-w * .36, H - .7, .08)], [OCHRE, SKYBLUE * .8, BRICK, MINT * .8][seed % 4], cast=False)
+        h.quad([(-w * .25 + .62 * np.cos(i * .449), H - 1.65 + .62 * np.sin(i * .449), .10) for i in range(14)], WHITE * .95, cast=False)
+        h.quad([(-w * .10, H - 1.9, .10), (w * .06, H - 1.9, .10), (w * .06, H - 1.4, .10), (-w * .10, H - 1.4, .10)], WHITE * .9, cast=False)
     if r.random() < .6:
         q = r.uniform(-w / 3, w / 3)
-        h.tube((q, H + .5, -d / 2), (q, H + 2.0, -d / 2), (.8, .72), TANK, 12, cast=False, mat=METAL)
+        h.tube((q, H + .5, -d / 2), (q, H + 2.0, -d / 2), (.8, .72), TANK * 1.3, 12, cast=False, mat=DUSTY)
 
 
 def crate(m, x, z, yaw, s=.36, y=0, col=OCHRE):
@@ -826,32 +998,54 @@ def crate(m, x, z, yaw, s=.36, y=0, col=OCHRE):
             h.quad([(-s / 2, y + s * .8 * k - .02, zf), (s / 2, y + s * .8 * k - .02, zf), (s / 2, y + s * .8 * k + .02, zf), (-s / 2, y + s * .8 * k + .02, zf)], WOOD, cast=False)
 
 
+def _solid(m, h, f, lo, hi, cell, count, paint, sway=None):
+    import solid as F
+    v, n, t = F.mesh_of(f, lo, hi, cell, count)
+    w = h.w(v)
+    for a in t:
+        q = v[a]
+        m.poly(w[a], paint(q.mean(0)), nrm=n[a] @ h.r.T, mat=DUSTY, sway=None if sway is None else sway(q), keep=False)
+
+
 def cow(m, x, z, yaw):
-    from skimage.measure import marching_cubes
-    import fast_simplification
+    """Soft grey, a dark face, a bell. Her knees are bent a little, she has been standing here since the morning."""
     import solid as F
     def f(p):
         q = F.mir(p)
-        d = F.cone(p, (0, 1.02, -.62), (0, 1.0, .52), .30, .29, (1, 1.1, 1))
-        d = F.su(d, F.cone(p, (0, 1.12, .55), (0, 1.38, .98), .17, .12), .12)
-        d = F.su(d, F.cone(p, (0, 1.40, 1.0), (0, 1.16, 1.34), .125, .075), .05)
-        d = F.su(d, F.cone(q, (.08, 1.44, .98), (.25, 1.42, .94), .035, .045, (1, .7, 1)), .02)
-        d = F.su(d, F.ell(p, (0, 1.30, .28), (.12, .14, .16)), .08)
-        for zz in (.42, -.62):
-            d = F.su(d, F.cone(q, (.17, .85, zz), (.16, .02, zz + .02), .10, .052), .06)
-        return F.su(d, F.cone(p, (0, 1.15, -.90), (0, .55, -1.0), .03, .03), .03)
-    v, n, t = F.mesh_of(f, (-.5, -.05, -1.2), (.5, 1.7, 1.55), .03, 900)
+        d = F.cone(p, (0, 1.00, -.62), (0, 1.0, .46), .30, .28, (1, 1.12, 1))
+        d = F.su(d, F.ell(p, (0, .88, -.05), (.27, .24, .42)), .10)                                     # the belly
+        d = F.su(d, F.ell(q, (.13, 1.16, -.72), (.13, .13, .16)), .08)                                  # hips
+        d = F.su(d, F.cone(p, (0, 1.10, .50), (0, 1.36, .96), .175, .125), .12)
+        d = F.su(d, F.cone(p, (0, .95, .62), (0, 1.12, .86), .05, .06), .10)                            # loose skin at the neck
+        d = F.su(d, F.cone(p, (0, 1.42, 1.0), (0, 1.17, 1.32), .118, .078), .05)
+        d = F.su(d, F.cone(q, (.09, 1.47, .98), (.27, 1.42, .93), .028, .050, (1, .6, 1)), .02)
+        d = F.su(d, F.ell(p, (0, 1.29, .26), (.11, .15, .16)), .08)
+        for zz, k in ((.40, .05), (-.62, -.07)):
+            d = F.su(d, F.cone(q, (.17, .84, zz), (.165, .44, zz + k), .105, .058), .07)
+            d = F.su(d, F.cone(q, (.165, .44, zz + k), (.16, .09, zz + .01), .056, .042), .03)
+            d = F.su(d, F.cone(q, (.16, .09, zz + .01), (.16, .02, zz + .03), .052, .062), .02)
+        return F.su(d, F.cone(p, (0, 1.12, -.90), (0, .52, -1.0), .028, .024), .03)
     h = Place(m, x, z, yaw)
-    w = h.w(v)
-    for a in t:
-        c = v[a].mean(0)
-        patch = np.sin(c[0] * 7 + 1) + np.sin(c[1] * 5) + np.sin(c[2] * 6 + 2) > 1.15
-        # Tail and ears move, the head a little: it chews.
-        q = v[a]
-        sw = np.clip((-.93 - q[:, 2]) * 6, 0, 1) * np.clip((1.15 - q[:, 1]) * 1.6, 0, 1) * .8 + np.clip((np.abs(q[:, 0]) - .13) * 6, 0, 1) * (q[:, 2] > .85) * .22 + np.clip((q[:, 2] - .95) * 2, 0, 1) * .10
-        m.poly(w[a], WOOD * 1.1 if patch else WHITE, nrm=n[a] @ h.r.T, mat=CLOTH, sway=sw)
+    base, dark = rgb("#C9C0B4"), rgb("#6E645C")
+    def paint(c):
+        if c[1] < .075:
+            return rgb("#3A322C")                                                                       # hooves
+        k = np.sin(c[0] * 6 + 1) + np.sin(c[1] * 5) + np.sin(c[2] * 5 + 2)
+        k = np.clip((k - .7) / .5, 0, 1)
+        col = base * (1 - k) + dark * k
+        if c[2] > 1.18 and c[1] < 1.34:
+            col = rgb("#4E4440")                                                                        # muzzle
+        return col * (.80 + .20 * np.clip(c[1], 0, 1))
+    def sway(q):
+        return np.clip((-.93 - q[:, 2]) * 6, 0, 1) * np.clip((1.15 - q[:, 1]) * 1.6, 0, 1) * .8 + np.clip((np.abs(q[:, 0]) - .13) * 6, 0, 1) * (q[:, 2] > .85) * .22 + np.clip((q[:, 2] - .95) * 2, 0, 1) * .10
+    _solid(m, h, f, (-.5, -.05, -1.2), (.5, 1.7, 1.55), .030, 1500, paint, sway)
     for s in (-1, 1):
-        h.tube((s * .07, 1.50, .98), (s * .15, 1.66, .96), (.022, .008), STONE, 5)
+        h.tube((s * .07, 1.50, .98), (s * .15, 1.60, .97), (.024, .018), STONE * .8, 7)
+        h.tube((s * .15, 1.60, .97), (s * .13, 1.72, .96), (.018, .005), STONE * .6, 7)
+        h.tube((s * .092, 1.40, 1.05), (s * .108, 1.40, 1.06), (.024, .012), np.array([.06, .05, .05]), 9, cast=False, mat=METAL)
+        h.tube((s * .035, 1.17, 1.385), (s * .037, 1.17, 1.396), (.013, .008), np.array([.10, .07, .07]), 7, cast=False)
+    h.tube((-.02, 1.02, .82), (.02, 1.02, .82), .010, BRICK, 5, cast=False, mat=CLOTH)
+    h.tube((0, .98, .80), (0, .89, .80), (.026, .042), OCHRE * .9, 9, cast=False, mat=METAL)            # the bell
 
 
 def build():
@@ -885,15 +1079,24 @@ def build():
     # A low brick wall, left and right of the street mouth.
     for x0, x1, z0 in [(-16.5, -12.4, -35.0), (13.0, 17.4, -34.6)]:
         h = Place(m, 0, z0, 0)
+        q = np.random.default_rng(int(x0 * 10) + 900)
+        h.box((x0 + .05, 0, -.135), (x1 + .35, 1.17, .135), MORTAR * .8, mat=CONCRETE)        # mortar between them, so no light comes through
+        tones = [BRICK * .86, BRICK2 * .92, BRICK * .72, BRICK2 * 1.08, STONE * .72]
         for c in range(6):
             off = .22 * (c % 2)
             for i in np.arange(x0, x1, .46):
-                h.box((i + off, c * .2, -.16), (i + off + .43, c * .2 + .185, .16), BRICK if (int(i * 7) + c) % 3 else BRICK2, cast=c in (0, 5), mat=CONCRETE)
+                if c == 5 and q.random() < .12:
+                    continue
+                k, w_ = tones[q.integers(0, 5)] * q.uniform(.9, 1.08), .43 if q.random() > .10 else q.uniform(.22, .36)      # some are broken
+                if c < 2 and q.random() < .3:
+                    k = k * .55 + MOSS * .45
+                j = q.uniform(-.012, .012)
+                h.box((i + off, c * .2, -.16 + j), (i + off + w_, c * .2 + .185, .16 + j), k, cast=c in (0, 5), mat=CONCRETE)
     tree(m, -14.8, -31.5, 1.15, 2)
     tree(m, 22, -26, 1.0, 5, LEAF2)
     tree(m, -29, 13, 1.2, 6)
     tree(m, 9, 31.5, 1.1, 7, LEAF2)
-    A, B, C, D = pole(m, -5.2, -34.0), pole(m, 14.6, -31.2, 7.6), pole(m, -26.0, -21.5), pole(m, 30.5, -9)
+    A, B, C, D = pole(m, -5.2, -34.0, lamp=(.15, 1.2)), pole(m, 14.6, -31.2, 7.6, lamp=(-.5, 1.1)), pole(m, -26.0, -21.5), pole(m, 30.5, -9)
     E = pole(m, -4.2, -50, 7)
     for a, b, g in [(A, B, .9), (A, C, 1.0), (B, D, 1.0), (A, E, .7)]:
         for p, q in zip(a, b):
@@ -912,12 +1115,12 @@ def build():
     washing(s, (-31, 5.2, -4), (-32, 5.0, -13), 9)
     scooter(m, 5.6, -34.4, .35)
     scooter(m, -30.8, 3, 1.3, SLATE)
-    cow(m, -10.6, -33.6, 1.15)
+    cow(m, -21.5, -27.0, .75)
     for x, z, yaw, y in [(8.4, -34.6, .2, 0), (8.85, -34.5, -.1, 0), (8.6, -34.55, .4, .3), (-3.4, -34.8, .1, 0), (28, 15, .3, 0), (28.4, 15.3, 1, 0)]:
         crate(m, x, z, yaw, .46, y, OCHRE if y == 0 else SLATE)
     for x, z in [(11.2, -33.9), (11.5, -33.7)]:
         h = Place(m, x, z, .2)
-        h.tube((0, 0, 0), (0, .22, 0), .36, DARK, 10)
+        h.tube((0, 0, 0), (0, .22, 0), .36, RUBBER, 14, mat=DUSTY)
     cycle(m, 6.6, -34.9, .12, np.array([.16, .34, .42]))
     cycle(m, 25.5, 17.5, 2.2, BRICK)
     cycle(m, -27.5, 17.0, .9, SLATE * .7)
@@ -930,7 +1133,7 @@ def build():
         a, R = np.radians(deg + q.uniform(-2, 2)), q.uniform(56, 82)
         if abs(deg) < 7:
             continue
-        block(m, R * np.sin(a), -R * np.cos(a), np.arctan2(-np.sin(a), np.cos(a)) + q.uniform(-.3, .3), q.uniform(8, 13), 8, q.choice([7., 10., 10., 13., 16.]), [CREAM, SAND, ROSE, BRICK * 1.1, MINT, SKYBLUE * 1.05, OCHRE][i % 7] * q.uniform(.85, 1.0), 300 + i)
+        block(m, R * np.sin(a), -R * np.cos(a), np.arctan2(-np.sin(a), np.cos(a)) + q.uniform(-.3, .3), q.uniform(8, 13), 8, q.choice([7., 10., 10., 13., 16.]), [CREAM, SAND, ROSE, BRICK * 1.1, MINT, SKYBLUE * 1.05, OCHRE * .45 + CREAM * .52][i % 7] * q.uniform(.85, 1.0), 300 + i)
     for i, (x, z, k) in enumerate([(-19, -47, 1.5), (18, -50, 1.45), (-3.5, -66, 1.2), (36, -38, 1.6), (-41, -32, 1.6), (47, 4, 1.7), (-47, 6, 1.7), (30, 38, 1.6), (-31, 36, 1.6), (4, 50, 1.7), (20.5, -36.0, .8)]):
         tree(m, x, z, k, 60 + i, LEAF * .92 if i % 2 else LEAF2)
     bunting(s, (-5.2, 5.9, -34.0), (6.2, 5.4, -36.0), .85, 1)
@@ -939,7 +1142,8 @@ def build():
     bunting(s, (30.5, 6.4, -9), (32.0, 5.6, 6), .9, 3)
     # Grass and stones, where no feet go.
     for i in range(420):
-        a, R = q.uniform(0, 2 * np.pi), 34.8 - abs(q.normal(0, 1.3))
+        a = q.uniform(0, 2 * np.pi)                                               # in clumps, not in a line
+        R = 35.0 - abs(q.normal(0, 1.0)) * (1.2 + 1.6 * (np.sin(a * 11 + 1) > .2)) - (q.uniform(0, 5) if i % 9 == 0 else 0)
         x, z = R * np.sin(a), -R * np.cos(a)
         if abs(x) < 4.5 and z < 0:
             continue
@@ -947,15 +1151,30 @@ def build():
             tuft(m, x, z, q.uniform(.12, .34), [LEAF, LEAF2, OCHRE * .8][i % 3 if i % 7 else 2] * .9, 700 + i)
         else:
             stone(m, x, z, q.uniform(.03, .13), 1200 + i)
+    for i in range(46):                                                          # dry grass in small islands, where nobody runs much
+        a, R = q.uniform(0, 2 * np.pi), q.uniform(19, 31)
+        x, z = R * np.sin(a), -R * np.cos(a)
+        for j in range(q.integers(1, 4)):
+            tuft(m, x + q.normal(0, .5), z + q.normal(0, .5), q.uniform(.08, .17), [OCHRE * .8, LEAF2 * .9, LEAF][i % 3], 5000 + i * 5 + j, n=6)
     for i in range(70):                                                          # a few that came out onto the ground
         a, R = q.uniform(0, 2 * np.pi), q.uniform(9, 30)
         stone(m, R * np.sin(a), -R * np.cos(a), q.uniform(.012, .035), 2200 + i)
     # Hills far away, one behind the other, already the colour of the air.
     for R, hgt, col, f in [(150, 15, rgb("#D98F6E"), 1.0), (125, 8.5, rgb("#A96A60"), 2.1)]:
         n = 90
-        ring = [(R * np.sin(t), hgt * (.55 + .26 * np.sin(3 * t * f + 1) + .15 * np.sin(7 * t * f + 2) + .05 * np.sin(23 * t + 1)), -R * np.cos(t)) for t in np.linspace(0, 2 * np.pi, n + 1)]
+        ring = [(R * np.sin(t), hgt * (.75 + .42 * np.sin(3 * t * f + 1) + .24 * np.sin(7 * t * f + 2) + .10 * np.sin(17 * t + 1) + .05 * np.sin(29 * t)), -R * np.cos(t)) for t in np.linspace(0, 2 * np.pi, n + 1)]
         for a, b in zip(ring[:-1], ring[1:]):
             m.poly([(a[0], -1, a[2]), (b[0], -1, b[2]), b, a], col, mat=AIR, cast=False, keep=True)
+    # A water tower and a chimney stand before them.
+    for deg, R, kind in ((-63, 104, 0), (48, 108, 1), (128, 100, 0), (-140, 106, 1)):
+        a = np.radians(deg); h = Place(m, R * np.sin(a), -R * np.cos(a), 0)
+        c = rgb("#A9857A")
+        if kind == 0:
+            for u in range(4):
+                h.tube((3 * np.cos(u * 1.571), 0, 3 * np.sin(u * 1.571)), (2 * np.cos(u * 1.571), 17, 2 * np.sin(u * 1.571)), .35, c, 5, cast=False, mat=AIR)
+            h.tube((0, 17, 0), (0, 21.5, 0), (3.6, 3.6), c, 14, cast=False, mat=AIR); h.tube((0, 21.5, 0), (0, 23, 0), (3.6, .6), c * .95, 14, cast=False, mat=AIR)
+        else:
+            h.tube((0, 0, 0), (0, 29, 0), (1.7, 1.0), c, 10, cast=False, mat=AIR)
     return m, s
 
 
@@ -1036,7 +1255,7 @@ class Light:
         return total / count
 
 
-def fine(m, step=.8):
+def fine(m, step=1.05):
     """Cuts large pieces into small ones, so that soft light has points to live on. Drops what nobody can see."""
     P, N, C, M, S, T = [], [], [], [], [], []
     k = 0
@@ -1149,6 +1368,29 @@ def ground(light, name, x0, x1, z0, z1, w, h, near):
     else:
         tone = .46 + .8 * (noise(n, 14, 5) - .5) + .45 * (noise(n, 40, 6) - .5) + .25 * (noise(n, 130, 7) - .5)
         tone = tone[:H, :W]
+        # Everybody's ways over the ground: paths of feet, wheels of a scooter and of a cart, a wet place at the pump, ashes of a fire.
+        way = np.zeros((H, W), np.float32); wheel = np.zeros((H, W), np.uint8)
+        rc = np.random.default_rng(61)
+        def curve(x_a, z_a, x_b, z_b, bend, n_=90):
+            u = np.linspace(0, 1, n_); dx, dz = x_b - x_a, z_b - z_a; l_ = np.hypot(dx, dz)
+            off = bend * np.sin(np.pi * u) + .25 * np.sin(u * 17 + bend)
+            return x_a + dx * u - dz / l_ * off, z_a + dz * u + dx / l_ * off
+        for q_ in ((-34, 8, 10, -34, 5), (34, 12, -6, -34, -7), (-20, 30, 33, -8, 6), (-34, -10, 24, 28, -5), (4, 34, 6, -34, 9)):
+            X, Z = curve(*q_)
+            one = np.zeros((H, W), np.float32)
+            cv2.polylines(one, [np.round(px(X, Z)).astype(np.int32)], False, 1.0, int(1.1 * kx), cv2.LINE_AA)
+            way = np.maximum(way, cv2.GaussianBlur(one, (0, 0), .35 * kx))
+        tone += .26 * way
+        for q_, gap in (((-33, 14, 30, -14, 8), .0), ((33, 20, -9, -34, 10), .0), ((-28, -18, 14, 33, -9), .95), ((-33, -2, 31, 5, 13), .95)):
+            for e in ((0,) if gap == 0 else (-gap / 2, gap / 2)):
+                X, Z = curve(*q_, 160)
+                gx_, gz_ = np.gradient(X), np.gradient(Z); l_ = np.hypot(gx_, gz_)
+                cv2.polylines(wheel, [np.round(px(X - gz_ / l_ * e, Z + gx_ / l_ * e)).astype(np.int32)], False, 255, max(2, int(.11 * kx)), cv2.LINE_AA)
+        tone -= .34 * cv2.GaussianBlur(wheel, (0, 0), 1.2).astype(np.float32) / 255 * (noise(n, 50, 13)[:H, :W] > .30)
+        zz, xx = np.meshgrid(np.linspace(z0, z1, H, dtype=np.float32), np.linspace(x0, x1, W, dtype=np.float32), indexing="ij")
+        wob_ = noise(n, 60, 14)[:H, :W] - .5
+        for x_, z_, r_, k_ in ((32.2, -3.4, 1.7, .55), (-24.0, -23.4, 1.6, .55), (-17.5, 17.0, .8, .6), (19.0, 15.0, .7, .55), (24.0, -12.0, 3.2, -.26), (-10.0, 27.0, 3.4, -.26), (13.0, 22.0, 3.2, .30), (-26.0, 3.0, 3.4, .28), (18.5, -20.0, 2.8, .28), (-15.0, -19.0, 3.0, .26), (6.0, 14.0, 2.6, .20), (26.0, 13.0, 3.0, .26)):
+            tone -= k_ * np.clip(1.3 - (np.hypot(xx - x_, zz - z_) / r_ + wob_ * 1.6), 0, 1)
     chalk = np.zeros((H, W), np.uint8)
     def line(x_a, z_a, x_b, z_b, t):
         # A hand drew it: thick, thin, and not quite straight.
@@ -1168,7 +1410,22 @@ def ground(light, name, x0, x1, z0, z1, w, h, near):
     else:
         t = np.radians(np.arange(0, 361, 1.5))
         for a, b in zip(t[:-1], t[1:]):
-            line(32 * np.sin(a), -32 * np.cos(a), 32 * np.sin(b), -32 * np.cos(b), .17)
+            if np.sin(a * 23) + np.sin(a * 9 + 2) > .1:                          # only here and there: the stones show the rest
+                line(32 * np.sin(a), -32 * np.cos(a), 32 * np.sin(b), -32 * np.cos(b), .11)
+        # What children draw: squares to hop, a sun, a wicket that nobody needed.
+        for x_, z_, a in ((-13.5, 21.5, .4), (24.5, 4.0, 1.9), (-24.0, -9.0, 2.6)):
+            c_, s_ = np.cos(a), np.sin(a)
+            g = lambda u, v: (x_ + u * c_ - v * s_, z_ + u * s_ + v * c_)
+            for i in range(6):
+                w_ = .55 if i % 3 != 2 else 1.1
+                line(*g(-w_ / 2, i * .55), *g(w_ / 2, i * .55), .05); line(*g(-w_ / 2, i * .55), *g(-w_ / 2, (i + 1) * .55), .05); line(*g(w_ / 2, i * .55), *g(w_ / 2, (i + 1) * .55), .05)
+    # A match has gone over the lines: gaps where shoes were, and the chalk they carried on.
+    q_ = noise(max(W, H), 60 if near else 90, 15)[:H, :W]
+    worn = chalk.astype(np.float32) * np.clip((q_ - .26) * 5.0, 0, 1)
+    if near:
+        for dx, dz, k_ in ((.10, .05, .22), (-.07, .13, .18), (.03, -.12, .14)):
+            worn = np.maximum(worn, k_ * np.roll(chalk, (int(dz * kz), int(dx * kx)), (0, 1)).astype(np.float32) * (q_ < .42))
+    chalk = np.clip(worn, 0, 255).astype(np.uint8)
     soft = 9 if near else 5
     f = lambda a: cv2.resize(cv2.GaussianBlur(a, (0, 0), soft * .5), (w, h), interpolation=cv2.INTER_AREA)
     img = np.stack([f(chalk), np.clip(f(tone.astype(np.float32)) * 255, 0, 255).astype(np.uint8), np.clip(shadow * 255, 0, 255).astype(np.uint8), np.clip(open_ * 200, 1, 255).astype(np.uint8)], -1)

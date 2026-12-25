@@ -2,7 +2,7 @@ class_name BowlRule
 ## The rules for the balls you bowl yourself: where the ball pitches, how clean it leaves the hand, and what the batter makes of it.
 ## As in BallRule nothing here knows the picture. The batter plays by the same rules as you do, he only has a computer's thumb.
 
-enum Way { FAST, SLOW, TURN }
+enum Way { FAST, SLOW, TURN, TURN_AWAY }
 
 ## Where one may aim: metres in front of the bat, nearest and farthest, and metres to each side.
 const NEAR := 1.0
@@ -25,7 +25,7 @@ static func miss(late_ms: float) -> float:
 
 
 static func kind_of(way: int) -> int:
-	return [BallRule.Kind.STRAIGHT, BallRule.Kind.SLOWER, BallRule.Kind.OFF_SPIN][way]
+	return [BallRule.Kind.STRAIGHT, BallRule.Kind.SLOWER, BallRule.Kind.OFF_SPIN, BallRule.Kind.LEG_SPIN][way]
 
 
 ## `aim`: x metres to the off side, y metres in front of the bat, both where the ball touches the ground.
@@ -41,7 +41,7 @@ static func ball(ground: Dictionary, way: int, aim: Vector2, late_ms: float, bal
 	var b := BallRule.make(ground, kind, length, 0.0, false, ball_seed)
 	var far := (at.y - NEAR) / (FAR - NEAR)
 	var pitch: float = ground.pitch
-	b.flight *= [0.92, 1.10, 1.06][way] * (0.97 if off == 0.0 else 1.0)
+	b.flight *= [0.92, 1.10, 1.06, 1.06][way] * (0.97 if off == 0.0 else 1.0)
 	b.bounce_at = b.flight * lerpf(0.72, 0.545, far)
 	var q := at.y / pitch * 0.6
 	var end_x: float = (at.x + float(b.bend) * 0.28 + float(b.turn) - float(b.from[0]) * q) / (1.0 - q)

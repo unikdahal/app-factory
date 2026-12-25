@@ -79,8 +79,8 @@ func build() -> void:
 		fielders.append(_from_pool(who, false))
 	cast_match("bablu", "sunny", "")
 	# People of the street who only look on. Each of them exists once.
-	for c: Array in [["student", Vector3(-4.7, 0, -33.4)], ["mina", Vector3(-3.7, 0, -33.9)], ["lady", Vector3(4.4, 0, -33.6)], ["driver", Vector3(26.0, 0, -21.4)],
-			["aunt", Vector3(27.0, 0, -20.0)], ["gopi", Vector3(-25.2, 0, -22.4)], ["grandpa", Vector3(-31.0, 0, 13.0)], ["tailor", Vector3(33.4, 0, 5.0)],
+	for c: Array in [["student", Vector3(17.2, 0, -30.4)], ["mina", Vector3(18.2, 0, -29.8)], ["lady", Vector3(10.8, 0, -32.6)], ["driver", Vector3(26.0, 0, -21.4)],
+			["aunt", Vector3(28.35, 0, -20.2)], ["gopi", Vector3(-25.2, 0, -22.4)], ["grandpa", Vector3(-31.0, 0, 13.0)], ["tailor", Vector3(33.4, 0, 5.0)],
 			["mother", Vector3(-10.9, 6.3, -37.7)], ["sister", Vector3(-9.9, 6.3, -37.9)]]:
 		var w := _person(c[0])
 		w.position = c[1]
@@ -207,7 +207,7 @@ func _from_pool(who: String, near: bool) -> Rig:
 	return _pool[key]
 
 
-const UMPIRE_AT := Vector3(-0.62, 0, -18.1)
+const UMPIRE_AT := Vector3(-0.86, 0, -18.9)
 
 
 ## Is he already somewhere on the ground today?
@@ -395,7 +395,7 @@ func show_tins(where: Array[float], far: float) -> void:
 		_tin_down[i] = -1.0
 		if i < where.size():
 			var a := deg_to_rad(where[i])
-			_tin_nodes[i].transform = Transform3D(Basis().scaled(Vector3.ONE * 1.6), Vector3(sin(a) * hand, 0, -cos(a)) * far)
+			_tin_nodes[i].transform = Transform3D(Basis().scaled(Vector3.ONE * 2.9), Vector3(sin(a) * hand, 0, -cos(a)) * far)
 
 
 func tin_stands(i: int) -> bool:
@@ -414,7 +414,7 @@ func knock_tin(i: int, from: Vector3) -> void:
 	var at := _tin_nodes[i].position
 	var axis := Vector3.UP.cross(way).normalized()
 	t.tween_method(func(k: float) -> void:
-		_tin_nodes[i].transform = Transform3D(Basis(axis, minf(k * 9.0, PI * 0.5 + k * 5.0)).scaled(Vector3.ONE * 1.6), at + way * k * 2.4 + Vector3(0, 0.16 * minf(k * 6.0, 1.0) + maxf(0.0, 1.2 * k - 3.4 * k * k), 0)), 0.0, 1.0, 0.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		_tin_nodes[i].transform = Transform3D(Basis(axis, minf(k * 9.0, PI * 0.5 + k * 5.0)).scaled(Vector3.ONE * 2.9), at + way * k * 2.4 + Vector3(0, 0.16 * minf(k * 6.0, 1.0) + maxf(0.0, 1.2 * k - 3.4 * k * k), 0)), 0.0, 1.0, 0.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 
 
 ## The one on the ground who has this name: who plays, who is a guest, who watches. Null: not here.

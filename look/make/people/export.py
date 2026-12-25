@@ -14,8 +14,10 @@ for f in FING: SRC[f] = f
 for s_ in 'lr': SRC.update({'half_s' + s_: 'upperarm_' + s_, 'half_e' + s_: 'lowerarm_' + s_, 'half_k' + s_: 'calf_' + s_, 'half_h' + s_: 'thigh_' + s_})
 FROM = {v: k for k, v in SRC.items() if not k.startswith(('twist', 'armt', 'half'))}; FROM.update({'spine_03': 'chest', 'Root': 'pelvis'})
 G = lambda a: np.stack([a[..., 0], a[..., 2], -a[..., 1]], -1)     # Blender to game: looks along +z, y up
-SHAPES = {'smile': {'mouth-corner-puller': 1.0, 'mouth-retraction': .25, 'eye-left-slit': .35, 'eye-right-slit': .35}, 'blink': {'eye-left-closure': 1, 'eye-right-closure': 1}, 'open': {'mouth-open': .8, 'eyebrows-left-up': .4, 'eyebrows-right-up': .4},
-          'up': {'eyebrows-left-up': .9, 'eyebrows-right-up': .9, 'eye-left-opened-up': .8, 'eye-right-opened-up': .8}, 'down': {'eyebrows-left-down': 1, 'eyebrows-right-down': 1, 'eye-left-slit': .4, 'eye-right-slit': .4, 'mouth-compression': .5}, 'sad': {'mouth-depression': .8, 'eyebrows-left-inner-up': .9, 'eyebrows-right-inner-up': .9}}
+SHAPES = {'smile': {'mouth-corner-puller': 1.0, 'mouth-retraction': .25, 'mouth-part-later': .30, 'eye-left-slit': .35, 'eye-right-slit': .35}, 'blink': {'eye-left-closure': 1, 'eye-right-closure': 1}, 'open': {'mouth-open': .8, 'eyebrows-left-up': .4, 'eyebrows-right-up': .4},
+          'up': {'eyebrows-left-up': .9, 'eyebrows-right-up': .9, 'eye-left-opened-up': .8, 'eye-right-opened-up': .8}, 'down': {'eyebrows-left-down': 1, 'eyebrows-right-down': 1, 'eye-left-slit': .4, 'eye-right-slit': .4, 'mouth-compression': .5}, 'sad': {'mouth-depression': .8, 'eyebrows-left-inner-up': .9, 'eyebrows-right-inner-up': .9},
+          # four mouths for speaking: e and i, o and u, m b p, f and v
+          'wide': {'mouth-retraction': .80, 'mouth-part-later': .42, 'mouth-open': .20, 'mouth-corner-puller': .15}, 'round': {'mouth-protusion': .85, 'mouth-pursing': .75, 'mouth-open': .30}, 'press': {'mouth-compression': .9}, 'bite': {'mouth-upward-retraction': .30, 'mouth-part-later': .30, 'mouth-elevation': .55}}
 
 def tris(o):
     """Triangles with one point per corner that differs in uv: place, normal, uv, index."""
@@ -99,10 +101,10 @@ class Game:
         bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[f for f in bm.faces if not vis[f.index]], context='FACES'); bm.to_mesh(o.data); bm.free(); smooth_all(o)
         full = cos(o).copy(); shapes = g.faces(o)
         # hands and scalp need fewer points than the face
-        vg = o.vertex_groups.new(name='thin'); X = np.abs(full[:, 0]); eye = p.j['l-eye']; fr = 1 - np.clip(np.linalg.norm((full - [0, eye[1], eye[2] - .03]) / [1.0, 1.15, 1.0], axis=1) / .115, 0, 1); hand = ss(p.j['l-hand'][0] - .03, p.j['l-hand'][0] + .01, X) * (full[:, 2] < p.j['l-elbow'][2]); keep = np.maximum(ss(0, .5, fr), g.wear.get('hands', .8) * hand)
+        vg = o.vertex_groups.new(name='thin'); X = np.abs(full[:, 0]); eye = p.j['l-eye']; fr = 1 - np.clip(np.linalg.norm((full - [0, eye[1], eye[2] - .03]) / [1.0, 1.15, 1.0], axis=1) / .115, 0, 1); hand = ss(p.j['l-hand'][0] - .03, p.j['l-hand'][0] + .01, X) * (full[:, 2] < p.j['l-elbow'][2]); keep = np.maximum(ss(0, .5, fr), g.wear.get('hands', .8) * hand); zh = (full[:, 2] - p.chin) / p.H; keep = np.maximum(keep, (X > p.half * .90) * (zh > .22) * (zh < .62) * (full[:, 1] > eye[1] + .035) * (full[:, 1] < eye[1] + .125))      # and an ear is more than a flat leaf
         for i, k in enumerate(keep): vg.add([i], float(max(.0, 1 - k)), 'REPLACE')
         only(o)
-        if g.wear.get('skin_ratio', .50) < 1: m = o.modifiers.new('d', 'DECIMATE'); m.ratio = g.wear.get('skin_ratio', .50); m.vertex_group = 'thin'; m.vertex_group_factor = g.wear.get('thin', 1.6); bpy.ops.object.modifier_apply(modifier='d')
+        if g.wear.get('skin_ratio', .68) < 1: m = o.modifiers.new('d', 'DECIMATE'); m.ratio = g.wear.get('skin_ratio', .68); m.vertex_group = 'thin'; m.vertex_group_factor = g.wear.get('thin', 1.6); bpy.ops.object.modifier_apply(modifier='d')
         o.vertex_groups.remove(o.vertex_groups['thin'])
         near = cKDTree(full); d, ix = near.query(cos(o), k=3); w = 1 / (d + 1e-6); w /= w.sum(1, keepdims=True); sh = {k: (v[ix] * w[..., None]).sum(1) for k, v in shapes.items()}
         # clothes: fewer points, one picture for all three
@@ -114,7 +116,8 @@ class Game:
         bpy.ops.object.select_all(action='DESELECT'); L = [p.shirt_o, t, p.shoes_o]; [o.select_set(True) for o in L]; bpy.context.view_layer.objects.active = L[0]
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.004, rotate=True); bpy.ops.object.mode_set(mode='OBJECT')
         cloth = [tris(o) for o in L]; skin = tris(p.skin_o); g.bake(cloth, L, hi, skin); cloth, skin = g.tuck(L, cloth, skin)
-        g.add('skin', p.skin_o, skin, shapes=sh); g.join('cloth', L, cloth); g.plain('eyes', p.eyes_o); g.plain('lashes', p.lash_o, near, shapes); g.plain('hair', p.hair_o, col=True); g.shade(L); g.save()
+        skin, sh, Ws = g.mouth(p.skin_o, skin, sh, full, shapes)
+        g.add('skin', p.skin_o, skin, shapes=sh, W=Ws); g.join('cloth', L, cloth); g.plain('eyes', p.eyes_o); g.plain('lashes', p.lash_o, near, shapes); g.plain('hair', p.hair_o, col=True); g.shade(L); g.save()
 
     def rims(g, o):
         """Hems and collars become clean lines: each edge is smoothed along itself, and keeps its points when the rest gets lighter."""
@@ -207,7 +210,10 @@ class Game:
         vi, P, N, U, I = skin; S = p.size; val = np.concatenate([P, N], 1)[I]; h = 512; M, m = raster(U[I], val, h, h); y, x = np.nonzero(m); nn = M[y, x, 3:6]; nn /= np.linalg.norm(nn, axis=1, keepdims=True); a = np.ones((h, h), np.float32); a[y, x] = shut(M[y, x, :3], nn, 64)
         X_ = np.zeros((h, h), bool); X_[y, x] = (np.abs(M[y, x, 0]) > p.j['l-shoulder'][0] * .6) & (M[y, x, 2] < p.chin - .02); a = np.where(X_, np.maximum(a, .58), a)      # hands and arms move out of the shade they were made in
         a = np.clip(cv2.resize(cv2.GaussianBlur(bleed(a, m, 6), (0, 0), .9), (W, W), interpolation=cv2.INTER_CUBIC) * 1.15, 0, 1)
-        g.write(cv2.resize(p.skin_c, (W, W), interpolation=cv2.INTER_AREA), a, 'skin_c'); n = cv2.resize(p.skin_n, (W, W), interpolation=cv2.INTER_AREA); g.write(n / np.linalg.norm(n, axis=2, keepdims=True) * .5 + .5, None, 'skin_n')
+        sk = cv2.resize(p.skin_c, (W, W), interpolation=cv2.INTER_AREA).copy(); y0, y1, x0, x1 = int(W * .945), int(W * .997), int(W * .645), int(W * .855)          # the teeth
+        u_ = (np.arange(x0, x1) / W - .66) / .18 * 10; gap = np.abs(u_ - np.round(u_)); e_ = ss(.0, .13, gap)[None, :, None] * .30 + .70; gum = ss(W * .957, W * .963, np.arange(y0, y1))[:, None, None]
+        sk[y0:y1, x0:x1] = (np.array([.90, .87, .80]) * e_) * gum + np.array([.62, .30, .28]) * (1 - gum); a[y0:y1, x0:x1] = .62; a[int(W * .54):int(W * .70), int(W * .79):int(W * .985)] = np.minimum(a[int(W * .54):int(W * .70), int(W * .79):int(W * .985)], .42)
+        g.write(sk, a, 'skin_c'); n = cv2.resize(p.skin_n, (W, W), interpolation=cv2.INTER_AREA); g.write(n / np.linalg.norm(n, axis=2, keepdims=True) * .5 + .5, None, 'skin_n')
         g.write(cv2.resize(p.eye_c, (256, 256), interpolation=cv2.INTER_AREA), None, 'eye_c'); g.write(np.dstack([p.hair_l] * 3), p.hair_a, 'hair_c'); g.write(p.lash_c[..., :3], p.lash_c[..., 3], 'lash_c')
 
     def write(g, rgb, a, name):
@@ -282,6 +288,31 @@ class Game:
         c[(t > .80) & (z > .012)] *= .93; sw = (np.abs((t - .33) - (z - .02) * 4.0) < .035) & (z > .012) & (z < .062) & (np.abs(s - mid) > .022); c[sw] = two; c[(t < .10) & (z > .02)] = two; hole = (N[..., 2] > .55) & (t > .02) & (t < .36); c[hole] = [.10, .10, .11]
         sole = z < .0105; c[sole] = np.array(w.get('sole', (.88, .86, .80)), np.float32); c[(z < .0125) & (z > .0095)] *= .55; c[sole & (z < -q['th'] + .006)] *= .62
         return np.clip(g.weave(P, c, 0) * 1 + 0, 0, 1) * 1 if w.get('clean') else np.clip(mix(g.weave(P, c, 0), np.array([.55, .42, .30], np.float32), ss(.05, -.01, z) * .45 * ss(.3, .8, noise(P, 50, 4)) + .12), 0, 1)
+
+    def mouth(g, o, skin, sh, full, shapes):
+        """Ten upper teeth on a bow and a tongue. The teeth stay with the head, the tongue goes down with the jaw."""
+        p = g.p; vi, P, N, U, I = skin; ix, w = weights(o, vi, P, g.fore); D = shapes['open']; mid = (np.abs(full[:, 0]) < .007) & (full[:, 2] > p.chin) & (full[:, 2] < p.ntip[2])
+        A = full[mid]; d = D[mid]; k = A[:, 1] < A[:, 1].min() + .022; A, d = A[k], d[k]; up = A[d[:, 2] > -.0035]; lo = A[d[:, 2] < -.0075]; slit = .5 * (up[:, 2].min() + lo[:, 2].max()) if len(up) and len(lo) else p.chin + .20 * p.H
+        near = A[np.abs(A[:, 2] - slit) < .010]; fr = near[:, 1].min(); jaw = d[:, 2].min(); print('MOUTH slit', round(slit - p.chin, 4), 'front', round(fr, 4), 'jaw', round(float(jaw), 4))
+        PP, NN, UU, II = [], [], [], []; n = 10; a, b = .0215, .0200; hi_, lo_ = slit + .0105, slit + .0030
+        def grid(f, uv, nu, nv):
+            k = sum(map(len, PP)); q = np.array([[f(i / nu, j / nv) for i in range(nu + 1)] for j in range(nv + 1)]); PP.append(q[..., :3].reshape(-1, 3)); NN.append(q[..., 3:].reshape(-1, 3)); UU.append(np.array([[uv(i / nu, j / nv) for i in range(nu + 1)] for j in range(nv + 1)]).reshape(-1, 2))
+            II.append(np.array([t for j in range(nv) for i in range(nu) for m in [k + j * (nu + 1) + i] for t in ((m, m + 1, m + nu + 2), (m, m + nu + 2, m + nu + 1))]))
+        def tooth(u, v):
+            ph = math.radians(-74 + 148 * u); q = (u * n) % 1.0 if 0 < u < 1 else 0; bulge = .0007 * math.sin(math.pi * q) * math.sin(math.pi * min(1, v + .15)); low = lo_ + (.0011 if abs(u - .5) > .11 else 0) + .0012 * (abs(u - .5) > .33)
+            nx, ny = math.sin(ph) * b, -math.cos(ph) * a; l = math.hypot(nx, ny); nx, ny = nx / l, ny / l
+            return [a * math.sin(ph) + nx * bulge, fr + .0092 + b * (1 - math.cos(ph)) + ny * bulge, hi_ + (low - hi_) * v, nx + .35 * math.cos(math.pi * q) * -ny * .0, ny, -.15 + .3 * (.5 - v)]
+        grid(tooth, lambda u, v: (.66 + .18 * u, .045 - .036 * v), n * 4, 2)
+        def tongue(u, v):
+            x, y = (u - .5) * 2, v; h = math.sqrt(max(0, 1 - x * x)); return [x * .0150, fr + .012 + .030 * y, slit - .0075 + .0050 * h * (.55 + .45 * math.sin(min(1, y * 1.6) * math.pi * .5)) - .0012 * math.exp(-(x / .12) ** 2), x * .5, -.4 * (1 - y), 1.]
+        grid(tongue, lambda u, v: (.86 + .10 * u, .400 + .03 * v), 6, 4)
+        T_, NT = len(PP[0]), len(PP[0]) + len(PP[1]); X = np.concatenate(PP).astype(np.float32); Q = np.concatenate(NN).astype(np.float32); Q /= np.linalg.norm(Q, axis=1, keepdims=True); base = len(P); old = max(len(v) for v in sh.values()); J = np.concatenate(II)
+        fn = np.cross(X[J[:, 1]] - X[J[:, 0]], X[J[:, 2]] - X[J[:, 0]]); flip = (fn * Q[J].mean(1)).sum(1) < 0; J[flip] = J[flip][:, ::-1]
+        out = {}
+        for k, v in sh.items():
+            e = np.zeros((NT, 3), np.float32); e[T_:, 2] = {'open': jaw * .80, 'wide': jaw * .16, 'round': jaw * .28}.get(k, 0); e[T_:, 1] = {'open': .002}.get(k, 0); e[:T_, 2] = {'open': -.0052, 'wide': -.0040, 'smile': -.0030, 'round': -.0028, 'bite': -.0034}.get(k, 0); out[k] = np.concatenate([v, e])
+        ix2 = np.zeros((NT, 4), np.int32); ix2[:, 0] = 4; w2 = np.zeros((NT, 4), np.float32); w2[:, 0] = 1
+        return (np.concatenate([vi, old + np.arange(NT)]), np.concatenate([P, X]).astype(np.float32), np.concatenate([N, Q]).astype(np.float32), np.concatenate([U, np.concatenate(UU)]).astype(np.float32), np.concatenate([I, base + J])), out, (np.concatenate([ix, ix2]), np.concatenate([w, w2]))
 
     # ---- meshes ----
     def add(g, name, o, t, shapes=None, col=None, W=None):

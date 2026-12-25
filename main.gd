@@ -73,6 +73,10 @@ func _ready() -> void:
 			return
 		over.start_drill(kind)
 		practice()))
+	home.try_shot.connect(func(name_: String) -> void: through(func() -> void:
+		over.start_drill("shot")
+		over.drill.shot = name_
+		practice()))
 	story.done.connect(func() -> void:
 		through(func() -> void:
 			story.visible = false
@@ -94,6 +98,12 @@ func _ready() -> void:
 	sheet.main = self
 	_layer.add_child(sheet)
 	hud.skip_lesson.connect(_lesson_done)
+	hud.leave_drill.connect(func() -> void: through(func() -> void:
+		var train: bool = not over.drill.is_empty() or over.mine != null
+		leave_pitch()
+		if train:
+			home._side_train = 0
+			home.show_page("train")))
 	hud.share_picture.connect(func() -> void:
 		hud.visible = false
 		await RenderingServer.frame_post_draw
@@ -150,12 +160,26 @@ func _ready() -> void:
 	if Diag.wanted():
 		add_child(Diag.new())
 		return
-	if Store.rescued != "":
+	if Store.lost != "":
+		_cannot_read()
+	elif Store.rescued != "":
 		ask.open(Words.say("rescued"), Words.say("rescued_line") % Store.rescued, Words.say("fine"), "", Callable())
 	await RenderingServer.frame_post_draw
 	start_ms = Time.get_ticks_msec()
 	_try_phone()
 	print("CC: first picture after %d ms, exact touch %s" % [start_ms, Phone.bridge() != null])
+
+
+## No copy of the career can be read, or a newer game wrote it. Nothing begins from zero without a word.
+func _cannot_read() -> void:
+	if Store.lost == "newer":
+		ask.open(Words.say("newer_save"), Words.say("newer_save_line"), Words.say("close_game"), "", Callable())
+		ask.closed.connect(get_tree().quit, CONNECT_ONE_SHOT)
+		return
+	ask.open(Words.say("lost_save"), Words.say("lost_save_line"), Words.say("read_once_more"), Words.say("begin_again"), func() -> void:
+		Store.begin_again()
+		get_tree().reload_current_scene())
+	ask.closed.connect(func() -> void: get_tree().reload_current_scene(), CONNECT_ONE_SHOT)
 
 
 ## While the title stands there, the street is drawn behind it. How long that takes says how much this phone can do: one of four levels,
@@ -474,7 +498,7 @@ func _bowl_done() -> void:
 		var by := BowlRule.new_need(0, n)
 		hud.summary({"title": Words.say("mine_gave") % n, "line": Words.say("mine_same") if by == 0 else Words.say("mine_more" if by > 0 else "mine_less") % absi(by), "button": Words.say("mine_go")})
 	else:
-		hud.summary({"title": Words.say("mine_gave") % n, "line": Words.say("mine_new") if n < best else Words.say("mine_best") % best, "button": Words.say("drill_again")})
+		hud.summary({"title": Words.say("mine_gave") % n, "line": Words.say("mine_new") if n < best else Words.say("mine_best") % best, "button": Words.say("drill_again"), "back": Words.say("tab_train")})
 
 
 ## Before the first match of all: four balls from Bablu, four touches.
@@ -707,6 +731,8 @@ func _show_hint() -> void:
 	elif over.drill.get("kind", "") == "lesson":
 		text = ["how_block", "how_short", "how_flick", "how_move"][mini(int(over.drill.step), 3)]
 		text = Words.say(text)
+	elif over.drill.get("kind", "") == "shot":
+		text = Words.say("shot_%s_how" % over.drill.shot)
 	elif not over.drill.is_empty():
 		text = Words.say("trying") % _trying.name if not _trying.is_empty() else Words.say("drill_%s_line" % over.drill.kind) if over.results.is_empty() else ""
 	elif not over.plan.is_empty() and int(over.plan.get("lost", 0)) > 0 and over.results.size() < 2:
@@ -819,6 +845,13 @@ func _end_of_over() -> void:
 		_take_player()
 		through(_go_home.bind("train"))
 		return
+	if over.drill.get("kind", "") == "shot":
+		# Back to the page of the shots, where he left it.
+		over.end_drill()
+		get_tree().create_timer(0.9).timeout.connect(func() -> void: through(func() -> void:
+			home._side = 2
+			_go_home("book")))
+		return
 	if over.drill.get("kind", "") == "lesson":
 		get_tree().create_timer(0.8).timeout.connect(_lesson_done)
 		return
@@ -832,7 +865,7 @@ func _end_of_over() -> void:
 			Store.put("drills", all)
 			if p >= {"timing": 60, "power": 160, "placing": 4}[k] and best < {"timing": 60, "power": 160, "placing": 4}[k]:
 				Career.earn(40, Words.say("drill_" + k))
-		hud.summary({"title": Words.say("drill_points") % p, "line": Words.say("drill_new") if p > best else Words.say("best") % best, "button": Words.say("drill_again")})
+		hud.summary({"title": Words.say("drill_points") % p, "line": Words.say("drill_new") if p > best else Words.say("best") % best, "tip": MatchDone.advice(over.results) if k == "timing" and p < 70 else "", "button": Words.say("drill_again"), "back": Words.say("tab_train")})
 		return
 	if over.opening:
 		hud.say(Words.say("again"))
@@ -847,7 +880,7 @@ func _end_of_over() -> void:
 		line = Words.say("short_of") % (over.best - n)
 	Store.put("overs", over.over_no)
 	over.fit.settle(22.0)
-	hud.summary({"title": Words.say("runs_one" if n == 1 else "runs") % n, "line": line, "button": Words.say("play_again")})
+	hud.summary({"title": Words.say("runs_one" if n == 1 else "runs") % n, "line": line, "button": Words.say("play_again"), "back": Words.say("tab_home")})
 
 
 func _next_over() -> void:

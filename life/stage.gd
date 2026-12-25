@@ -14,7 +14,7 @@ const PLACES := {
 		"sit": [[0.50, -2.75], [1.25, -2.75], [0.9, -2.72]], "seat": 0.40, "wide": [Vector3(-1.3, 1.65, 1.6), Vector3(0.75, 0.95, -2.5), 42.0], "lamp": Vector3(-0.55, 2.05, -1.2)},
 	"shop": {"at": Vector3(-8.6, 0, -37.5), "yaw": 0.18, "eye": Vector3(0, 0, 1),
 		"stand": [[-0.86, 1.72], [0.12, 1.62], [0.92, 1.80], [-1.62, 1.80], [1.62, 1.72]], "middle": [-0.2, 1.75],
-		"sit": [[1.2, 1.78], [2.1, 1.78], [-1.5, 2.38]], "seat": 0.45, "wide": [Vector3(0.9, 1.62, 6.3), Vector3(-0.15, 1.02, 1.4), 40.0], "lamp": Vector3(0.55, 2.1, 2.5)},
+		"sit": [[-1.5, 2.38], [1.2, 1.78], [1.92, 1.78]], "seat": 0.45, "wide": [Vector3(0.9, 1.62, 6.3), Vector3(-0.15, 1.02, 1.4), 40.0], "lamp": Vector3(0.55, 2.1, 2.5)},
 	"home": {"at": Vector3(9.2, 0, -38.5), "yaw": -0.22, "eye": Vector3(0, 0, 1),
 		"stand": [[-0.52, 1.30], [0.52, 1.42], [-1.25, 1.75], [1.25, 1.75], [0.0, 0.70]], "middle": [0.0, 1.55],
 		"sit": [[-1.6, 0.6], [-2.3, 0.6]], "seat": 0.45, "wide": [Vector3(-1.1, 1.55, 5.9), Vector3(0.0, 1.0, 0.9), 38.0], "lamp": Vector3(0.7, 2.4, 2.3)},
@@ -44,12 +44,18 @@ var _fov := 30.0
 var _push := Vector3()
 var _aim := ""              # whose face the eye follows, and how far below it looks
 var _aim_down := 0.0
+var _aim_side := Vector3()               # so much room before his eyes
 var _bat: MeshInstance3D
 var _poses := {}
 var _props := {}            # who -> the thing in his hands
+var _holds := {}            # who -> what he holds for the whole scene, until the story says something else
+var _set: Node3D            # what stands beside them in this scene
+var _goat: Node3D
 var _is_home := false
 var _says_at := 0.0
 var _speech := Speech.new()
+var near_ := false                       # a picture of one thing or of two faces, not of the whole place
+var shows: Array = []                    # whose faces this picture is about
 var _framed := ""           # who was in the last picture, and how near
 var _after := []            # the picture that follows after a moment with the listener
 
@@ -102,6 +108,11 @@ func leave() -> void:
 		w.visible = over.step_down < 2
 	v.ball.visible = true
 	v.ball_shadow.visible = true
+	_things([])
+	_extras([])
+	_dark = false
+	Hours.power = true
+	_holds.clear()
 	Hours.lamp(Vector3(0, 3, 0))
 	Hours.film(false)
 	over.view.life.scene("", Hours.now)
@@ -140,7 +151,9 @@ func portrait(hour := "day") -> void:
 	fresh_bat()
 	_bat.visible = true
 	_pos = Vector3(-0.35, 1.14, -4.25)
-	_look = Vector3(0.05, 1.06, 0)              # he stands higher in the picture: the card below hides neither his legs nor the bat
+	_look = Vector3(0.05, 1.11, 0)              # he stands higher in the picture: the card below hides neither his legs nor the bat
+	var win := Vector2(over.get_viewport().get_visible_rect().size)
+	_look.y += 0.13 * clampf((2.15 - win.y / win.x) / 0.37, 0.0, 1.0)      # on a short phone a little lower, so nothing touches his hair
 	_fov = 42.0
 	_touched = -9.0
 	_push = Vector3()
@@ -253,7 +266,7 @@ func _after_match(dt: float) -> void:
 		q.chest_turn.x += 0.10
 		b.apply(b.fit(q))
 	# Heads and shoulders fill the free place between the way on top and the card.
-	var tall := clampf(0.66 / maxf(free.y - free.x, 0.12), 2.0, 3.6)
+	var tall := clampf(1.22 / maxf(free.y - free.x, 0.12), 3.0, 3.8)
 	var mid := 1.90 - (0.5 - free.x) * tall
 	over.cam.position = _p.at + Vector3(0.05 * sin(_t * 0.4), 1.30, -3.6)
 	over.cam.fov = 2.0 * rad_to_deg(atan(tall * 0.5 / 3.6))
@@ -338,9 +351,14 @@ func _play_shot(dt: float) -> void:
 
 
 ## Puts everybody in place for a scene.
-func set_scene(where: String, hour: String, who: Array, acts := {}, late := []) -> void:
+func set_scene(where: String, hour: String, who: Array, acts := {}, late := [], more := {}) -> void:
 	place = where if PLACES.has(where) else "pitch"
 	_p = PLACES[place]
+	_holds = more.get("holds", {}).duplicate()
+	_things(more.get("set", []))
+	_dark = more.get("dark", 0) > 0
+	Hours.power = not _dark
+	_extras(more.get("extras", []))
 	_is_home = false
 	enter(who)
 	if _bat != null:
@@ -348,16 +366,22 @@ func set_scene(where: String, hour: String, who: Array, acts := {}, late := []) 
 	light(hour)
 	_acts.clear()
 	_act_at.clear()
+	_hears.clear()
 	_poses.clear()
 	_slots.clear()
 	_heard_by = ""
 	_same = 0
 	talker = ""
 	_shot = 0
+	_wide_at = 1
+	_side_was = 0.0
+	_kinds.clear()
 	_framed = ""
 	_after = []
 	for i in who.size():
 		_slots[who[i]] = i % 5
+	_different()
+	for i in who.size():
 		var act: String = acts.get(who[i], "")
 		if act != "":
 			_acts[who[i]] = act
@@ -366,6 +390,181 @@ func set_scene(where: String, hour: String, who: Array, acts := {}, late := []) 
 		# Some people come later. Until they say something, nobody sees them.
 		actors[who[i]].visible = not who[i] in late
 	wide()
+
+
+## People who are only seen from far away in this scene: [who, x, z, how he holds his hands, turn], measured on the street.
+func _extras(all: Array) -> void:
+	for w: String in _far_ones:
+		if actors.has(w):
+			actors[w].visible = false
+	_far_ones.clear()
+	for q: Array in all:
+		if not actors.has(q[0]):
+			actors[q[0]] = Cast.make(q[0])
+			add_child(actors[q[0]])
+		_far_ones[q[0]] = q
+
+
+var _far_ones := {}
+var _dark := false
+
+
+## What the story needs beside the people: [thing, along the house, away from it, height, turn, size].
+func _things(all: Array) -> void:
+	if _set != null:
+		_set.queue_free()
+		_set = null
+	_goat = null
+	if all.is_empty():
+		return
+	_set = Node3D.new()
+	add_child(_set)
+	_set.transform = Transform3D(Basis(Vector3.UP, _p.yaw), _p.at)
+	for q: Array in all:
+		var m := MeshInstance3D.new()
+		m.name = q[0]
+		m.mesh = Props.thing(q[0])
+		m.material_override = Looks.shader("plain")
+		_set.add_child(m)
+		var big: float = q[5] if q.size() > 5 else 1.0
+		m.position = Vector3(q[1], q[3] if q.size() > 3 else 0.0, q[2])
+		m.rotation.y = q[4] if q.size() > 4 else 0.0
+		m.scale = Vector3.ONE * big
+		m.set_meta("home", m.position)
+		match String(q[0]):
+			"candle":
+				m.position.y += 0.055 * big
+				_flame(m)
+			"goat":
+				_goat = m
+				m.visible = false
+				for i in 4:
+					var leg := MeshInstance3D.new()
+					leg.mesh = Props.thing("goat_leg")
+					leg.material_override = m.material_override
+					leg.position = Vector3(0.070 if i % 2 == 0 else -0.070, 0.43, 0.19 if i < 2 else -0.21)
+					m.add_child(leg)
+
+
+## A small light that never stands still.
+func _flame(at: Node3D) -> void:
+	var f := MeshInstance3D.new()
+	f.name = "flame"
+	f.mesh = Props.thing("flame")
+	var w := StandardMaterial3D.new()
+	w.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	w.vertex_color_use_as_albedo = true
+	f.material_override = w
+	f.position = Vector3(0, 0.052, 0)
+	at.add_child(f)
+
+
+## The eye goes near to one thing: something that stands there, or what somebody has in his hands ("hands:father").
+func see(what: String) -> void:
+	talker = ""
+	near_ = true
+	shows = Array(what.get_slice(":", 1).split(",")) if what.begins_with("shake:") or what.begins_with("faces:") else []
+	_after = []
+	var inv := Basis(Vector3.UP, _p.yaw).inverse()
+	var eye: Vector3 = _p.eye
+	if what.begins_with("hands:"):
+		var who := what.substr(6)
+		if not actors.has(who) or not _slots.has(who):
+			wide()
+			return
+		var r: Rig = actors[who]
+		r.visible = true
+		# At once, not softly: the eye looks for his hands now.
+		Rig.cut()
+		_poses[who] = _pose_of(who, r)
+		r.apply(_poses[who])
+		_carry(who, _poses[who])
+		var how: String = HOW.get(_holds.get(who, ""), "two")
+		var two: bool = not how in ["one", "palm"]
+		var mid: Vector3 = inv * (r.global_transform * ((r.holds(0) + r.holds(1)) * 0.5 if two else r.holds(1)) - _p.at)
+		var gaze: Vector3 = inv * r.global_transform.basis.z
+		var side := (gaze * 0.8 + eye * 0.9 + Vector3(0, 0.62, 0)).normalized()
+		_framed = "hands"
+		var gap := 1.30 if _holds.get(who, "") in ["box", "door", "shirt_arm", "cable"] else 0.92
+		if _holds.get(who, "") == "box":
+			mid.y += 0.08
+		_cut(mid + side * gap, mid, 32.0 if gap < 1.0 else 36.0, -side * 0.08)
+		return
+	if what.begins_with("shake:"):
+		# Two hands meet: near enough to see them, far enough to see whose they are.
+		var pair := what.substr(6).split(",")
+		if actors.has(pair[0]) and actors.has(pair[1]):
+			var a0: Vector3 = inv * ((actors[pair[0]] as Rig).global_position - _p.at)
+			var a1: Vector3 = inv * ((actors[pair[1]] as Rig).global_position - _p.at)
+			var m0 := (a0 + a1) * 0.5 + Vector3(0, 1.10, 0)
+			var out0 := (a1 - a0).cross(Vector3.UP).normalized()
+			out0 = (out0 if out0.dot(eye) > 0.0 else -out0).lerp(eye, 0.25).normalized()
+			_framed = "shake"
+			_cut(m0 + out0 * 2.0 + Vector3(0, 0.35, 0), m0 + Vector3(0, 0.12, 0), 44.0, -out0 * 0.12)
+			return
+	if what.begins_with("faces:"):
+		# Two people beside each other, near enough to read both faces.
+		var two := what.substr(6).split(",")
+		if not (actors.has(two[0]) and actors.has(two[1])):
+			wide()
+			return
+		# They step beside each other, and look at the one who has to choose.
+		var a2: Vector3 = inv * ((actors[two[0]] as Rig).global_position - _p.at)
+		var b2: Vector3 = inv * ((actors[two[1]] as Rig).global_position - _p.at)
+		var here := (a2 + b2) * 0.5
+		var beside := eye.cross(Vector3.UP).normalized() * (1.0 if (b2 - a2).dot(eye.cross(Vector3.UP)) > 0.0 else -1.0)
+		Rig.cut()
+		for i in 2:
+			var w: String = two[i]
+			var rig: Rig = actors[w]
+			rig.visible = true
+			rig.position = world(here + beside * (0.36 if i == 1 else -0.36))
+			var way_ := Basis(Vector3.UP, _p.yaw) * (eye + beside * (-0.25 if i == 1 else 0.25))
+			rig.rotation.y = atan2(way_.x, way_.z)
+			_poses[w] = _pose_of(w, rig)
+			rig.apply(_poses[w])
+		var f0: Vector3 = inv * (_face_of(two[0]) - _p.at)
+		var f1: Vector3 = inv * (_face_of(two[1]) - _p.at)
+		var see_ := get_viewport().get_visible_rect().size
+		var m2 := (f0 + f1) * 0.5
+		var across := (f1 - f0) * Vector3(1, 0, 1)
+		var out_ := across.cross(Vector3.UP).normalized()
+		out_ = (out_ if out_.dot(eye) > 0.0 else -out_).lerp(eye, 0.35).normalized()
+		var dist := (across.length() * 0.5 + 0.34) / tan(deg_to_rad(20.0)) * see_.y / see_.x + 0.10
+		_framed = "faces"
+		_cut(m2 + out_ * dist + Vector3(0, 0.03, 0), m2 + Vector3(0, -0.14, 0), 40.0, -out_ * 0.10)
+		# Who stands in between steps out of this picture.
+		for a: String in _slots:
+			if a in two or not actors[a].visible:
+				continue
+			var f3: Vector3 = inv * (_face_of(a) - _p.at)
+			var line := Geometry3D.get_closest_point_to_segment(f3, m2 - out_ * 0.2, m2 + out_ * (dist + 0.4))
+			if line.distance_to(f3) < across.length() * 0.5 + 1.1 and (f3 - m2).dot(out_) > -1.8:
+				actors[a].visible = false
+				_stepped.append(a)
+		return
+	if what == "far":
+		# From the roof over the whole street: two men and one ball in the last light.
+		_framed = "far"
+		var from: Vector3 = inv * (Vector3(-5.6, 7.6, -34.0) - _p.at)
+		var to_: Vector3 = inv * (Vector3(0.3, 0.6, -7.5) - _p.at)
+		_cut(from, to_, 24.0, (to_ - from).normalized() * 0.5)
+		return
+	if what == "goat" and _goat != null:
+		_goat.visible = true
+		_goat.set_meta("since", _t)
+		wide()
+		return
+	var m := _set.get_node_or_null(what) as MeshInstance3D if _set != null else null
+	if m == null:
+		wide()
+		return
+	var box := m.mesh.get_aabb()
+	var mid_ := m.position + m.basis * box.get_center() if what != "hole" else m.position
+	var far := maxf(0.85, box.size.length() * m.scale.x * 1.75)
+	var side_ := (eye + Vector3(0.35, 0.42 if box.size.length() * m.scale.x > 0.35 else 0.85, 0)).normalized()
+	_framed = "thing"
+	_cut(mid_ + side_ * far, mid_, 34.0, -side_ * 0.08 * far)
 
 
 func _put(who: String, act: String) -> void:
@@ -387,7 +586,7 @@ func _put(who: String, act: String) -> void:
 
 
 ## The whole place, as wide as it must be for everybody to be in the picture.
-func wide() -> void:
+func wide(corner := false) -> bool:
 	var w: Array = _p.wide
 	var way: Vector3 = (w[1] - w[0]).normalized()
 	var across := way.cross(Vector3.UP).normalized()
@@ -421,29 +620,56 @@ func wide() -> void:
 		look.y += over_ * 0.75
 		from.y += over_ * 0.30
 	# If one head hides another one, the eye goes a step to the side.
-	for step: float in [0.0, 0.5, -0.5, 0.9, -0.9, 1.4, -1.4, 1.9, -1.9]:
+	var found := false
+	var most_ := -1.0
+	var best_ := from
+	for step: float in [1.3, -1.3, 0.9, -0.9, 0.5, -0.5, 1.9, -1.9, 0.0] if corner else [0.0, 0.5, -0.5, 0.9, -0.9, 1.4, -1.4, 1.9, -1.9]:
 		var eye := from + across * step
 		var free := true
+		var least_ := 9.0                          # how near two heads come to each other in this picture
 		for f in faces:
 			for g in faces:
 				if f == g:
 					continue
 				var q := Geometry3D.get_closest_point_to_segment(g, eye, f)
-				if q.distance_to(f) > 0.2 and Vector2(q.x - g.x, q.z - g.z).length() < 0.21 and absf(q.y - g.y) < 0.24:
+				if q.distance_to(f) > 0.2:
+					least_ = minf(least_, Vector2(q.x - g.x, q.z - g.z).length())
+				if q.distance_to(f) > 0.2 and Vector2(q.x - g.x, q.z - g.z).length() < 0.27 and absf(q.y - g.y) < 0.27 + (0.05 if corner else 0.0):
 					free = false
 		if free:
 			from = eye
+			found = true
 			break
+		if least_ > most_:
+			most_ = least_
+			best_ = eye
+	if corner and not found:
+		return false
+	if not found:
+		from = best_
+	near_ = false
+	_wide_at = _shot
+	_side_was = 0.0
+	_kinds.clear()
 	_cut(from, look, fov, way * 0.09)
+	return true
+
+
+var _stepped := []                       # who is only out of the picture for the picture of two others
 
 
 func _cut(pos: Vector3, look: Vector3, fov: float, push := Vector3()) -> void:
+	for a: String in _stepped:
+		if actors.has(a) and _slots.has(a):
+			actors[a].visible = true
+	_stepped.clear()
 	_pos = pos
 	_look = look
 	_fov = fov
 	_push = push
 	_since = 0.0
 	_aim = ""
+	_aim_side = Vector3()
 
 
 ## The middle of a face, also when somebody has turned far to the side.
@@ -460,7 +686,14 @@ func _follow(who: String, down: float) -> void:
 
 ## The eye goes to the one who speaks. The first line shows the whole place; then near, nearer, and over the
 ## shoulder of the one who listens, so that a long talk never looks at the same picture twice in a row.
+var strong := false                      # the next line is the strongest one of its scene
+var _wide_at := 1
+var _side_was := 0.0
+var _kinds: Array[int] = []
+
+
 func speak(who: String, mood: int, act := "", text := "") -> void:
+	near_ = false
 	var r: Rig = actors[who]
 	r.visible = true
 	var before := talker if talker != "" else _heard_by
@@ -479,14 +712,26 @@ func speak(who: String, mood: int, act := "", text := "") -> void:
 	r.apply(_poses[who])
 	_carry(who, _poses[who])
 	r.face(mood)
+	# Whoever listens hears it, each in his own moment.
+	_hears.clear()
+	for a: String in _slots:
+		if a != who and actors[a].visible:
+			_hears[a] = [0.45 + 0.22 * ((a.length() * 3 + _shot) % 4), ON_FACES[clampi(mood, 0, 5)][(a.length() + _shot) % 2]]
 	_shot += 1
 	_says_at = _t
 	_after = []
 	_speech.reads(mood, text, _shot)
 	_same = _same + 1 if before == who else 0
+	var strong_ := strong
+	strong = false
 	if _shot == 1:
 		wide()
 		return
+	if _shot - _wide_at >= 7 and not strong_ and act != "away":
+		# In the middle of a long talk the whole place once more, from another corner. One forgets who stands where.
+		if wide(true):
+			return
+		_wide_at = _shot - 5                          # here somebody hides somebody: later
 	var inv := Basis(Vector3.UP, _p.yaw).inverse()
 	# The nose is in front of the neck: look at the middle of the face.
 	var gaze := r.global_transform.basis * _eyes(who, r)
@@ -511,6 +756,10 @@ func speak(who: String, mood: int, act := "", text := "") -> void:
 	var kind := (_same + (_shot if _same == 0 else 1)) % 3
 	if act == "away" or absf(ear.y - head.y) > 0.35:
 		kind = 0
+	if strong_:
+		kind = 1
+	elif _kinds.size() >= 2 and _kinds[-1] == kind and _kinds[-2] == kind:
+		kind = (kind + 1) % 3 if act != "away" and absf(ear.y - head.y) <= 0.35 else 1 - mini(kind, 1)      # not a third picture of the same size
 	if kind == 2:
 		# Over the shoulder, if nobody else is in the way.
 		# The one who listens is a narrow edge of the picture, never half of it.
@@ -521,6 +770,8 @@ func speak(who: String, mood: int, act := "", text := "") -> void:
 			from += eye * 0.10 + way * 0.03
 		if (head - from).angle_to(ear - from) > 0.245 and (head - from).angle_to(inv * (_face_of(other) - _p.at) - from) > 0.20 and head.distance_to(from) > 1.30 and _framed != who + "2" and _clear(who, head, from, inv, other):
 			_framed = who + "2"
+			_kinds.append(2)
+			_side_was = 0.0
 			_cut(from, head.lerp(ear, 0.04) + Vector3(0, -0.12, 0), 31.0, (head - from).normalized() * 0.06)
 			_follow(who, 0.12)
 			return
@@ -531,30 +782,52 @@ func speak(who: String, mood: int, act := "", text := "") -> void:
 		_follow(who, 0.22)
 		return
 	# Never the same picture twice in a row. Who goes on talking comes nearer.
-	if _framed == who + str(kind):
+	if _framed == who + str(kind) and not strong_:
 		kind = 1 - kind
 	_framed = who + str(kind)
+	_kinds.append(kind)
 	# In the wider picture one sees his hands, too.
 	var near := (2.05 if kind == 0 else 1.30) * (0.87 if _same >= 2 else 1.0)
+	if strong_:
+		near = 0.92                                 # the strongest sentence: only the face, and the eye comes slowly nearer
 	var side := eye
 	# Whoever turns his back to the usual side of the eye is seen from where he looks to, not as a profile.
 	var turned := (inv * gaze).normalized().dot(eye)
 	var best := -1.0
 	var from_near := near
+	var looks := (inv * gaze).normalized()
+	var faces_ := 0.0                         # to which side of the screen he looks: -1 left, 1 right
+	var talks_back: bool = before != "" and before != who and before == other and _side_was != 0.0
 	for shorter: float in [1.0, 0.76, 0.58, 0.46]:
+		var open_ := 0.0
 		for lean: float in [lerpf(1.7, 0.50, smoothstep(0.0, 0.75, turned)), 0.50, 0.15, -0.35, 1.0, -0.8, 1.4, -1.3, 0.75, -0.55]:
 			var to := (way * lean + eye).normalized()
 			var free := _room(who, head, head + to * from_near * shorter, inv)
-			if free > best + 0.02:
-				best = free
+			var across_ := looks.dot((-to).cross(Vector3.UP).normalized())
+			var off := rad_to_deg(looks.angle_to(to))
+			var good := minf(free, 0.37)
+			# Two who talk look at each other: one to the left, one to the right.
+			if talks_back and signf(across_) == -signf(_side_was):
+				good += 0.10
+			# He looks past the eye, not into it, and not away from it.
+			good += 0.08 * smoothstep(5.0, 14.0, off) * (1.0 - smoothstep(48.0, 75.0, off))
+			if good > best + 0.01:
+				best = good
+				open_ = free
 				side = to
 				near = from_near * shorter
-			if best >= 0.37:
-				break
-		if best >= 0.37:
+				faces_ = across_
+		if open_ >= 0.37:
 			break
-	_cut(head + side * near + Vector3(0, 0.02 if head.y < 1.3 else -0.02, 0), head + Vector3(0, -0.14 if near > 1.2 else -0.08, 0), 40.0 if near > 1.6 else 36.0 if near > 1.2 else 33.0, -side * 0.09)
+	if strong_ and near < 0.80:
+		near = 0.80
+	_side_was = faces_ if absf(faces_) > 0.10 else 0.0
+	# More room before the eyes than behind the head.
+	var give := (-side).cross(Vector3.UP).normalized() * clampf(faces_ * 1.6, -1.0, 1.0) * near * 0.055
+	head += give
+	_cut(head + side * near + Vector3(0, 0.02 if head.y < 1.3 else -0.02, 0), head + Vector3(0, -0.14 if near > 1.2 else -0.08, 0), 40.0 if near > 1.6 else 36.0 if near > 1.2 else 33.0, -side * (0.13 if strong_ else 0.09))
 	_follow(who, 0.30 if near > 1.6 else 0.14 if near > 1.3 else 0.09)
+	_aim_side = give
 	if _same == 2:
 		_listener_first(other, inv)
 
@@ -568,7 +841,7 @@ func _listener_first(other: String, inv: Basis) -> void:
 	var side: Vector3 = ((inv * way).normalized() * 0.6 + _p.eye).normalized()
 	if not _clear(other, head, head + side * 1.3, inv):
 		return
-	_after = [_pos, _look, _fov, _push, _aim, _aim_down]
+	_after = [_pos, _look, _fov, _push, _aim, _aim_down, _aim_side]
 	_cut(head + side * 1.3 + Vector3(0, 0.01, 0), head + Vector3(0, -0.12, 0), 36.0, -side * 0.05)
 	_follow(other, 0.12)
 
@@ -598,10 +871,55 @@ func _room(who: String, head: Vector3, from: Vector3, inv: Basis) -> float:
 	return least
 
 
+## How a thing is held: in one hand, in two, like a bat, across like a bat one shows, or over the arm.
+const GLASS := Vector3(1.32, 1.45, 1.32)            # a real glass looks out of the hand at both ends
+const HOW := {"biscuit_tea": "one", "empty_glass": "one", "spoon_tea": "one", "wiped_glass": "rub", "water": "one", "candle": "one", "orange": "one", "ticket": "one", "lens": "one", "tea": "one", "chalk": "palm", "stone": "palm", "candle_sheet": "both",
+	"box": "two", "letters": "two", "bowls": "two", "bowl": "two", "sewing": "two", "sheet": "two", "paper": "two", "book": "book", "broom": "long", "door": "long", "bat": "long", "bat_show": "across", "shirt_arm": "arm", "cable": "arm"}
+
+
+## The hands that belong to it. Whoever sits holds it in the same way, only lower.
+func _hands_for(p: Pose, how: String, sway: float, sits: bool) -> void:
+	var q: Pose
+	match how:
+		"one", "rub", "both": q = Moves.tea(sway)
+		"palm":
+			q = Moves.offer(sway)
+			q.hand_r = Vector3(-0.150, 1.100, 0.330)
+			q.point_r = Vector3(0.20, 0.06, 0.97).normalized()
+			q.grip_r = Vector3(-1.0, 0.1, 0.2).normalized()
+			p.fist = 0.0
+		"two": q = Moves.offer(sway)
+		"long": q = Moves.hold_bat(sway)
+		"across": q = Moves.show_bat(sway)
+		"book": q = Moves.book(sway)
+		"arm":
+			q = Moves.stand(sway)
+			q.hand_l = Vector3(0.085, 1.085, 0.265)
+			q.point_l = Vector3(-0.75, 0.05, 0.55).normalized()
+			q.elbow_l = Vector3(0.7, -0.8, -0.2)
+		_: return
+	if how == "both":
+		q.hand_l = Vector3(0.155, 1.090, 0.290)
+		q.point_l = Vector3(-0.45, 0.10, 0.85).normalized()
+		q.elbow_l = Vector3(0.7, -0.8, -0.2)
+	if how == "rub":
+		var u := _t * 5.0
+		q.hand_l = Vector3(-0.060 + 0.016 * cos(u), 1.130 + 0.020 * sin(u), 0.300 + 0.012 * sin(u))
+		q.point_l = Vector3(-0.85, 0.10, 0.45).normalized()
+		q.elbow_l = Vector3(0.6, -0.9, 0.0)
+	var down := Vector3(0, p.hips.y - q.hips.y + 0.10, 0.05) if sits else Vector3()
+	for k: String in (["hand_r", "point_r", "grip_r", "elbow_r"] if how in ["one", "palm"] else ["hand_l", "point_l", "grip_l", "elbow_l"] if how == "arm" else ["hand_l", "point_l", "grip_l", "elbow_l", "hand_r", "point_r", "grip_r", "elbow_r", "bat_at", "bat_down", "bat_face"]):
+		var v: Variant = q.get(k)
+		p.set(k, v + down if k in ["hand_l", "hand_r", "bat_at"] else v)
+
+
 ## What somebody holds moves with his hands.
 func _carry(who: String, p: Pose) -> void:
 	var act: String = _acts.get(who, "")
 	var kind: String = {"book": "book", "bat": "bat", "show": "bat", "tea": "tea", "letters": "letters"}.get(act, "")
+	var held: String = _holds.get(who, "")
+	if held != "" and (kind == "" or act == "show" and held in ["broom", "door"]) and act in ["", "sit", "show"]:
+		kind = held.trim_suffix("_show")
 	var m: MeshInstance3D = _props.get(who, null)
 	if kind == "":
 		if m != null:
@@ -614,25 +932,74 @@ func _carry(who: String, p: Pose) -> void:
 		_props[who] = m
 	if m.get_meta("kind", "") != kind:
 		m.set_meta("kind", kind)
-		m.mesh = Things.book() if kind == "book" else Things.tea() if kind == "tea" else Things.letters() if kind == "letters" else Things.bat()
+		m.mesh = Props.thing(kind.trim_suffix("_sheet"))
+		for c in m.get_children():
+			c.queue_free()
+		if kind.begins_with("candle"):
+			_flame(m)
+		if kind == "candle_sheet":
+			var letter := MeshInstance3D.new()
+			letter.name = "letter"
+			letter.mesh = Props.thing("sheet")
+			letter.material_override = Things.material()
+			m.add_child(letter)
 	m.visible = true
 	var r: Rig = actors[who]
+	var how: String = HOW.get(kind, "one")
+	if act == "tea" or act == "letters":
+		how = "one" if act == "tea" else "two"
 	match kind:
-		"bat":
+		"bat", "broom", "door":
 			var y := -p.bat_down.normalized()
 			var z := (p.bat_face - y * p.bat_face.dot(y)).normalized()
 			m.transform = Transform3D(Basis(y.cross(z), y, z), p.bat_at + y * 0.055)
 		"tea":
-			m.transform = Transform3D(Basis(), r.holds(1))
+			m.transform = Transform3D(Basis().scaled(GLASS), r.holds(1) + Vector3(0, 0.030, 0))
 		"book":
 			m.transform = Transform3D(Basis(Vector3.RIGHT, -0.42), r.holds(0) + Vector3(-0.02, 0.040, 0.02))
 		"letters":
 			m.transform = Transform3D(Basis(Vector3.RIGHT, 0.30), (r.holds(0) + r.holds(1)) * 0.5 + Vector3(0, 0.028, 0.0))
+		"box":
+			# It is tilted a little to hear what is inside.
+			m.transform = Transform3D(Basis(Vector3(0, 0, 1), 0.10 * sin(_t * 1.7)), (r.holds(0) + r.holds(1)) * 0.5 + Vector3(0, 0.085, 0.045))
+		"sheet", "paper":
+			var shake := 0.012 * sin(_t * 31.0) * (1.0 if who in ["coach", "father"] else 0.0)
+			m.transform = Transform3D(Basis(Vector3.RIGHT, 0.55 + shake), (r.holds(0) + r.holds(1)) * 0.5 + Vector3(0, 0.034, 0.010))
+		"chalk", "stone":
+			m.transform = Transform3D(Basis(), r.holds(1) + Vector3(0, 0.012, 0.015))
+		"bowls", "bowl", "sewing":
+			m.transform = Transform3D(Basis(), (r.holds(0) + r.holds(1)) * 0.5 + Vector3(0, 0.040, 0.0))
+		"shirt_arm", "cable":
+			m.transform = Transform3D(Basis(Vector3.UP, 0.15), r.holds(0) + (Vector3(0.150, 0.020, -0.060) if kind == "shirt_arm" else Vector3(0.105, 0.0, -0.045)))
+		"candle_sheet":
+			m.transform = Transform3D(Basis(), r.holds(1))
+			(m.get_node("letter") as Node3D).transform = Transform3D(Basis(Vector3.RIGHT, 0.70), r.holds(0) - r.holds(1) + Vector3(-0.02, 0.036, 0.02))
+		"empty_glass", "spoon_tea":
+			m.transform = Transform3D(Basis(Vector3.UP, _t * (0.9 if kind == "empty_glass" else 3.4)).scaled(GLASS), r.holds(1) + Vector3(0, 0.030, 0))
+		"orange":
+			m.transform = Transform3D(Basis().scaled(Vector3.ONE * 1.25), r.holds(1) + Vector3(0.0, 0.052, 0.012))
+		"ticket":
+			m.transform = Transform3D(Basis(Vector3.UP, 0.9 * sin(_t * 1.3)) * Basis(Vector3.RIGHT, PI * 0.42).scaled(Vector3.ONE * 1.3), r.holds(1) + Vector3(0.0, 0.075, 0.010))
+		"biscuit_tea", "wiped_glass", "water":
+			m.transform = Transform3D(Basis().scaled(GLASS), r.holds(1) + Vector3(0, 0.030, 0))
+		_:
+			m.transform = Transform3D(Basis(), r.holds(1))
 
 
-func react(who: String, mood: int) -> void:
-	if actors.has(who):
-		actors[who].face(mood)
+## Somebody does something while nobody speaks.
+func does(who: String, act: String) -> void:
+	if not actors.has(who) or not _slots.has(who):
+		return
+	actors[who].visible = true
+	_acts[who] = act
+	_act_at[who] = _t
+	_put(who, "sit" if act.begins_with("sit") else act)
+	_poses.erase(who)
+
+
+## What a word does to the one who hears it: [first way, second way] for each mood of the speaker.
+const ON_FACES := [[0, 0], [1, 0], [2, 3], [3, 0], [1, 4], [3, 2]]
+var _hears := {}
 
 
 func _process(dt: float) -> void:
@@ -646,6 +1013,26 @@ func _process(dt: float) -> void:
 	if _after_ != 0:
 		_after_match(dt)
 		return
+	for a: String in _hears.keys():
+		if _t - _says_at > float(_hears[a][0]):
+			actors[a].face(int(_hears[a][1]))
+			_hears.erase(a)
+	_things_live(dt)
+	for w: String in _far_ones:
+		var q: Array = _far_ones[w]
+		var far: Rig = actors[w]
+		far.visible = _framed == "far"
+		if far.visible:
+			far.position = Vector3(q[1], 0, q[2])
+			far.rotation.y = q[4]
+			var fp := Moves.hold_bat(sin(_t)) if q[3] == "long" else Moves.cheer(fmod(_t * 0.4, 1.0)) if q[3] == "cheer" else Moves.stand(sin(_t * 1.3), 1)
+			far.apply(far.fit(fp))
+			_carry(w, fp)
+	if _dark:
+		# The power is gone: no window and no lamp is lit. One candle. Its light breathes.
+		var c := _set.get_node_or_null("candle") as Node3D if _set != null else null
+		if c != null:
+			Hours.lamp(c.global_position + Vector3(0, 0.42, 0), Vector3(3.6, 1.9, 0.62) * (1.0 + 0.06 * sin(_t * 11.0) + 0.05 * sin(_t * 23.0)))
 	for a: String in actors:
 		var r: Rig = actors[a]
 		if not r.visible:
@@ -676,22 +1063,70 @@ func _process(dt: float) -> void:
 		_after = []
 		_cut(q[0], q[1], q[2], q[3])
 		_follow(q[4], q[5])
+		_aim_side = q[6]
 	if _aim != "":
-		var at: Vector3 = Basis(Vector3.UP, _p.yaw).inverse() * (_nose(_aim) - _p.at) + Vector3(0, -_aim_down, 0)
+		var at: Vector3 = Basis(Vector3.UP, _p.yaw).inverse() * (_nose(_aim) - _p.at) + Vector3(0, -_aim_down, 0) + _aim_side
 		_look = at if _since < 0.12 else _look.lerp(at, 1.0 - exp(-dt * 2.5))
 	over.cam.position = world(_pos + drift)
 	over.cam.fov = _fov
 	over.cam.look_at(world(_look))
 
 
+## Flames flicker, and the goat goes its own way: in, a look at everybody, and out again.
+func _things_live(dt: float) -> void:
+	var f := 1.0 + 0.10 * sin(_t * 13.0) + 0.06 * sin(_t * 29.0)
+	for m: Node in (_set.get_children() if _set != null else []) + _props.values():
+		var fl := m.get_node_or_null("flame") as Node3D
+		if fl != null:
+			fl.scale = Vector3(1.0 / f, f * 1.1, 1.0 / f)
+			fl.rotation.z = 0.10 * sin(_t * 7.0)
+	if _goat == null or not _goat.visible:
+		return
+	var u: float = _t - float(_goat.get_meta("since", _t))
+	var home: Vector3 = _goat.get_meta("home")
+	# 2.4 m in, 2 s of looking, and on.
+	var way := 0.9 * minf(u, 2.6) + 0.9 * maxf(0.0, u - 4.8)
+	var goes := u < 2.6 or u > 4.8
+	_goat.position = home + _goat.basis.z.normalized() * way + Vector3(0, 0.008 * absf(sin(u * 7.0)) if goes else 0.0, 0)
+	for i in _goat.get_child_count():
+		var leg := _goat.get_child(i) as Node3D
+		leg.rotation.x = lerpf(leg.rotation.x, 0.42 * sin(u * 7.0 + PI * float(i in [1, 2])) if goes else 0.0, 1.0 - exp(-dt * 14.0))
+	if way > 7.5:
+		_goat.visible = false
+
+
 ## How each of them stands when there is nothing to do.
 const WAYS := {"you": 1, "rafi": 2, "bablu": 0, "sister": 3, "mother": 3, "father": 2, "coach": 2, "sunny": 1, "uncle": 0}
+
+
+var _ways := {}
+
+
+## No two people of a scene stand alike. The one who speaks has his weight on one leg and his hands free, so nobody who listens stands so.
+func _different() -> void:
+	_ways.clear()
+	var used := []
+	for a: String in _slots:
+		var w: int = WAYS.get(a, 1 + a.length() % 3)
+		var tries := 0
+		while (w == 0 or used.has(w)) and tries < 6:
+			w = 1 + (w + (2 if tries == 0 else 1)) % 5
+			tries += 1
+		used.append(w)
+		_ways[a] = w
+
+
+func _stands(way: int, sway: float) -> Pose:
+	match way:
+		4: return Moves.crossed(sway)
+		5: return Moves.on_hips(sway)
+	return Moves.stand(sway, way)
 
 
 func _pose_of(a: String, r: Rig) -> Pose:
 	var act: String = _acts.get(a, "")
 	var sway := sin(_t * 1.1 + a.length())
-	var p := Moves.stand(sway, WAYS.get(a, a.length() % 4) if a != talker else 0)
+	var p := _stands(int(_ways.get(a, WAYS.get(a, a.length() % 4))) if a != talker else 0, sway)
 	match act:
 		"sit": p = Moves.sit(sway)
 		"crossed": p = Moves.crossed(sway)
@@ -703,6 +1138,30 @@ func _pose_of(a: String, r: Rig) -> Pose:
 		"show": p = Moves.hold_bat(sway)
 		"tea": p = Moves.tea(sway)
 		"letters": p = Moves.offer(sway)
+		"shake":
+			# Two right hands meet in the middle, go down once and up again.
+			var other := "you" if a != "you" else _heard_by if _acts.get(_heard_by, "") == "shake" else ""
+			for b: String in _acts:
+				if b != a and _acts[b] == "shake":
+					other = b
+			if actors.has(other):
+				var u := clampf((_t - float(_act_at.get(a, _t))) / 0.9, 0.0, 1.0)
+				var there: Vector3 = (r.global_position + (actors[other] as Rig).global_position) * 0.5 + Vector3(0, 1.02 - 0.07 * sin(u * TAU) * (1.0 - u), 0)
+				var to := r.to_local(there)
+				var flat := Vector3(to.x, 0, to.z).normalized()
+				p.chest_turn += Vector3(0.10, atan2(flat.x, flat.z) * 0.6 + 0.35, 0.0)
+				p.hips += flat * 0.05
+				p.point_r = (flat + Vector3(0, 0.08, 0)).normalized()
+				p.grip_r = Vector3.UP
+				p.hand_r = to - p.point_r * 0.075 + flat.cross(Vector3.UP) * 0.012
+				p.elbow_r = Vector3(-0.6, -0.9, -0.2)
+		"sit_wipe":
+			p = Moves.sit(sway)
+			var q := Moves.wipe(minf(1.0, _t - float(_act_at.get(a, _t))), sway)
+			var by := Vector3(0, p.hips.y - q.hips.y - 0.02, 0.07)
+			for k: String in ["hand_r", "point_r", "grip_r", "elbow_r"]:
+				p.set(k, (q.get(k) as Vector3) + (by if k == "hand_r" else Vector3()))
+			p.chest_turn.x += 0.12
 		"wipe": p = Moves.wipe(_t - float(_act_at.get(a, _t)), sway)
 		"away": p.chest_turn.y += 0.55
 		_:
@@ -716,7 +1175,12 @@ func _pose_of(a: String, r: Rig) -> Pose:
 				var w := smoothstep(-0.35, 0.35, sin(_t * 0.42 + a.length() * 1.7)) - 0.5
 				p.hips.x += 0.030 * w
 				p.chest_turn.z += 0.030 * w
-	if act != "sit":
+	var held: String = _holds.get(a, "")
+	if held != "" and act == "" and HOW.get(held, "one") in ["one", "palm", "arm"] and int(_ways.get(a, 0)) > 3:
+		p = _stands(0, sway)                    # crossed arms and a glass do not go together
+	if held != "" and act in ["", "sit"]:
+		_hands_for(p, HOW.get(held, "one"), sway, act == "sit")
+	if not act.begins_with("sit"):
 		r.fit(p)
 	if act == "away":
 		p.look = Vector3(2.4, 1.1, 1.2)

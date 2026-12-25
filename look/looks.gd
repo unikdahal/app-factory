@@ -46,6 +46,3 @@ static func shadow_material() -> ShaderMaterial:
 	return _shadow
 
 
-## Skin, shirt, trousers, shoes, hair, trim, sole, gear.
-static func wear(skin: int, shirt: Color, pants: Color, shoe := Color("#EFE6D6"), hair := Color("#2B2030"), trim := Color("#B5563C")) -> Array:
-	return [SKINS[skin], shirt, pants, shoe, hair, trim, Color("#6B5560"), WOOD]

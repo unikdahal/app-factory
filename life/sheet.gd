@@ -10,6 +10,7 @@ var _taps := 0
 var _test := false
 var _page := ""                           # "", "about", "new"
 var _closing := false
+var _you: Control                         # his face, it changes at once
 var _frames: Label
 const RANGES := {
 	"perfect": [8, 40, 1], "good": [40, 140, 2], "edge": [80, 220, 2], "window_easy": [0.7, 2.0, 0.05], "turn": [0, 0.6, 0.02],
@@ -138,6 +139,7 @@ func _dots(key: String, colours: Array, usual: int, name_: String) -> void:
 			Store.save()
 			main.sounds.play("tap", -6.0)
 			get_tree().call_group("you", "own_look", int(Store.fetch("own_tone", 1)), int(Store.fetch("own_hair", 0)))
+			Ui.colour_of(_you, int(Store.fetch("own_tone", 1)), int(Store.fetch("own_hair", 0)))
 			for o: Button in all:
 				o.queue_redraw())
 		all.append(b)
@@ -223,11 +225,22 @@ func _fill() -> void:
 		about.text = Words.say(lines[i])
 		_keep("control", i)))
 	_list.add_child(about)
-	_switch(Words.say("aid"), "aid", over.aid, Words.say("aid_line"))
-	_switch(Words.say("arrows"), "arrows", over.arrows, Words.say("arrows_line"))
+	# One question, not two switches: how much of the ball is shown.
+	_head(Words.say("aid"))
+	var shows := ["aid_both", "aid_ring", "aid_none"]
+	var now := 2 if not over.aid else 0 if over.arrows else 1
+	var shows_ := Ui.label(Words.say(shows[now] + "_line"), 16, false, Ui.MUTED)
+	_list.add_child(Ui.choice(shows.map(func(k: String) -> String: return Words.say(k)), now, func(i: int) -> void:
+		shows_.text = Words.say(shows[i] + "_line")
+		Store.put("arrows", i == 0)
+		_keep("aid", i < 2)))
+	_list.add_child(shows_)
 	_head(Words.say("hand"))
 	_list.add_child(Ui.choice([Words.say("right"), Words.say("left_hand")], 0 if over.view.hand > 0.0 else 1, func(i: int) -> void: _keep("hand", 1.0 if i == 0 else -1.0)))
 	_head(Words.say("own_look"))
+	_you = Ui.face("you", 84, Ui.GOLD)
+	_you.size_flags_horizontal = SIZE_SHRINK_CENTER
+	_list.add_child(_you)
 	_dots("own_tone", Rig.TONES.map(func(v: Vector3) -> Color: return Color(minf(1.0, 0.80 * v.x), 0.60 * v.y, 0.46 * v.z)), 1, "own_tone_name")
 	_dots("own_hair", Rig.HAIRS.map(func(v: Vector3) -> Color: return Color(sqrt(v.x), sqrt(v.y), sqrt(v.z))), 0, "own_hair_name")
 	_head(Words.say("help"))

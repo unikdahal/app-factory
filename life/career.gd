@@ -208,10 +208,14 @@ static func earn(n: int, why := "") -> void:
 	if n <= 0 or why == "":
 		return
 	var l: Array = Store.fetch("earned", [])
-	l.push_front([n, why])
+	l.push_front([n, why, day_now()])
 	if l.size() > 10:
 		l.resize(10)
 	Store.put("earned", l)
+
+
+static func day_now() -> int:
+	return int((Time.get_unix_time_from_system() + Time.get_time_zone_from_system().bias * 60) / 86400)
 
 
 static func earned() -> Array:

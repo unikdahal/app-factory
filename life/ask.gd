@@ -12,6 +12,10 @@ var _go: Button
 var _then := Callable()
 
 
+var _long := false
+var _held := 0.0
+
+
 func _ready() -> void:
 	visible = false
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -37,15 +41,38 @@ func _ready() -> void:
 	v.add_child(_stay)
 	_go = Ui.big("", 1, 18)
 	_go.pressed.connect(func() -> void:
-		visible = false
-		if _then.is_valid():
-			_then.call())
+		if _long:
+			return
+		_yes())
+	_go.draw.connect(func() -> void:
+		if _long and _held > 0.0:
+			# It fills while the thumb stays on it.
+			_go.draw_style_box(Ui.box(Color(Ui.RED, 0.75), 14), Rect2(4, 4, maxf(28.0, (_go.size.x - 8) * _held), _go.size.y - 13)))
 	v.add_child(_go)
 	resized.connect(_layout)
 
 
+func _yes() -> void:
+	visible = false
+	if _then.is_valid():
+		_then.call()
+
+
+## What cannot be taken back wants a thumb that stays for a moment.
+func _process(dt: float) -> void:
+	if not visible or not _long:
+		return
+	_held = clampf(_held + (dt / 1.4 if _go.button_pressed or _go.is_pressed() else -dt * 4.0), 0.0, 1.0)
+	_go.queue_redraw()
+	if _held >= 1.0:
+		_long = false
+		_yes()
+
+
 ## `closed` is sent when he stays. Whoever goes, goes with `then`.
-func open(head: String, line: String, stay: String, go: String, then: Callable) -> void:
+func open(head: String, line: String, stay: String, go: String, then: Callable, hold := false) -> void:
+	_long = hold
+	_held = 0.0
 	_head.text = head
 	_line.text = line
 	_stay.text = stay.to_upper()

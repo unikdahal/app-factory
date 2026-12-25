@@ -182,6 +182,7 @@ class Person:
         o = part(h, [p.index for p in h.data.polygons if p.vertices[0] in idx], 'lashes'); me = o.data; P = cos(o)
         # along = place around the eye, out = 0 at the lid, 1 at the tip
         body = P * 0; tree = cKDTree(s.co[list(s.body)]); d = tree.query(P)[0]; uvl = me.uv_layers[0].data; W = 256
+        lid = np.array(s.co[list(s.body)])[tree.query(P)[1]]; up = P[:, 2] > s.j['l-eye'][2] - .001; wing = ss(s.j['l-eye'][0] + .004, s.j['l-eye'][0] + .017, np.abs(P[:, 0])); Q = lid + (P - lid) * np.where(up, .72 - .34 * wing, .8)[:, None]      # short lashes, and no black wing at the outer corner
         for p in me.polygons:
             for i in p.loop_indices:
                 v = me.loops[i].vertex_index; low = P[v][2] < s.j['l-eye'][2] - .001; uvl[i].uv = (abs(P[v][0]) * (7 if low else 14), min(1, d[v] / (.0030 if low else .0065)))
@@ -190,7 +191,7 @@ class Person:
             x = r.random() * W; ln = W * (.55 + .4 * r.random()); dx = r.normal(6, 9)
             for ox in (-W, 0, W): cv2.line(im, (int((x + ox) * 16), W * 16), (int((x + ox + dx) * 16), int((W - ln) * 16)), 235, 2, cv2.LINE_AA, 4)
         a = im.astype(np.float32) / 255; s.lash_c = np.dstack([np.full((W, W, 3), .015, np.float32), a])
-        print('LASH', len(me.polygons), d.min(), d.max()); material(o, 'lash', image(s.lash_c, 'lash_c'), None, .7, alpha=True); s.lash_o = o; return o
+        [setattr(v, 'co', tuple(map(float, Q[v.index]))) for v in me.vertices]; print('LASH', len(me.polygons), d.min(), d.max()); material(o, 'lash', image(s.lash_c, 'lash_c'), None, .7, alpha=True); s.lash_o = o; return o
 
     # ---- hair -------------------------------------------------------------
     def strands(s):
@@ -206,7 +207,7 @@ class Person:
                     w = 3 if k < 5 else (2 if k < 7 else 1); seg = [(pl[k:k + 2] * 16).astype(np.int32)]
                     cv2.polylines(lum, seg, False, g, w, cv2.LINE_AA, 4); cv2.polylines(a, seg, False, 255, w, cv2.LINE_AA, 4)
         s.hair_a = a.astype(np.float32) / 255; s.hair_l = lum.astype(np.float32) / 255
-        c = np.array(s.spec.get('hair', (.06, .045, .038)), np.float32) * 1.0; c = c[None, None] * (.55 + .95 * s.hair_l)[..., None]; return np.dstack([c, s.hair_a])
+        c = np.array(s.spec.get('hair', (.06, .045, .038)), np.float32) * 1.0; k_ = float(ss(.12, .35, c.mean())); c = c[None, None] * ((.55 + .28 * k_) + (.95 - .50 * k_) * s.hair_l)[..., None]; return np.dstack([c, s.hair_a])
 
     def hair(s, style):
         """Hair cards rooted on the scalp and combed: each is a narrow strip with a lock of hair on it."""

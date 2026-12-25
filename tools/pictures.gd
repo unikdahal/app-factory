@@ -34,6 +34,7 @@ func grab(name: String) -> void:
 
 
 func run() -> void:
+	Phone.wish_scale = float(a.get("letters", "0"))
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
@@ -547,6 +548,34 @@ func life(o: OverPlay) -> void:
 			main.practice()
 			await _wait(int(a.length))
 			await grab("0")
+		"drillend":
+			main.home.close()
+			main.over.start_drill("timing")
+			main.practice()
+			for i in 10:
+				o.results.append({"runs": 1, "out": 0, "contact": 2, "four": false, "six": false, "shot": "push", "suit": 1.0, "t": -60.0 if i < 4 else 5.0, "far": 5.0})
+			o.drill.points = 42
+			o.state = OverPlay.State.DONE
+			main._end_of_over()
+			await _wait(40)
+			await grab("0")
+		"tryshot":
+			main.home.try_shot.emit(a.line)
+			await _wait(int(a.length))
+			await grab("0")
+		"lesson":
+			main.home.close()
+			main._lesson(func() -> void: pass)
+			await _wait(int(a.length))
+			await grab("0")
+		"lost":
+			main.home.close()
+			main.title.open(false, true)
+			Store.lost = "broken" if a.length != "1" else "newer"
+			main._cannot_read()
+			await _wait(30)
+			await grab("0")
+			Store.lost = ""
 		"match":
 			for m: Dictionary in Career.matches():
 				Career.saw(m.id)
@@ -633,16 +662,27 @@ func life(o: OverPlay) -> void:
 				Store.put("career", {"runs": 141, "balls": 98, "outs": 9, "fours": 17, "sixes": 9, "perfect": 23, "matches": 9, "wins": 7, "best": 26})
 				Store.put("bests", {"e1": {"runs": 12, "balls": 5}})
 				Career.count("fours", 5)
-			for q: String in ["home", "map", "train", "goals", "coins", "stars", "sides", "book0", "book1", "book2"]:
+			for q: String in ["home", "map0", "map1", "map2", "train0", "train1", "train2", "train3", "goals", "coins", "stars", "sides", "book0", "book1", "book2"]:
 				if a.line != "0.5" and q not in String(a.line).split(","):
 					continue
-				if q.begins_with("book"):
-					main.home._side = int(q[4])
-				main._go_home(q.left(4) if q.begins_with("book") else q)
+				var part := int(q.right(1))
+				main.home._side = part
+				main.home._side_map = part
+				main.home._side_train = part
+				main.home._at.clear()
+				main._go_home(q.rstrip("0123456789"))
 				await _wait(26)
 				await grab(q)
 				for c in main.home._body.get_children():
 					if c is ScrollContainer:
+						# Nothing may be wider than the page.
+						var need: float = (c.get_child(0) as Control).get_combined_minimum_size().x
+						if need > c.size.x + 0.5:
+							print("TOO WIDE %s: %d of %d" % [q, need, c.size.x])
+							for z in c.find_children("*", "Control", true, false):
+								var zw: float = z.get_combined_minimum_size().x
+								if zw > 200.0 and not z is Label and z.get_child_count() > 1:
+									print("   ", z.get_class(), " ", zw, " ", z.get_children().map(func(k: Node) -> String: return "%s %d %s" % [k.get_class(), k.get_combined_minimum_size().x if k is Control else 0, k.text if k is Label or k is Button else ""]))
 						for j in 4:
 							var was: int = c.scroll_vertical
 							c.scroll_vertical += int(c.size.y * 0.92)
@@ -800,7 +840,7 @@ func book_(o: OverPlay) -> void:
 		var st: Swing = _a_shot(name_)[0]
 		var t := -0.12
 		t = -0.60
-		var stops := [-0.20, 0.0, maxf(0.42, float(BEST[name_]))]
+		var stops := [-0.06 if name_ in ["block", "push"] else -0.20, 0.0, maxf(0.42, float(BEST[name_]))]
 		var got := 0
 		while got < 3:
 			Clock.now += 1000.0 / 60.0

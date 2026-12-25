@@ -64,8 +64,8 @@ func _ready() -> void:
 	add_child(_hint)
 	_where = Ui.label("", 19, true, Color.WHITE)
 	_where.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_where.add_theme_color_override("font_outline_color", Color(0, 0.02, 0.06, 0.8))
-	_where.add_theme_constant_override("outline_size", 7)
+	_where.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_where.add_theme_stylebox_override("normal", Ui.box(Color(Ui.DEEP, 0.82), 16, Vector4(16, 3, 16, 4)))
 	add_child(_where)
 	_who = Ui.big(Words.say("players"), 2, 16)
 	_who.pressed.connect(func() -> void:
@@ -107,10 +107,11 @@ func _layout() -> void:
 	_head.size = Vector2(size.x - 8, 0)
 	_line.position = Vector2(4, notch + 98)
 	_line.size = Vector2(size.x - 8, 0)
-	_hint.position = Vector2(size.x * 0.5 - 100, size.y - 66)
-	_hint.size = Vector2(200, 46)
-	_where.position = Vector2(10, size.y - 106)
-	_where.size = Vector2(size.x - 20, 0)
+	_hint.size = Vector2(minf(size.x - 60.0, 240.0 * Ui.letters()), 54)
+	_hint.position = Vector2((size.x - _hint.size.x) * 0.5, size.y - 78)
+	_hint.pivot_offset = _hint.size * 0.5
+	_where.reset_size()
+	_where.position = Vector2((size.x - _where.size.x) * 0.5, size.y - 92 - _where.size.y)
 	_who.size = Vector2(0, 44)
 	_who.position = Vector2(size.x - _who.get_combined_minimum_size().x - 10, size.y * 0.74)
 	_button.size = Vector2(size.x - 40, 70)
@@ -126,7 +127,8 @@ func _process(dt: float) -> void:
 		return
 	_t += dt
 	_picture.scale = Vector2.ONE * (1.0 + 0.035 * smoothstep(0.4, 9.0, _t))      # the eye comes slowly nearer
-	_hint.modulate.a = smoothstep(0.7, 1.1, _t) * (0.80 + 0.20 * sin(_t * 2.2)) if _step == 0 else 0.0
+	_hint.modulate.a = smoothstep(0.7, 1.1, _t) if _step == 0 else 0.0
+	_hint.scale = Vector2.ONE * (1.0 + 0.022 * sin(_t * 2.6))
 	_where.modulate.a = smoothstep(0.3, 0.7, _t) if _step == 0 else 0.0
 	_who.visible = _step == 0
 	_alive.queue_redraw()

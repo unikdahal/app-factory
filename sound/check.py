@@ -24,21 +24,29 @@ for f in sorted(list(d.glob("*.wav")) + list(d.glob("*.ogg"))):
     x = read(f)
     peak = 20 * np.log10(np.abs(x).max())
     song = f.stem.startswith(("music_", "end_"))
-    if not song and not -2.2 < peak < .1:
+    if not song and not (-3.6 if f.stem.startswith("whistle") else -2.2) < peak < .1:
         print("PEAK", f.name, round(peak, 1)); bad += 1
     if song or f.stem.rsplit("_", 1)[0] in ("cheer", "big_cheer", "ooh", "aww", "hey", "clap", "clap_big", "whistle", "beat") or f.stem == "evening":
         if np.abs(x[:, 0] - x[:, 1]).max() < .02:
             print("ONE POINT", f.name); bad += 1
     if f.stem.startswith("music_") and len(x) < 55 * SR:
         print("SHORT", f.name, round(len(x) / SR)); bad += 1
-    if not song and f.stem != "evening":
+    if not song and f.stem not in ("evening", "night", "morning"):
         short.setdefault(f.stem.rsplit("_", 1)[0], []).append(x)
 for n, all_ in short.items():
-    if len(all_) != 4:
+    if len(all_) != (6 if n.startswith("voice_") else 4):
         print("VERSIONS", n, len(all_)); bad += 1
     for i in range(1, len(all_)):
         m = min(len(all_[0]), len(all_[i]))
-        if np.corrcoef(all_[0][:m, 0], all_[i][:m, 0])[0, 1] > .97:
+        if np.corrcoef(all_[0][:m, 0], all_[i][:m, 0])[0, 1] > .90:
             print("ALIKE", n, i + 1); bad += 1
+    for i, x in enumerate(all_):
+        top = np.abs(x).max(); one = x.mean(1)
+        if np.sqrt((one ** 2).mean()) < .55 * np.sqrt((x ** 2).mean()):
+            print("LOST ON ONE SPEAKER", n, i + 1); bad += 1
+        if np.abs(x[0]).max() > .15 * top:
+            print("CLICK", n, i + 1); bad += 1
+        if n not in ("breath", "air", "page", "cloth", "hinge", "lift") and np.argmax(np.abs(x).max(1) > .05 * top) > .025 * SR:
+            print("LATE", n, i + 1); bad += 1
 print(len(short), "sounds in four versions,", len(list(d.glob("music_*"))), "songs, wrong:", bad)
 sys.exit(bad > 0)

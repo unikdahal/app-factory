@@ -65,6 +65,31 @@ func test_saving_survives_a_broken_file() -> void:
 	Store.folder = "user://"
 
 
+## Three broken copies, or a save of a newer game: nothing is written over them, and the game says so.
+func test_nothing_is_written_over_what_cannot_be_read() -> void:
+	Store.folder = "user://test_"
+	Store.place = 0
+	for name_: String in ["career_0", "career_1", "career_day0"]:
+		var f := FileAccess.open("user://test_%s.json" % name_, FileAccess.WRITE)
+		f.store_string("broken")
+		f.close()
+	Store._load()
+	t.same(Store.lost, "broken", "it knows")
+	t.ok(not Store.save(), "and keeps its hands off")
+	Store.begin_again()
+	t.same(Store.lost, "", "begins new")
+	t.ok(Store.save(), "and saves again")
+	var body := JSON.stringify({"version": Store.VERSION + 1, "number": 9, "data": {"best": 7}})
+	Store._write("user://test_career_0.json", body)
+	Store._load()
+	t.same(Store.lost, "newer", "a newer save")
+	t.ok(not Store.save(), "is left alone")
+	for i in 2:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_career_%d.json" % i))
+	Store._load()
+	Store.folder = "user://"
+
+
 ## The folders with tools stay at home. A script of the game that asks for something from there works here and not on a phone.
 func test_the_game_needs_no_tools() -> void:
 	var home: Array[String] = []

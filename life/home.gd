@@ -9,6 +9,7 @@ signal settings
 signal try_bat(b: Dictionary)
 signal drill(kind: String)
 signal read(i: int)
+signal try_shot(name_: String)
 
 var stage: Stage
 var sounds: Sounds
@@ -17,11 +18,14 @@ var _top: Control
 var _coins: PanelContainer
 var _body: Control
 var _nav: HBoxContainer
-var _shade: ColorRect
+var _wall: TextureRect
 var _tabs := {}
 var _wide := 360.0                       # the column of the page: on a tablet it stays as wide as one can read
 var _at := {}                            # how far down each page was, so that it stays there after a tap
 var _shown_page := ""
+var _from := "home"                      # the page with a tab from which coins, stars or sides were opened
+var _side_map := 0
+var _side_train := 0
 var _coins_shown := -1
 const ORDER := ["home", "map", "book", "train", "goals", "coins", "stars", "sides"]
 
@@ -46,11 +50,23 @@ func _ready() -> void:
 		fade.offset_top = 0
 		fade.offset_bottom = 0
 		add_child(fade)
-	_shade = ColorRect.new()
-	_shade.color = Color(Ui.DEEP, 0.88)
-	_shade.mouse_filter = MOUSE_FILTER_IGNORE
-	_shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	add_child(_shade)
+	# The wall behind the pages: night blue with a little light from above.
+	_wall = TextureRect.new()
+	var wg := GradientTexture2D.new()
+	wg.fill = GradientTexture2D.FILL_RADIAL
+	wg.fill_from = Vector2(0.5, 0.0)
+	wg.fill_to = Vector2(0.5, 1.1)
+	wg.width = 128
+	wg.height = 128
+	wg.gradient = Gradient.new()
+	wg.gradient.colors = PackedColorArray([Color("#15274F"), Color("#0A1428")])
+	_wall.texture = wg
+	_wall.stretch_mode = TextureRect.STRETCH_SCALE
+	_wall.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_wall.mouse_filter = MOUSE_FILTER_IGNORE
+	_wall.visible = false
+	_wall.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(_wall)
 	_body = Control.new()
 	_body.mouse_filter = MOUSE_FILTER_PASS
 	add_child(_body)
@@ -77,7 +93,7 @@ func _tab(name_: String, icon: String) -> Button:
 	for s in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
 		b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
 	b.draw.connect(func() -> void:
-		var on := page == name_
+		var on := page == name_ or page in ["coins", "stars", "sides"] and _from == name_
 		var c := b.size * Vector2(0.5, 0.36)
 		if on:
 			b.draw_style_box(Ui.box(Color(Ui.GOLD, 0.16), 16), Rect2(b.size.x * 0.5 - 27, 5, 54, 36))
@@ -105,6 +121,13 @@ func open(which := "home") -> void:
 
 func close() -> void:
 	visible = false
+	_street(true)
+
+
+## Behind a page nobody sees the street. It is not drawn then: the phone stays cool.
+func _street(on: bool) -> void:
+	get_viewport().disable_3d = not on
+	_wall.visible = not on
 
 
 func _layout() -> void:
@@ -125,15 +148,17 @@ func _layout() -> void:
 
 
 func show_page(which: String) -> void:
-	var same := which + str(_side if which == "book" else 0) == _shown_page
+	var same := which + str({"book": _side, "map": _side_map, "train": _side_train}.get(which, 0)) == _shown_page
 	if not same:
 		_at.erase(which)
 	var was := ORDER.find(page if _shown_page != "" else which)
 	page = which
+	if not which in ["coins", "stars", "sides"]:
+		_from = which
 	if _film != "":
 		_film = ""
 		stage.portrait(Career.matches()[Career.next()].hour)
-	_shade.visible = which != "home"
+	_street(which == "home")
 	_nav.visible = true
 	get_node("navback").visible = true
 	for c in _body.get_children():
@@ -153,7 +178,7 @@ func show_page(which: String) -> void:
 		"coins": _coins_page()
 		"stars": _stars_page()
 		"sides": _sides_page()
-	_shown_page = which + str(_side if which == "book" else 0)
+	_shown_page = which + str({"book": _side, "map": _side_map, "train": _side_train}.get(which, 0))
 	var x := (size.x - _wide) * 0.5
 	if same:
 		# Only numbers have changed: the page stays where it is, nothing flashes.
@@ -172,7 +197,7 @@ func _head() -> void:
 	_coins = Ui.coin_pill(_coins_shown if _coins_shown >= 0 else Career.coins())
 	_top.add_child(_coins)
 	_coins.position = Vector2(12, 8)
-	_over(_coins, Words.say("coins_name") % Career.coins(), show_page.bind("coins" if page != "coins" else "home"))
+	_over(_coins, Words.say("coins_name") % Career.coins(), show_page.bind("coins" if page != "coins" else _from))
 	if _coins_shown >= 0 and _coins_shown != Career.coins():
 		# The number runs to the new one.
 		var l: Label = _coins.find_child("n", true, false)
@@ -188,6 +213,8 @@ func _head() -> void:
 			fly.tween_property(got, "position", Vector2(30, 14), 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 			fly.parallel().tween_property(got, "modulate:a", 0.0, 0.12).set_delay(0.38)
 			fly.tween_callback(got.queue_free)
+			for q in 4:
+				get_tree().create_timer(0.62 + q * 0.07).timeout.connect(func() -> void: sounds.play("coin", -2.0, 0.94 + 0.09 * q))
 		var from := _coins_shown
 		var to := Career.coins()
 		create_tween().tween_method(func(v: float) -> void:
@@ -214,10 +241,11 @@ func _head() -> void:
 	st.add_child(l)
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", Ui.box(Color(Ui.DEEP, 0.78), 22, Vector4(8, 7, 14, 7)))
+	p.custom_minimum_size.y = 44
 	p.add_child(st)
 	_top.add_child(p)
 	p.position = Vector2(_wide - 60 - 116, 8)
-	_over(p, Words.say("stars_name") % Career.all_stars(), show_page.bind("stars" if page != "stars" else "home"))
+	_over(p, Words.say("stars_name") % Career.all_stars(), show_page.bind("stars" if page != "stars" else _from))
 
 
 ## An unseen button over something that is drawn, with a name for people who listen to the page.
@@ -235,11 +263,25 @@ func _over(c: Control, name_: String, act: Callable) -> void:
 	c.add_child(b)
 
 
+## A long page melts away at both ends. Nothing is cut through the middle of a letter.
+func _soft_edges() -> Control:
+	var c := Control.new()
+	c.size = _body.size
+	c.mouse_filter = MOUSE_FILTER_IGNORE
+	c.draw.connect(func() -> void:
+		for e: Array in [[-2.0, 16.0, Color("#14264D")], [c.size.y + 1.0, c.size.y - 17.0, Color("#0A152B")]]:
+			var full: Color = e[2]
+			var none := Color(full, 0.0)
+			c.draw_polygon(PackedVector2Array([Vector2(0, e[0]), Vector2(c.size.x, e[0]), Vector2(c.size.x, e[1]), Vector2(0, e[1])]), PackedColorArray([full, full, none, none])))
+	return c
+
+
 func _column(title: String, line := "") -> VBoxContainer:
 	var s := ScrollContainer.new()
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	s.size = _body.size
 	_body.add_child(s)
+	_body.add_child(_soft_edges())
 	if _at.has(page):
 		s.set_deferred.call_deferred("scroll_vertical", int(_at[page]))
 	var m := MarginContainer.new()
@@ -251,7 +293,26 @@ func _column(title: String, line := "") -> VBoxContainer:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
 	m.add_child(v)
-	v.add_child(Ui.label(title, 30, true, Color.WHITE))
+	if page in ["coins", "stars", "sides"]:
+		# These three are opened from somewhere: an arrow leads back there.
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		var b := Button.new()
+		for k in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			b.add_theme_stylebox_override(k, StyleBoxEmpty.new())
+		b.custom_minimum_size = Vector2(44, 44)
+		b.accessibility_name = Words.say("back")
+		b.draw.connect(func() -> void: b.draw_polyline(PackedVector2Array([Vector2(26, 11), Vector2(14, 22), Vector2(26, 33)]), Color.WHITE, 4.0, true))
+		b.pressed.connect(func() -> void:
+			sounds.play("tap", -8.0)
+			show_page(_from))
+		row.add_child(b)
+		var t := Ui.label(title, 30, true, Color.WHITE)
+		t.size_flags_horizontal = SIZE_EXPAND_FILL
+		row.add_child(t)
+		v.add_child(row)
+	elif title != "":
+		v.add_child(Ui.label(title, 30, true, Color.WHITE))
 	if line != "":
 		v.add_child(Ui.label(line, 17, false, Ui.SOFT))
 	return v
@@ -300,8 +361,18 @@ func _home() -> void:
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = SIZE_EXPAND_FILL
 	v.add_theme_constant_override("separation", -2)
-	c[1].add_child(Ui.face(m.vs, 58, Ui.GOLD))
-	v.custom_minimum_size.x = _wide - 28 - 28 - 58 - 14
+	var foe := VBoxContainer.new()
+	foe.add_theme_constant_override("separation", -4)
+	foe.size_flags_vertical = SIZE_SHRINK_CENTER
+	foe.add_child(Ui.face(m.vs, 58, Ui.GOLD))
+	var foe_ := Ui.label(Words.say("against") % Career.name_of(m.vs), 14, true, Color("#D3DDF2"))
+	foe_.autowrap_mode = TextServer.AUTOWRAP_OFF
+	foe_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	foe.add_child(foe_)
+	foe.custom_minimum_size.x = 66
+	foe_.clip_text = true
+	c[1].add_child(foe)
+	v.custom_minimum_size.x = _wide - 28 - 28 - 66 - 14
 	var was := Career.waiting_match()
 	if not was.is_empty():
 		# A match that was left in the middle comes first.
@@ -346,6 +417,13 @@ static func need_of(m: Dictionary) -> String:
 func _faces() -> void:
 	var fresh := Career.talks(true)
 	var y := 86.0
+	if Store.full:
+		var w_ := Ui.label(Words.say("phone_full"), 16, true, Color.WHITE)
+		w_.add_theme_stylebox_override("normal", Ui.box(Color("#B3402F"), 16, Vector4(14, 6, 14, 7)))
+		w_.position = Vector2(14, y)
+		w_.size.x = _wide - 28
+		_body.add_child(w_)
+		y += 44.0
 	if not fresh.is_empty():
 		fresh.reverse()
 		var t: Dictionary = fresh[0]
@@ -358,19 +436,21 @@ func _faces() -> void:
 		b.add_child(f)
 		var h := Ui.font(true)
 		var room := _wide - 28.0 - 66.0 - 26.0 - 58.0 * mini(fresh.size() - 1, 2)
-		var a := Ui.label(t.why, Ui.fit(h, t.why, room, 16), true, Ui.GOLD)
+		var name_: String = Career.name_of(t.who)
+		var a := Ui.label(name_, 16, true, Ui.GOLD)
 		a.position = Vector2(66, 4)
 		a.autowrap_mode = TextServer.AUTOWRAP_OFF
 		b.add_child(a)
 		var px := maxi(15, Ui.fit(h, t.title, room, 18))
 		var w := Ui.label(t.title, px, true, Color.WHITE)
-		w.position = Vector2(66, 25)
+		w.position = Vector2(66, 4.0 + 21.0 * Ui.letters())
 		w.size.x = room
 		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if h.get_string_size(t.title, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room else TextServer.AUTOWRAP_OFF
 		b.add_child(w)
-		var wide := maxf(h.get_string_size(t.why, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, h.get_string_size(t.title, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+		var wide := maxf(h.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, h.get_string_size(t.title, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
 		wide = minf(wide, room) + 90.0
-		b.size = Vector2(wide, 60 if w.autowrap_mode == TextServer.AUTOWRAP_OFF else 78)
+		b.size = Vector2(wide * lerpf(1.0, 1.2, (Ui.letters() - 1.0) / 0.3) if Ui.letters() > 1.0 else wide, (60 if w.autowrap_mode == TextServer.AUTOWRAP_OFF else 78) * lerpf(1.0, 1.22, (Ui.letters() - 1.0) / 0.3))
+		wide = b.size.x
 		b.position = Vector2(14, y)
 		b.pressed.connect(func() -> void: talk.emit(t.id))
 		_body.add_child(b)
@@ -384,10 +464,13 @@ func _faces() -> void:
 			_over(q, "%s. %s" % [o.why, o.title], func() -> void: talk.emit(o.id))
 		y += b.size.y + 10.0
 	if Career.waiting_goals() > 0:
-		var b := Ui.big(Words.say("goal_ready"), 1, 17)
-		b.position = Vector2(14, y)
+		# A small sign over the tab "Goals". It never lies on him.
+		var b := Ui.big(Words.say("goal_ready"), 0, 15)
+		b.custom_minimum_size = Vector2(64, 40)
 		b.pressed.connect(show_page.bind("goals"))
 		_body.add_child(b)
+		b.reset_size()
+		b.position = Vector2(_wide - 14 - b.size.x, 84.0 if fresh.is_empty() else y)
 
 
 ## Where all this goes: seven steps, the cup at the end. It stands on the home page all the time.
@@ -419,8 +502,13 @@ func _coins_page() -> void:
 	var t := VBoxContainer.new()
 	t.size_flags_horizontal = SIZE_EXPAND_FILL
 	t.add_theme_constant_override("separation", 8)
+	var last_day := ""
 	for e: Array in Career.earned():
 		var h := HBoxContainer.new()
+		var day := _day_of(int(e[2]) if e.size() > 2 else -1)
+		if day != "" and day != last_day:
+			last_day = day
+			t.add_child(Ui.label(day, 15, true, Ui.SOFT))
 		var a := Ui.label(e[1], 17, false, Color.WHITE)
 		a.size_flags_horizontal = SIZE_EXPAND_FILL
 		h.add_child(a)
@@ -435,16 +523,27 @@ func _coins_page() -> void:
 	v.add_child(c[0])
 
 
+static func _day_of(day: int) -> String:
+	if day < 0:
+		return ""
+	var ago := Career.day_now() - day
+	return Words.say("today" if ago <= 0 else "yesterday") if ago < 2 else Words.say("days_ago") % ago
+
+
 func _stars_page() -> void:
 	var v := _column(Words.say("stars_head"), Words.say("stars_line"))
 	for x: Array in [[9, "stars_9"], [18, "stars_18"], [30, "stars_30"]]:
 		var got := Career.all_stars() >= int(x[0])
 		var c := _card(Ui.PANEL2 if got else Ui.PANEL)
 		var q := VBoxContainer.new()
-		q.add_child(Draw.icon("star" if got else "star_off", 44))
-		var n := Ui.label(str(x[0]), 20, true, Ui.GOLD if got else Ui.SOFT)
-		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		q.add_child(n)
+		var st_ := Control.new()
+		st_.custom_minimum_size = Vector2(58, 58)
+		st_.draw.connect(func() -> void:
+			Draw.paint(st_, "star" if got else "star_off", Vector2(29, 29), 27, Ui.GOLD if got else Color("#5470AE"))
+			var f := Ui.font(true)
+			var w := f.get_string_size(str(x[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
+			st_.draw_string(f, Vector2(29 - w * 0.5, 38), str(x[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color("#3A2300") if got else Color.WHITE))
+		q.add_child(st_)
 		c[1].add_child(q)
 		var t := VBoxContainer.new()
 		t.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -486,7 +585,7 @@ func _player_card() -> Control:
 		g.columns = 4 if _wide > 480.0 else 3
 		g.add_theme_constant_override("h_separation", 6)
 		g.add_theme_constant_override("v_separation", 6)
-		for k: String in ["matches", "wins", "best", "runs", "rate", "perfect", "fours", "sixes"]:
+		for k: String in ["matches", "wins", "best", "runs", "balls", "rate", "perfect", "fours", "sixes"]:
 			var p := PanelContainer.new()
 			p.add_theme_stylebox_override("panel", Ui.box(Color(Ui.DEEP, 0.55), 12, Vector4(4, 5, 4, 7)))
 			p.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -513,7 +612,7 @@ func _miles_card() -> Control:
 		var done_ := Career.miles(k)
 		var all: Array = Career.MILES[k]
 		var row := Control.new()
-		row.custom_minimum_size = Vector2(0, 58)
+		row.custom_minimum_size = Vector2(0, 66)
 		row.mouse_filter = MOUSE_FILTER_IGNORE
 		var goal: int = all[mini(done_, all.size() - 1)]
 		var have := mini(Career.number(k), goal)
@@ -527,7 +626,7 @@ func _miles_card() -> Control:
 			Draw.paint(row, {"runs": "shoe", "fours": "placing", "sixes": "power", "perfect": "timing", "wins": "cup"}[k], Vector2(23, 28), 11.5, Color("#2A1C10"))
 			row.draw_string(f, Vector2(56, 23), Career.mile_text(k, goal), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
 			var t := "%d / %d" % [have, goal]
-			row.draw_string(f, Vector2(56, 55), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#D3DDF2"))
+			row.draw_string(f, Vector2(56, 57), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#D3DDF2"))
 			var gift := "+%d" % (20 + 20 * mini(done_, all.size() - 1))
 			var gw := f.get_string_size(gift, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 			Draw.paint(row, "coin", Vector2(row.size.x - gw - 16, 17), 9, Color.WHITE)
@@ -553,7 +652,7 @@ func _shelf_card() -> Control:
 	g.add_theme_constant_override("h_separation", 4)
 	g.add_theme_constant_override("v_separation", 10)
 	var line := Ui.label(Words.say("shelf_line"), 16, false, Color("#F0E2C6"))
-	var all: Array = Career.book().shelf.map(func(x: Dictionary) -> Dictionary: return {"have": Career.done_to(int(x.after)), "icon": x.icon, "name": x.name, "line": x.line})
+	var all: Array = Career.book().shelf.map(func(x: Dictionary) -> Dictionary: return {"have": Career.done_to(int(x.after)), "icon": x.icon, "name": x.name, "line": x.line, "after": int(x.after)})
 	for t: Dictionary in Career.book().shop:
 		if t.kind == "room":
 			all.append({"have": Career.has(t.id), "icon": t.icon, "name": t.name, "line": t.line, "room": true})
@@ -561,7 +660,7 @@ func _shelf_card() -> Control:
 		if x.get("room", false) and not x.have:
 			continue
 		var q := Control.new()
-		q.custom_minimum_size = Vector2((_wide - 28 - 28 - 20) / 6.0, 50)
+		q.custom_minimum_size = Vector2((_wide - 28 - 28 - 20 - 12) / 6.0, 50)
 		q.draw.connect(func() -> void:
 			var m := Vector2(q.size.x * 0.5, 21)
 			q.draw_rect(Rect2(-2, 42, q.size.x + 4, 6), Color("#7A5530"))
@@ -570,8 +669,12 @@ func _shelf_card() -> Control:
 				q.draw_circle(Vector2(m.x, 41), 12, Color(0, 0, 0, 0.18), true, -1.0, true)
 				Draw.paint(q, x.icon, m, 16, Color("#F3D9A4"))
 			else:
-				q.draw_circle(m, 4, Color(1, 1, 1, 0.14), true, -1.0, true))
-		_over(q, x.name if x.have else Words.say("shelf_empty"), func() -> void: line.text = ("%s. %s" % [x.name, x.line]) if x.have else Words.say("shelf_empty"))
+				# A shadow of what will stand here, and after which part.
+				Draw.paint(q, x.icon, m, 15, Color(0, 0, 0, 0.30))
+				var no := str(int(x.get("after", 0)))
+				q.draw_string(Ui.font(true), m + Vector2(-Ui.font(true).get_string_size(no, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x * 0.5, 6), no, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 1, 1, 0.55)))
+		var none: String = Words.say("shelf_part") % int(x.get("after", 0)) if not x.have else ""
+		_over(q, x.name if x.have else none, func() -> void: line.text = ("%s. %s" % [x.name, x.line]) if x.have else none)
 		g.add_child(q)
 	v.add_child(g)
 	v.add_child(line)
@@ -580,17 +683,23 @@ func _shelf_card() -> Control:
 
 
 func _map() -> void:
-	var v := _column(Words.say("my_numbers"))
-	v.add_child(_player_card())
-	v.add_child(Ui.label(Words.say("miles"), 25, true, Color.WHITE))
-	v.add_child(_miles_card())
-	v.add_child(Ui.label(Words.say("shelf"), 25, true, Color.WHITE))
-	v.add_child(_shelf_card())
-	v.add_child(Ui.label(Words.say("road_goal"), 25, true, Color.WHITE))
-	var r := Road.new()
-	r.at = Career.step()
-	r.gap = 66.0
-	v.add_child(r)
+	var v := _column("")
+	_parts(v, [Words.say("map_parts"), Words.say("map_me"), Words.say("map_road")], _side_map, func(i: int) -> void: _side_map = i)
+	if _side_map == 1:
+		v.add_child(_player_card())
+		v.add_child(Ui.label(Words.say("miles"), 25, true, Color.WHITE))
+		v.add_child(_miles_card())
+		v.add_child(Ui.label(Words.say("shelf"), 25, true, Color.WHITE))
+		v.add_child(_shelf_card())
+		return
+	if _side_map == 2:
+		v.add_child(Ui.label(Words.say("road_goal"), 25, true, Color.WHITE))
+		var r := Road.new()
+		r.at = Career.step()
+		r.gap = maxf(66.0, (_body.size.y - 150.0) / Road.STEPS.size())
+		v.add_child(r)
+		v.add_child(_gate())
+		return
 	v.add_child(Ui.label(Career.book().title, 25, true, Color.WHITE))
 	v.add_child(_three_stars({}))
 	for i in Career.matches().size():
@@ -603,17 +712,19 @@ func _map() -> void:
 		var t := VBoxContainer.new()
 		t.size_flags_horizontal = SIZE_EXPAND_FILL
 		t.add_theme_constant_override("separation", 0)
-		t.add_child(Ui.label(("%d. %s" % [i + 1, m.name]) if free else "%d. ..." % (i + 1), 19, true, Color.WHITE))
+		t.add_child(Ui.label(("%d. %s" % [i + 1, m.name]) if free else Words.say("episode") % (i + 1), 19, true, Color.WHITE))
 		t.add_child(Ui.label(need_of(m) if free else Career.matches()[i - 1].tease, 16, false, Color("#D3DDF2")))
+		if free and m.has("goal") and Career.stars(m.id) < 3:
+			t.add_child(Ui.label("★ " + Words.goal(m.goal[0], int(m.goal[1])), 15, false, Ui.GOLD))
 		if Career.stars(m.id) > 0:
 			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 10)
-			row.add_child(_stars(Career.stars(m.id), 22))
+			row.add_theme_constant_override("separation", 6)
+			row.add_child(_stars(Career.stars(m.id), 19))
 			if Career.gold(m.id):
-				row.add_child(Draw.icon("cup", 22, Ui.GOLD))
+				row.add_child(Draw.icon("cup", 19, Ui.GOLD))
 			# The scenes of this part, once more.
 			var again := Ui.button(Words.say("read"))
-			again.custom_minimum_size = Vector2(74, 34)
+			again.custom_minimum_size = Vector2(66, 44)
 			again.add_theme_font_size_override("font_size", 15)
 			again.pressed.connect(func() -> void: read.emit(i))
 			row.add_child(again)
@@ -637,7 +748,23 @@ func _map() -> void:
 		for k: Dictionary in Career.talks():
 			if int(k.after) == i + 1:
 				v.add_child(_talk_row(k))
-	v.add_child(_gate())
+		if now:
+			_go_to(c[0])
+
+
+## The page opens where you are, not at its beginning.
+func _go_to(c: Control) -> void:
+	if _at.has("map") or c.get_index() < 5:
+		return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_instance_valid(c) or not c.is_inside_tree():
+		return
+	var up := c.get_parent()
+	while up != null and not up is ScrollContainer:
+		up = up.get_parent()
+	if up is ScrollContainer:
+		(up as ScrollContainer).scroll_vertical = maxi(0, int(c.position.y - 90.0))
 
 
 ## Three stars, each with its own line. For one match, or for all of them.
@@ -723,8 +850,20 @@ func _talk_row(t: Dictionary) -> Control:
 # ---- training: three small games, then what coins can teach
 
 func _train() -> void:
-	var v := _column(Words.say("tab_train"), Words.say("train_games"))
-	for d: Array in [["mine", "ball", Color("#8E7BE0")], ["timing", "ball", Ui.TEAL], ["power", "wall", Ui.RED], ["placing", "tin", Ui.GOLD]]:
+	var v := _column("")
+	_parts(v, [Words.say("train_1"), Words.say("train_2"), Words.say("tab_bat"), Words.say("train_4")], _side_train, func(i: int) -> void: _side_train = i)
+	match _side_train:
+		1:
+			_skills(v)
+			return
+		2:
+			_bats(v)
+			return
+		3:
+			_shop(v)
+			return
+	v.add_child(Ui.label(Words.say("train_games"), 17, false, Ui.SOFT))
+	for d: Array in [["mine", "ball", Color("#8E7BE0")], ["timing", "timing", Ui.TEAL], ["power", "power", Ui.RED], ["placing", "tin", Ui.GOLD]]:
 		var c := _card(Ui.PANEL2)
 		c[1].add_child(_disc(d[1], d[2]))
 		var t := VBoxContainer.new()
@@ -744,7 +883,9 @@ func _train() -> void:
 		b.pressed.connect(func() -> void: drill.emit(d[0]))
 		c[1].add_child(b)
 		v.add_child(c[0])
-	v.add_child(Ui.label(Words.say("train_head"), 26, true, Color.WHITE))
+
+
+func _skills(v: VBoxContainer) -> void:
 	v.add_child(Ui.label(Words.say("train_line"), 16, false, Color("#D3DDF2")))
 	for s: String in Career.SKILLS:
 		var c := _card()
@@ -759,7 +900,7 @@ func _train() -> void:
 		t.add_child(Ui.label(Words.say("skill_%s_line" % s), 16, false, Color("#D3DDF2")))
 		var far := Control.new()
 		far.custom_minimum_size = Vector2(0, 30)
-		far.accessibility_name = Words.say("skill_%s_now" % s) % [gives[0], gives[1]]
+		far.accessibility_name = _gain_text(s, gives)
 		far.draw.connect(func() -> void: _draw_gain(far, s, gives, tint))
 		t.add_child(far)
 		var bar := Control.new()
@@ -775,19 +916,21 @@ func _train() -> void:
 			if Career.train(s):
 				_bought()))
 		v.add_child(c[0])
-	_bats(v)
-	_shop(v)
 
 
 ## Now and after the next point: a gold band that gets wider, a ball that gets faster, a cone that gets narrower.
 func _draw_gain(on: Control, s: String, g: Array, tint: Color) -> void:
 	var f := Ui.font(true)
-	var text: String = Words.say("skill_%s_now" % s) % [g[0], g[1]] if g[0] != g[1] else Words.say("skill_%s_full" % s) % g[0]
+	var text := _gain_text(s, g)
 	on.draw_string(f, Vector2(0, 14), text, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(f, text, on.size.x, 16), Color.WHITE)
 	var w := on.size.x
 	var y := 23.0
 	on.draw_line(Vector2(0, y), Vector2(w, y), Color(1, 1, 1, 0.16), 5.0, true)
-	var most := {"timing": 150.0, "power": 170.0, "placing": 20.0}[s] as float
+	# From the first step to the last one, so each step can be seen.
+	var least := float(Career.skill_gives(s, 0)[0])
+	var last := float(Career.skill_gives(s, Career.SKILL_TOP)[0])
+	g = g.map(func(x: String) -> float: return lerpf(0.22, 0.96, (float(x) - least) / (last - least)) if s != "placing" else lerpf(0.96, 0.22, (float(x) - least) / (last - least)))
+	var most := 1.0
 	if s == "power":
 		on.draw_line(Vector2(0, y), Vector2(w * float(g[1]) / most, y), Color(Ui.GOLD, 0.9), 5.0, true)
 		on.draw_line(Vector2(0, y), Vector2(w * float(g[0]) / most, y), tint, 5.0, true)
@@ -797,6 +940,16 @@ func _draw_gain(on: Control, s: String, g: Array, tint: Color) -> void:
 		on.draw_line(Vector2(w * 0.5 - maxf(one, two), y), Vector2(w * 0.5 + maxf(one, two), y), Color(Ui.GOLD, 0.9 if s == "timing" else 0.35), 5.0, true)
 		on.draw_line(Vector2(w * 0.5 - minf(one, two), y), Vector2(w * 0.5 + minf(one, two), y), tint, 5.0, true)
 		on.draw_line(Vector2(w * 0.5, y - 5), Vector2(w * 0.5, y + 5), Color.WHITE, 2.0, true)
+
+
+## What the next step brings, in words anybody understands: a time, a speed, or that the way gets straighter.
+func _gain_text(s: String, g: Array) -> String:
+	if s == "placing":
+		return Words.say("skill_placing_full") if g[0] == g[1] else Words.say("skill_placing_now")
+	var a := [str(g[0]), str(g[1])]
+	if s == "timing":
+		a = ["%.2f" % (float(g[0]) * 0.002), "%.2f" % (float(g[1]) * 0.002)]
+	return Words.say("skill_%s_now" % s) % a if a[0] != a[1] else Words.say("skill_%s_full" % s) % a[0]
 
 
 func _disc(icon: String, tint: Color) -> Control:
@@ -814,14 +967,17 @@ func _price(cost: int, full: bool, text: String, act: Callable) -> Control:
 	var b := Ui.big(text if full else "", 1 if full else 0, 18)
 	b.custom_minimum_size = Vector2(84, 54)
 	b.disabled = full or Career.coins() < cost
+	if b.disabled and not full:
+		b.custom_minimum_size.x = 98.0 * Ui.letters()
 	if not full:
 		var h := HBoxContainer.new()
 		h.alignment = BoxContainer.ALIGNMENT_CENTER
 		h.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		h.offset_bottom = -5
 		h.mouse_filter = MOUSE_FILTER_IGNORE
-		h.add_child(Draw.icon("coin", 22))
-		var l := Ui.label(Ui.thousands(cost), 19, true, Color("#3A2300") if not b.disabled else Color("#D3DDF2"))
+		h.add_child(Draw.icon("coin", 22 if not b.disabled else 18))
+		# What it costs, or how much is still missing.
+		var l := Ui.label(Ui.thousands(cost) if not b.disabled else Words.say("coins_to_go") % Ui.thousands(cost - Career.coins()), 19 if not b.disabled else 16, true, Color("#3A2300") if not b.disabled else Color("#D3DDF2"))
 		l.autowrap_mode = TextServer.AUTOWRAP_OFF
 		l.size_flags_vertical = SIZE_SHRINK_CENTER
 		h.add_child(l)
@@ -830,11 +986,6 @@ func _price(cost: int, full: bool, text: String, act: Callable) -> Control:
 		b.accessibility_name = Words.say("costs") % cost
 	b.pressed.connect(act)
 	v.add_child(b)
-	if not full and b.disabled:
-		var l := Ui.label(Words.say("coins_missing") % Ui.thousands(cost - Career.coins()), 15, false, Ui.GOLD)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.custom_minimum_size.x = 84
-		v.add_child(l)
 	return v
 
 
@@ -848,12 +999,11 @@ func _bought() -> void:
 # ---- bats
 
 func _bats(v: VBoxContainer) -> void:
-	v.add_child(Ui.label(Words.say("tab_bat"), 26, true, Color.WHITE))
 	v.add_child(Ui.label(Words.say("bat_line"), 16, false, Color("#D3DDF2")))
 	for b: Dictionary in Career.book().bats:
 		var mine: bool = Career.bat().id == b.id
 		var c := _card(Ui.PANEL2 if mine else Ui.PANEL)
-		var pic := ThingView.make(Career.mesh_of(b), Vector2(84, 164), 2.0, Vector3(0, -0.445, 0), 27.0)
+		var pic := ThingView.make(Career.mesh_of(b), Vector2(92, 164), 1.86, Vector3(0, -0.445, 0), 27.0)
 		pic.turn = -0.45
 		c[1].add_child(pic)
 		var t := VBoxContainer.new()
@@ -904,14 +1054,15 @@ func _value(name_: String, x: float) -> Control:
 		var from := 108.0
 		var w := g.size.x - from - 6.0
 		g.draw_line(Vector2(from, 11), Vector2(from + w, 11), Color(1, 1, 1, 0.16), 6.0, true)
+		# The thin line is the taped bat you began with.
 		var o := from + w * 0.3
+		g.draw_line(Vector2(o, 3), Vector2(o, 19), Color(1, 1, 1, 0.75), 2.0, true)
 		g.draw_line(Vector2(o, 11), Vector2(clampf(o + w * x * 3.2, from, from + w), 11), Ui.TEAL if x > 0 else Ui.RED, 6.0, true))
 	return g
 
 
 ## Small things: a grip, a sticker, something for Asha.
 func _shop(v: VBoxContainer) -> void:
-	v.add_child(Ui.label(Words.say("shop"), 26, true, Color.WHITE))
 	v.add_child(Ui.label(Words.say("shop_line"), 16, false, Color("#D3DDF2")))
 	for t: Dictionary in Career.book().shop:
 		var on: bool = t.kind != "room" and Store.fetch("on_" + t.kind, "") == t.id
@@ -984,16 +1135,36 @@ func _goals() -> void:
 	if int(g.get("best", 0)) > 0:
 		v.add_child(Ui.label(Words.say("best_today") % int(g.best), 18, true, Ui.GOLD))
 	v.add_child(Ui.label(Words.say("goals_week"), 26, true, Color.WHITE))
+	v.add_child(_week_strip())
 	var week: Array = g.get("week", {}).get("list", [])
 	for i in week.size():
 		v.add_child(_goal_card(week[i], list.size() + i))
 
 
+## The seven days of the week, today with a ring.
+func _week_strip() -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(0, 34)
+	c.draw.connect(func() -> void:
+		var today: int = (int(Time.get_datetime_dict_from_system().weekday) + 6) % 7
+		var f := Ui.font(true)
+		for i in 7:
+			var p := Vector2(c.size.x * (i + 0.5) / 7.0, 16)
+			c.draw_circle(p, 14, Color(Ui.TEAL, 0.85) if i < today else Color(Ui.PANEL2, 0.9), true, -1.0, true)
+			if i == today:
+				c.draw_arc(p, 14, 0, TAU, 32, Ui.GOLD, 2.4, true)
+			var t := Words.say("days").substr(i, 1)
+			c.draw_string(f, p + Vector2(-f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x * 0.5, 6), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#04211E") if i < today else Color.WHITE))
+	return c
+
+
 func _claim(coins: int, ready: bool, act: Callable) -> Button:
-	var b := Ui.big("", 0 if ready else 1, 18)
+	var b := Ui.big("", 0, 18)
 	b.custom_minimum_size = Vector2(84, 54)
 	b.size_flags_vertical = SIZE_SHRINK_CENTER
 	b.disabled = not ready
+	if not ready:
+		b.add_theme_stylebox_override("disabled", StyleBoxEmpty.new())          # it only says what it brings, it is no button yet
 	b.accessibility_name = "+%d" % coins
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1022,7 +1193,10 @@ func _goal_card(x: Dictionary, i: int) -> Control:
 	var bar := Control.new()
 	bar.custom_minimum_size = Vector2(0, 16)
 	bar.draw.connect(func() -> void:
-		bar.draw_style_box(Ui.box(Color(0, 0, 0, 0.35), 8), Rect2(0, 0, bar.size.x, 16))
+		var rim := Ui.box(Color(0, 0, 0, 0.35), 8)
+		rim.border_color = Color(1, 1, 1, 0.32)
+		rim.set_border_width_all(1)
+		bar.draw_style_box(rim, Rect2(0, 0, bar.size.x, 16))
 		var k := clampf(float(x.have) / float(x.need), 0.0, 1.0)
 		if k > 0.0:
 			bar.draw_style_box(Ui.box(Ui.TEAL, 8), Rect2(0, 0, maxf(16.0, bar.size.x * k), 16)))
@@ -1049,12 +1223,12 @@ const GROUPS := [["shots_ground", ["block", "push", "straight_drive", "cover_dri
 	["shots_special", ["reverse_sweep", "ramp", "scoop", "upper_cut", "helicopter"]]]
 
 
-func _book() -> void:
-	var v := _column(Words.say("tab_book"))
+## The parts of a page side by side. The chosen one is white and has a line under it.
+func _parts(v: VBoxContainer, names: Array, chosen: int, pick: Callable) -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 0)
-	for i in 3:
-		var text: String = Words.say(["book_story", "book_people", "book_shots"][i]) + (" %d/%d" % [Career.shots().size(), Shots.ALL.size()] if i == 2 else "")
+	for i in names.size():
+		var text: String = names[i]
 		var b := Button.new()
 		for s in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
 			b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
@@ -1063,15 +1237,21 @@ func _book() -> void:
 		b.accessibility_name = text
 		b.draw.connect(func() -> void:
 			var f := Ui.font(true)
-			var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
-			b.draw_string(f, Vector2((b.size.x - w) * 0.5, 32), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE if i == _side else Color("#B9C7E6"))
-			b.draw_rect(Rect2(6, 46, b.size.x - 12, 4 if i == _side else 1), Color.WHITE if i == _side else Color(1, 1, 1, 0.25)))
+			var px := Ui.fit(f, text, b.size.x - 8.0, 19)
+			var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+			b.draw_string(f, Vector2((b.size.x - w) * 0.5, 32), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color.WHITE if i == chosen else Color("#B9C7E6"))
+			b.draw_rect(Rect2(6, 46, b.size.x - 12, 4 if i == chosen else 1), Color.WHITE if i == chosen else Color(1, 1, 1, 0.25)))
 		b.pressed.connect(func() -> void:
-			_side = i
+			pick.call(i)
 			sounds.play("page", -6.0)
-			show_page("book"))
+			show_page(page))
 		tabs.add_child(b)
 	v.add_child(tabs)
+
+
+func _book() -> void:
+	var v := _column("")
+	_parts(v, [Words.say("book_story"), Words.say("book_people"), Words.say("book_shots") + " %d/%d" % [Career.shots().size(), Shots.ALL.size()]], _side, func(i: int) -> void: _side = i)
 	if _side == 0:
 		var all := Career.pages()
 		all.reverse()
@@ -1121,10 +1301,8 @@ func _person(who: String, facts: Array, all: int) -> Control:
 			Draw.paint(hearts, "heart", Vector2(9 + i * 19, 13), 7.5, Color("#F0605A") if i < have else Color(Ui.SOFT, 0.25)))
 	top.add_child(hearts)
 	t.add_child(top)
-	t.add_child(Ui.label(Words.say("trust_%d" % clampi(have, 0, 5)), 16, true, Color("#FF9C8E") if have > 0 else Color("#B9C7E6")))
 	var gift: String = Career.TRUST.get(who, "")
-	if gift != "":
-		t.add_child(Ui.label(Words.say(gift), 15, false, Ui.TEAL if have >= 3 else Color("#8FA3CC")))
+	t.add_child(Ui.label(Words.say("trust_%d" % clampi(have, 0, 5)) + (". " + Words.say(gift) if gift != "" else ""), 16, true, Ui.TEAL if have >= 3 and gift != "" else Color("#D3DDF2")))
 	for l: String in facts:
 		t.add_child(Ui.label(l, 17, false, Ui.INK))
 	if facts.size() < all:
@@ -1179,7 +1357,11 @@ func _shot_card(name_: String, known: bool) -> Control:
 		pic.draw_set_transform(Vector2())
 		var t := fmod(Time.get_ticks_msec() / 1000.0 + nr * 0.37, 2.1)
 		var k := 0 if t < 0.55 else 1 if t < 0.95 else 2
-		pic.draw_texture_rect_region(sheet, Rect2(m.x - 75, pic.size.y - 151, 150, 150), Rect2((nr * 3 + k) % 9 * 224, (nr * 3 + k) / 9 * 224, 224, 224), Color.WHITE if known else Color(0.10, 0.17, 0.33, 0.95))
+		pic.draw_texture_rect_region(sheet, Rect2(m.x - 75, pic.size.y - 151, 150, 150), Rect2((nr * 3 + k) % 9 * 224, (nr * 3 + k) / 9 * 224, 224, 224), Color.WHITE if known else Color(0.30, 0.42, 0.68, 0.85))
+		if not known:
+			var f := Ui.font(true)
+			pic.draw_string_outline(f, Vector2(m.x - 11, 88), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 46, 10, Color(Ui.DEEP, 0.7))
+			pic.draw_string(f, Vector2(m.x - 11, 88), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 46, Color(1, 1, 1, 0.85))
 		_draw_way(pic, Vector2(17, 17), name_, known))
 	pic.set_meta("film", true)
 	v.add_child(pic)
@@ -1191,8 +1373,16 @@ func _shot_card(name_: String, known: bool) -> Control:
 	v.add_child(l)
 	var log := Career.shot_log(name_)
 	if int(log[0]) > 0:
-		var q := Ui.label(Words.say("shot_log") % [int(log[0]), int(log[1]), int(log[2])], 15, false, Ui.GOLD)
-		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		# Three small signs: how often, how many runs at best, how many perfect.
+		var q := Control.new()
+		q.custom_minimum_size = Vector2(0, 24)
+		q.accessibility_name = Words.say("shot_log") % [int(log[0]), int(log[1]), int(log[2])]
+		q.draw.connect(func() -> void:
+			var f := Ui.font(true)
+			for i in 3:
+				var x := q.size.x * (i + 0.5) / 3.0
+				Draw.paint(q, ["bat", "shoe", "timing"][i], Vector2(x - 11, 12), 8, Ui.SOFT)
+				q.draw_string(f, Vector2(x + 2, 18), str(int(log[i])), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Ui.GOLD))
 		v.add_child(q)
 	c.add_child(v)
 	_over(c, Words.say("shot_" + name_) + ". " + Words.say("shot_%s_how" % name_), film.bind(name_))
@@ -1231,7 +1421,7 @@ var _plate: PanelContainer
 
 func film(name_: String) -> void:
 	_film = name_
-	_shade.visible = false
+	_street(true)
 	_nav.visible = false
 	get_node("navback").visible = false
 	for c in _body.get_children():
@@ -1269,7 +1459,13 @@ func film(name_: String) -> void:
 	_thumb.custom_minimum_size = Vector2(104, 148)
 	_thumb.draw.connect(func() -> void: _draw_lesson(_thumb, name_))
 	h.add_child(_thumb)
-	p.add_child(h)
+	var all := VBoxContainer.new()
+	all.add_theme_constant_override("separation", 10)
+	all.add_child(h)
+	var go := Ui.big(Words.say("try_shot"), 0, 20)
+	go.pressed.connect(func() -> void: try_shot.emit(name_))
+	all.add_child(go)
+	p.add_child(all)
 	_body.add_child(p)
 	_plate = p
 	_body.modulate.a = 1.0
@@ -1300,6 +1496,9 @@ func _draw_lesson(on: Control, name_: String) -> void:
 			on.draw_line(o, o + d * 40.0, Ui.GOLD, 3.0, true)
 	on.draw_circle(o, 3.2, Color.WHITE, true, -1.0, true)
 	# The thumb: a tap, a short way or a long way.
+	var lf := Ui.font(true)
+	var lt: String = Words.say("your_thumb")
+	on.draw_string(lf, Vector2(52 - lf.get_string_size(lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x * 0.5, 146), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#D3DDF2"))
 	var t := fmod(Time.get_ticks_msec() / 1000.0, 1.7)
 	var far := 0.0 if name_ == "block" else 14.0 if name_ in ["push", "glance", "ramp"] else 40.0 if air else 26.0
 	var q := Vector2(52, 118) - d * far * 0.4
@@ -1316,7 +1515,7 @@ func _sides_page() -> void:
 	var v := _column(Words.say("sides_head"))
 	var c := _card(Ui.PANEL)
 	var q := Control.new()
-	q.custom_minimum_size = Vector2(_wide - 56, 300)
+	q.custom_minimum_size = Vector2(_wide - 72, 300)
 	q.accessibility_name = Words.say("sides_line")
 	q.draw.connect(func() -> void:
 		var hand := float(Store.fetch("hand", 1.0))
@@ -1332,11 +1531,19 @@ func _sides_page() -> void:
 		q.draw_rect(Rect2(o + Vector2(-9, -64), Vector2(18, 70)), Color("#E3C79A"))
 		Draw.paint(q, "stumps", o + Vector2(0, 12), 9, Color.WHITE)
 		# He from above: shoulders, head, and the bat on one side.
-		q.draw_set_transform(o + Vector2(-13 * hand, -2), 0.0, Vector2.ONE)
-		q.draw_style_box(Ui.box(Color("#0FA3A3"), 7), Rect2(-7, -15, 14, 30))
-		q.draw_circle(Vector2(), 7.5, Color("#2B2030"), true, -1.0, true)
+		q.draw_set_transform(o + Vector2(-17 * hand, -4), 0.0, Vector2(1.45 * hand, 1.45))
+		for y_: float in [-13.0, 9.0]:                                    # two shoes, toes to the ball
+			q.draw_style_box(Ui.box(Color("#F2F0EA"), 4), Rect2(-3, y_ - 1.0, 14, 7))
+		q.draw_style_box(Ui.box(Color("#0B7C7C"), 8), Rect2(-9, -17, 17, 34))
+		q.draw_style_box(Ui.box(Color("#12B5B5"), 7), Rect2(-7, -15, 12, 30))
+		q.draw_line(Vector2(0, -14), Vector2(11, -5), Color("#C98A62"), 5.0, true)
+		q.draw_line(Vector2(0, 13), Vector2(11, 1), Color("#C98A62"), 5.0, true)
+		q.draw_line(Vector2(11, 4), Vector2(12, -7), Color("#3E3557"), 4.0, true)
+		q.draw_line(Vector2(12, -7), Vector2(16, -30), Color("#A97F4C"), 8.0, true)
+		q.draw_line(Vector2(12, -8), Vector2(16, -30), Color("#F0D2A0"), 6.0, true)
+		q.draw_circle(Vector2(-1, -1), 8.0, Color("#1D1622"), true, -1.0, true)
+		q.draw_circle(Vector2(3.5, -2), 4.0, Color("#C98A62"), true, -1.0, true)
 		q.draw_set_transform(Vector2())
-		q.draw_line(o + Vector2(-5 * hand, -8), o + Vector2(7 * hand, -13), Color("#F0D2A0"), 5.0, true)
 		var f := Ui.font(true)
 		for x: Array in [["off_side", hand], ["leg_side", -hand]]:
 			var t: String = Words.say(x[0])
@@ -1347,6 +1554,4 @@ func _sides_page() -> void:
 	c[1].add_child(q)
 	v.add_child(c[0])
 	v.add_child(Ui.label(Words.say("sides_line"), 18, false, Color.WHITE))
-	var back := Ui.big(Words.say("back"), 1, 18)
-	back.pressed.connect(func() -> void: show_page("book"))
-	v.add_child(back)
+

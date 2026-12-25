@@ -36,6 +36,7 @@ static var _skins := {}
 var who := ""
 var skeleton: Skeleton3D
 var parts := {}
+var _has_face := false
 var shadow: MeshInstance3D
 var material: ShaderMaterial
 var rest := PackedVector3Array()
@@ -147,8 +148,7 @@ func setup(name_: String, with_shadow := true, near := true) -> Rig:
 	hair.set_shader_parameter("strands", load("res://look/people/hair_c.png"))
 	hair.set_shader_parameter("colour", HAIR.get(who, Vector3(0.016, 0.011, 0.009)))
 	_part("hair", load(far + "hair.res"), hair)
-	if near:
-		_lashes(path)
+	_has_face = near
 	for i in 2 if near else 1:
 		var spot := MeshInstance3D.new()
 		var flat := PlaneMesh.new()
@@ -209,16 +209,6 @@ func _wears() -> void:
 	var way := (rest[i] - rest[i - 1]).normalized()
 	part.transform = Transform3D(Basis(Quaternion(Vector3.UP, way)) * Basis().scaled(Vector3(1.0, 1.6, 0.82)), -way * 0.016)
 	at.add_child(part)
-
-
-func _lashes(path: String) -> void:
-	var lash := Looks.shader("hair")
-	lash.set_shader_parameter("strands", load("res://look/people/lash_c.png"))
-	lash.set_shader_parameter("cut", 0.30)
-	lash.set_shader_parameter("soft", 1.6)
-	lash.set_shader_parameter("thin", 0.12)
-	lash.set_shader_parameter("colour", Vector3(0.030, 0.020, 0.016))
-	_part("lashes", load(path + "lashes.res"), lash)
 
 
 static func parent_of(i: int) -> int:
@@ -285,7 +275,7 @@ func face(which: int) -> void:
 
 ## Faces change softly, and everybody blinks.
 func _process(dt: float) -> void:
-	if not parts.has("lashes"):
+	if not _has_face:
 		set_process(false)                    # people in the distance keep one face
 		return
 	if not is_visible_in_tree():
@@ -314,11 +304,10 @@ func _process(dt: float) -> void:
 		var next := to if k == "blink" else move_toward(now, to, dt * (9.0 if talk else 5.0))
 		if next != now or not _shapes.has(k):
 			_shapes[k] = next
-			for part: String in ["face", "lashes"]:
-				var m: MeshInstance3D = parts[part]
-				var i := m.find_blend_shape_by_name(k)
-				if i >= 0:
-					m.set_blend_shape_value(i, next)
+			var m: MeshInstance3D = parts.face
+			var i := m.find_blend_shape_by_name(k)
+			if i >= 0:
+				m.set_blend_shape_value(i, next)
 
 
 ## For a cut: from now everybody is at once where he belongs.
@@ -431,6 +420,18 @@ func turn(dir: Vector3) -> void:
 
 
 var _turn_ms := -1.0
+
+
+## For joy and for sorrow: arms fly up, but not faster than arms do.
+func easy(p: Pose, most := 7.5) -> Pose:
+	var now := Clock.ms()
+	if _last == null or Engine.get_process_frames() <= hard_until or now - _last_ms > 300.0:
+		return p
+	var way := most * clampf((now - _last_ms) / 1000.0, 0.004, 0.06)
+	p = p.copy()
+	p.hand_l = _last.hand_l + (p.hand_l - _last.hand_l).limit_length(way)
+	p.hand_r = _last.hand_r + (p.hand_r - _last.hand_r).limit_length(way)
+	return p
 
 
 func apply(p: Pose) -> void:

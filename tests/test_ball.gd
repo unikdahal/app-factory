@@ -154,3 +154,11 @@ func test_wrong_shots_do_not_pay() -> void:
 				rope[wrong] += int(r.four) + int(r.six)
 		t.ok(rope[1] < 1500 * g[1], "%s: %d of 1500 wrong shots reached the rope" % [g[0], rope[1]])
 		t.ok(rope[0] > rope[1] * 3, "%s: right shots pay at least three times more" % g[0])
+
+
+## Every shot of the book can be tried: there is a ball to which it belongs.
+func test_every_shot_has_its_ball() -> void:
+	var g := Career.ground_of(Career.matches()[0])
+	for name_: String in Shots.ALL:
+		for s in 5:
+			t.ok(not Shots.ball_for(name_, g, s).is_empty(), name_)

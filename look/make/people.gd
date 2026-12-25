@@ -76,7 +76,7 @@ func _one(path: String, who: String) -> void:
 				d[1] = a[Mesh.ARRAY_NORMAL]
 				d[2] = a[Mesh.ARRAY_TANGENT]
 				shapes.append(d)
-		if not only.is_empty() and part.name != only:
+		if not only.is_empty() and part.name != only or part.name == "lashes":        # the lashes are a line on the lid (skinfix.py)
 			continue
 		var whole := a.duplicate()                            # the light body is cut from all of it
 		if part.name == "skin" and not shapes.is_empty():
@@ -123,6 +123,15 @@ func _face(a: Array, shapes: Array, names: Array, who: String) -> void:
 	var face := PackedInt32Array()
 	var other := PackedInt32Array()
 	var index: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	# The two pieces are counted in different ways, and a hair of light came through where they meet.
+	# So the face also takes one still row behind the border, and the rest keeps that row too.
+	var near := {}
+	for t in range(0, index.size(), 3):
+		if moves[index[t]] + moves[index[t + 1]] + moves[index[t + 2]] > 0:
+			for q in 3: near[v[index[t + q]]] = true
+	for t in range(0, index.size(), 3):
+		if moves[index[t]] + moves[index[t + 1]] + moves[index[t + 2]] == 0 and (near.has(v[index[t]]) or near.has(v[index[t + 1]]) or near.has(v[index[t + 2]])):
+			face.append_array(index.slice(t, t + 3))
 	for t in range(0, index.size(), 3):
 		(face if moves[index[t]] + moves[index[t + 1]] + moves[index[t + 2]] > 0 else other).append_array(index.slice(t, t + 3))
 	var place := {}

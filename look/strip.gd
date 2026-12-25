@@ -16,10 +16,6 @@ func key(t: float, p: Pose) -> Strip:
 	return self
 
 
-func ends_at() -> float:
-	return times[times.size() - 1]
-
-
 func at(t: float) -> Pose:
 	if not chain:
 		return _at(t, _out)

@@ -269,14 +269,64 @@ static func face(who: String, px: float, ring := EDGE) -> Control:
 		var m := c.size * 0.5
 		c.draw_circle(m, px * 0.5, ring, true, -1.0, true)
 		c.draw_circle(m, px * 0.5 - 2.5, PANEL2, true, -1.0, true)
-		if t != null:
-			c.draw_texture_rect(t, Rect2(m - Vector2(1, 1) * (px * 0.5 - 2.5), Vector2(1, 1) * (px - 5.0)), false))
+		if t != null and who != "you":
+			c.draw_texture_rect(t, Rect2(m - Vector2(1, 1) * (px * 0.5 - 2.5), Vector2(1, 1) * (px - 5.0)), false)
+		elif who == "nobody":
+			c.draw_circle(m - Vector2(0, px * 0.09), px * 0.15, Color(EDGE, 0.8), true, -1.0, true)
+			c.draw_arc(m + Vector2(0, px * 0.36), px * 0.15, PI, TAU, 24, Color(EDGE, 0.8), px * 0.17, true))
+	if who == "you" and t != null:
+		# Your own skin and hair, as you have chosen them.
+		var p := TextureRect.new()
+		p.name = "you"
+		p.texture = t
+		p.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.position = Vector2(2.5, 2.5)
+		p.size = Vector2(px - 5.0, px - 5.0)
+		var s := ShaderMaterial.new()
+		s.shader = _own_shader()
+		p.material = s
+		c.add_child(p)
+		colour_of(c, int(Store.fetch("own_tone", 1)), int(Store.fetch("own_hair", 0)))
 	return c
+
+
+static var _own: Shader
+
+
+static func _own_shader() -> Shader:
+	if _own == null:
+		_own = Shader.new()
+		_own.code = """shader_type canvas_item;
+uniform vec3 tone = vec3(1.0);
+uniform vec3 hair = vec3(0.0);
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	float warm = smoothstep(0.03, 0.12, c.r - c.b);
+	float dark = 1.0 - smoothstep(0.10, 0.24, c.r);
+	float top = 1.0 - smoothstep(0.42, 0.62, UV.y);
+	c.rgb = mix(c.rgb, c.rgb * tone, warm * (1.0 - dark));
+	c.rgb += hair * dark * top * c.a * (0.4 + 3.0 * c.r);
+	COLOR = c;
+}"""
+	return _own
+
+
+static func colour_of(face_: Control, tone: int, hair_: int) -> void:
+	var p := face_.get_node_or_null("you") as TextureRect
+	if p == null:
+		return
+	var a: Vector3 = Rig.TONES[clampi(tone, 0, Rig.TONES.size() - 1)]
+	var h: Vector3 = Rig.HAIRS[clampi(hair_, 0, Rig.HAIRS.size() - 1)] - Rig.HAIRS[0]
+	# The people are drawn with light, the small picture is not: the same step looks right with the root of it.
+	p.material.set_shader_parameter("tone", Vector3(pow(a.x, 0.55), pow(a.y, 0.55), pow(a.z, 0.55)))
+	p.material.set_shader_parameter("hair", Vector3(maxf(0.0, h.x), maxf(0.0, h.y), maxf(0.0, h.z)) * 4.0)
 
 
 static func coin_pill(n := -1) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", box(Color(DEEP, 0.78), 22, Vector4(8, 5, 16, 5)))
+	p.custom_minimum_size.y = 44
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 8)
 	h.add_child(Draw.icon("coin", 30))

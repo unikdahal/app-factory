@@ -142,7 +142,9 @@ x = bowl(out)[L:2 * L]
 top = np.abs(x).max()
 x = np.tanh(1.25 * x / top) / np.tanh(1.25) * .72
 ogg("music_final", x)
-e = np.tanh(1.25 * bowl(end_) / top) / np.tanh(1.25) * .72
+from scipy.signal import butter, sosfilt
+e = sosfilt(butter(2, 40, "high", fs=SR, output="sos"), bowl(end_), axis=0)
+e = np.tanh(1.25 * e / np.sqrt((e[: int(2 * SR)] ** 2).mean()) * np.sqrt((x ** 2).mean()) / .72) / np.tanh(1.25) * .72
 n = int(1.4 * SR)
 e[-n:] *= np.linspace(1, 0, n)[:, None] ** 1.5
 ogg("end_final", e)

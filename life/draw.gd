@@ -154,6 +154,75 @@ static func paint(on: CanvasItem, what: String, c: Vector2, r: float, col: Color
 			on.draw_style_box(Ui.box(col, r * 0.14), Rect2(c + Vector2(-r * 0.9, -r * 0.55), Vector2(r * 1.8, r * 1.25)))
 			on.draw_line(c + Vector2(-r * 0.9, -r * 0.05), c + Vector2(r * 0.9, -r * 0.05), col.darkened(0.45), w, true)
 			on.draw_rect(Rect2(c + Vector2(-r * 0.15, -r * 0.22), Vector2(r * 0.30, r * 0.40)), col.darkened(0.55))
+		# ---- the small things on the shelf, each in its own colours. A dark `col` makes only the shadow of it.
+		"s_tape", "s_glass", "s_hinge", "s_page", "s_lace", "s_onion", "s_mud", "s_line", "s_feather", "s_ribbon", "s_ticket":
+			var t := func(h: String) -> Color: return Color(h) if col.a > 0.9 else col
+			match what:
+				"s_tape":
+					on.draw_circle(c, r * 0.86, t.call("#7A4FB0"), true, -1.0, true)
+					on.draw_circle(c, r * 0.46, t.call("#D9C6A0"), true, -1.0, true)
+					on.draw_circle(c, r * 0.34, t.call("#4A3320"), true, -1.0, true)
+					on.draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.40, r * 0.56), c + Vector2(r * 1.0, r * 0.70), c + Vector2(r * 1.0, r * 0.98), c + Vector2(r * 0.10, r * 0.84)]), t.call("#8F62C8"))
+				"s_glass":
+					on.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.75, r * 0.60), c + Vector2(-r * 0.30, -r * 0.85), c + Vector2(r * 0.35, -r * 0.30), c + Vector2(r * 0.80, r * 0.35), c + Vector2(r * 0.05, r * 0.75)]), t.call("#D8322E"))
+					on.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.40, r * 0.30), c + Vector2(-r * 0.22, -r * 0.50), c + Vector2(r * 0.10, -r * 0.18)]), t.call("#FF8C7C"))
+				"s_hinge":
+					for q in 2:
+						var x0 := -r * 0.92 if q == 0 else r * 0.14
+						on.draw_style_box(Ui.box(t.call("#9AA0A6"), r * 0.12), Rect2(c + Vector2(x0, -r * 0.70), Vector2(r * 0.78, r * 1.40)))
+						for k in 3:
+							on.draw_circle(c + Vector2(x0 + r * 0.39, (k - 1) * r * 0.42), r * 0.10, t.call("#4B4F55"), true, -1.0, true)
+					on.draw_line(c + Vector2(0, -r * 0.80), c + Vector2(0, r * 0.80), t.call("#C98A54"), r * 0.24, true)
+				"s_page", "s_line":
+					on.draw_set_transform(c, -0.10)
+					on.draw_rect(Rect2(-r * 0.66, -r * 0.86, r * 1.32, r * 1.72), t.call("#F2E8D0" if what == "s_page" else "#3E4A46"))
+					if what == "s_page":
+						on.draw_line(Vector2(-r * 0.36, 0), Vector2(r * 0.36, -r * 0.05), t.call("#2B3557"), r * 0.13, true)
+					else:
+						on.draw_line(Vector2(-r * 0.40, r * 0.50), Vector2(r * 0.42, -r * 0.50), t.call("#FFFFFF"), r * 0.18, true)
+					on.draw_set_transform(Vector2())
+				"s_lace", "s_ribbon":
+					var l := PackedVector2Array()
+					for k in 25:
+						var u := k / 24.0 * TAU
+						l.append(c + Vector2(sin(u) * r * 0.85, sin(u * 2.0) * r * 0.42 - r * 0.15))
+					on.draw_polyline(l, t.call("#FFFFFF" if what == "s_lace" else "#D23B34"), r * (0.15 if what == "s_lace" else 0.26), true)
+					for q: float in [-1.0, 1.0]:
+						on.draw_line(c + Vector2(0, -r * 0.15), c + Vector2(q * r * 0.42, r * 0.85), t.call("#E8E4DA" if what == "s_lace" else "#B02C28"), r * (0.13 if what == "s_lace" else 0.24), true)
+				"s_onion":
+					on.draw_circle(c + Vector2(0, r * 0.16), r * 0.70, t.call("#C98A4A"), true, -1.0, true)
+					on.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.30, -r * 0.42), c + Vector2(0, -r * 1.0), c + Vector2(r * 0.30, -r * 0.42)]), t.call("#C98A4A"))
+					for k: float in [-0.36, 0.0, 0.36]:
+						on.draw_arc(c + Vector2(k * r, r * 0.16), r * 0.60, -PI * 0.5 - 0.7, -PI * 0.5 + 0.7, 12, t.call("#8F5A2A"), w * 0.5, true)
+				"s_mud":
+					var m := PackedVector2Array()
+					for k in 12:
+						var u := k / 12.0 * TAU
+						m.append(c + Vector2(cos(u), sin(u) * 0.72) * r * (0.78 + 0.14 * sin(k * 2.7)) + Vector2(0, r * 0.18))
+					on.draw_colored_polygon(m, t.call("#7B5638"))
+					on.draw_polyline(PackedVector2Array([c + Vector2(-r * 0.4, 0), c + Vector2(0, r * 0.25), c + Vector2(r * 0.12, r * 0.6)]), t.call("#4E3320"), w * 0.7, true)
+				"s_feather":
+					on.draw_set_transform(c, 0.6)
+					var f := PackedVector2Array()
+					for k in 13:
+						f.append(Vector2(sin(k / 12.0 * PI) * r * 0.34, lerpf(-r, r * 0.55, k / 12.0)))
+					for k in 13:
+						f.append(Vector2(-sin((12 - k) / 12.0 * PI) * r * 0.26, lerpf(-r, r * 0.55, (12 - k) / 12.0)))
+					on.draw_polyline(f, t.call("#A47B55"), r * 0.10, true)
+					for k in 9:
+						var y := lerpf(-r * 0.8, r * 0.4, k / 8.0)
+						var half := sin((y + r) / (r * 1.55) * PI) * r * 0.32
+						on.draw_line(Vector2(0, y + r * 0.10), Vector2(half, y - r * 0.05), t.call("#C9A377"), r * 0.13, true)
+						on.draw_line(Vector2(0, y + r * 0.10), Vector2(-half, y - r * 0.05), t.call("#8E6845"), r * 0.13, true)
+					on.draw_line(Vector2(0, -r * 0.9), Vector2(0, r * 1.05), t.call("#F1E3CC"), w * 0.6, true)
+					on.draw_set_transform(Vector2())
+				"s_ticket":
+					on.draw_set_transform(c, -0.18)
+					on.draw_style_box(Ui.box(t.call("#F0D9A0"), r * 0.12), Rect2(-r * 0.98, -r * 0.55, r * 1.96, r * 1.10))
+					on.draw_line(Vector2(r * 0.36, -r * 0.50), Vector2(r * 0.36, r * 0.50), t.call("#B08A4A"), w * 0.5, true)
+					var fo := Ui.font(true)
+					on.draw_string(fo, Vector2(-r * 0.82, r * 0.34), "14", HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(8, roundi(r * 0.95)), t.call("#B3392B"))
+					on.draw_set_transform(Vector2())
 		"back":
 			on.draw_polyline(PackedVector2Array([c + Vector2(r * 0.28, -r * 0.62), c + Vector2(-r * 0.36, 0), c + Vector2(r * 0.28, r * 0.62)]), col, w * 1.5, true)
 		"stumps":

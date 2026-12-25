@@ -4,6 +4,7 @@ extends Control
 
 signal open_settings
 signal skip_lesson
+signal leave_drill
 signal skip_bowling
 signal share_picture
 
@@ -115,7 +116,8 @@ func _ready() -> void:
 		b.draw.connect(_draw_way.bind(i))
 		b.pressed.connect(func() -> void:
 			if game != null and game.mine != null:
-				game.mine.way = i
+				# A second tap on "Turn" turns it to the other side.
+				game.mine.way = 5 - game.mine.way if i == 2 and game.mine.way >= 2 else i
 				game.sounds.play("chalk", -8.0))
 		add_child(b)
 		_ways.append(b)
@@ -158,14 +160,14 @@ func _layout() -> void:
 	_run.size = Vector2(118, 96)
 	_run.position = Vector2(size.x - 126, size.y - 312)
 	_skip.size = Vector2(112, 52)
-	_skip.position = Vector2(size.x - 126, top + WALL + 96)
+	_skip.position = Vector2(size.x - 126, top + WALL + 34)
 	_eye.size = Vector2(168, 52)
-	_eye.position = Vector2(size.x - 184, size.y - 156)
+	_eye.position = Vector2(size.x - 180, top + 58)
 	_send.size = Vector2(168, 52)
-	_send.position = Vector2(16, size.y - 156)
+	_send.position = Vector2(12, top + 58)
 	for i in _ways.size():
-		_ways[i].size = Vector2(minf(118.0, (size.x - 48.0) / 3.0), 64)
-		_ways[i].position = Vector2(size.x * 0.5 + (i - 1) * (_ways[i].size.x + 8.0) - _ways[i].size.x * 0.5, size.y - 176)
+		_ways[i].size = Vector2(minf(118.0, (size.x - 48.0) / 3.0), 62)
+		_ways[i].position = Vector2(size.x * 0.5 + (i - 1) * (_ways[i].size.x + 8.0) - _ways[i].size.x * 0.5, size.y - 74)
 	_leave.size = Vector2(168, 48)
 	_leave.position = Vector2(size.x - 180, top + WALL + 18)
 	_air.size = Vector2(190, 56)
@@ -199,7 +201,23 @@ func board(g: OverPlay) -> void:
 
 
 func hint(text: String) -> void:
+	if text != _hint:
+		_hint_t = 0.0
 	_hint = text
+
+
+var _hint_t := 0.0
+
+
+## A hint is read once. After that it is in the way, and in a replay it has no business at all.
+func _hint_on() -> bool:
+	if _hint == "" or not _summary.is_empty() or _again != "":
+		return false
+	if game == null or game.state == OverPlay.State.WAIT and _hint_t < 3.0:
+		return true
+	if game.state == OverPlay.State.REPLAY:
+		return false
+	return _hint_t < 3.0 or game.waits or game.drill.get("kind", "") in ["lesson", "shot"] and game.state in [OverPlay.State.WAIT, OverPlay.State.RUN_UP] or game.opening or game.mine != null and game.state in [OverPlay.State.WAIT, OverPlay.State.RUN_UP]
 
 
 const WORD := 0.85
@@ -282,7 +300,9 @@ func result(_g: OverPlay, r: Dictionary) -> void:
 		colour = Color("#FF8A7A")
 	elif r.get("called", false):
 		colour = Color("#7DF0DC")
-	if r.out == BallRule.Out.BOWLED:
+	if r.out != BallRule.Out.NO and not game.drill.is_empty():
+		text = Words.say("nearly")                  # nobody is out in the first lesson
+	elif r.out == BallRule.Out.BOWLED:
 		text = Words.say("out_bowled")
 	elif r.out == BallRule.Out.RUN_OUT:
 		text = Words.say("out_run")
@@ -308,9 +328,9 @@ func result(_g: OverPlay, r: Dictionary) -> void:
 	elif r.contact == BallRule.Contact.MISSED:
 		text = Words.say("missed")
 	if text != "":
-		_big = {"text": text, "age": 0.0, "strong": strong, "bad": r.out != BallRule.Out.NO and not mine, "loud": strong or r.out != BallRule.Out.NO or r.get("called", false), "colour": colour}
+		_big = {"text": text, "age": 0.0, "strong": strong, "bad": r.out != BallRule.Out.NO and not mine and game.drill.is_empty(), "loud": strong or r.out != BallRule.Out.NO and game.drill.is_empty() or r.get("called", false), "colour": colour}
 	if r.runs > 0 and r.out == BallRule.Out.NO:
-		_fly = {"n": int(r.runs), "age": -0.30, "from": Vector2(size.x * (0.5 if strong or r.dropped else 0.22), top + WALL + (138 if strong or r.dropped else 104))}
+		_fly = {"n": int(r.runs), "age": -0.06, "from": Vector2(size.x * 0.5, top + WALL + 122.0)}
 
 
 ## A line from somebody on the street, with his face.
@@ -354,6 +374,9 @@ func offer_run(chance: float) -> void:
 	_run_back = false
 	_run_c = chance
 	_run.visible = chance >= 0.0
+	# On the side where the ball is not.
+	var right: bool = float(game._result.get("angle", 0.0)) * game.view.hand > 24.0
+	_run.position.x = 12.0 if right else size.x - 130.0
 	_run.queue_redraw()
 
 
@@ -453,8 +476,8 @@ func _draw_story() -> void:
 		var wide := minf(size.x - 74.0, tw + 92.0)
 		var said := Ui.lines(f, _beat.text, wide - 76, 19)
 		var tall := maxf(58.0, 35.0 + 23.0 * said.size())
-		var y := top + WALL + (100.0 if not _big.is_empty() else 6.0)
-		if game != null and game.on_him:
+		var y := top + WALL + (112.0 if not _big.is_empty() else 26.0)
+		if game != null and (game.on_him or int(game._result.get("out", 0)) == BallRule.Out.BOWLED and game.state != OverPlay.State.WAIT):
 			y = size.y * 0.80                # his face and his raised arm stay free
 		var x := 12.0 - (1.0 - k) * 40.0
 		_over.draw_style_box(Ui.box(Color(Ui.DEEP, 0.84 * a), 26), Rect2(x, y, wide, tall))
@@ -472,7 +495,7 @@ func _draw_story() -> void:
 		var k := 1.0 - pow(1.0 - clampf(_shot_t / 0.25, 0.0, 1.0), 3.0)
 		var a := k * clampf((2.0 - _shot_t) / 0.3, 0.0, 1.0)
 		var t := Words.say("shot_" + _shot)
-		var y := size.y * (0.64 if game == null or not game.on_him else 0.745)
+		var y := size.y * (0.735 if game == null or not game.on_him else 0.745)
 		var w := h.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 		if _shot_new > 0:
 			var l := Words.say("new_shot") % _shot_new
@@ -493,7 +516,8 @@ func _draw_story() -> void:
 		var u := clampf((_again_t - 0.25) / 0.45, 0.0, 1.0)
 		u = 1.0 - pow(1.0 - u, 3.0)
 		var y0 := size.y * 0.95
-		_over.draw_rect(Rect2(24, y0 - 74.0, 5, 56.0 * k), Color(Ui.GOLD, k))
+		_over.draw_style_box(Ui.box(Color(Ui.DEEP, 0.72 * u), 16), Rect2(12, y0 - 90.0, size.x - 24.0, 82.0))
+		_over.draw_rect(Rect2(24, y0 - 78.0, 5, 58.0 * k), Color(Ui.GOLD, k))
 		var px_ := Ui.fit(h, _again, size.x - 66.0, 34)
 		var at_ := Vector2(42.0 - 40.0 * (1.0 - u), y0 - 48.0)
 		_over.draw_string_outline(h, at_, _again, HORIZONTAL_ALIGNMENT_LEFT, -1, px_, 8, Color(DARK, 0.7 * u))
@@ -503,7 +527,7 @@ func _draw_story() -> void:
 			_over.draw_string_outline(f, at_ + Vector2(0, 29), _again_line, HORIZONTAL_ALIGNMENT_LEFT, -1, pl, 6, Color(DARK, 0.8 * u))
 			_over.draw_string(f, at_ + Vector2(0, 29), _again_line, HORIZONTAL_ALIGNMENT_LEFT, -1, pl, Color(Color.WHITE, u))
 		var tap: String = Words.say("tap_on" if game.look.is_empty() else "look_hint")
-		_over.draw_string(f, Vector2((size.x - f.get_string_size(tap, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x) * 0.5, y0 + size.y * 0.025 + 5.0), tap, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(Color.WHITE, 0.75 * u))
+		_over.draw_string(f, Vector2((size.x - f.get_string_size(tap, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x) * 0.5, y0 + size.y * 0.025 + 6.0), tap, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(Color.WHITE, 0.92 * u))
 	if game != null:
 		_draw_feet()
 		_draw_edges()
@@ -570,6 +594,24 @@ func summary(d: Dictionary) -> void:
 	_big = {}
 
 
+## A tap on the smaller button: away from here.
+func wants_back(p: Vector2) -> bool:
+	return _summary.has("back") and Rect2(20, size.y - _summary_tall() + 110 + _tip_tall(), _back_wide(), 66).grow(4).has_point(p)
+
+
+func _back_wide() -> float:
+	return minf(126.0, size.x * 0.32)
+
+
+func _tip_tall() -> float:
+	var t: String = _summary.get("tip", "")
+	return 0.0 if t == "" else Ui.font().get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, size.x - 48, 17).y + 6.0
+
+
+func _summary_tall() -> float:
+	return 226.0 + _tip_tall()
+
+
 func leave_summary() -> void:
 	_summary = {}
 
@@ -585,19 +627,21 @@ func _process(real_dt: float) -> void:
 			_word = {}
 	if not _big.is_empty():
 		_big.age += dt
-	_hint_a = move_toward(_hint_a, 1.0 if _hint != "" and _summary.is_empty() else 0.0, dt * 4.0)
+	_hint_a = move_toward(_hint_a, 1.0 if _hint_on() else 0.0, dt * 4.0)
+	_hint_t += dt
 	_say_t += dt
 	_summary_t += dt
-	_beat_t += dt
+	_beat_t += dt * (1.0 if game == null or game.state != OverPlay.State.FLIGHT else 6.0)         # nobody talks over a ball that is in the air
 	_shot_t += dt
 	_again_t += dt
 	_fire += dt
 	_gain_t += dt
 	if game != null:
+		_map_k = move_toward(_map_k, 1.0 if game.state == OverPlay.State.AFTER and not game.on_him and not game.opening else 0.0, dt * 3.2)
 		_warm = move_toward(_warm, game.heat, dt * 1.6)
 	if not _fly.is_empty():
 		_fly.age += dt
-		if _fly.age >= 0.40:
+		if _fly.age >= 0.32:
 			# They are counted one by one: six, seven, eight, nine.
 			_landed += 1
 			_write = 0.0
@@ -607,7 +651,7 @@ func _process(real_dt: float) -> void:
 			if _landed >= int(_fly.n):
 				_fly = {}
 			else:
-				_fly.age = 0.32
+				_fly.age = 0.24
 				_fly.seen = true
 	var my := game != null and game.mine != null and not game.paused and _summary.is_empty()
 	for b in _ways:
@@ -659,6 +703,9 @@ func _draw_board() -> void:
 	elif not game.drill.is_empty():
 		head = Words.say("drill_" + game.drill.kind)
 		line = Words.say("drill_points") % int(game.drill.points)
+		if game.drill.kind == "shot":
+			head = Words.say("shot_" + game.drill.shot)
+			line = Words.say("drill_of") % [mini(game.results.size() + 1, 3), 3]
 		if game.mine != null:
 			line = Words.say("mine_board") % [maxi(0, game.needed() - done_balls()), MyOver.OUTS - game.outs()]
 		if game.drill.kind == "lesson":
@@ -669,7 +716,7 @@ func _draw_board() -> void:
 		line = ""
 		if need > 0:
 			# Two equal numbers. Whatever is harder to get is red.
-			var left := game.needed() - done_balls()
+			var left := maxi(0, game.needed() - done_balls() - int(_landed > 0))             # runs and balls change together
 			head = Words.say("need_runs_one" if need == 1 else "need_runs") % need
 			var lt: String = Words.say("balls_left_one") if left == 1 else Words.say("balls_left") % left
 			var hard := float(need) / maxf(1.0, left)
@@ -682,12 +729,12 @@ func _draw_board() -> void:
 		# Sticks that still stand: how often you may still be out.
 		for i in int(game.plan.outs):
 			var up: bool = i < int(game.plan.outs) - game.outs()
-			var at := Vector2(x0 + 10 + i * 25, 54)
-			Draw.paint(_board, "stumps" if up else "stumps_off", at, 10, CHALK if up else Color("#FF9C8E", 0.75))
+			var at := Vector2(x0 + 12 + i * 30, 54)
+			Draw.paint(_board, "stumps" if up else "stumps_off", at, 13, CHALK if up else Color("#FF7A68"))
 	if match_ and game.plan.get("rule", "") != "":
 		var rt: String = Words.say("rule_" + game.plan.rule)
-		var rx := x0 + 8 + int(game.plan.outs) * 25
-		_board.draw_string(f, Vector2(rx, 60), rt, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(f, rt, w - 84 - rx, 16), Ui.RED if game.plan.rule == "roof" else Ui.SOFT)
+		var rx := x0 + 10 + int(game.plan.outs) * 30
+		_board.draw_string(f, Vector2(rx, 60), rt, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(f, rt, w - 84 - rx, 16), Color("#FF7A68") if game.plan.rule == "roof" and game.state == OverPlay.State.AFTER and game.view.ball.position.y > 4.0 else Ui.SOFT)
 	elif line != "":
 		_board.draw_string(f, Vector2(x0, 60), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Ui.SOFT)
 	# One mark for each ball, six to an over. The over that is played now is large, the others are small.
@@ -699,7 +746,19 @@ func _draw_board() -> void:
 	var room := w - 102.0 - 7.0 * (groups - 1)
 	var big := minf(26.0, (room - small_ * 5.6) / 6.0)
 	var x_ := 24.0
-	for i in n if game.drill.get("kind", "") != "lesson" else 0:
+	if not game.drill.is_empty() and game.drill.get("kind", "") != "lesson":
+		# A small game: five in a row, all of the same size. Nobody is out here, a missed ball is only grey.
+		for i in n:
+			var p := Vector2(34.0 + (i % 5) * 24.0, 80.0 + (i / 5) * 21.0 - (7.0 if n > 5 else 0.0))
+			if i >= done_:
+				_board.draw_arc(p, 8.5, 0, TAU, 24, CHALK if i == done_ else Color(CHALK, 0.45), 1.8, true)
+				continue
+			var r: Dictionary = game.results[i]
+			var lost_: bool = r.out != BallRule.Out.NO
+			_board.draw_circle(p, 9.0, Color("#6C7F86") if lost_ or r.runs == 0 else Ui.GOLD if r.runs >= 4 else Ui.TEAL, true, -1.0, true)
+			var t := "·" if lost_ else str(r.runs)
+			_board.draw_string(h, p + Vector2(-h.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x * 0.5, 5.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#1A1204"))
+	for i in n if game.drill.is_empty() else 0:
 		if i > 0 and i % 6 == 0:
 			x_ += 7.0
 		var here := i / 6 == at_
@@ -724,33 +783,47 @@ func _draw_board() -> void:
 		var part := clampf(float(game.total() + _landed) / float(game.plan.need), 0.0, 1.0)
 		if part > 0.01:
 			_board.draw_style_box(Ui.box(Ui.GOLD if part >= 1.0 else Ui.TEAL, 3, Vector4()), Rect2(24, 94, maxf(6.0, full * part), 5))
+	# The ring with the fielders: bat in the middle, up is the bowler. While the ball runs it is twice as large, and shows the two who run.
+	var live: bool = game.state == OverPlay.State.AFTER
+	var k_ := _map_k * _map_k * (3.0 - 2.0 * _map_k)
+	var big_ := lerpf(32.0, 55.0, k_)
+	var o := Vector2(w - 8.0 - big_, 52.0 + big_)
 	if game.state in [OverPlay.State.FLIGHT, OverPlay.State.AFTER] and not game._ball.is_empty() and not game.opening:
 		var kmh: String = Words.say("kmh") % game.speed_kmh()
-		var kw := f.get_string_size(kmh, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-		_board.draw_string_outline(f, Vector2(w - 35.0 - kw * 0.5, 134), kmh, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color(DARK, 0.75))
-		_board.draw_string(f, Vector2(w - 35.0 - kw * 0.5, 134), kmh, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
-	# The ring with the fielders: bat in the middle, up is the bowler.
-	var o := Vector2(w - 35, 84)
-	_board.draw_circle(o, 32, Color("#22343A", 0.92), true, -1.0, true)
-	_board.draw_arc(o, 29, 0, TAU, 44, Color(CHALK, 0.6), 1.6, true)
-	_board.draw_line(o + Vector2(0, -7), o + Vector2(0, 1), Ui.GOLD, 3.2, true)
-	var live: bool = game.state == OverPlay.State.AFTER
+		var kp := 19 if game.mine != null else 16
+		var kw := f.get_string_size(kmh, HORIZONTAL_ALIGNMENT_LEFT, -1, kp).x
+		var ka := Vector2(minf(o.x, w - 8.0 - kw * 0.5) - kw * 0.5, o.y + big_ + 19.0)
+		_board.draw_string_outline(f, ka, kmh, HORIZONTAL_ALIGNMENT_LEFT, -1, kp, 6, Color(DARK, 0.85))
+		_board.draw_string(f, ka, kmh, HORIZONTAL_ALIGNMENT_LEFT, -1, kp, Color.WHITE)
+	var on_map := func(v: Vector3) -> Vector2: return o + (Vector2(v.x, v.z) / 32.0 * (big_ - 5.0)).limit_length(big_ - 3.0)
+	_board.draw_circle(o, big_, Color("#22343A", 0.92), true, -1.0, true)
+	_board.draw_arc(o, big_ - 3.0, 0, TAU, 44, Color(CHALK, 0.6), 1.6, true)
+	_board.draw_line(on_map.call(Vector3(0, 0, -OverPlay.PITCH)), on_map.call(Vector3(0, 0, 1.0)), Color("#D8B27A"), 3.4 + 2.0 * k_, true)
 	for i in game._fielder_at.size():
 		var a: Vector3 = game.view.fielders[i].position if live else game._fielder_at[i]
-		_board.draw_circle(o + (Vector2(a.x, a.z) / 32.0 * 27.0).limit_length(29.0), 3.4, Ui.RED, true, -1.0, true)
+		_board.draw_circle(on_map.call(a), 3.4 + 1.4 * k_, Ui.RED, true, -1.0, true)
+	if live:
+		for r: Rig in [game.view.batter, game.view.partner]:
+			if r != null and r.visible and not game.on_him:
+				_board.draw_circle(on_map.call(r.position) + Vector2(3.0 if r == game.view.batter else -3.0, 0), 3.8, Ui.GOLD, true, -1.0, true)
+	else:
+		_board.draw_line(o + Vector2(0, -7), o + Vector2(0, 1), Ui.GOLD, 3.2, true)
 	# Which way the wind blows, and how hard.
 	var wind: float = float(game._ground.get("wind", 0.0)) * game.view.hand
 	if absf(wind) > 0.1:
 		var wx := signf(wind) * (9.0 + 5.0 * absf(wind))
-		var wy := o + Vector2(0, 16.0 + sin(Time.get_ticks_msec() * 0.004))
+		var wy := o + Vector2(0, big_ * 0.5 + sin(Time.get_ticks_msec() * 0.004))
 		_board.draw_line(wy - Vector2(wx, 0), wy + Vector2(wx * 0.7, 0), Color("#9FD8FF"), 2.4, true)
 		_board.draw_colored_polygon(PackedVector2Array([wy + Vector2(wx * 1.15, 0), wy + Vector2(wx * 0.6, -5), wy + Vector2(wx * 0.6, 5)]), Color("#9FD8FF"))
 	for t: float in game._tins:
 		var u := deg_to_rad(t * game.view.hand)
-		_board.draw_rect(Rect2(o + Vector2(sin(u), -cos(u)) * 13.0 - Vector2(3, 3.5), Vector2(6, 7)), Ui.GOLD)
+		_board.draw_rect(Rect2(o + Vector2(sin(u), -cos(u)) * big_ * 0.4 - Vector2(3, 3.5), Vector2(6, 7)), Ui.GOLD)
 	if live and game.view.ball.visible:
-		var b := game.view.ball.position
-		_board.draw_circle(o + (Vector2(b.x, b.z) / 32.0 * 27.0).limit_length(29.0), 4.0, Color.WHITE, true, -1.0, true)
+		_board.draw_circle(on_map.call(game.view.ball.position), 6.4, DARK, true, -1.0, true)
+		_board.draw_circle(on_map.call(game.view.ball.position), 5.0, Color.WHITE, true, -1.0, true)
+
+
+var _map_k := 0.0
 
 
 func _draw_gear() -> void:
@@ -770,6 +843,13 @@ func _text(text: String, centre: Vector2, px: int, colour: Color, edge := 0.66) 
 	_over.draw_string(f, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, colour)
 
 
+## Words on a dark plate: they can be read on every wall.
+func _plate(text: String, centre: Vector2, px: int, colour: Color) -> void:
+	var w := Ui.font(true).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + px * 1.3
+	_over.draw_style_box(Ui.box(Color(Ui.DEEP, 0.80 * colour.a), int(px * 0.75)), Rect2(centre.x - w * 0.5, centre.y - px * 0.82, w, px * 1.62))
+	_text(text, centre, px, colour)
+
+
 func _draw_over() -> void:
 	if game != null:
 		_draw_help()
@@ -782,10 +862,10 @@ func _draw_over() -> void:
 		# First one sees the hit. A quarter of a second later the word stands beside him.
 		var late: float = _word.age - 0.22
 		var a: float = clampf(late / 0.08, 0.0, 1.0) * clampf((WORD - late) / 0.3, 0.0, 1.0)
-		var at: Vector2 = _word.at + Vector2(-74.0 if _word.at.x > size.x * 0.5 else 74.0, -64.0 - 10.0 * (1.0 - exp(-maxf(late, 0.0) * 6.0)))
-		at = Vector2(clampf(at.x, 74.0, size.x - 74.0), maxf(at.y, top + WALL + 40))
+		var at: Vector2 = _word.at + Vector2(-112.0 if _word.at.x > size.x * 0.5 else 112.0, -64.0 - 10.0 * (1.0 - exp(-maxf(late, 0.0) * 6.0)))
+		at = Vector2(clampf(at.x, 84.0, size.x - 84.0), maxf(at.y, top + WALL + 40))
 		if a > 0.0:
-			_text(_word.text, at, 22, Color(_word.colour, a))
+			_text(_word.text, at, 24, Color(_word.colour, a), 0.92)
 			if _word.bar:
 				_timing_bar(at + Vector2(0, 20), _word.t, a, _word.get("ms", 0))
 	if not _big.is_empty():
@@ -802,7 +882,7 @@ func _draw_over() -> void:
 		else:
 			_text(_big.text, at, int((66.0 if _big.strong else (50.0 if _big.loud else 38.0)) * pop), Color(_big.colour, clampf(k / 0.05, 0.0, 1.0)))
 	if not _fly.is_empty() and _fly.age > 0.0 and not _fly.has("seen"):
-		var u: float = _fly.age / 0.40
+		var u: float = _fly.age / 0.32
 		var e := u * u * (3.0 - 2.0 * u)
 		var goal := Vector2(48, top + 48)
 		var p: Vector2 = _fly.from.lerp(goal, e) + Vector2(0, -36.0 * sin(u * PI))
@@ -811,8 +891,9 @@ func _draw_over() -> void:
 		var hf := Ui.font()
 		var hp := Ui.fit(hf, _hint, size.x - 64.0, 20)
 		var hw := hf.get_string_size(_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hp).x
-		_over.draw_style_box(Ui.box(Color(Ui.DEEP, 0.80 * _hint_a), 14), Rect2((size.x - hw) * 0.5 - 18.0, size.y - 97.0, hw + 36.0, 42.0))
-		_over.draw_string(hf, Vector2((size.x - hw) * 0.5, size.y - 69.0), _hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hp, Color(Color.WHITE, _hint_a))
+		var hy := size.y - (97.0 if game == null or game.mine == null else 126.0)
+		_over.draw_style_box(Ui.box(Color(Ui.DEEP, 0.80 * _hint_a), 14), Rect2((size.x - hw) * 0.5 - 18.0, hy, hw + 36.0, 42.0))
+		_over.draw_string(hf, Vector2((size.x - hw) * 0.5, hy + 28.0), _hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hp, Color(Color.WHITE, _hint_a))
 		if game == null or game.mine == null and (not game.aid or not game.state in [OverPlay.State.FLIGHT, OverPlay.State.AFTER]):
 			_draw_thumb(thumb_place(), _hint_a)
 	if game != null and game.waits:
@@ -852,7 +933,7 @@ func _draw_help() -> void:
 	_over.draw_arc(at, 17.0, 0, TAU, 36, Color(DARK, 0.4 * show), 5.0, true)
 	_over.draw_arc(at, 17.0, 0, TAU, 36, Color(Color.WHITE, 0.85 * show), 2.6, true)
 	if g.thumb.mode != Thumb.Mode.EASY:
-		_draw_field(at, show)
+		_draw_field(at, show * 0.70)
 		# The arrow helps at first. From part 4 on it fades when the ball bounces, from part 7 on he reads the ball himself.
 		var arrow := g.arrow_left(t)
 		if arrow > 0.0:
@@ -866,7 +947,7 @@ func _draw_help() -> void:
 	var w: float = g.help_window()
 	var now := absf(left) < 0.040 * w
 	var near := absf(left) < 0.084 * w
-	var r := 17.0 + 82.0 * clampf(left / 0.85, 0.0, 1.0)
+	var r := 17.0 + 54.0 * clampf(left / 0.85, 0.0, 1.0)
 	var c := GOLD if now else (Color("#7DF0DC") if near else Color.WHITE)
 	_over.draw_arc(p, 17.0, 0, TAU, 40, Color(DARK, 0.35 * show), 5.0, true)
 	_over.draw_arc(p, 17.0, 0, TAU, 40, Color(c, 0.85 * show), 2.4, true)
@@ -969,6 +1050,7 @@ func _way(at: Vector2, angle: float, c: Color, wide := 1.0) -> void:
 ## A flame and a bar: how much the street is with you.
 var _glow: GradientTexture2D
 var _third := 0
+var _grew := 9.0                         # seconds since the bar last moved
 
 
 func _draw_street() -> void:
@@ -976,31 +1058,34 @@ func _draw_street() -> void:
 		_text(str(count_in), Vector2(size.x * 0.5, size.y * 0.42), 92, Ui.GOLD, 1.0)
 	if game.mine != null or game.opening or game.on_him or not _summary.is_empty() or _again != "" or intro != "" or game.drill.get("kind", "") == "lesson":
 		return
-	var h := 132.0
-	var x := size.x - 34.0
-	var y := top + WALL + 22.0
+	var x := 34.0
+	var y := top + WALL + 1.0
+	var w := size.x - 78.0 - 34.0
 	var hot := game.heat >= 1.0
 	var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)
-	_over.draw_style_box(Ui.box(Color(Ui.DEEP, 0.72), 11, Vector4()), Rect2(x - 8, y, 16, h))
-	var fill := (h - 6.0) * _warm
+	_over.draw_style_box(Ui.box(Color(Ui.DEEP, 0.78), 7, Vector4()), Rect2(x - 8, y, w + 8, 13))
+	var fill := (w - 6.0) * _warm
 	if fill > 2.0:
 		var c := Ui.GOLD.lerp(Color("#FF8A3C"), beat) if hot else Ui.GOLD.lerp(Ui.TEAL, 1.0 - _warm)
-		_over.draw_style_box(Ui.box(c, 6, Vector4()), Rect2(x - 5, y + h - 3 - fill, 10, fill))
-	var at := Vector2(x, y + h + 17)
-	_over.draw_circle(at, 17.0 + (2.0 * beat if hot else 0.0), Color(Ui.GOLD if hot else Ui.DEEP, 1.0 if hot else 0.78), true, -1.0, true)
-	Draw.paint(_over, "flame", at, 12.0, Color("#3A2300") if hot else Color.WHITE)
+		_over.draw_style_box(Ui.box(c, 4, Vector4()), Rect2(x, y + 3, fill, 7))
+	var at := Vector2(x - 11, y + 6)
+	_over.draw_circle(at, 13.0 + (1.5 * beat if hot else 0.0), Color(Ui.GOLD if hot else Ui.DEEP, 1.0 if hot else 0.90), true, -1.0, true)
+	Draw.paint(_over, "flame", at, 9.5, Color("#3A2300") if hot else Color.WHITE)
 	for q in [1.0 / 3.0, 2.0 / 3.0]:
-		_over.draw_line(Vector2(x - 8, y + h * (1.0 - q)), Vector2(x + 8, y + h * (1.0 - q)), Color(CHALK, 0.55), 1.6, true)
+		_over.draw_line(Vector2(x + w * q, y + 1), Vector2(x + w * q, y + 12), Color(CHALK, 0.55), 1.6, true)
 	var third := int(_warm * 3.0 + 0.001)
 	if third > _third and game.state == OverPlay.State.AFTER:
 		game.sounds.play("beat", -8.0 + third, 1.0 + 0.10 * third)
 	_third = third
-	if game.balls_ever < 14 and _warm > 0.02 and _fire > 3.2:
+	if absf(_warm - game.heat) > 0.004:
+		_grew = 0.0
+	_grew += get_process_delta_time()
+	if game.balls_ever < 14 and _warm > 0.02 and _fire > 3.2 and _grew < 2.0 and _big.is_empty() and _beat_t > 3.8 and game.state != OverPlay.State.FLIGHT:
 		var lf := Ui.font(true)
 		var lt: String = Words.say("fire_name")
 		var lw := lf.get_string_size(lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-		_over.draw_style_box(Ui.box(Color(Ui.DEEP, 0.80), 13), Rect2(x - 24 - lw - 20, y + h - 4, lw + 20, 28))
-		_over.draw_string(lf, Vector2(x - 24 - lw - 10, y + h + 16), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Ui.GOLD)
+		_over.draw_style_box(Ui.box(Color(Ui.DEEP, 0.80), 13), Rect2(x - 10, y + 24, lw + 20, 28))
+		_over.draw_string(lf, Vector2(x, y + 44), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Ui.GOLD)
 	if hot and not game.calm:
 		# The edges of the picture glow, softly.
 		if _glow == null:
@@ -1087,17 +1172,26 @@ func _bubble(text: String, a: float) -> void:
 func _draw_summary() -> void:
 	var k := clampf(_summary_t / 0.30, 0.0, 1.0)
 	k = 1.0 - (1.0 - k) * (1.0 - k)
-	var h := 226.0
+	var h := _summary_tall()
 	var y := lerpf(size.y, size.y - h, k)
 	_over.draw_style_box(Ui.panel(Color(Ui.PANEL, 0.97), 28), Rect2(0, y, size.x, h + 40))
 	var f := Ui.font(true)
 	_over.draw_string(f, Vector2(24, y + 50), _summary.title, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(f, _summary.title, size.x - 48, 34), Color.WHITE)
 	_over.draw_string(Ui.font(), Vector2(24, y + 80), _summary.line, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(Ui.font(), _summary.line, size.x - 48, 18), Ui.SOFT)
-	var by := y + 110
-	_over.draw_style_box(Ui.plate(Color("#FFDE6E"), Color("#F7A81B"), Color("#FFF6CF"), Color("#B46A05")), Rect2(20, by, size.x - 40, 66))
+	if _tip_tall() > 0.0:
+		_over.draw_multiline_string(Ui.font(), Vector2(24, y + 108), _summary.tip, HORIZONTAL_ALIGNMENT_LEFT, size.x - 48, 17, -1, Ui.GOLD)
+	var by := y + 110 + _tip_tall()
+	var from := 20.0
+	if _summary.has("back"):
+		var bw := _back_wide()
+		_over.draw_style_box(Ui.plate(Color("#35569C"), Color("#223E7A"), Color("#6C8FD8"), Color("#12234A")), Rect2(20, by, bw, 66))
+		var bt: String = _summary.back
+		_over.draw_string(f, Vector2(20 + (bw - f.get_string_size(bt, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x) * 0.5, by + 40), bt, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color.WHITE)
+		from = 32.0 + bw
+	_over.draw_style_box(Ui.plate(Color("#FFDE6E"), Color("#F7A81B"), Color("#FFF6CF"), Color("#B46A05")), Rect2(from, by, size.x - 20 - from, 66))
 	var t: String = _summary.button
 	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x
-	_over.draw_string(f, Vector2(size.x * 0.5 - w * 0.5, by + 41), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#3A2300"))
+	_over.draw_string(f, Vector2((from + size.x - 20 - w) * 0.5, by + 41), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#3A2300"))
 
 
 # ---------------------------------------------------------------- you bowl
@@ -1107,7 +1201,7 @@ var can_leave := false                 # in a match a friend may bowl for you
 
 func _draw_way(i: int) -> void:
 	var b := _ways[i]
-	var on: bool = game != null and game.mine != null and game.mine.way == i
+	var on: bool = game != null and game.mine != null and mini(game.mine.way, 2) == i
 	b.draw_style_box(Ui.box(Ui.GOLD if on else Color(Ui.DEEP, 0.82), 16), Rect2(Vector2(), b.size))
 	var c := Color("#3A2300") if on else CHALK
 	var o_ := Vector2(b.size.x * 0.5, 22)
@@ -1120,9 +1214,11 @@ func _draw_way(i: int) -> void:
 			for k in 3:
 				b.draw_circle(o_ + Vector2(-20 + k * 14, 0), 4.0 + 2.2 * k, Color(c, 0.35 + 0.32 * k), true, -1.0, true)
 		2:
-			b.draw_arc(o_, 11.0, -0.4, PI * 1.45, 24, c, 3.0, true)
-			var e := o_ + Vector2(cos(PI * 1.45), sin(PI * 1.45)) * 11.0
-			b.draw_colored_polygon(PackedVector2Array([e + Vector2(9, -1), e + Vector2(-2, -7), e + Vector2(-1, 7)]), c)
+			# The way of the ball after it has touched the ground, seen from you.
+			var way_ := (1.0 if game == null or game.mine == null or game.mine.way != BowlRule.Way.TURN_AWAY else -1.0) * (game.view.hand if game != null else 1.0)
+			b.draw_polyline(PackedVector2Array([o_ + Vector2(-9 * way_, 11), o_ + Vector2(-9 * way_, 0), o_ + Vector2(8 * way_, -9)]), c, 3.4, true)
+			b.draw_colored_polygon(PackedVector2Array([o_ + Vector2(16 * way_, -13), o_ + Vector2(5 * way_, -15), o_ + Vector2(10 * way_, -3)]), c)
+			b.draw_circle(o_ + Vector2(-9 * way_, 0), 3.4, c, true, -1.0, true)
 	var f := Ui.font(true)
 	var t := Words.say(["way_fast", "way_slow", "way_turn"][i])
 	var px := Ui.fit(f, t, b.size.x - 12.0, 18)
@@ -1177,7 +1273,7 @@ func _draw_mine() -> void:
 	if m.said != "":
 		var age := (g._seen_ms - m.said_at) / 1000.0
 		if age >= 0.0 and age < 0.9:
-			_text(Words.say(m.said), Vector2(size.x * 0.5, size.y * 0.30 - 10.0 * age), 28, Color(GOLD if m.said == "release_clean" else CHALK, clampf((0.9 - age) / 0.25, 0.0, 1.0)))
+			_plate(Words.say(m.said), Vector2(size.x * 0.5, size.y * 0.30 - 10.0 * age), 28, Color(GOLD if m.said == "release_clean" else CHALK, clampf((0.9 - age) / 0.25, 0.0, 1.0)))
 
 
 ## A ring on the ground, and under it what a ball there is called.
@@ -1189,11 +1285,12 @@ func _draw_aim(m: MyOver, a: float) -> void:
 	var pts := PackedVector2Array()
 	for i in 33:
 		var u := TAU * i / 32.0
-		pts.append(g.cam.unproject_position(at + Vector3(cos(u) * 0.30, 0, sin(u) * 0.55)))
+		pts.append(g.cam.unproject_position(at + Vector3(cos(u) * 0.42, 0, sin(u) * 0.95)))
 	_over.draw_polyline(pts, Color(DARK, 0.5 * a), 6.0, true)
 	_over.draw_polyline(pts, Color(GOLD, a), 3.2, true)
 	var c := g.cam.unproject_position(at)
 	_over.draw_circle(c, 3.6, Color(GOLD, a), true, -1.0, true)
 	var name_ := "aim_feet" if m.aim.y < 1.9 else "aim_full" if m.aim.y < 4.3 else "aim_good" if m.aim.y < 5.9 else "aim_short"
 	if g.state == OverPlay.State.WAIT:
-		_text(Words.say(name_), c + Vector2(0, 40), 20, Color(CHALK, a))
+		var gold: bool = name_ in ["aim_good", "aim_feet"]
+		_plate(Words.say(name_), c + Vector2(0, 46), 20, Color(GOLD if gold else CHALK, a))

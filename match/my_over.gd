@@ -183,10 +183,15 @@ func by_itself() -> void:
 
 ## Where the eye is while he bowls: behind him and a little beside him, and nearer to the batter as soon as the ball is gone.
 func eye(t: float) -> Array:
+	# All of him from the first step on, with the ball in his hand on the free side of his body.
 	var k := smoothstep(0.0, 0.75, t)
-	var back := smoothstep(-1.1, -0.1, t)
+	var back := smoothstep(-0.9, -0.1, t)
 	var side := o.view.hand
-	return [Vector3(-0.12 * side, lerpf(2.50, 2.10, back), lerpf(-24.4, lerpf(-20.6, -18.2, k), back)), Vector3(0.14 * side, lerpf(0.62, 0.70, k), -2.0), lerpf(30.0, 21.0, k)]
+	var him := o.view.bowler
+	var there := him.position.z + (him.shown().hips.z if t > -0.6 and t < 0.95 else 0.0)
+	if o.state == OverPlay.State.WAIT:
+		there = o.his_mark()
+	return [Vector3(0.02 * side, lerpf(2.42, 2.12, back), lerpf(there - 6.1, lerpf(-20.6, -18.2, k), back)), Vector3(0.10 * side, lerpf(0.56, 0.70, k), -2.0), lerpf(27.0, 20.0, k)]
 
 
 ## After the hit. A ball to the side or behind is followed from here. A straight one flies over us: then the other end sees it better.
@@ -205,7 +210,7 @@ func follows(ball: Vector3, s: float, dt: float) -> bool:
 		o._glide(h[0], h[1], h[2], 0.4, 0.4, dt)
 		return true
 	var up := smoothstep(0.14, 1.3, s)
-	o._glide(Vector3(h[0].x - ball.x * 0.10, lerpf(2.25, 5.2, up), lerpf(-18.4, -17.0, up)), Vector3(ball.x, maxf(0.5, ball.y * 0.85), ball.z), lerpf(26.0, 21.0, clampf(far / 34.0, 0.0, 1.0)), 0.75, 0.32, dt)
+	o._glide(Vector3(h[0].x - ball.x * 0.10, lerpf(2.25, 5.2, smoothstep(0.10, 0.75, s)), lerpf(-18.4, -17.0, up)), Vector3(ball.x, maxf(0.5, ball.y * 0.85), ball.z), lerpf(26.0, 21.0, clampf(far / 34.0, 0.0, 1.0)), 0.75, 0.32, dt)
 	return true
 
 

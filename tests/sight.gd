@@ -106,7 +106,7 @@ func _whole_place(id: String) -> void:
 	var screen := cam.get_viewport().get_visible_rect().size
 	lines += 1
 	for a: String in st._slots:
-		if not st.actors[a].visible:
+		if not st.actors[a].visible or st.near_ and not a in st.shows:          # a picture of two hands or of a goat has no other faces to show
 			continue
 		var nose := st._nose(a)
 		var why := ""
