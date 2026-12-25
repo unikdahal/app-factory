@@ -79,7 +79,7 @@ func enter(who: Array) -> void:
 			actors[w] = Cast.make(w)
 			add_child(actors[w])
 		actors[w].visible = true
-	for w in v.watchers:
+	for w in v.watchers + v.guests:
 		# Nobody stands in the background of a scene as his own double.
 		w.visible = not w.who in who and over.step_down < 2
 
@@ -98,7 +98,7 @@ func leave() -> void:
 	v.partner.visible = true
 	for f in v.fielders:
 		f.visible = true
-	for w in v.watchers:
+	for w in v.watchers + v.guests:
 		w.visible = over.step_down < 2
 	v.ball.visible = true
 	v.ball_shadow.visible = true

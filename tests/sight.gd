@@ -58,6 +58,13 @@ func _look_at(id: String) -> void:
 		return
 	if st._aim == "":
 		_whole_place(id)
+	# Nobody stands there twice.
+	var here := {}
+	for r: Rig in root.find_children("*", "Rig", true, false):
+		if r.is_visible_in_tree() and r.get_viewport() == root:
+			if here.has(r.who):
+				bad["%s: %s is there twice" % [id, r.who]] = int(bad.get("%s: %s is there twice" % [id, r.who], 0)) + 1
+			here[r.who] = true
 	if st._shot < 1 or not st.actors.has(st.talker):
 		return
 	lines += 1
