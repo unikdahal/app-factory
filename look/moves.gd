@@ -467,7 +467,10 @@ static func dive(high: float) -> Strip:
 	h.elbow_r = Vector3(-1, 0.0, 0.3)
 	h.look = Vector3(0, 1.6, 8)
 	var s := Strip.new()
-	s.key(-0.40, a).key(-0.17, b).key(0.0, c).key(0.15, d).key(0.38, e).key(0.62, e.copy()).key(0.92, f).key(1.22, g).key(1.6, h)
+	var m := Pose.new()                                     # the foot comes through under him, off the ground
+	m.mix(f, g, 0.5)
+	m.foot_l = Vector3(0.17, 0.27, 0.72)
+	s.key(-0.40, a).key(-0.17, b).key(0.0, c).key(0.15, d).key(0.38, e).key(0.62, e.copy()).key(0.92, f).key(1.07, m).key(1.22, g).key(1.6, h)
 	return s
 
 

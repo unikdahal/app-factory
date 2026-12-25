@@ -8,20 +8,20 @@ extends SceneTree
 ## the rest is done by the bat; `after`/`before`: how the time of the film runs around the hit, [how far the film may go on, how fast it
 ## fades]; `lean`: the trunk goes back under a ball that shall fly; `quick`: the hands come through faster; `short`: size of the step.
 const FROM := {
-	"cover_drive": {"film": "cover_drive"},
-	"straight_drive": {"film": "cover_drive", "way": 0.0, "turn": 0.72, "high": 0.10},
-	"on_drive": {"film": "cover_drive", "way": -28.0, "turn": 0.66, "high": -0.12},
-	"square_drive": {"film": "cover_drive", "way": 74.0, "turn": 0.8, "low": 0.55},
-	"push": {"film": "cover_drive", "up": 1, "way": 30.0, "turn": 0.75, "after": [0.045, 0.10], "soft": 0.62},
-	"block": {"film": "cover_drive", "up": 1, "way": 8.0, "turn": 0.7, "after": [0.012, 0.05], "soft": 0.40, "close": 0.10},
-	"lofted_straight": {"film": "cover_drive", "way": 0.0, "turn": 0.70, "lean": 0.20, "quick": 1.22, "high": 0.22},
-	"lofted_on": {"film": "cover_drive", "way": -30.0, "turn": 0.64, "lean": 0.18, "quick": 1.22, "round": 0.5},
-	"inside_out": {"film": "cover_drive", "way": 40.0, "turn": 0.7, "lean": 0.16, "quick": 1.20, "room": 0.16},
-	"flick": {"film": "cover_drive", "way": -60.0, "turn": 0.68, "after": [0.20, 0.16], "short": 0.8, "tall": 0.03},
-	"pick_up": {"film": "cover_drive", "way": -62.0, "turn": 0.68, "lean": 0.16, "quick": 1.2, "short": 0.8, "tall": 0.03},
-	"glance": {"film": "cover_drive", "up": 2, "enter": [-0.55, -0.19], "steps": [Vector2(-0.46, -0.12), Vector2(-0.54, -0.18)], "way": -74.0, "turn": 0.60, "after": [0.050, 0.10], "soft": 0.62, "short": 0.6, "tall": 0.05},
-	"back_punch": {"film": "cover_drive", "up": 1, "way": 20.0, "turn": 0.75, "after": [0.060, 0.11], "soft": 0.85, "short": 0.42, "tall": 0.10, "lean": 0.16, "stay": -0.26},
-	"helicopter": {"film": "cover_drive", "way": -38.0, "turn": 0.68, "lean": 0.14, "quick": 1.30, "spin": 1.0, "tall": 0.05},
+	"cover_drive": {"film": "cover_drive", "still": 0.62, "eyes": 48.0, "deep": 0.03},
+	"straight_drive": {"film": "cover_drive", "way": 0.0, "turn": 0.72, "high": 0.10, "still": 0.65, "eyes": 0.0, "deep": 0.05},
+	"on_drive": {"film": "cover_drive", "way": -28.0, "turn": 0.66, "high": -0.12, "still": 0.60, "eyes": -32.0, "deep": 0.075, "toe": 30.0, "open": [22.0, 0.0, 0.30]},
+	"square_drive": {"film": "cover_drive", "way": 74.0, "turn": 0.8, "low": 0.55, "still": 0.60, "eyes": 74.0, "deep": 0.10, "roll": [-18.0, 0.02, 0.20]},
+	"push": {"film": "cover_drive", "up": 1, "way": 30.0, "turn": 0.75, "after": [0.045, 0.10], "soft": 0.62, "relax": 0.16, "eyes": 30.0},
+	"block": {"film": "cover_drive", "up": 1, "way": 8.0, "turn": 0.7, "after": [0.012, 0.05], "soft": 0.40, "close": 0.04, "relax": 0.10, "press": 4.0, "front": Vector3(0.06, 0, 0)},
+	"lofted_straight": {"film": "cover_drive", "way": 0.0, "turn": 0.70, "lean": 0.20, "quick": 1.22, "high": 0.22, "still": 0.45, "eyes": 0.0},
+	"lofted_on": {"film": "cover_drive", "way": -30.0, "turn": 0.64, "lean": 0.18, "quick": 1.22, "round": 0.5, "still": 0.45, "eyes": -30.0, "open": [34.0, 0.0, 0.28]},
+	"inside_out": {"film": "cover_drive", "way": 40.0, "turn": 0.7, "lean": 0.16, "quick": 1.20, "room": 0.16, "still": 0.45, "eyes": 40.0, "front": Vector3(0, 0, -0.24), "back": Vector3(0, 0, -0.12)},
+	"flick": {"film": "cover_drive", "way": -60.0, "turn": 0.68, "after": [0.20, 0.16], "short": 0.8, "tall": 0.03, "still": 0.5, "eyes": -66.0, "roll": [34.0, -0.03, 0.12], "front": Vector3(0, 0, 0.05), "finish": [[0.17, Vector3(0.44, -0.10, -0.22), Vector3(0.40, 0.20, -0.90), Vector3(-0.50, -0.60, -0.40)], [0.34, Vector3(0.20, -0.26, -0.44), Vector3(-0.30, 0.30, -0.90), Vector3(-0.35, -0.90, -0.18)]]},
+	"pick_up": {"film": "cover_drive", "way": -62.0, "turn": 0.68, "lean": 0.16, "quick": 1.2, "short": 0.8, "tall": 0.03, "still": 0.4, "eyes": -66.0, "open": [40.0, -0.04, 0.28], "front": Vector3(0, 0, -0.10)},
+	"glance": {"film": "cover_drive", "up": 2, "enter": [-0.55, -0.19], "steps": [Vector2(-0.46, -0.12), Vector2(-0.54, -0.18)], "way": -74.0, "turn": 0.60, "after": [0.050, 0.10], "soft": 0.62, "short": 0.6, "tall": 0.05, "relax": 0.16, "eyes": -112.0, "roll": [18.0, -0.08, 0.10], "open": [22.0, 0.0, 0.25]},
+	"back_punch": {"film": "cover_drive", "up": 1, "way": 20.0, "turn": 0.75, "after": [0.060, 0.11], "soft": 0.85, "short": 0.42, "tall": 0.10, "lean": 0.16, "stay": -0.26, "back": Vector3(-0.14, 0, 0), "relax": 0.10, "eyes": 20.0},
+	"helicopter": {"film": "cover_drive", "way": -38.0, "turn": 0.68, "lean": 0.14, "quick": 1.30, "spin": 1.0, "tall": 0.05, "front": Vector3(0, 0, -0.22)},
 	"slog_sweep": {"film": "slog_sweep"},
 	# Down on the back knee as in the sweep, but the bat goes its own way: under the ball and over the front shoulder, or from leg to off.
 	"scoop": {"film": "slog_sweep", "way": -72.0, "after": [0.05, 0.12], "tall": 0.04, "arms": [
@@ -29,24 +29,24 @@ const FROM := {
 		[0.0, Vector3(0.32, -0.40, 0.18), Vector3(0.87, -0.49, 0.0), Vector3(0.49, 0.87, 0.0)],
 		[0.07, Vector3(0.34, -0.20, 0.10), Vector3(0.94, 0.28, -0.12), Vector3(-0.28, 0.95, 0.0)],
 		[0.15, Vector3(0.24, 0.04, -0.02), Vector3(0.40, 0.88, -0.20), Vector3(-0.90, 0.42, 0.0)],
-		[0.27, Vector3(0.10, 0.14, -0.12), Vector3(-0.62, 0.66, -0.40), Vector3(-0.70, -0.70, 0.0)]]},
+		[0.27, Vector3(0.10, 0.14, -0.12), Vector3(-0.62, 0.66, -0.40), Vector3(-0.70, -0.70, 0.0)]], "arms_from": -0.40, "front": Vector3(0, 0, 0.26)},
 	"ramp": {"film": "slog_sweep", "way": -72.0, "after": [0.03, 0.12], "tall": 0.12, "arms": [
 		[-0.13, Vector3(0.24, -0.42, 0.24), Vector3(0.90, -0.42, 0.06), Vector3(0.42, 0.90, 0.0)],
 		[0.0, Vector3(0.32, -0.34, 0.18), Vector3(0.92, -0.38, 0.0), Vector3(0.38, 0.92, 0.0)],
 		[0.09, Vector3(0.33, -0.20, 0.13), Vector3(0.97, 0.18, -0.08), Vector3(-0.18, 0.97, 0.0)],
-		[0.22, Vector3(0.28, -0.08, 0.08), Vector3(0.74, 0.64, -0.16), Vector3(-0.66, 0.74, 0.0)]]},
+		[0.22, Vector3(0.28, -0.08, 0.08), Vector3(0.74, 0.64, -0.16), Vector3(-0.66, 0.74, 0.0)]], "arms_from": -0.40},
 	"reverse_sweep": {"film": "slog_sweep", "way": -72.0, "after": [0.05, 0.12], "arms": [
 		[-0.15, Vector3(0.26, -0.34, -0.10), Vector3(0.52, 0.10, -0.85), Vector3(0.60, 0.30, 0.55)],
 		[0.0, Vector3(0.40, -0.40, 0.16), Vector3(0.86, -0.42, 0.28), Vector3(-0.28, 0.05, 0.95)],
 		[0.10, Vector3(0.34, -0.28, 0.32), Vector3(0.16, 0.06, 0.98), Vector3(-0.96, 0.10, 0.16)],
-		[0.26, Vector3(0.14, -0.04, 0.30), Vector3(-0.62, 0.58, 0.52), Vector3(-0.60, -0.10, -0.75)]]},
+		[0.26, Vector3(0.14, -0.04, 0.30), Vector3(-0.62, 0.58, 0.52), Vector3(-0.60, -0.10, -0.75)]], "arms_from": -0.38},
 	"sweep": {"film": "slog_sweep", "way": -98.0, "turn": 0.6, "after": [0.22, 0.20]},
-	"cut": {"film": "cut", "end": 0.27, "stay": -0.18, "tall": 0.09},
-	"slash": {"film": "cut", "end": 0.25, "stay": -0.10, "way": 84.0, "turn": 0.8, "tall": 0.12, "quick": 1.15, "high": 0.35, "lean": 0.10},
-	"upper_cut": {"film": "cut", "end": 0.17, "stay": 0.0, "way": 118.0, "turn": 0.35, "tall": 0.15, "lean": 0.24, "high": 0.5},
-	"late_cut": {"film": "cut", "stay": -0.02, "way": 125.0, "turn": 0.35, "tall": 0.05, "soft": 0.7, "after": [0.085, 0.10]},
-	"pull": {"film": "pull", "stay": -0.12, "wide": 0.10, "plant": 0.02, "stands": -0.30},
-	"hook": {"film": "pull", "stay": -0.18, "wide": 0.12, "plant": 0.02, "stands": -0.30, "way": -112.0, "turn": 0.8, "lean": 0.12, "quick": 1.12, "high": 0.10},
+	"cut": {"film": "cut", "end": 0.27, "stay": -0.18, "tall": 0.09, "long": 0.04, "back": Vector3(-0.14, 0, 0.08), "eyes": 95.0, "roll": [-14.0, 0.04, 0.22], "finish": [[0.16, Vector3(0.36, -0.04, -0.10), Vector3(0.44, 0.12, -0.89), Vector3(-0.72, 0.55, -0.30)], [0.32, Vector3(0.18, 0.04, -0.26), Vector3(-0.44, 0.38, -0.81), Vector3(-0.70, 0.40, 0.55)]]},
+	"slash": {"film": "cut", "end": 0.25, "stay": -0.10, "way": 84.0, "turn": 0.8, "tall": 0.12, "quick": 1.15, "high": 0.35, "lean": 0.10, "long": 0.02, "finish": [[0.17, Vector3(0.36, 0.14, 0.06), Vector3(0.42, 0.78, -0.45), Vector3(-0.72, 0.58, 0.38)], [0.34, Vector3(0.16, 0.32, -0.10), Vector3(-0.62, 0.66, -0.42), Vector3(-0.62, -0.72, -0.20)]], "toes": 0.05, "eyes": 84.0},
+	"upper_cut": {"film": "cut", "end": 0.17, "stay": 0.0, "way": 118.0, "turn": 0.35, "tall": 0.15, "lean": 0.24, "high": 0.5, "toes": 0.05, "back": Vector3(-0.12, 0, 0), "eyes": 118.0},
+	"late_cut": {"film": "cut", "stay": -0.02, "way": 125.0, "turn": 0.35, "tall": 0.05, "soft": 0.7, "after": [0.14, 0.13], "eyes": 125.0, "roll": [-16.0, -0.06, 0.12], "relax": 0.14},
+	"pull": {"film": "pull", "stay": -0.12, "wide": 0.10, "plant": 0.02, "stands": -0.30, "untwist": 0.55, "long": 0.04, "eyes": -95.0, "front": Vector3(0.10, 0, -0.24), "back": Vector3(-0.04, 0, 0.08)},
+	"hook": {"film": "pull", "stay": -0.18, "wide": 0.12, "plant": 0.02, "stands": -0.30, "way": -112.0, "turn": 0.8, "lean": 0.12, "quick": 1.12, "high": 0.10, "untwist": 0.55, "long": 0.03, "eyes": -115.0, "front": Vector3(0.06, 0, -0.26), "back": Vector3(-0.08, 0, 0.12)},
 }
 
 const Workshop := preload("res://look/make/library.gd")
@@ -107,6 +107,12 @@ func go() -> void:
 					how.short = lerpf(float(how.get("short", 1.0)), 0.45, k)
 					how.stay = lerpf(0.10, -0.20, k)
 					how.steps = [Vector2(-0.38, -0.17), Vector2(-0.52, -0.31)]
+				_rows = _first.duplicate()
+				_recut()
+			if how.has("deep") or FROM[name_].has("deep"):
+				# A ball above the shoe is still played from a bent front knee.
+				how = FROM[name_].duplicate()
+				how.tall = float(how.get("tall", 0.0)) - float(how.deep) * [0.0, 1.0, 1.15, 1.3][j.h]
 				_rows = _first.duplicate()
 				_recut()
 			var ball := Vector3(0, Workshop.HEIGHTS[j.h], Workshop.LINES[j.z])
@@ -263,6 +269,18 @@ func _recut() -> void:
 		p.foot_l += how.get("front", Vector3())
 		p.foot_r += how.get("back", Vector3())
 		var t := _t[i]
+		# The front foot opens to where the ball goes.
+		if how.has("toe"):
+			var b0 := Basis(Vector3.UP, deg_to_rad(float(how.toe)))
+			p.toe_l = b0 * p.toe_l
+			p.knee_l = Basis(Vector3.UP, deg_to_rad(float(how.toe)) * 0.6) * p.knee_l
+		# Nearer to the bat with the whole body: bat and pad are one.
+		if how.has("close"):
+			for k: String in ["hips", "look", "foot_l", "foot_r"]:
+				p.set(k, (p.get(k) as Vector3) + Vector3(float(how.close), 0, 0))
+		# Chest and hips stay together: nobody's back turns like a screw.
+		if how.has("untwist"):
+			p.hips_turn.y = lerp_angle(p.hips_turn.y, p.chest_turn.y, float(how.untwist))
 		var near := smoothstep(-0.22, -0.02, t) * (1.0 - smoothstep(0.03, 0.165, t))
 		var tall := float(how.get("tall", 0.0))
 		if tall != 0.0:
@@ -278,6 +296,28 @@ func _recut() -> void:
 			_swing(p, _between_shoulders(p), Basis(Vector3(1, 0, 0), -low * 0.55))      # the bat flatter, out to the side
 		if how.has("arms"):
 			_own_arms(p, t)
+		var long := float(how.get("long", 0.0)) * smoothstep(-0.24, -0.06, t) * (1.0 - smoothstep(0.05, 0.24, t))
+		if long != 0.0:
+			# Long arms at the hit.
+			var out_ := ((p.hand_l + p.hand_r) * 0.5 - _between_shoulders(p)).normalized() * long
+			for k: String in ["bat_at", "hand_l", "hand_r"]:
+				p.set(k, (p.get(k) as Vector3) + out_)
+		if how.has("press"):
+			# The handle is in front of the blade: the ball goes down.
+			var s_ := _sweet(p)
+			var b1 := Basis(Vector3(0, 0, 1), -deg_to_rad(float(how.press)) * smoothstep(-0.16, -0.02, t))
+			for k: String in ["bat_at", "hand_l", "hand_r"]:
+				p.set(k, s_ + b1 * ((p.get(k) as Vector3) - s_))
+			for k: String in ["bat_down", "bat_face", "point_l", "point_r"]:
+				p.set(k, b1 * (p.get(k) as Vector3))
+		if how.has("toes"):
+			# Up on the toes, and for a moment off the ground.
+			var up_ := float(how.toes) * smoothstep(-0.06, 0.04, t) * (1.0 - smoothstep(0.20, 0.42, t))
+			_shift(p, Vector3(0, up_, 0), false)
+			p.foot_l.y += up_
+			p.foot_r.y += up_
+			p.toe_l.y -= up_ * 9.0
+			p.toe_r.y -= up_ * 9.0
 		if hands != 0.0:
 			_swing(p, _between_shoulders(p), Basis(Vector3.UP, hands * near))
 		var high := float(how.get("high", 0.0)) * smoothstep(0.05, 0.35, t)
@@ -347,7 +387,7 @@ func _recut() -> void:
 ## Hands and bat on a way that no film shows. Places are counted from the middle between the shoulders. The hands keep the hold they
 ## have in the film, only the whole thing goes somewhere else.
 func _own_arms(p: Pose, t: float, keys: Array = how.get("arms", [])) -> void:
-	var k := smoothstep(-0.32 if float(keys[0][0]) < 0.0 else 0.045, float(keys[0][0]), t)
+	var k := smoothstep(float(how.get("arms_from", -0.32)) if float(keys[0][0]) < 0.0 else 0.045, float(keys[0][0]), t)
 	if k <= 0.0:
 		return
 	var i := 0
@@ -592,6 +632,10 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 		var p := Clip.pose(_film(clampf(_when(t), _t[0], _t[_t.size() - 1])))
 		# Low balls are played low from the step on, and he comes up after it.
 		_shift(p, body - Vector3(0, minf(body.y, 0.0) * 0.85 * smoothstep(0.04, 0.38, t) * (0.0 if how.film == "slog_sweep" else 1.0), 0), true)
+		if t > 0.0 and how.has("still"):
+			# The weight is over the front foot and stays there. Only the arms go on.
+			var gone := shots[_mid()].hips - p.hips if shots.size() > _mid() else Vector3()
+			_shift(p, Vector3(gone.x, 0, gone.z) * float(how.still) * smoothstep(0.0, 0.30, t), false)
 		var a := angle * (smoothstep(-0.26, -0.03, t) if t < 0.0 else 1.0 - smoothstep(0.02, 0.165, t))
 		_swing(p, _between_shoulders(p), Basis(axis, a))
 		if lift != Vector3():
@@ -601,7 +645,9 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 			# Both elbows come up with the hands, the front one points at the bowler.
 			p.elbow_l += Vector3(0.10, 0.12, 0) * smoothstep(0.0, 0.35, up.y)
 		# At the end he doesn't stand like a photo: the hands sink, the chest comes up, the weight goes back over both feet.
-		var rest := smoothstep(0.22, 1.05, t)
+		var rest := smoothstep(0.22, 1.05, t) if not how.has("relax") else smoothstep(0.10, 0.62, t)
+		if how.has("relax") and rest > 0.0:
+			_bow(p, -float(how.relax) * rest)
 		if rest > 0.0 and how.film != "slog_sweep":
 			var between := (p.foot_l + p.foot_r) * 0.5
 			var by := Vector3(between.x - p.hips.x, 0, between.z - p.hips.z) * 0.22 * rest
