@@ -384,6 +384,7 @@ func _process(dt: float) -> void:
 		stage.quiet_mouth = full
 		_more.visible = full
 	elif _note.visible:
+		_note.modulate.a = clampf(_shown / 5.0, 0.0, 1.0)         # no empty box before the first word
 		_note.visible_ratio = clampf(_shown / maxf(1.0, _note.text.length()), 0.0, 1.0)
 		_more.visible = _shown > _note.text.length()
 	_more.modulate.a = 0.6 + 0.4 * sin(Time.get_ticks_msec() / 180.0)

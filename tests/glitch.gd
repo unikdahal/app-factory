@@ -232,6 +232,6 @@ func go() -> void:
 	print("GLITCHES %d in %d pictures (%.1f in 100), %d bad" % [total, frames, part, bad.size()])
 	for k: String in bad:
 		print("::error title=Glitch::%s %s" % [k, bad[k]])
-	if part > 4.5:
+	if part > 3.8:
 		print("::error title=Glitch::%.1f findings in 100 pictures" % part)
-	quit(int(part > 4.5 or not bad.is_empty()))
+	quit(int(part > 3.8 or not bad.is_empty()))
