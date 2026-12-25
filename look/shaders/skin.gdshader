@@ -14,6 +14,7 @@ void vertex() {
 void fragment() {
 	vec4 t = texture(colours, UV);
 	vec3 c = linear(t.rgb) * tone * 1.12;
+	c = mix(vec3(dot(c, vec3(0.30, 0.59, 0.11))), c, 0.86);        // skin is less orange than one thinks
 	vec3 base = normalize(facing);
 	vec3 n = bumped(vec3(texture(bumps, UV).rg, 1.0), 0.55, true);
 	vec3 v = normalize(CAMERA_POSITION_WORLD - world);

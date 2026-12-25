@@ -4,6 +4,7 @@ render_mode unshaded, fog_disabled, shadows_disabled, cull_disabled, alpha_to_co
 uniform sampler2D strands : filter_linear_mipmap, repeat_disable;
 uniform vec3 colour = vec3(0.012, 0.009, 0.008);
 uniform float cut = 0.38;
+uniform float soft = 0.0;           // lashes: strands that are too thin to be seen one by one become one fine line
 uniform float thin = 0.0;           // how much finer it gets with every metre: lashes are gone before they turn into dirt
 
 void vertex() {
@@ -11,7 +12,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 t = texture(strands, UV);
+	vec4 t = texture(strands, UV, soft);
 	vec3 n = normalize(facing);
 	vec3 v = normalize(CAMERA_POSITION_WORLD - world);
 	vec3 way = normalize(across);

@@ -157,8 +157,8 @@ func word(g: OverPlay, r: Dictionary, at: Vector3) -> void:
 		BallRule.Contact.GOOD: key = "good" if absf(r.t) < 34.0 * r.window else side
 		BallRule.Contact.BLOCKED: key = "blocked"
 		BallRule.Contact.LEFT: key = "left_well" if r.out == BallRule.Out.NO and absf(float(g._ball["line"])) > 0.55 else "left"
-	if r.contact != BallRule.Contact.PERFECT and r.stroke > BallRule.Stroke.BLOCK and r.suit < 0.45:
-		key = "wrong_side"
+	if r.stroke > BallRule.Stroke.BLOCK and r.suit < 0.45 and r.contact != BallRule.Contact.MISSED:
+		key = "wrong_side_timed" if key == "perfect" else "wrong_side"          # the time was right, the way was not
 	var p := g.cam.unproject_position(at)
 	_word = {"text": Words.say(key), "at": Vector2(clampf(p.x, 90.0, size.x - 90.0), p.y), "t": clampf(r.t / (142.0 * maxf(r.window, 0.2)), -1.0, 1.0),
 		"age": 0.0, "burst": 1.0 if key == "perfect" else (0.6 if r.contact == BallRule.Contact.GOOD else 0.0), "seen": p, "bar": r.stroke > BallRule.Stroke.BLOCK, "colour": GOLD if key == "perfect" else Looks.CHALK}
@@ -198,7 +198,7 @@ func result(_g: OverPlay, r: Dictionary) -> void:
 	if text != "":
 		_big = {"text": text, "age": 0.0, "strong": strong, "loud": strong or r.out != BallRule.Out.NO or r.get("called", false), "colour": colour}
 	if r.runs > 0 and r.out == BallRule.Out.NO:
-		_fly = {"n": int(r.runs), "age": -0.30, "from": Vector2(size.x * 0.5, top + WALL + (138 if strong else 104))}
+		_fly = {"n": int(r.runs), "age": -0.30, "from": Vector2(size.x * 0.5, top + WALL + (138 if strong or r.dropped else 104))}
 
 
 ## A line from somebody on the street, with his face.

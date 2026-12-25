@@ -2,13 +2,19 @@ shader_type spatial;
 render_mode unshaded, fog_disabled, shadows_disabled;
 #include "res://look/shaders/person.gdshaderinc"
 uniform sampler2D colours : filter_linear_mipmap, repeat_disable;
+uniform vec2 gaze = vec2(0.0);       // to his left, up (radians)
 
 void vertex() {
 	SPREAD
 }
 
 void fragment() {
-	vec3 c = linear(texture(colours, UV).rgb);
+	vec2 at = UV + vec2(-0.20, 0.20) * sin(gaze);
+	vec3 c = linear(texture(colours, at).rgb);
+	// Light falls into the iris and makes it brown; without that an eye is a black hole.
+	float far = min(distance(at, vec2(0.290, 0.708)), distance(at, vec2(0.706, 0.296)));
+	float iris = smoothstep(0.112, 0.098, far) * smoothstep(0.038, 0.052, far);
+	c = mix(c, c * vec3(3.3, 2.7, 2.2) + vec3(0.016, 0.007, 0.003) * smoothstep(0.03, 0.10, far), iris);
 	vec3 n = normalize(facing);
 	vec3 v = normalize(CAMERA_POSITION_WORLD - world);
 	float sun = open_sky(world);

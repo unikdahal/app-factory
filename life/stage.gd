@@ -48,6 +48,8 @@ var _bat: MeshInstance3D
 var _poses := {}
 var _props := {}            # who -> the thing in his hands
 var _is_home := false
+var _says := 0              # the gesture of the one who speaks, and when it began
+var _says_at := 0.0
 
 
 func world(v: Vector3) -> Vector3:
@@ -284,6 +286,11 @@ func speak(who: String, mood: int, act := "") -> void:
 	_carry(who, _poses[who])
 	r.face(mood)
 	_shot += 1
+	_says = 0
+	_says_at = _t
+	if act == "":
+		var hands: Array = HANDS[mood]
+		_says = hands[(_shot * 3 + who.length() + who.unicode_at(0)) % hands.size()]
 	_same = _same + 1 if before == who else 0
 	if _shot == 1:
 		wide()
@@ -428,6 +435,9 @@ func _process(dt: float) -> void:
 	over.cam.look_at(world(_look))
 
 
+## Which gestures fit a face: calm, happy, sad, wide eyes, loud, in earnest. 0 is a line without any.
+const HANDS := [[1, 0, 6, 7, 0, 5, 2], [2, 0, 1, 3, 0, 7], [0, 3, 0, 4, 5], [2, 4, 0, 2], [2, 1, 6, 7], [6, 0, 1, 5, 3]]
+
 ## How each of them stands when there is nothing to do.
 const WAYS := {"you": 1, "rafi": 2, "bablu": 0, "asha": 3, "mother": 3, "father": 2, "coach": 2, "golu": 1, "uncle": 0}
 
@@ -449,15 +459,29 @@ func _pose_of(a: String, r: Rig) -> Pose:
 		"letters": p = Moves.offer(sway)
 		"away": p.chest_turn.y += 0.55
 		_:
+			if a == talker and _says > 0:
+				# The hand comes up with the first words, keeps time with them, and goes down again.
+				var u := _t - _says_at
+				var beat := sin(u * 5.3) * (0.6 + 0.4 * sin(u * 1.9))
+				p = Moves.say(_says, minf(u / 0.40, 1.0) * (1.0 - clampf((u - 2.6) / 0.6, 0.0, 1.0)), beat, sway)
 			if a == talker:
-				p.hand_r = p.hand_r.lerp(Vector3(-0.16, 1.05 + 0.05 * sin(_t * 3.1), 0.30), 0.55 + 0.25 * sin(_t * 0.9))
 				p.chest_turn.y += 0.05 * sin(_t * 1.3)
+				p.chest_turn.x += 0.02 * sin(_t * 2.7)
+			else:
+				# Whoever listens moves his weight from time to time, and nods.
+				var w := smoothstep(-0.35, 0.35, sin(_t * 0.42 + a.length() * 1.7)) - 0.5
+				p.hips.x += 0.030 * w
+				p.chest_turn.z += 0.030 * w
 	if act != "sit":
 		_fit(p, r)
 	if act == "away":
 		p.look = Vector3(2.4, 1.1, 1.2)
 	elif act != "cheer":
 		p.look = _eyes(a, r)
+		if a != talker and talker != "":
+			var nod := _t - _says_at - 1.1 - 0.35 * (a.length() % 3)
+			if nod > 0.0 and nod < 0.8 and (_shot + a.length()) % 2 == 0:
+				p.look.y -= 0.16 * p.look.length() * absf(sin(nod / 0.8 * TAU))
 	return p
 
 

@@ -217,6 +217,10 @@ func people(o: OverPlay) -> void:
 		r.rotation.y = -0.5
 		var p := Moves.stand(0.3)
 		p.look = Vector3(0.6, 1.55, 6)
+		if a.has("say"):                                          # one of the gestures of somebody who talks
+			p = Moves.say(int(a.say), 1.0, 0.5)
+			p.look = Vector3(float(a.get("side", "0.6")), 1.55, 6)
+		Rig.cut()
 		r.apply(p)
 		r.face(n % 6 if a.kind == "0" else int(a.kind) - 1)
 		if a.has("hide"):

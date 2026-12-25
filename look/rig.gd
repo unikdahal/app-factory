@@ -50,6 +50,11 @@ var _curl := PackedVector3Array()
 var _grips := PackedFloat32Array()          # see look/make/grip.gd
 var _shapes := {}
 var _blink := 2.0
+var _eye: ShaderMaterial
+var _gaze := Vector2()                 # where the eyes are, seen from the face: to his left, up (radians)
+var _gaze_to := Vector2()
+var _dart := Vector2()                 # eyes are never quite still
+var _dart_t := 0.0
 var _face := {}
 ## Somebody who speaks moves the mouth.
 var talk := false
@@ -124,6 +129,7 @@ func setup(name_: String, with_shadow := true, near := true) -> Rig:
 	var eye := Looks.shader("eye")
 	eye.set_shader_parameter("colours", tex.call("eye_c"))
 	_part("eyes", load(path + "eyes.res"), eye)
+	_eye = eye
 	var hair := Looks.shader("hair")
 	hair.set_shader_parameter("strands", load("res://look/people/hair_c.png"))
 	hair.set_shader_parameter("colour", HAIR.get(who, Vector3(0.012, 0.009, 0.008)))
@@ -147,8 +153,9 @@ func setup(name_: String, with_shadow := true, near := true) -> Rig:
 func _lashes(path: String) -> void:
 	var lash := Looks.shader("hair")
 	lash.set_shader_parameter("strands", load("res://look/people/lash_c.png"))
-	lash.set_shader_parameter("cut", 0.40)
-	lash.set_shader_parameter("thin", 0.24)
+	lash.set_shader_parameter("cut", 0.30)
+	lash.set_shader_parameter("soft", 1.6)
+	lash.set_shader_parameter("thin", 0.12)
 	lash.set_shader_parameter("colour", Vector3(0.030, 0.020, 0.016))
 	_part("lashes", load(path + "lashes.res"), lash)
 
@@ -223,7 +230,18 @@ func _process(dt: float) -> void:
 	_blink -= dt
 	if _blink < -0.16:
 		_blink = randf_range(1.6, 5.0)
-	var shut := sin(clampf(-_blink / 0.16, 0.0, 1.0) * PI)
+	# The eyes are quicker than the head: they are there first, and they jump a little all the time.
+	_dart_t -= dt
+	if _dart_t < 0.0:
+		_dart_t = randf_range(0.5, 1.9)
+		_dart = Vector2(randf_range(-0.055, 0.055), randf_range(-0.030, 0.030)) * (1.0 if randf() < 0.75 else 1.9)
+	var gaze := _gaze.move_toward((_gaze_to + _dart).clamp(Vector2(-0.52, -0.34), Vector2(0.52, 0.30)), dt * 9.0)
+	if gaze.distance_to(_gaze) > 0.002:
+		_gaze = gaze
+		_eye.set_shader_parameter("gaze", _gaze)
+	# The upper lid rests on the iris, and it follows the eye down.
+	var rest_ := clampf(0.03 + 0.05 * _face.get("smile", 0.0) - 0.50 * _gaze.y - 0.16 * _face.get("up", 0.0), 0.0, 0.42)
+	var shut := maxf(rest_, sin(clampf(-_blink / 0.16, 0.0, 1.0) * PI))
 	for k: String in ["smile", "open", "up", "down", "sad", "blink"]:
 		var to: float = shut if k == "blink" else _face.get(k, 0.0)
 		if k == "open" and talk:
@@ -560,6 +578,11 @@ func apply_now(p: Pose) -> void:
 		if off > 0.0001:
 			_head_turn = _head_turn.slerp(turned, minf(1.0 - exp(-past * 24.0), minf(1.0, 11.0 * past / off))).normalized()
 	head = chest * Basis(_head_turn)
+	if _near and look.length_squared() > 0.0001:
+		var ahead := head.inverse() * look.normalized()
+		var to := Vector2(atan2(ahead.x, ahead.z), asin(clampf(ahead.y, -1.0, 1.0)))
+		# What is far behind him he doesn't see: then the eyes go with the head.
+		_gaze_to = to if absf(to.x) < 1.1 else Vector2(signf(to.x) * 0.25, 0.0)
 	_g[3] = chest.slerp(head, 0.45).orthonormalized()
 	_g[4] = head
 	head_at = neck_at + _g[3] * (rest[4] - rest[3]) + head * Vector3(0, 0.10, 0.02)
@@ -870,6 +893,9 @@ func _arm(first: int, shoulder_: Vector3, target: Vector3, pole: Vector3, grip: 
 		var g := grip.normalized()
 		var dir := (line - g * line.dot(g) * 0.75).normalized() if point.length_squared() < 0.001 else point.normalized()
 		_g[first + 2] = _frame(dir, -g) * _r0[first + 2]
+		# An empty hand is only led: the shorter `grip` is, the more the hand simply goes on from the arm.
+		if grip.length_squared() < 0.25:
+			_g[first + 2] = _g[first + 1].slerp(_g[first + 2], clampf(grip.length() / 0.45, 0.0, 1.0)).orthonormalized()
 	else:
 		_g[first + 2] = _g[first + 1]
 	# The lower arm turns with the hand, more and more toward the wrist.

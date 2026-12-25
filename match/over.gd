@@ -880,7 +880,7 @@ func _past_the_bat(t: float) -> void:
 				Phone.soften()
 		view.break_stumps(s, _ball["to"][0])
 		# Down to the stumps: one sees them fly.
-		_glide(Vector3(0.75 * view.hand, 1.15, 4.0), Vector3(0.0, 0.42, BallRule.STUMPS_Z - 0.2), 36.0, 0.55, 0.40, Clock.delta(get_process_delta_time()))
+		_glide(Vector3(0.95 * view.hand, 1.35, 5.4), Vector3(0.0, 0.92, BallRule.STUMPS_Z - 0.3), 36.0, 0.55, 0.40, Clock.delta(get_process_delta_time()))
 		var p := _ball_place(there)
 		view.place_ball(p + Vector3(0.5 * s, maxf(-p.y + 0.04, 1.2 * s - 4.9 * s * s), 3.0 * s), s < 1.2)
 	else:
