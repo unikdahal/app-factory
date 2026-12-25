@@ -297,6 +297,7 @@ func _home() -> void:
 	v.add_child(Ui.label((Words.say("episode") % (i + 1) + ": " if not over_ or not was.is_empty() else "") + m.name, 21, true, Color.WHITE))
 	if not was.is_empty():
 		var d := Career.measure(was.results)
+		d.runs += int(was.get("wides", 0))
 		var left := int(m.balls) - int(d.balls)
 		v.add_child(Ui.label(Words.say("match_waits") % [d.runs, int(m.need), Words.say("ball_one") if left == 1 else Words.say("balls_n") % left], 16, true, Ui.GOLD))
 	else:

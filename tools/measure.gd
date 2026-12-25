@@ -24,6 +24,9 @@ func run() -> void:
 	var f := FileAccess.open(out, FileAccess.WRITE)
 	await process_frame
 	var r: Rig = view.batter
+	if out.contains("bodies"):
+		await bodies(view, f)
+		return
 	for name_: String in Shots.ALL:
 		if not only.is_empty() and not name_ in only:
 			continue
@@ -56,5 +59,35 @@ func run() -> void:
 						v = r.transform.basis * v
 						row.append("%.4f,%.4f,%.4f" % [v.x, v.y, v.z])
 					f.store_line(",".join(row))
+	f.close()
+	quit()
+
+
+## The same for the people without a bat: bowling, throw, catches, dives. When `out` has "bodies" in its name.
+func bodies(view: StreetView, f: FileAccess) -> void:
+	var r := view.bowler
+	r.transform = Transform3D()
+	r.plants = false
+	for name_: String in MoveLibrary.bodies():
+		if not only.is_empty() and not name_.get_slice("/", 0) in only:
+			continue
+		var m := Motion.of(name_)
+		var span := m.span()
+		Rig.cut()
+		var t := span.x
+		while t < span.y:
+			Clock.now += 10.0
+			var p := m.at(t).copy()
+			r.apply_now(p)
+			await process_frame
+			var row := PackedStringArray([name_, "0", "%.3f" % t])
+			for b in [0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 21, 22]:
+				var v: Vector3 = r.skeleton.get_bone_global_pose(b).origin
+				row.append("%.4f,%.4f,%.4f" % [v.x, v.y, v.z])
+			for b in [2, 0, 4]:
+				var v := r.skeleton.get_bone_global_pose(b).basis.z
+				row.append("%.4f,%.4f,%.4f" % [v.x, v.y, v.z])
+			f.store_line(",".join(row))
+			t += 0.01
 	f.close()
 	quit()

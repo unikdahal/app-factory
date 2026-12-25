@@ -66,6 +66,10 @@ func run() -> void:
 			await life(o)
 		"scene":
 			await scene(o)
+		"body":
+			await body_(o)
+		"mouths":
+			await mouths()
 		"facelight":
 			await facelight()
 		"poses":
@@ -156,13 +160,29 @@ func run() -> void:
 
 ## Time stands still between two pictures: the clock of the game is moved by hand.
 func strip(o: OverPlay) -> void:
-	o._ball = BallRule.make(o.ground, int(a.kind), int(a.length), float(a.line), false, 5)
+	var special: String = a.get("special", "")               # bouncer, or nothing
+	if a.has("plan"):
+		var m: Dictionary = Career.matches().filter(func(x: Dictionary) -> bool: return x.id == a.plan)[0]
+		o.view.cast_match(m.vs, "bablu", m.get("guest", ""), m.then.who, Career.field_of(m).size())
+		Hours.set_to(m.hour)
+		o.opening = false
+		o.plan = m.duplicate()
+		o.plan.lost = 0
+		o.plan.beats = []
+		o.balls_ever = 40
+		o.start_over(5)
+		o.ground = o._ground
+		for i in int(a.get("done", "0")):
+			o.results.append({"runs": 0, "out": 0, "contact": 1, "four": false, "six": false, "shot": "push", "angle": 20.0, "far": 9.0, "leg": special == "leg", "t": 0.0, "suit": 1.0})
+		main.hud.board(o)
+	o._ball = BallRule.make(o.ground, int(a.kind), int(a.length), float(a.line), false, int(a.get("seed", "5")), special == "bouncer")
 	if a.has("find"):
 		# A ball that ends like this: 3 caught behind, 2 caught, 1 bowled.
 		for i in 3000:
 			o._ball = BallRule.make(o.ground, int(a.kind), int(a.length), float(a.line), false, i)
 			var touch := {"stroke": 3, "angle": float(a.angle), "start_ms": o._ball.flight * 1000.0 - BallRule.LEAD_MS + float(a.err)}
-			if BallRule.play(o._ball, touch, o.player, o.ground, o.field, o.tune).out == int(a.find):
+			var got := BallRule.play(o._ball, touch, o.player, o.ground, o.field, o.tune)
+			if got.out == int(a.find) and (special != "leg" or got.leg) and (special != "dragged" or got.has("dragged")):
 				break
 	o._bowl = Motion.of("bowl/%d" % int(a.kind))
 	o._ground = o.ground
@@ -1228,6 +1248,62 @@ func scene(_o: OverPlay) -> void:
 
 
 ## How bright the face of each speaker is, in every line of the scenes in `line` (or in all of them): printed, no pictures.
+## A movement of a bowler or a fielder. line=bowl/0,dive/2 times=... angle=from where
+func body_(o: OverPlay) -> void:
+	main.hud.visible = false
+	o.paused = true
+	o.set_process(false)
+	for f in o.view.fielders + o.view.watchers + [o.view.batter, o.view.partner, o.view.bowler]:
+		f.visible = false
+	var r := Cast.make("rafi", true, true)
+	o.view.add_child(r)
+	r.position = Vector3(3, 0, -6)
+	r.plants = false
+	Clock.fixed = true
+	var n := 0
+	for name_: String in a.line.split(","):
+		var m := Motion.of(name_)
+		var k := 0
+		for t: String in String(a.times).split(","):
+			var p := m.at(float(t))
+			r.apply_now(p)
+			o.view.place_ball(r.global_transform * r.holds(1))
+			var g := deg_to_rad(float(a.angle))
+			var mid := r.position + Vector3(0, 0.95, p.hips.z)
+			o.cam.position = mid + Vector3(sin(g), 0.05, cos(g)) * 5.2
+			o.cam.fov = 26.0
+			o.cam.look_at(mid)
+			await _wait(1)
+			await grab("%d_%02d" % [n, k])
+			k += 1
+		n += 1
+
+
+## A face from near with each shape it can make. line=who
+func mouths() -> void:
+	main.over.visible = true
+	var r := Cast.make(a.line, true, true)
+	main.over.view.add_child(r)
+	r.position = Vector3(3.0, 0, -3.0)
+	main.over.paused = true
+	for k: String in ["", "smile", "open", "wide", "round", "press", "bite", "sad", "up", "down", "hair"]:
+		r.set_process(false)
+		r.apply_now(Moves.stand())
+		for part: String in ["skin", "lashes"]:
+			var m: MeshInstance3D = r.parts[part]
+			for i in m.get_blend_shape_count():
+				m.set_blend_shape_value(i, 1.0 if m.mesh.get_blend_shape_name(i) == k else 0.0)
+		var head := r.global_transform * r.head_at - Vector3(0, 0.10 if k != "hair" else 0.03, 0)
+		var c: Camera3D = main.over.cam
+		c.position = head + (Vector3(0.18, 0.04, 0.72) if k != "hair" else Vector3(-0.75, 0.35, -0.15))
+		c.fov = 22.0
+		c.look_at(head + Vector3(0, 0.01, 0))
+		main.over.set_process(false)
+		main.over.hud.visible = false
+		await _wait(3)
+		await grab(k if k != "" else "calm")
+
+
 func facelight() -> void:
 	var ids: Array = String(a.line).split(",") if String(a.line) != "all" else Career.book().scenes.keys()
 	for id: String in ids:

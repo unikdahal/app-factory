@@ -83,7 +83,7 @@ func setup(name_: String, with_shadow := true, near := true) -> Rig:
 	who = name_
 	_near = near
 	var path := "res://look/people/%s_" % who
-	var skin_mesh: ArrayMesh = load(path + "skin.res")
+	var skin_mesh: ArrayMesh = load(path + ("skin.res" if near or ResourceLoader.exists(path + "skin.res") else "far_skin.res"))
 	var names: PackedStringArray = skin_mesh.get_meta("bones")
 	for p: Vector3 in skin_mesh.get_meta("rest"):
 		rest.append(p * GROW)

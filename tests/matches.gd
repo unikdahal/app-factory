@@ -21,9 +21,29 @@ func _init() -> void:
 			for o in 600:
 				var runs := 0
 				var outs := 0
-				for i in int(m.balls):
-					var b := BallRule.bowl(g, g.level, Career.bowls(m, i).kinds, Dice.mix(o, i))
-					var r := BallRule.play(b, Hands.touch(who, b, d), p, g, BallRule.FIELD_STREET)
+				var hits := []
+				var legs := 0
+				var wides := 0
+				var field := Career.field_of(m)
+				var i := 0
+				while i < int(m.balls):
+					var b := BallRule.bowl(g, g.level, Career.bowls(m, i).kinds, Dice.mix(o, i + 100 * wides), Career.asks(m, o, i, hits, wides))
+					var r := BallRule.play(b, Hands.touch(who, b, d), p, g, field)
+					if r.wide:
+						wides += 1
+						runs += 1
+						if runs >= int(m.need):
+							break
+						continue
+					i += 1
+					if r.leg:
+						legs += 1
+						outs += int(legs % 2 == 0)
+					if r.four:
+						hits.append(r.angle)
+						var f := BallRule.closes_gap(field, r.angle)
+						if not f.is_empty() and Career.index_of(m) >= 1:
+							field = f[0]
 					if BallRule.chance_of_one_more(r, g) >= BallRule.SURE:
 						BallRule.one_more(b, r, g)
 					runs += r.runs

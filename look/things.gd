@@ -275,6 +275,42 @@ static func _smooth(rings: Array, count: int) -> ArrayMesh:
 
 
 ## One of the three sticks: turned round, a groove at the top, a point in the earth, chalk at the head.
+## Yellow felt with the white line that goes round it in a bow.
+static func tennis_ball(r: float) -> ArrayMesh:
+	const A := 24
+	const B := 14
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var line := PackedVector3Array()
+	for i in 72:
+		var t := TAU * i / 72.0
+		line.append(Vector3(0.75 * cos(t) + 0.25 * cos(3.0 * t), 0.75 * sin(t) - 0.25 * sin(3.0 * t), 2.0 * sqrt(0.75 * 0.25) * sin(2.0 * t)).normalized())
+	var at := func(i: int, j: int) -> Vector3:
+		var a := TAU * i / A
+		var b := PI * j / B
+		return Vector3(sin(b) * cos(a), cos(b), sin(b) * sin(a))
+	var tint := func(p: Vector3) -> Color:
+		var d := 9.0
+		for q in line:
+			d = minf(d, p.distance_to(q))
+		return Color(1.0, 1.0, 1.0, 1.0).lerp(Color(0.62, 0.62, 0.58, 1.0), 1.0 - smoothstep(0.10, 0.20, d))
+	var g := []
+	for i in A + 1:
+		for j in B + 1:
+			var p: Vector3 = at.call(i, j)
+			g.append([p, tint.call(p)])
+	const W := B + 1
+	for i in A:
+		for j in B:
+			var q: Array = [g[i * W + j], g[(i + 1) * W + j], g[(i + 1) * W + j + 1], g[i * W + j + 1]]
+			for k: int in [0, 1, 2, 0, 2, 3]:
+				v.append(q[k][0] * r)
+				n.append(q[k][0])
+				c.append(q[k][1])
+	return _mesh(v, n, c)
+
+
 static func stump() -> ArrayMesh:
 	var rings: Array = []
 	var wood := Color("#A8743F")

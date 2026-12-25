@@ -5,7 +5,7 @@ class_name Store
 const VERSION := 1
 const PLACES := 3
 ## What belongs to the phone and the hand, not to one career. A new career takes it along.
-const OF_THE_HAND := ["control", "hand", "fit", "aid", "vibration", "calm", "sound", "loud_music", "loud_street", "loud_play", "light", "language"]
+const OF_THE_HAND := ["control", "hand", "fit", "aid", "arrows", "vibration", "calm", "sound", "loud_music", "loud_street", "loud_play", "light", "language"]
 
 static var folder := "user://"
 static var place := 0                     # which of the three careers

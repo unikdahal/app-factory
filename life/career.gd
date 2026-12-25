@@ -61,6 +61,23 @@ static func bowls(m: Dictionary, n: int) -> Dictionary:
 	return {"who": h.who if second else m.vs, "second": second, "kinds": kinds.map(func(k: float) -> int: return int(k))}
 
 
+## What the bowler has in mind for this ball: a wide that slips out of his hand, one ball at the head in each over, or an answer to your hits.
+## `hits`: angles of the last boundaries in a row.
+static func asks(m: Dictionary, over_seed: int, n: int, hits: Array, wides := 0) -> Dictionary:
+	var part := index_of(m) + 1
+	var d := Dice.new(Dice.mix(over_seed, 7000 + n * 16 + wides))
+	if part >= 5 and wides < 2 and n > 0 and d.chance(0.05):
+		return {"wide": true}
+	if part >= 9 and n % 6 == 1 + Dice.new(Dice.mix(over_seed, 7900 + n / 6)).pick(5):
+		return {"bouncer": true}
+	return BallRule.thinks(hits) if part >= 3 else {}
+
+
+## Who stands where: five friends at first, seven from part 4 on.
+static func field_of(m: Dictionary) -> Array:
+	return (BallRule.FIELD_SEVEN if index_of(m) >= 3 else BallRule.FIELD_STREET).duplicate(true)
+
+
 ## The street as it is in this match. It gets harder in small steps from the first part to the last.
 static func ground_of(plan: Dictionary) -> Dictionary:
 	var g: Dictionary = BallRule.GROUNDS.street.duplicate()
@@ -75,6 +92,8 @@ static func ground_of(plan: Dictionary) -> Dictionary:
 		g[k] = plan.get(k, g[k])
 	# Direction and timing count for more and more: from a game among children to a match for a place at the school.
 	var far := clampf(float(plan.level) / 0.20, 0.0, 1.0)
+	g.wind = float(plan.get("wind", 0.0))
+	g.fade = lerpf(0.42, 0.78, far)           # what bad timing costs
 	g.wide = lerpf(0.92, 0.72, far)
 	g.vary = lerpf(0.10, 0.15, far)
 	g.soft_big = lerpf(0.70, 0.62, far)
@@ -165,6 +184,14 @@ static func shot_log(name_: String) -> Array:
 
 static func matches() -> Array:
 	return book().matches
+
+
+static func index_of(m: Dictionary) -> int:
+	var all := matches()
+	for i in all.size():
+		if all[i].id == m.get("id", ""):
+			return i
+	return 0
 
 
 static func name_of(who: String) -> String:
@@ -614,8 +641,9 @@ static func clean_rule(m: Dictionary) -> String:
 	return "star_clean" if matches().find(m) < 3 else "star_calm"
 
 
-static func judge(m: Dictionary, results: Array) -> Dictionary:
+static func judge(m: Dictionary, results: Array, extras := 0) -> Dictionary:
 	var d := measure(results)
+	d.runs += extras
 	var won: bool = d.runs >= int(m.need)
 	d.won = won
 	var left: int = int(m.balls) - d.balls

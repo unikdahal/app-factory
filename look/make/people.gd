@@ -4,6 +4,7 @@ extends SceneTree
 ## With a name behind the folder only that part is written.
 
 var only := ""
+var _bones: ArrayMesh                     # carries the joints; a person who is only seen from far away has them in his light body
 
 func _initialize() -> void:
 	var from := OS.get_cmdline_user_args()[0]
@@ -95,6 +96,7 @@ func _one(path: String, who: String) -> void:
 			m.set_meta("grip", GripMaker.table(rest))
 			m.set_meta("sole", head.sole)
 			m.set_meta("top", head.top)
+			_bones = m
 		ResourceSaver.save(m, "res://look/people/%s_%s.res" % [who, part.name], ResourceSaver.FLAG_COMPRESS)
 		a[Mesh.ARRAY_CUSTOM0] = null
 		if not lods.is_empty() and part.name != "eyes":
@@ -135,6 +137,9 @@ func _far(a: Array, index: PackedInt32Array, who: String, part: String) -> void:
 	b[Mesh.ARRAY_INDEX] = idx
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
+	if part == "skin" and _bones != null:
+		for k in _bones.get_meta_list():
+			m.set_meta(k, _bones.get_meta(k))
 	ResourceSaver.save(m, "res://look/people/%s_far_%s.res" % [who, part], ResourceSaver.FLAG_COMPRESS)
 	if who == "you":
 		print("  far %s: %d points, %d triangles" % [part, order.size(), idx.size() / 3])

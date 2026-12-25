@@ -11,7 +11,7 @@ enum Kind { STRAIGHT, IN, AWAY, SLOWER, YORKER, SHORT, OFF_SPIN, LEG_SPIN, WRONG
 enum Length { FULL, GOOD, SHORT }
 enum Contact { PERFECT, GOOD, EDGE, MISSED, LEFT, BLOCKED }
 enum Stroke { NONE, BLOCK, PUSH, NORMAL, BIG }
-enum Out { NO, BOWLED, CAUGHT, CAUGHT_BEHIND, RUN_OUT, OVER_ROOF }
+enum Out { NO, BOWLED, CAUGHT, CAUGHT_BEHIND, RUN_OUT, OVER_ROOF, LEG }
 
 const STEP := 1.0 / 240.0
 const GRAVITY := 9.8
@@ -73,13 +73,51 @@ const GROUNDS := {
 
 ## Fielders as [angle, distance]. The street has five friends, the others nine besides bowler and keeper.
 const FIELD_STREET := [[-8.0, 23.0], [44.0, 19.0], [100.0, 15.0], [-62.0, 20.0], [-128.0, 17.0]]
+## From part 4 on two more friends play. They close the gap past the bowler and the one behind the leg side.
+const FIELD_SEVEN := [[-14.0, 24.0], [44.0, 19.0], [100.0, 15.0], [-62.0, 20.0], [-128.0, 17.0], [18.0, 25.5], [-92.0, 22.5]]
 const FIELD_NINE := [
 	[-24.0, 57.0], [35.0, 25.0], [66.0, 56.0], [98.0, 24.0], [150.0, 22.0],
 	[-40.0, 26.0], [-74.0, 57.0], [-122.0, 24.0], [12.0, 28.0]]
 
 
-## What the bowler sends. `kinds` is the list this bowler knows.
-static func bowl(ground: Dictionary, level: float, kinds: Array, ball_seed: int) -> Dictionary:
+## A ball this far outside is a wide, when nobody touches it.
+const WIDE_LINE := 1.75
+
+
+static func is_wide(b: Dictionary) -> bool:
+	return absf(b["line"]) > WIDE_LINE
+
+
+## What the bowler makes of the last balls: two hits to the same side, and he bowls to the other one, or slower.
+## `hits` are the angles of the last boundaries, newest last. Returns a wish for `bowl`.
+static func thinks(hits: Array) -> Dictionary:
+	if hits.size() < 2:
+		return {}
+	var a: float = hits[-1]
+	var b: float = hits[-2]
+	if absf(a) < 8.0 or signf(a) != signf(b):
+		return {}
+	return {"away": -signf(a), "slow": absf(a) < 35.0}
+
+
+## The captain moves one man after a four: whoever stands nearest to the gap goes there. Returns [new field, number of the man] or [].
+static func closes_gap(field: Array, angle: float) -> Array:
+	var who := -1
+	var best := 999.0
+	for i in field.size():
+		var off := DMath.angle_between(angle, field[i][0])
+		if off < best:
+			best = off
+			who = i
+	if who < 0 or best < 9.0 or best > 60.0:
+		return []
+	var out := field.duplicate(true)
+	out[who][0] = roundf(DMath.wrap_deg(angle + signf(DMath.wrap_deg(float(field[who][0]) - angle)) * 4.0))
+	return [out, who]
+
+
+## What the bowler sends. `kinds` is the list this bowler knows. `wish`: what he has in mind, see `thinks` and Career.asks.
+static func bowl(ground: Dictionary, level: float, kinds: Array, ball_seed: int, wish := {}) -> Dictionary:
 	var d := Dice.new(Dice.mix(ball_seed, 11))
 	var kind: int = kinds[d.pick(kinds.size())]
 	# `nasty`: how often this bowler goes for the sticks.
@@ -99,11 +137,21 @@ static func bowl(ground: Dictionary, level: float, kinds: Array, ball_seed: int)
 		line = signf(line + 0.001) * lerpf(0.30, absf(line), float(ground.nasty))
 	if testing:
 		line = d.between(-0.45, 0.35)
+	if wish.has("away"):
+		# He bowls to the other side now.
+		line = clampf(absf(line) + 0.25, 0.3, 1.0) * float(wish.away)
+		testing = false
+		if wish.get("slow", false) and kinds.has(Kind.SLOWER):
+			kind = Kind.SLOWER
+	if wish.get("bouncer", false):
+		return make(ground, Kind.SHORT, Length.SHORT, clampf(line, -0.35, 0.35), false, ball_seed, true)
+	if wish.get("wide", false):
+		return make(ground, kind, length if kind != Kind.YORKER else Length.FULL, (2.0 + 0.5 * d.unit()) * (1.0 if line > -0.2 else -1.0), false, ball_seed)
 	return make(ground, kind, length, line, testing, ball_seed)
 
 
 ## The path of a ball from its plan. Everything in it can be worked out for any time.
-static func make(ground: Dictionary, kind: int, length: int, line: float, testing: bool, ball_seed: int) -> Dictionary:
+static func make(ground: Dictionary, kind: int, length: int, line: float, testing: bool, ball_seed: int, bouncer := false) -> Dictionary:
 	var d := Dice.new(Dice.mix(ball_seed, 12))
 	var flight: float = ground.flight_ms
 	if kind == Kind.SLOWER:
@@ -127,6 +175,11 @@ static func make(ground: Dictionary, kind: int, length: int, line: float, testin
 		part = 0.70
 		bounce = 1.1
 		height = 0.16
+	if bouncer:
+		# Short, and up to the head. Nobody has to play it.
+		part = 0.52
+		bounce = pitch * 0.50
+		height = 1.60
 	bounce *= d.between(0.94, 1.06)
 	height *= d.between(0.94, 1.06)
 	var end_x := 0.06 + 0.36 * line
@@ -137,15 +190,18 @@ static func make(ground: Dictionary, kind: int, length: int, line: float, testin
 	match kind:
 		Kind.IN: bend = -0.42
 		Kind.AWAY: bend = 0.42
-		Kind.OFF_SPIN: turn = -0.34
-		Kind.LEG_SPIN: turn = 0.38
-		Kind.WRONG_ONE: turn = -0.36
+		# Off the ground it turns 4 to 12 degrees. In the air it drifts a little to the other side.
+		Kind.OFF_SPIN: turn = -d.between(0.30, 0.78)
+		Kind.LEG_SPIN: turn = d.between(0.32, 0.84)
+		Kind.WRONG_ONE: turn = -d.between(0.30, 0.74)
+	if turn != 0.0:
+		bend = -turn * 0.45
 	var bounce_x := end_x - (end_x - from_x) * (bounce / pitch) * 0.6 - bend * 0.28 - turn
 	return {
 		"kind": kind, "length": length, "line": line, "testing": testing, "seed": ball_seed,
 		"flight": flight / 1000.0, "bounce_at": flight * part / 1000.0,
 		"from": [from_x, 1.92, -pitch + 0.6], "bounce": [bounce_x, BALL_R, -bounce], "to": [end_x, height, 0.0],
-		"bend": bend,
+		"bend": bend, "turn": turn, "bouncer": bouncer,
 	}
 
 
@@ -183,6 +239,8 @@ static func hits_stumps(b: Dictionary) -> bool:
 ## The directions this ball likes to go. A short ball has two.
 ## `move`: where the batter stands, 1 is a full step to the off side, minus 1 to the leg side.
 static func natural_sides(b: Dictionary, move := 0.0) -> Array:
+	if b.get("bouncer", false):
+		return [-100.0 - 10.0 * move]
 	if b["length"] == Length.SHORT:
 		return [70.0 - 22.0 * move, -95.0 - 14.0 * move]
 	return [45.0 * (b["line"] - MOVE_LINE * move)]
@@ -221,10 +279,11 @@ static func strike(b: Dictionary, touch: Dictionary, player: Dictionary, ground:
 	var d := Dice.new(Dice.mix(b["seed"], 21))
 	var stroke: int = touch.stroke
 	var r := {"stroke": stroke, "t": 0.0, "suit": 0.0, "window": 1.0, "quality": 0.0, "out": Out.NO,
-		"angle": 0.0, "speed": 0.0, "rise": 0.0, "wrong": 0.0, "contact": Contact.LEFT}
+		"angle": 0.0, "speed": 0.0, "rise": 0.0, "wrong": 0.0, "contact": Contact.LEFT, "edge": "", "wide": false, "leg": false}
 	if stroke == Stroke.NONE:
 		if hits_stumps(b):
 			r.out = Out.BOWLED
+		r.wide = is_wide(b)
 		return r
 	var level: float = ground.level
 	var t: float = touch.start_ms - (b["flight"] * 1000.0 - LEAD_MS) - player.get("fit_ms", 0.0)
@@ -245,9 +304,23 @@ static func strike(b: Dictionary, touch: Dictionary, player: Dictionary, ground:
 	var move: float = touch.get("move", 0.0)
 	var suit := suit_of(b, touch.angle, tune, move, float(ground.get("wide", 1.0)))
 	var w := window(b, stroke, suit, player, level, tune) * (1.0 - MOVE_COST * absf(move)) * float(ground.get("ease", 1.0))
+	var late := absf(t)
+	if stroke == Stroke.BIG and absf(DMath.wrap_deg(touch.angle)) > 138.0:
+		# Over the own shoulder. That works with a full ball on the legs or in the middle, and with nothing else.
+		if b["length"] == Length.FULL and b["line"] < 0.45:
+			suit = maxf(suit, 0.86)
+			w *= 1.3
+		else:
+			suit = 0.0
+			w *= 0.8
+			if d.chance(0.5):
+				late = 9999.0
+			else:
+				late = maxf(late, tune.good * w + 1.0)
+	if b.get("bouncer", false):
+		w *= 0.80
 	r.suit = suit
 	r.window = w
-	var late := absf(t)
 	if late > tune.edge * w:
 		return _missed(b, r, d)
 	var q := 0.30
@@ -291,15 +364,53 @@ static func strike(b: Dictionary, touch: Dictionary, player: Dictionary, ground:
 	r.angle = DMath.wrap_deg(touch.angle + tune.turn * t + 0.5 * spread * d.bell())
 	if stroke == Stroke.BIG:
 		r.rise = minf(35.0 + 5.0 * (1.0 - q) * d.bell() + 20.0 * maxf(wrong, thin), 68.0)
-	if r.contact == Contact.EDGE and d.chance(float(ground.get("hands", 1.0)) * (0.10 + 0.07 * minf(1.0, level + (0.5 if stroke == Stroke.BIG else 0.0)))):
+	if r.contact == Contact.EDGE:
+		_edge(b, r, t, w, touch.angle, tune, d)
+	if r.contact == Contact.EDGE and r.edge in ["outside", "top"] and d.chance(float(ground.get("hands", 1.0)) * (0.10 + 0.07 * minf(1.0, level + (0.5 if stroke == Stroke.BIG else 0.0)))):
 		r.out = Out.CAUGHT_BEHIND
 	return r
 
 
+## Not the middle of the bat but its side. Early it is the inner one, late the outer one. A big swing hits it with the top or the toe.
+static func _edge(b: Dictionary, r: Dictionary, t: float, w: float, way: float, tune: Dictionary, d: Dice) -> void:
+	# 0: nearly good, 1: nearly missed.
+	var thin := clampf((absf(t) - tune.good * w) / ((tune.edge - tune.good) * w), 0.0, 1.0)
+	var u := d.unit()
+	if r.stroke == Stroke.BIG:
+		if t >= 0.0:
+			r.edge = "top"
+			r.angle = DMath.wrap_deg(way + (30.0 + 60.0 * thin) * (1.0 if way >= -20.0 else -1.0))
+			r.speed = lerpf(16.0, 11.5, thin)
+			r.rise = 58.0 + 10.0 * u
+		else:
+			r.edge = "bottom"
+			r.angle = DMath.wrap_deg(way + 10.0 * d.bell())
+			r.speed = lerpf(9.0, 5.0, thin)
+			r.rise = 2.0
+	elif t >= 0.0:
+		r.edge = "outside"
+		r.angle = DMath.wrap_deg(lerpf(105.0, 158.0, maxf(thin, u * 0.6)))
+		r.speed = lerpf(8.5, 13.5, thin)
+		r.rise = 3.0 + 4.0 * u
+	else:
+		r.edge = "inside"
+		r.angle = DMath.wrap_deg(-lerpf(100.0, 160.0, maxf(thin, u * 0.6)))
+		r.speed = lerpf(8.0, 10.5, thin)
+		r.rise = 1.0
+		# Onto the own sticks. It happens, but not often.
+		if hits_stumps(b) and b["length"] != Length.SHORT and thin > 0.55 and d.chance(0.22):
+			r.out = Out.BOWLED
+			r.dragged = true
+
+
 static func _missed(b: Dictionary, r: Dictionary, d: Dice) -> Dictionary:
 	r.contact = Contact.MISSED
-	if hits_stumps(b) and b["length"] != Length.SHORT and d.chance(0.75):
-		r.out = Out.BOWLED
+	r.wide = is_wide(b)
+	if hits_stumps(b) and b["length"] != Length.SHORT:
+		if d.chance(0.75):
+			r.out = Out.BOWLED
+		else:
+			r.leg = true                      # his leg was in the way
 	return r
 
 
@@ -334,6 +445,8 @@ static func flight(b: Dictionary, r: Dictionary, field: Array, ground: Dictionar
 	fz.append(-ground.pitch + 2.2)
 	fx.append(0.15)
 	fz.append(3.4)
+	var wind: float = ground.get("wind", 0.0)       # m/s2 on a high ball, plus to the off side
+	var blown := 0.0
 	var path: PackedFloat64Array = res.path
 	var t := 0.0
 	var tick := 0
@@ -408,6 +521,9 @@ static func flight(b: Dictionary, r: Dictionary, field: Array, ground: Dictionar
 			var v := sqrt(flat * flat + up * up)
 			flat -= drag * v * flat * STEP
 			up -= (GRAVITY + drag * v * up) * STEP
+			if wind != 0.0 and not landed:
+				blown += wind * clampf((y - 1.5) / 3.0, 0.0, 1.0) * STEP      # up there it takes the ball along
+				x += blown * STEP
 			y += up * STEP
 			if y <= BALL_R and up < 0.0:
 				y = BALL_R

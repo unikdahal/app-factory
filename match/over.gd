@@ -13,6 +13,8 @@ enum State { WAIT, RUN_UP, FLIGHT, AFTER, CUT, REPLAY, DONE }
 
 const RUN_UP := 1.9
 const RUN_UP_QUICK := 1.35
+## Everybody has his own run-up: four steps of the slow ones, ten of the fast ones.
+const RUNS_FROM := {"small": 1.60, "girl": 1.50, "sunny": 1.65, "bablu": 1.70, "boy": 1.90, "neel": 2.25, "rafi": 2.45}
 const PITCH := 15.0
 const BOWLER_Z := -PITCH + 0.48
 ## Metres of a full step to the side.
@@ -45,6 +47,10 @@ var over_no := 1
 var best := 0
 var balls_ever := 0
 var results: Array = []                  # one entry for each ball of this over
+var wides := 0                            # each is one run, and the ball is bowled again
+var _hits: Array = []                     # angles of the last fours and sixes in a row to one side
+var _walks := -1                          # the friend who has been sent to another place and goes there now
+var _back := -1.0                         # the ball comes back to the bowler through the air
 var log_: Array = []                     # the last 60 balls, for the test page
 var frames := PackedFloat32Array()
 var driver: Callable                      # a computer player, for pictures and walks
@@ -97,6 +103,7 @@ var _throw_v := BallRule.THROW_SPEED
 var _arrive := -1.0                       # when it is back at the stumps
 var _cut := 0.0
 var heat := 0.0                           # how much the street is with you: 1 is on fire
+var arrows := false                      # the arrow stays, whatever part it is
 var aid := true                          # ring and arrow that show when and where
 var _seen_ms := 0.0                       # the clock of the picture
 var _cam_v := Vector3()
@@ -119,9 +126,7 @@ func _ready() -> void:
 	cam.far = 400.0
 	add_child(cam)
 	cam.make_current()
-	for f: Array in field:
-		_spots.append(Vector3(f[1] * DMath.sin_deg(f[0]), 0, -f[1] * DMath.cos_deg(f[0])))
-		_fielder_at.append(Vector3())
+	_take_places()
 	set_hand(1.0)
 	_bat_pose = Moves.stance()
 	view.warm_up()
@@ -134,9 +139,27 @@ func set_hand(h: float) -> void:
 	_settle_camera(1.0)
 
 
+## Everybody to his place. `keep`: only the numbers change, they walk there themselves.
+func _take_places() -> void:
+	_spots.clear()
+	_fielder_at.resize(field.size())
+	for i in field.size():
+		var f: Array = field[i]
+		_spots.append(Vector3(f[1] * DMath.sin_deg(f[0]), 0, -f[1] * DMath.cos_deg(f[0])))
+		_fielder_at[i] = Vector3(_spots[i].x * view.hand, 0, _spots[i].z)
+
+
 func start_over(seed_value: int) -> void:
+	field = Career.field_of(plan) if not plan.is_empty() and not opening else BallRule.FIELD_STREET.duplicate(true)
+	field = field.slice(0, view.fielders.size())
+	wides = 0
+	_hits = []
+	_walks = -1
+	_back = -1.0
+	_take_places()
 	_bigs = 0
 	_sixes = 0
+	_outs_shown = 0
 	_film_this = false
 	_wants_replay = false
 	_owed = false
@@ -152,6 +175,8 @@ func start_over(seed_value: int) -> void:
 
 ## After a break the ball that was in the air is bowled again. Nothing is counted twice.
 func again() -> void:
+	if _intro >= 0.0:
+		_end_intro()
 	if state in [State.CUT, State.REPLAY, State.DONE]:
 		return
 	if count_now():
@@ -242,15 +267,20 @@ func resume(was: Dictionary) -> void:
 			q[k] = int(q[k])
 		results.append(q)
 	heat = float(was.heat)
+	wides = int(was.get("wides", 0))
+	if was.has("field") and was.field.size() == field.size():
+		field = was.field.duplicate(true)
+		_take_places()
+	hud.board(self)
 	for k: Variant in was.told:
-		_told[int(k)] = true
+		_told[int(k) if str(k).is_valid_int() else k] = true
 	hud.board(self)
 	if not finished():
 		next_ball(true)
 
 
 func as_it_is() -> Dictionary:
-	return {"seed": str(_seed), "results": results.duplicate(true), "heat": heat, "told": _told.duplicate()}
+	return {"seed": str(_seed), "results": results.duplicate(true), "heat": heat, "told": _told.duplicate(), "wides": wides, "field": field.duplicate(true)}
 
 
 func needed() -> int:
@@ -315,18 +345,24 @@ func next_ball(first := false) -> void:
 		# The first balls of a new player come one kind at a time.
 		_ball = BallRule.make(g, BallRule.Kind.STRAIGHT, [0, 1, 0][balls_ever], [0.5, -0.6, -0.2][balls_ever], false, Dice.mix(_seed, n))
 	else:
-		_ball = BallRule.bowl(g, g.level, kinds, Dice.mix(_seed, n))
+		var mind := Career.asks(plan, _seed, n, _hits, wides) if not plan.is_empty() else {}
+		_ball = BallRule.bowl(g, g.level, kinds, Dice.mix(_seed, n + 100 * wides), mind)
+		if mind.has("away"):
+			_tell_once("my_plan", view.bowler)
 		if plan.is_empty() and (int(wish.get("length", -1)) >= 0 or not drill.is_empty()):
 			# What he asked for in practice, or what a small game needs.
 			var long: int = int(wish.get("length", -1)) if drill.is_empty() else [BallRule.Length.FULL, BallRule.Length.GOOD, BallRule.Length.FULL][n % 3]
 			_ball = BallRule.make(g, kinds[n % kinds.size()] if drill.is_empty() else BallRule.Kind.STRAIGHT, long, [0.3, -0.35, 0.05, 0.6][n % 4], false, Dice.mix(_seed, n))
 	_bowl = Motion.of("bowl/%d" % _ball["kind"])
+	view.spin = float(_ball.get("turn", 0.0)) * view.hand
 	_late_name = ""
 	_late_a = 0.0
 	_late_b = 0.0
 	_late_from = 0.0
 	_late_to = 0.01
 	_waits_for(_asks_for(), _ball["bounce_at"], float(_ball["flight"]) - 0.05)
+	if (_result.get("contact", 0) in [BallRule.Contact.MISSED, BallRule.Contact.LEFT]) and not first and _result.get("out", 0) == 0 and not _result.get("leg", false):
+		_back = 0.0                            # whoever stands behind the sticks throws it back
 	_result = {}
 	_shot = null
 	_swing = false
@@ -349,7 +385,11 @@ func next_ball(first := false) -> void:
 	_lands = -1.0
 	view.batter.soft = Rig.SOFT
 	view.batter.pace = 1.0
-	_run_up = RUN_UP if first or not _early_tap else RUN_UP_QUICK
+	_run_up = RUNS_FROM.get(view.bowler.who, RUN_UP) if first or not _early_tap else RUN_UP_QUICK
+	_early_was = _early_tap
+	if _early_tap:
+		_back = -1.0
+	_first_look = first
 	_early_tap = false
 	thumb.begin()
 	view.reset_stumps()
@@ -360,6 +400,8 @@ func next_ball(first := false) -> void:
 	_move_to = 0.0
 	_move_base = 0.0
 	_called = false
+	_sent_back = false
+	_called_at = -1.0
 	_offered = -1.0
 	_run_from = null
 	_thrown = -1.0
@@ -372,6 +414,8 @@ func next_ball(first := false) -> void:
 		if n == 0:
 			_tell("start")
 		_tell("ball%d" % (n + 1))
+		if n == 1 and view.umpire != null and Career.index_of(plan) == 3:
+			_tell_once("umpire", view.partner)
 		if n == needed() - 1:
 			_tell("last")
 		for k in [12, 6]:
@@ -380,7 +424,25 @@ func next_ball(first := false) -> void:
 	view.bowler.face(0)
 	hud.quiet()
 	_ready_in = 0.0
+	_intro = -1.0
+	hud.intro = ""
+	if first and n == 0 and wides == 0 and not plan.is_empty() and not opening and not calm and not driver.is_valid():
+		_intro = 0.0
+		hud.intro = Words.say("episode") % (Career.index_of(plan) + 1) + ": " + str(plan.name)
+		hud.intro_line = Words.say("need_in") % [int(plan.need), int(plan.balls)]
 	_go(State.WAIT)
+
+
+## How much of the arrow is still there, `t` seconds after the ball left the hand.
+func arrow_left(t: float) -> float:
+	if balls_ever < 10 or arrows or plan.is_empty():
+		return 1.0
+	var part := Career.index_of(plan)
+	if part < 3:
+		return 1.0
+	if part >= 6:
+		return 0.0
+	return 1.0 - smoothstep(float(_ball["bounce_at"]) - 0.12, float(_ball["bounce_at"]) + 0.02, t)
 
 
 ## How wide the timing is for a normal stroke at this ball. The ring turns gold by this.
@@ -411,6 +473,10 @@ func touch(kind: int, at_ms: float, p: Vector2) -> void:
 	if state == State.REPLAY:
 		if kind == 0 and _replay > 0.3:
 			_end_replay()
+		return
+	if _intro >= 0.0:
+		if kind == 0 and _intro > 0.35:
+			_end_intro()
 		return
 	if kind == 0:
 		_move_base = _move_to
@@ -608,6 +674,7 @@ func _decide(s: Dictionary) -> void:
 	_result = BallRule.play(_ball, touch_, player, _ground, field, tune)
 	_result.touch = touch_
 	_result.size = s.size
+	_house_rules()
 	_build_shot(s.stroke, touch_.angle, _result.contact == BallRule.Contact.MISSED)
 	_plan_throw()
 	if s.stroke != BallRule.Stroke.BLOCK:
@@ -622,6 +689,33 @@ func _decide(s: Dictionary) -> void:
 		var k := maxf(0.0, 1.0 - i / 45.0)
 		_path.append(view.world(raw[i], raw[i + 1], raw[i + 2]) + off * k * k)
 	_let_it_fall()
+
+
+## The ball hit his leg in front of the sticks. In the street the first time is free.
+func _house_rules() -> void:
+	if not _result.get("leg", false):
+		return
+	if plan.is_empty() or opening:
+		return
+	if legs() % 2 == 1:
+		_result.out = BallRule.Out.LEG
+
+
+func legs() -> int:
+	var n := 0
+	for r: Dictionary in results:
+		n += int(r.get("leg", false))
+	return n
+
+
+## A line that is not in the story, once in a match.
+func _tell_once(key: String, r: Rig, face := 0) -> void:
+	if r == null or _told.has(key):
+		return
+	_told[key] = true
+	var text := Words.say(key)
+	r.says(text, face, view.batter.global_position + Vector3(0, 1.5, 0))
+	said.emit({"who": r.who, "text": text, "face": face})
 
 
 ## The rules say who catches the ball as soon as he can reach it, high over his head. Nobody catches like that when he has a choice:
@@ -686,8 +780,12 @@ func _process(real_dt: float) -> void:
 			_idle_people(dt)
 			_bowler_waits()
 			_batter_waits(dt)
+			if _intro >= 0.0:
+				_introduce(dt)
+				_punch(dt)
+				return
 			hud.count_in = ceili((_ready_in - _since()) / 0.7) if _ready_in > 0.0 else 0
-			if _since() > 0.30 + maxf(_ready_in, _hears):
+			if _since() > maxf(0.30 if _first_look or _early_was else TURNS + 0.06, maxf(_ready_in, maxf(_hears, 1.0 if _back >= 0.0 else 0.0))):
 				hud.count_in = 0
 				_hears = 0.0
 				view.bowler.hushes()
@@ -696,6 +794,7 @@ func _process(real_dt: float) -> void:
 			_go_home(dt)
 		State.RUN_UP:
 			var t := _t(now)
+			_heart()
 			_show_bowler(t)
 			_batter_waits(dt)
 			_idle_people(dt)
@@ -708,7 +807,7 @@ func _process(real_dt: float) -> void:
 				thumb.begin()
 				_go(State.FLIGHT)
 		State.CUT:
-			_cut += dt
+			_cut += dt * (CUT_OUT / _dark()[0])
 			if _replay < 0.0 and _shot_args.size() > 0 and not paused:
 				# While it gets dark everybody goes on with what he does.
 				state = State.AFTER
@@ -732,7 +831,7 @@ func _process(real_dt: float) -> void:
 			_play(_t(now), now, dt)
 		State.DONE:
 			_idle_people(dt)
-			view.bowler.position = Vector3(0.52, 0, BOWLER_Z + 1.9)
+			view.bowler.position = Vector3(0.52, 0, BOWLER_Z + Bowling.AFTER)
 			StreetView.turn_to(view.bowler, Vector3(0, 0, 1))
 			view.bowler.apply(Moves.stand(sin(_breath)))
 			_batter_waits(dt)
@@ -835,6 +934,7 @@ func _play(t: float, now: float, dt: float) -> void:
 			_result = BallRule.play(_ball, {"stroke": BallRule.Stroke.NONE, "angle": 0.0, "start_ms": 0.0}, player, _ground, field, tune)
 			_result.touch = {"stroke": 0, "angle": 0.0, "start_ms": 0.0}
 			_result.size = 0.0
+			_house_rules()
 			_swing = true
 			_decided = true
 			_contact = flight
@@ -865,6 +965,13 @@ func _play(t: float, now: float, dt: float) -> void:
 				_film_this = balls_ever > 6 and (_sixes > 0 if _result.six else _bigs % 3 == 1)
 				_bigs += int(not _result.six)
 				_sixes += int(_result.six)
+			if _result.out in [BallRule.Out.BOWLED, BallRule.Out.CAUGHT, BallRule.Out.LEG] and not calm and not opening and not _early_tap and not driver.is_valid() and _outs_shown < 2 and not plan.is_empty():
+				_film_this = true                  # how did that happen? Twice in a match, later one knows
+				_outs_shown += 1
+			if _result.four and _result.contact <= BallRule.Contact.GOOD and not opening and not calm and not driver.is_valid() and Store.fetch("first_four", false) == false and not plan.is_empty():
+				Store.put("first_four", true)
+				_film_this = true
+				_first_four = true
 			_say_result()
 		if _said and _cut <= 0.0 and t - _said_at > (0.25 if _early_tap else _time_to_look()):
 			_finish_ball()
@@ -873,7 +980,8 @@ func _play(t: float, now: float, dt: float) -> void:
 ## The moment at which everyone knows what this ball was worth.
 func _known_at() -> float:
 	match _result.out:
-		BallRule.Out.BOWLED: return _at_stumps() + 0.36
+		BallRule.Out.BOWLED: return (_contact + 0.50 if _result.contact == BallRule.Contact.EDGE else _at_stumps() + 0.36)
+		BallRule.Out.LEG: return float(_ball["flight"]) + 0.45
 		BallRule.Out.CAUGHT_BEHIND: return _contact + TO_KEEPER + 0.12
 		BallRule.Out.CAUGHT: return _contact + _result.gather_at + 0.10
 		BallRule.Out.RUN_OUT: return _contact + _arrive + 0.05
@@ -915,6 +1023,13 @@ func _before_bat(t: float, dt: float) -> void:
 	if k < 1.0:
 		p = (view.bowler.global_transform * view.bowler.holds(1)).lerp(p, k * k * (3.0 - 2.0 * k)) if t < 0.02 else (_hand_ball + (_hand_v * t)).lerp(p, k * k * (3.0 - 2.0 * k))
 	view.place_ball(p)
+	# A fast ball draws a longer line behind it than a slow one.
+	var quick := clampf((speed_kmh() - 38.0) / 16.0, 0.0, 1.0)
+	if quick > 0.02 and t > 0.12:
+		var line := PackedVector3Array()
+		for i in 7:
+			line.append(_ball_place(t - (6 - i) * lerpf(0.004, 0.017, quick)))
+		view.draw_streak(line, cam.global_position, 0.045 * clampf(cam.global_position.distance_to(p) * tan(deg_to_rad(cam.fov * 0.5)) / 4.6, 0.8, 3.0), Color(1.0, 1.0, 0.85, 0.12 + 0.30 * quick))
 	var at: float = _ball["bounce_at"]
 	var from := at - 0.32
 	var b: Array = _ball["bounce"]
@@ -928,7 +1043,7 @@ func _before_bat(t: float, dt: float) -> void:
 	if t > 0.0 and _once("release"):
 		view.bowler.face(4)
 	# The feet move while the ball is on its way.
-	if not _swing and t > at - 0.22 and thumb.mode != Thumb.Mode.EASY or t > _ball["flight"] - 0.42 and not _swing:
+	if not _swing and not _ball.get("bouncer", false) and t > at - 0.22 and thumb.mode != Thumb.Mode.EASY or t > _ball["flight"] - 0.42 and not _swing and not _ball.get("bouncer", false):
 		_feet = minf(1.0, _feet + dt / 0.26)
 
 
@@ -972,6 +1087,8 @@ func _past_the_bat(t: float) -> void:
 	if state == State.FLIGHT and t > _ball["flight"] - 0.02 and _once("air") and _result.contact == BallRule.Contact.MISSED:
 		sounds.play("air", -2.0)
 	var there := _at_stumps()
+	if _result.get("leg", false) and not plan.is_empty():
+		there = _ball["flight"] + 0.02
 	if t < there:
 		return
 	if state == State.FLIGHT:
@@ -990,9 +1107,21 @@ func _past_the_bat(t: float) -> void:
 				Phone.soften()
 		view.break_stumps(s, _ball["to"][0])
 		# Down to the stumps: one sees them fly.
-		_glide(Vector3(0.95 * view.hand, 1.35, 5.4), Vector3(0.0, 0.92, BallRule.STUMPS_Z - 0.3), 36.0, 0.55, 0.40, Clock.delta(get_process_delta_time()))
+		_glide(Vector3(0.95 * view.hand, 1.35, 5.4), Vector3(0.0, 0.72, BallRule.STUMPS_Z - 0.3), 45.0, 0.55, 0.40, Clock.delta(get_process_delta_time()))
 		var p := _ball_place(there)
 		view.place_ball(p + Vector3(0.5 * s, maxf(-p.y + 0.04, 1.2 * s - 4.9 * s * s), 3.0 * s), s < 1.2)
+	elif _result.get("leg", false) and not plan.is_empty():
+		if _once("leg"):
+			sounds.play("ground", -1.0, 0.55)
+			sounds.play("ooh", -8.0)
+			view.puff(_ball_place(_ball["flight"]), 0.7)
+			view.batter.face(2)
+			if vibrate:
+				Phone.tick(1)
+		var from_ := _ball_place(float(_ball["flight"]) + 0.02)
+		from_.y = minf(from_.y, 0.42)
+		view.place_ball(Vector3(from_.x + 0.5 * s * signf(from_.x + 0.01), maxf(BallRule.BALL_R, from_.y - 4.9 * s * s), from_.z - 0.7 * minf(s, 0.8)))
+		_go_home(Clock.delta(get_process_delta_time()))
 	else:
 		if s > 0.10 and _once("gloves"):
 			sounds.play("gloves", -4.0)
@@ -1006,6 +1135,9 @@ func _after_bat(t: float, dt: float) -> void:
 	view.show_mark(Vector3(), 0, 0)
 	if _result.out == BallRule.Out.CAUGHT_BEHIND:
 		_behind_the_stumps(s, dt)
+		return
+	if _result.out == BallRule.Out.BOWLED:
+		_onto_the_sticks(s, dt)
 		return
 	var n := _path.size()
 	var f := s * 60.0
@@ -1033,6 +1165,27 @@ func _after_bat(t: float, dt: float) -> void:
 		_show_him(t - _said_at - 0.62, dt)
 	else:
 		_follow(p, s, dt)
+
+
+## From the inner edge back onto his own sticks.
+func _onto_the_sticks(s: float, dt: float) -> void:
+	const WAY := 0.16
+	var goal := Vector3(0.0, 0.34, BallRule.STUMPS_Z)
+	if s < WAY:
+		view.place_ball(_hit_from.lerp(goal, s / WAY))
+		return
+	if _once("stumps"):
+		sounds.play("stumps", 0.0)
+		sounds.play("breath", -4.0)
+		view.puff(Vector3(0, 0.3, BallRule.STUMPS_Z), 0.9, Looks.CHALK)
+		view.batter.face(2)
+		view.bowler.face(1)
+		if vibrate:
+			Phone.soften()
+	var u := s - WAY
+	view.break_stumps(u, 0.0)
+	view.place_ball(goal + Vector3(0.6 * u, maxf(-goal.y + 0.04, 0.8 * u - 4.9 * u * u), 2.0 * u), u < 1.0)
+	_glide(Vector3(0.95 * view.hand, 1.35, 5.4), Vector3(0.0, 0.72, BallRule.STUMPS_Z - 0.3), 36.0, 0.55, 0.40, dt)
 
 
 const TO_KEEPER := 0.46                  # s from the edge of the bat to his hands
@@ -1200,6 +1353,7 @@ func _buzz(strength: int) -> void:
 
 
 func _say_result() -> void:
+	_umpire_decides()
 	hud.offer_run(-1.0)
 	_warm_up()
 	hud.result(self, _result)
@@ -1258,6 +1412,20 @@ var _hot := 0
 var _beat_at := 0.0
 
 
+## The last ball: one hears his heart.
+func _heart() -> void:
+	if not _last_ball():
+		return
+	var beat := int(_seen_ms / 760.0)
+	if beat != _heart_no:
+		_heart_no = beat
+		sounds.play("beat", -5.0, 0.55)
+		get_tree().create_timer(0.20).timeout.connect(func() -> void: sounds.play("beat", -9.0, 0.48))
+
+
+var _heart_no := -1
+
+
 ## Hands that clap together while the bowler runs in, faster and faster.
 func _clap_along(t: float) -> void:
 	if heat < 0.45 or paused:
@@ -1272,11 +1440,34 @@ func _clap_along(t: float) -> void:
 func _finish_ball() -> void:
 	var r := _result
 	var n := _path.size()
-	results.append({"runs": r.runs, "out": r.out, "contact": r.contact, "four": r.four, "six": r.six, "shot": r.get("shot", ""),
+	if r.get("wide", false) and not plan.is_empty() and not opening:
+		# One run, and the ball does not count.
+		wides += 1
+		balls_ever += 1
+		hud.board(self)
+		hud.offer_run(-1.0)
+		_cut = 0.0
+		_go(State.CUT)
+		return
+	results.append({"leg": r.get("leg", false), "runs": r.runs, "out": r.out, "contact": r.contact, "four": r.four, "six": r.six, "shot": r.get("shot", ""),
 		"angle": snappedf(float(r.angle) * view.hand, 0.1), "far": snappedf(Vector2(_path[n - 1].x, _path[n - 1].z).length() if n > 0 else 0.0, 0.1),
 		"t": snappedf(r.t, 0.1), "suit": snappedf(float(r.get("suit", 1.0)), 0.01)})
 	if not drill.is_empty():
 		_score()
+	if r.four or r.six:
+		_hits.append(float(r.angle))
+		if _hits.size() > 3:
+			_hits.pop_front()
+	elif r.out != BallRule.Out.NO:
+		_hits.clear()
+	if r.four and not plan.is_empty() and not opening and Career.index_of(plan) >= 1 and not finished():
+		var moved := BallRule.closes_gap(field, float(r.angle))
+		if not moved.is_empty():
+			field = moved[0]
+			_walks = moved[1]
+			var stood := view.fielders[_walks].position
+			_take_places()
+			_walk_from = stood
 	# Where he stood, the sand shows it.
 	var shown := view.batter.shown()
 	for f: Array in [[shown.foot_l, shown.toe_l], [shown.foot_r, shown.toe_r]]:
@@ -1298,6 +1489,10 @@ func _finish_ball() -> void:
 
 
 var _wants_replay := false
+var _outs_shown := 0
+var _first_four := false
+var _early_was := false
+var _walk_from := Vector3()
 
 
 func _after_cut() -> void:
@@ -1312,7 +1507,8 @@ func _after_cut() -> void:
 		view.batter.position.x = _move_to * STEP_ASIDE * view.hand
 		view.batter.face(5)
 		hud.quiet()
-		hud.replay(Words.say("shot_" + r.shot))
+		hud.replay(_film_name(), _film_line())
+		_first_four = false
 		_heard.clear()
 		_heard["bounce"] = true
 		_heard["release"] = true
@@ -1327,6 +1523,33 @@ func _after_cut() -> void:
 	# A slow start: the eye comes the last metre closer while the bowler begins to run.
 	_cam_pos += Vector3(0, 0.22, 0.95)
 	_aim_camera()
+
+
+func _film_name() -> String:
+	if _result.out != BallRule.Out.NO:
+		return Words.say({BallRule.Out.BOWLED: "out_bowled", BallRule.Out.CAUGHT: "out_caught", BallRule.Out.LEG: "out_leg"}.get(int(_result.out), "missed"))
+	return Words.say("shot_" + _result.shot)
+
+
+## What one can learn from it: the first four of all, why he was out, or the numbers of a good hit.
+func _film_line() -> String:
+	if _first_four:
+		return Words.say("why_four")
+	var ms := roundi(float(_result.get("t", 0.0)))
+	if _result.out != BallRule.Out.NO:
+		if _result.contact == BallRule.Contact.LEFT:
+			return Words.say("why_left")
+		if float(_result.get("suit", 1.0)) < 0.45:
+			return Words.say("why_side")
+		return Words.say("ms_early" if ms < 0 else "ms_late") % absi(ms)
+	var n := _path.size()
+	var far := Vector2(_path[n - 1].x, _path[n - 1].z).length() if n > 0 else 0.0
+	return Words.say("film_numbers") % [Words.say("ms_perfect") if absi(ms) < 12 else Words.say("ms_early" if ms < 0 else "ms_late") % absi(ms), speed_kmh(), roundi(far)]
+
+
+## How fast this ball is, in km/h.
+func speed_kmh() -> int:
+	return roundi(3.6 * (PITCH - 0.6) / maxf(0.3, float(_ball["bounce_at"]) / (-float(_ball["from"][2]) + float(_ball["bounce"][2])) * (PITCH - 0.6)))
 
 
 func _close_ball() -> void:
@@ -1361,7 +1584,7 @@ func go_on() -> void:
 
 
 func total() -> int:
-	var n := 0
+	var n := wides
 	for r: Dictionary in results:
 		n += r.runs
 	return n
@@ -1371,10 +1594,51 @@ func total() -> int:
 
 func _bowler_waits() -> void:
 	var r := view.bowler
-	r.position = Vector3(0.52, 0, BOWLER_Z - 2.55 - _run_in(0.56 - _run_up).x)
+	var mark_ := Vector3(0.52, 0, BOWLER_Z - 2.55 - _run_in(0.56 - _run_up).x)
+	var s := _since()
+	var talks: bool = r.speech != null
+	if s < TURNS and not _first_look and not talks and _back < 0.0:
+		# He walks the last two steps to his mark and turns round.
+		var k := s / TURNS
+		r.position = mark_ + Vector3(0, 0, 1.0 * (1.0 - smoothstep(0.0, 0.75, k)))
+		r.rotation.y = lerpf(PI * 0.98, -0.02, smoothstep(0.35, 0.98, k))
+		var p := _runs(r, 1.5 * (1.0 - smoothstep(0.55, 0.85, k)) + 0.001, Clock.delta(get_process_delta_time()))
+		var q := Pose.new()
+		q.mix(p, _holds_ball(), smoothstep(0.60, 1.0, k))
+		r.apply(q)
+		_ball_in_hand()
+		return
+	r.position = mark_
 	StreetView.turn_to(r, Vector3(-0.02, 0, 1))
+	if _back >= 0.0:
+		# The ball comes back from behind the sticks. He takes it with both hands.
+		_back += Clock.delta(get_process_delta_time())
+		var k := _back / 0.95
+		var p := _holds_ball()
+		if k < 1.0:
+			p.hand_l = Vector3(0.09, 1.22, 0.36)
+			p.hand_r = Vector3(-0.09, 1.22, 0.36)
+		r.apply(p)
+		if k < 1.0:
+			var h := r.global_transform * ((r.holds(0) + r.holds(1)) * 0.5)
+			var from := Vector3(0.7 * view.hand, 1.4, 6.2)
+			view.place_ball(from.lerp(h, k) + Vector3(0, sin(k * PI) * 1.9, 0))
+			view.show_mark(Vector3(), 0, 0)
+			return
+		if _once("back"):
+			sounds.play("gloves", -13.0)
+		_back = -1.0
 	r.apply(_holds_ball())
 	_ball_in_hand()
+	# Every third time he throws it up a little and catches it, without looking.
+	if int(_ball["seed"]) % 3 == 0 and not talks:
+		var u := fmod(s, 1.3) / 0.62
+		if u > 0.0 and u < 1.0:
+			view.place_ball(_hand_ball + Vector3(0, 4.0 * u * (1.0 - u) * 0.42, 0))
+
+
+const TURNS := 0.62
+var _first_look := true
 
 
 ## He waits with the ball in his fingers.
@@ -1442,6 +1706,7 @@ func _show_bowler(t: float) -> void:
 		var early := t + 0.56
 		var run := _run_in(early)
 		r.position = Vector3(0.52, 0, BOWLER_Z - 2.55 - run.x)
+		StreetView.turn_to(r, Vector3(0, 0, 1))
 		var phase := 0.12 - run.y
 		r.apply(Moves.run(phase, run.z) if run.z > 0.3 else _holds_ball())
 		var step := int(floorf(phase * 2.0))
@@ -1463,8 +1728,8 @@ func _show_bowler(t: float) -> void:
 	if state == State.AFTER and _result.get("gather_at", -1.0) >= 0.0 and _who(_result.fielder) == r:
 		return                                            # he runs after the ball himself
 	if _once("after_ball"):
-		r.node_moved(Vector3(0, 0, 1.9))
-	r.position = Vector3(lerpf(0.52, -0.10, smoothstep(0.95, 1.7, t)), 0, BOWLER_Z + 1.9)
+		r.node_moved(Vector3(0, 0, Bowling.AFTER))
+	r.position = Vector3(lerpf(0.52, -0.10, smoothstep(0.95, 1.7, t)), 0, BOWLER_Z + Bowling.AFTER)
 	if state == State.AFTER and _said and _result.out != BallRule.Out.NO:
 		r.apply(Moves.cheer(fmod(t * 1.5, 1.0)))
 	elif state == State.AFTER and (_result.four or _result.six) and t > _contact + 0.8:
@@ -1480,7 +1745,12 @@ func _show_bowler(t: float) -> void:
 
 
 ## The bat rests next to the back foot. He taps it twice while the bowler walks in, and lifts it when the bowler jumps.
+var _duck := 0.0
+
+
 func _batter_waits(dt: float, show := true) -> void:
+	var low_: bool = _ball.get("bouncer", false) and state in [State.FLIGHT, State.AFTER] and not (_swing and not (_decided and _result.contact == BallRule.Contact.LEFT)) and _t(_seen_ms) > float(_ball["flight"]) - 0.20 and _t(_seen_ms) < float(_ball["flight"]) + 0.55
+	_duck = move_toward(_duck, 1.0 if low_ else 0.0, dt / (0.16 if low_ else 0.45))
 	var t := _t(_seen_ms) if state == State.RUN_UP else -9.0
 	var up := thumb.down or (state == State.RUN_UP and t > -0.52) or state == State.FLIGHT or state == State.AFTER
 	_lift = move_toward(_lift, 1.0 if up else 0.0, dt / 0.34)
@@ -1502,6 +1772,13 @@ func _batter_waits(dt: float, show := true) -> void:
 	var bow := sin(k * PI)
 	p.bat_down += Vector3(-0.55, 0.0, 0.10) * bow
 	p.bat_at += Vector3(-0.03, 0.0, 0.03) * bow
+	if _duck > 0.0:
+		# At his head: he goes down under it, the eyes on the ground, the bat out of the way.
+		var d := _duck * _duck * (3.0 - 2.0 * _duck)
+		p.hips += Vector3(-0.10, -0.34, 0.02) * d
+		p.chest_turn += Vector3(0.62, 0.10, 0.0) * d
+		p.look = p.look.lerp(Vector3(1.0, -0.9, -0.2), d)
+		p.bat_at += Vector3(-0.10, -0.36, -0.06) * d
 	_bat_pose = p
 	if show:
 		view.pose_batter(p)
@@ -1540,7 +1817,8 @@ func _show_batter(t: float) -> void:
 			view.pose_solved(p)
 		return
 	# He let it go, or it went past him: he looks round and stands up. When it hits the sticks, he knows it at once.
-	if state == State.AFTER and _decided and t > _at_stumps() + (0.10 if _result.out == BallRule.Out.BOWLED else 0.30):
+	var left_it: bool = _decided and _result.contact == BallRule.Contact.LEFT and _result.out == BallRule.Out.NO
+	if state == State.AFTER and _decided and not left_it and t > _at_stumps() + (0.10 if _result.out == BallRule.Out.BOWLED else 0.30):
 		_lets_go(t - _contact)
 		return
 	# He is posed once in a picture, never twice: two wishes at the same time would pull his feet through the ground.
@@ -1646,6 +1924,17 @@ var cut_at := -1                          # the picture in which the eye went so
 func _idle_people(_dt: float) -> void:
 	for i in view.fielders.size():
 		var r := view.fielders[i]
+		if i == _walks:
+			# The captain has sent him somewhere else: he jogs there.
+			_walk_from = _walk_from.move_toward(_fielder_at[i], 4.4 * _dt)
+			var left := _walk_from.distance_to(_fielder_at[i])
+			r.position = _walk_from
+			if left < 0.05:
+				_walks = -1
+			else:
+				StreetView.turn_to(r, _fielder_at[i] - _walk_from)
+				r.apply(_runs(r, minf(4.4, 1.2 + left * 2.0), _dt))
+				continue
 		r.position = _fielder_at[i]
 		# Two of them move in each frame. That is enough for people who only breathe.
 		if (Engine.get_process_frames() + i) % 2 == 0 or Engine.get_process_frames() <= Rig.hard_until:
@@ -1680,7 +1969,39 @@ func _dismay(i: int) -> Pose:
 	return Moves.on_hips(w)
 
 
+var _sign := 0
+var _sign_at := -9999.0
+
+
+func _umpire_shows() -> void:
+	var r := view.umpire
+	if r == null or not r.visible:
+		return
+	var u := (_seen_ms - _sign_at) / 1000.0
+	StreetView.turn_to(r, Vector3(0, 0, 1) - r.position)
+	r.apply(r.fit(Moves.umpire(_sign if u < 1.9 else 0, u, sin(_breath * 0.7))))
+
+
+## What the arm of the umpire says about this ball.
+func _umpire_decides() -> void:
+	_sign_at = _seen_ms + 350.0
+	_sign = 0
+	if _result.out in [BallRule.Out.BOWLED, BallRule.Out.CAUGHT, BallRule.Out.CAUGHT_BEHIND, BallRule.Out.RUN_OUT, BallRule.Out.LEG, BallRule.Out.OVER_ROOF]:
+		_sign = 3
+	elif _result.six:
+		_sign = 2
+	elif _result.four:
+		_sign = 1
+	elif _result.get("wide", false):
+		_sign = 4
+	elif _result.get("leg", false):
+		_sign = 5
+	elif _called:
+		_sign = 6
+
+
 func _idle_watchers() -> void:
+	_umpire_shows()
 	var here: Array = view.watchers + view.guests
 	for i in here.size():
 		if (Engine.get_process_frames() + i) % 2 == 0 or Engine.get_process_frames() <= Rig.hard_until:
@@ -1744,8 +2065,8 @@ func _chase(s: float, ball: Vector3, dt: float) -> void:
 			runner.hushes()                      # now he has something else to do
 		if runner == view.bowler:
 			if _once("after_ball"):
-				runner.node_moved(Vector3(0, 0, BOWLER_Z + 1.9 - runner.position.z))
-				runner.position.z = BOWLER_Z + 1.9
+				runner.node_moved(Vector3(0, 0, BOWLER_Z + Bowling.AFTER - runner.position.z))
+				runner.position.z = BOWLER_Z + Bowling.AFTER
 			if _once("bowler_goes"):
 				_bowler_home = runner.position
 		meet = _path[_path.size() - 1]
@@ -1776,7 +2097,7 @@ func _chase(s: float, ball: Vector3, dt: float) -> void:
 				var gap := (r.position - b.position) * Vector3(1, 0, 1)
 				if gap.length() < 1.6 and not _round.has(b):
 					_round[b] = 1.0 if gap.x >= 0.0 else -1.0
-				r.position.x += float(_round.get(b, 0.0)) * 0.55 * exp(-gap.length_squared() / 0.30) * smoothstep(0.0, 0.2, k)
+				r.position.x += float(_round.get(b, 0.0)) * 0.78 * exp(-gap.length_squared() / 0.36) * smoothstep(0.0, 0.2, k)
 		if flies and s >= _result.gather_at - 0.38:
 			StreetView.turn_to(r, way)
 			r.slides = s > _result.gather_at - 0.2
@@ -1790,7 +2111,7 @@ func _chase(s: float, ball: Vector3, dt: float) -> void:
 				r.face(4 if s > _result.gather_at + 0.3 else 3)
 			elif s < _result.gather_at + 0.02:
 				var p := Pose.new()
-				p.mix(_runs(r, speed, dt), Moves.pick_up(), smoothstep(-0.24, 0.0, s - _result.gather_at))
+				p.mix(_runs(r, speed, dt), Moves.barrier() if _slow_ball() else Moves.pick_up(), smoothstep(-0.24, 0.0, s - _result.gather_at))
 				r.apply(p)
 			else:
 				StreetView.turn_to(r, Vector3(0, 0, BallRule.STUMPS_Z) - r.position)
@@ -1828,6 +2149,12 @@ func _chase(s: float, ball: Vector3, dt: float) -> void:
 		elif (Engine.get_process_frames() + i) % 2 == 0:
 			r.apply(_dismay(i) if _said and (_result.four or _result.six) else Moves.stand(sin(_breath + i), (i * 3 + 2) % 4))
 	_idle_watchers()
+
+
+## It only rolls. There is time for a knee.
+func _slow_ball() -> bool:
+	var n := _path.size()
+	return n > 6 and _path[n - 1].distance_to(_path[n - 6]) * 12.0 < 7.0
 
 
 var _bowler_home := Vector3()
@@ -1870,8 +2197,61 @@ func _nearest() -> int:
 
 # ---------------------------------------------------------------- the eye
 
+## Before the first ball of a match: the street, the one who bowls, and you. Three seconds, and a tap ends it.
+var _intro := -1.0
+const INTRO := [1.15, 2.25, 3.15]
+
+
+func _introduce(dt: float) -> void:
+	var was := _intro
+	_intro += dt
+	hud.count_in = 0
+	var part := 0 if _intro < INTRO[0] else 1 if _intro < INTRO[1] else 2
+	if was == 0.0 or (part > 0 and was < INTRO[part - 1]):
+		cut_at = Engine.get_process_frames()
+		Rig.cut()
+	var h := view.hand
+	match part:
+		0:
+			var k := _intro / INTRO[0]
+			_cam_pos = Vector3(lerpf(5.6, 3.6, k) * h, lerpf(6.2, 4.6, k), lerpf(8.6, 7.4, k))
+			_cam_look = Vector3(0, 1.0, -13.0)
+			_cam_fov = 44.0
+		1:
+			var k := (_intro - INTRO[0]) / (INTRO[1] - INTRO[0])
+			var b := view.bowler.position
+			_cam_pos = b + Vector3(-0.85, 1.42, 2.35 - 0.25 * k)
+			_cam_look = b + Vector3(0.0, 1.22, 0.0)
+			_cam_fov = 36.0
+		2:
+			var k := (_intro - INTRO[1]) / (INTRO[2] - INTRO[1])
+			_cam_pos = Vector3(1.10 * h, 0.95 + 0.10 * k, -2.75 + 0.25 * k)
+			_cam_look = Vector3(-0.42 * h, 0.98, 0.0)
+			_cam_fov = 36.0
+	_aim_camera()
+	if _intro >= INTRO[2] and _since() > _hears - 0.35:
+		_end_intro()
+
+
+func _end_intro() -> void:
+	_intro = -1.0
+	cut_at = Engine.get_process_frames()
+	Rig.cut()
+	hud.intro = ""
+	_first_look = true
+	_go(State.WAIT)
+	_hears = 0.0
+	_settle_camera()
+
+
+## The last ball, and it can still be won.
+func _last_ball() -> bool:
+	return not plan.is_empty() and not opening and state in [State.WAIT, State.RUN_UP, State.FLIGHT] and results.size() == needed() - 1
+
+
 func _home_eye() -> Array:
-	return [Vector3(0.20 * view.hand, 1.88, 5.15), Vector3(-0.20 * view.hand, 0.46, -4.0), 40.0]
+	var near := 1.0 if not _last_ball() else 0.92          # the last ball: a little nearer
+	return [Vector3(0.24 * view.hand, 2.02, 6.95), Vector3(-0.32 * view.hand, 0.52, -5.2), 30.4 * near]
 
 
 ## At once to the place behind the batter.
@@ -1924,15 +2304,20 @@ func _follow(ball: Vector3, s: float, dt: float) -> void:
 	var a := deg_to_rad(_result.angle * view.hand)
 	var in_field: bool = _result.gather_at >= 0.0 and _result.out in [BallRule.Out.NO, BallRule.Out.RUN_OUT]
 	var soft := lerpf(0.75, 0.34, smoothstep(0.0, 0.7, s))
+	# Wide of the pitch the picture is too narrow for both: the ball and the man who gets it. When a run is called, the two who run.
+	if in_field and absf(a) > 0.42 and absf(a) < 1.75 and not _called:
+		in_field = false
 	if in_field:
 		# High behind the near stumps, on the other side of the ball. The runners come toward the eye.
-		var turn := clampf(a, -0.80, 0.80) * 0.42
+		# Behind the bat there is nothing to turn to: one watches the two run.
+		var before := 1.0 - smoothstep(1.45, 1.9, absf(a))
+		var turn := clampf(a, -0.80, 0.80) * (0.30 if absf(a) <= 0.42 else 0.10) * before
 		var way := Vector3(sin(turn), 0, -cos(turn))
 		var near := Vector3(0, 0, 0.6)
 		var at := near - way * 8.0 + Vector3(0, 5.8, 0)
 		var reach := clampf(Vector2(ball.x, ball.z).length(), 4.0, 22.0)
-		var look := near + way * (2.2 + reach * 0.24) + Vector3(ball.x, 0, ball.z) * 0.10 + Vector3(0, 0.5, 0)
-		var fov := 52.0
+		var look := near + way * (2.2 + reach * 0.24) + Vector3(ball.x, 0, ball.z) * (0.12 if absf(a) <= 0.42 else 0.03) * before + Vector3(0, 0.5, 0)
+		var fov := 49.0
 		if _called and _arrive > 0.0 and s > _arrive - 0.85:
 			# Will he make it? Down to the crease.
 			var side := -signf(_near_x())
@@ -1948,7 +2333,7 @@ func _follow(ball: Vector3, s: float, dt: float) -> void:
 	var at2 := Vector3(home[0].x * cos(turn2) - 6.4 * sin(turn2), 2.05 + up, 6.4 * cos(turn2))
 	var far := Vector2(ball.x, ball.z).length()
 	at2 += Vector3(ball.x, 0, ball.z) * 0.24
-	var goal := Vector3(ball.x, maxf(0.4, ball.y * 0.86) + far * 0.045, ball.z)
+	var goal := Vector3(ball.x, maxf(0.4, ball.y * 0.86) + far * 0.085, ball.z)          # the ball stands under the middle, not half a picture of sand
 	if _result.out == BallRule.Out.CAUGHT and _path.size() > 1 and s > _result.gather_at - 1.8:
 		# Will he get there? The eye runs along behind the ball, down to the height of a man.
 		var place := _path[_path.size() - 1] * Vector3(1, 0, 1)
@@ -1965,7 +2350,7 @@ func _follow(ball: Vector3, s: float, dt: float) -> void:
 		# Stay low, let the ball rise out of the picture, then find it again.
 		at2.y = 1.7 + s * 0.7
 		goal = home[1].lerp(goal, 0.35 + 0.65 * smoothstep(0.25, 1.0, s))
-	_glide(at2, goal, lerpf(46.0, 29.0, clampf(far / 45.0, 0.0, 1.0)), soft + 0.30, soft * 0.62, dt)
+	_glide(at2, goal, lerpf(40.0, 24.0, clampf(far / 38.0, 0.0, 1.0)), soft + 0.30, soft * 0.62, dt)
 
 
 func _aim_camera() -> void:
@@ -2013,13 +2398,24 @@ func _tell(when: String) -> void:
 			return
 
 
+var _partner_z := 0.0
+
+
 func _partner_waits() -> void:
 	if view.partner == null or not view.partner.visible:
 		return
 	var r := view.partner
-	r.position = Vector3(-1.15 * view.hand, 0, -PITCH + 0.75)
+	# Two steps out of the line when the ball leaves the hand. Back again when nothing comes of it.
+	var t := _t(_seen_ms) if state in [State.FLIGHT, State.AFTER, State.RUN_UP] else -9.0
+	var out_ := smoothstep(-0.25, 0.65, t) * (1.0 - smoothstep(float(_ball.get("flight", 1.0)) + 0.55, float(_ball.get("flight", 1.0)) + 1.5, t))
+	r.position = Vector3(-1.15 * view.hand, 0, -PITCH + 0.75 + 1.15 * out_)
 	StreetView.turn_to(r, Vector3(0.12 * view.hand, 0, 1))
+	var goes := absf(r.position.z - _partner_z) / maxf(Clock.delta(get_process_delta_time()), 0.004)
+	_partner_z = r.position.z
 	var p := Moves.run_with_bat(0.0, 0.0)
+	if goes > 0.15 and goes < 4.0:
+		_phase[r] = float(_phase.get(r, 0.0)) + goes * Clock.delta(get_process_delta_time()) / Moves.stride(goes) * (1.0 if t < float(_ball.get("flight", 1.0)) else -1.0)
+		p = Moves.run_with_bat(_phase[r], goes)
 	p.look = r.to_local(Vector3(0, 1.0, 0))
 	view.pose_runner(r, view.partner_bat, p)
 
@@ -2072,6 +2468,9 @@ func _near_x() -> float:
 ## Both run, turn, and run again. `s` is the time since the hit.
 func _run_between(s: float, dt: float) -> void:
 	var legs: Array = _result.legs
+	if _once("yes"):
+		sounds.speak(view.partner.who, Words.say("call_yes"), -7.0)
+		hud.shout(view.partner, Words.say("call_yes"))
 	if _run_from == null:
 		_run_from = _bat_pose
 		view.batter.soft = Rig.SOFT
@@ -2193,6 +2592,11 @@ func _slow_down(t: float) -> float:
 func _offer_run(t: float) -> void:
 	var s := t - _contact
 	var c := -1.0
+	if _called and not can_call_back() and _called_at > 0.0:
+		_called_at = -1.0
+		hud.offer_run(-1.0)
+	if _called or _sent_back:
+		return
 	if _decided and state == State.AFTER and not _said and not opening and not _early_tap and s > 0.32 and _result.has("back_at"):
 		c = BallRule.chance_of_one_more(_result, _ground, s)
 		if c < 0.25:
@@ -2207,11 +2611,39 @@ func call_run() -> void:
 		return
 	_called = true
 	_offered = -1.0
-	hud.offer_run(-1.0)
+	_before_call = _result.duplicate(true)
+	_called_at = _seen_ms
+	hud.offer_back()
 	sounds.play("hey", -4.0)
 	BallRule.one_more(_ball, _result, _ground, _t(_seen_ms) - _contact)
 	_result.called = true
 	_plan_throw()
+
+
+var _before_call := {}
+var _called_at := -1.0
+const CALL_BACK := 650.0
+
+
+## "No, back!" For a moment after the call both can still turn round.
+func can_call_back() -> bool:
+	return _called and _called_at > 0.0 and _seen_ms - _called_at < CALL_BACK and state == State.AFTER and not _said
+
+
+func call_back() -> void:
+	if not can_call_back():
+		return
+	_called = false
+	_called_at = -1.0
+	_result = _before_call
+	_offered = -1.0
+	hud.offer_run(-1.0)
+	sounds.play("hey", -5.0, 0.8)
+	_sent_back = true
+	_plan_throw()
+
+
+var _sent_back := false
 
 
 func _end_replay() -> void:
@@ -2222,9 +2654,24 @@ func _end_replay() -> void:
 ## The dark moment between two balls.
 func _dim(dt: float) -> void:
 	if state == State.CUT:
-		hud.shade = minf(1.0, hud.shade + dt / CUT_OUT)
+		_light_again = _dark()[1]
+		hud.shade = minf(1.0, hud.shade + dt / _dark()[0])
 	elif hud.shade > 0.0:
-		hud.shade = maxf(0.0, hud.shade - dt / CUT_IN)
+		hud.shade = maxf(0.0, hud.shade - dt / _light_again)
+
+
+var _light_again := CUT_IN
+
+
+## How long it gets dark and light again: a wicket is a small pause, a quick single is nearly none.
+func _dark() -> Array:
+	if _replay >= 0.0 or _wants_replay or _result.is_empty():
+		return [CUT_OUT, CUT_IN]
+	if _result.get("out", 0) != 0:
+		return [0.30, 0.38]
+	if _early_tap or (int(_result.get("runs", 0)) in [1, 2, 3]):
+		return [0.08, 0.14]
+	return [CUT_OUT, CUT_IN]
 
 
 ## Pictures come at even steps, but the clock is read a little earlier or later each time. A ball that is drawn by the raw clock

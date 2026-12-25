@@ -4,11 +4,20 @@ class_name Cast
 const PEOPLE := {
 	"you": 1.0, "bablu": 1.0, "rafi": 1.0, "sunny": 1.0, "neel": 1.0, "girl": 1.0, "small": 1.0, "boy": 1.0,
 	"uncle": 1.0, "sister": 1.0, "mother": 1.0, "father": 1.0, "coach": 1.0,
+	"gopi": 1.0, "mina": 1.0, "grandpa": 1.0, "aunt": 1.0, "driver": 1.0, "lady": 1.0, "student": 1.0, "tailor": 1.0,
 }
 
 
+## Who plays in every match. The others only come when the street is full.
+const PLAYS := {"rafi": 1, "girl": 1, "small": 1, "sunny": 1, "boy": 1, "neel": 1}
+
+
+static func here(who: String) -> bool:
+	return ResourceLoader.exists("res://look/people/%s_far_skin.res" % who)
+
+
 static func make(who: String, with_shadow := true, near := true) -> Rig:
-	var model := who if ResourceLoader.exists("res://look/people/%s_skin.res" % who) else "you"
+	var model := who if here(who) else "boy"
 	var r := Rig.new().setup(model, with_shadow, near)
 	r.scale = Vector3.ONE * float(PEOPLE[who])
 	return r

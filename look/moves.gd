@@ -158,142 +158,9 @@ static func run(phase: float, speed: float, lean := 0.0) -> Pose:
 
 const RUN_IN := 4.7                      # metres a second
 
-## The last steps and the arm. Time 0 is the moment the ball leaves the hand.
-## style: how the arm shows what is coming. See SPEC.md, "signs".
+## The last steps and the arm. Time 0 is the moment the ball leaves the hand. See look/bowling.gd.
 static func bowl(kind: int) -> Strip:
-	var wide := 0.0
-	var early := 0.0
-	match kind:
-		BallRule.Kind.IN: wide = 1.0
-		BallRule.Kind.AWAY: wide = -1.0
-		BallRule.Kind.SLOWER: early = 1.0
-	var s := Strip.new()
-	var a := run(0.12, RUN_IN)                             # last running step
-	a.hips.z = -2.55
-	a.foot_l += Vector3(0, 0, -2.55)
-	a.foot_r += Vector3(0, 0, -2.55)
-	a.hand_l += Vector3(0, 0, -2.55)
-	a.hand_r += Vector3(0, 0, -2.55)
-	a.look = Vector3(0, 1.4, 14)
-	var o := Pose.new()                                    # off the left foot, the other knee drives up, both hands to the chest
-	o.hips = Vector3(0, 0.855, -2.03)
-	o.hips_turn = Vector3(0.0, -0.25, 0)
-	o.chest_turn = Vector3(0.06, -0.35, 0.03)
-	o.look = Vector3(0, 1.4, 14)
-	o.foot_l = Vector3(0.05, 0.13, -2.18)
-	o.toe_l = Vector3(0.05, -0.65, 1)
-	o.foot_r = Vector3(-0.09, 0.42, -1.92)
-	o.toe_r = Vector3(-0.2, -0.35, 1)
-	o.hand_l = Vector3(0.10, 1.32, -1.68)
-	o.hand_r = Vector3(-0.10, 1.22, -1.70)
-	o.elbow_l = Vector3(0.6, -0.4, -0.4)
-	o.elbow_r = Vector3(-0.7, -0.4, -0.5)
-	var b := Pose.new()                                    # the jump, side on, front arm climbs
-	b.hips = Vector3(0, 1.00, -1.70)
-	b.hips_turn = Vector3(0, -0.75, 0)
-	b.chest_turn = Vector3(-0.10, -0.95, 0.10)
-	b.look = Vector3(0, 1.4, 14)
-	b.foot_r = Vector3(-0.10, 0.34, -1.72)
-	b.foot_l = Vector3(0.08, 0.50, -1.42)
-	b.toe_r = Vector3(-0.5, -0.4, 0.7)
-	b.knee_l = Vector3(0, 0.6, 1)
-	b.hand_l = Vector3(0.06, 1.72, -1.22)
-	b.hand_r = Vector3(-0.10, 1.30, -1.42)
-	b.elbow_l = Vector3(0.6, 0, 0.6)
-	b.elbow_r = Vector3(-0.8, -0.4, -0.4)
-	var c := b.copy()                                       # back foot down, arm falls behind
-	c.hips = Vector3(-0.02, 0.86, -1.12)
-	c.hips_turn = Vector3(-0.05, -0.90, 0.0)
-	c.chest_turn = Vector3(-0.22, -1.10, 0.16)
-	c.foot_r = Vector3(-0.10, 0.075, -1.22)
-	c.toe_r = Vector3(-1, 0, 0.25)
-	c.foot_l = Vector3(0.07, 0.36, -0.52)
-	c.toe_l = Vector3(0, 0.35, 1)
-	c.hand_l = Vector3(0.10, 1.80, -0.66)
-	c.hand_r = Vector3(-0.32, 0.86, -1.40)
-	c.elbow_r = Vector3(-0.6, 0, -1)
-	var e := c.copy()                                       # front leg like a post
-	e.hips = Vector3(0.0, 0.86, -0.50)
-	e.hips_turn = Vector3(0.0, -0.45, 0.0)
-	e.chest_turn = Vector3(-0.12, -0.78, 0.12 - 0.10 * wide)
-	e.foot_r = Vector3(-0.12, 0.13, -1.12)
-	e.toe_r = Vector3(-0.6, -0.8, 0.6)
-	e.foot_l = Vector3(0.06, 0.075, 0.12)
-	e.toe_l = Vector3(0.05, 0, 1)
-	e.hand_l = Vector3(0.24, 1.36, -0.02)
-	e.hand_r = Vector3(-0.42 - 0.12 * wide, 1.30, -1.02)
-	e.elbow_r = Vector3(-0.5, 0.5, -1)
-	e.reach_r = -1.0
-	var r := e.copy()                                       # the ball leaves
-	r.hips = Vector3(0.02, 0.89, -0.10)
-	r.hips_turn = Vector3(0.12, 0.10, 0.0)
-	r.chest_turn = Vector3(0.20, 0.10, -0.24 + 0.20 * wide)
-	r.head_tilt = -0.15
-	r.foot_r = Vector3(-0.14, 0.32, -0.72)
-	r.toe_r = Vector3(-0.2, -1.0, 0.5)
-	r.foot_l = Vector3(0.06, 0.075, 0.12)
-	r.hand_l = Vector3(0.36, 1.02, -0.18)
-	r.elbow_l = Vector3(0.6, 0, -1)
-	r.hand_r = Vector3(-0.32 - 0.26 * wide, 2.02 - 0.12 * maxf(0.0, wide), 0.13)
-	r.elbow_r = Vector3(-1.0, 0.1, -0.2)
-	r.reach_r = 1.0
-	var up := Pose.new()                                    # the arm comes over, long and straight
-	up.mix(e, r, 0.55)
-	up.hand_r = Vector3(-0.44 - 0.20 * wide, 1.92, -0.78)
-	up.reach_r = 0.4
-	var f := r.copy()                                       # the arm comes through
-	f.hips = Vector3(0.05, 0.84, 0.28)
-	f.hips_turn = Vector3(0.30, 0.55, 0.0)
-	f.chest_turn = Vector3(0.62, 0.62, -0.10)
-	f.hand_r = Vector3(0.02, 1.04, 0.84)
-	f.hand_l = Vector3(0.44, 1.10, -0.24)
-	f.foot_r = Vector3(-0.12, 0.42, 0.06)
-	f.toe_r = Vector3(0, -0.7, 0.8)
-	f.foot_l = Vector3(0.06, 0.12, 0.14)
-	f.toe_l = Vector3(0.1, -0.5, 1)
-	var over_ := Pose.new()
-	over_.mix(r, f, 0.5)
-	over_.hand_r = Vector3(-0.18 - 0.10 * wide, 1.74, 0.86)
-	var g := f.copy()                                       # and across the body
-	g.hips = Vector3(0.12, 0.79, 0.95)
-	g.hips_turn = Vector3(0.35, 0.55, 0.0)
-	g.chest_turn = Vector3(0.86, 0.75, 0.0)
-	g.hand_r = Vector3(0.34, 0.66, 1.12)
-	g.hand_l = Vector3(0.46, 1.16, 0.55)
-	g.foot_r = Vector3(-0.02, 0.075, 1.06)
-	g.toe_r = Vector3(0.1, 0, 1)
-	g.foot_l = Vector3(0.14, 0.34, 0.42)
-	g.toe_l = Vector3(0, -0.9, 0.6)
-	var h := g.copy()                                       # one more step, he looks up
-	h.hips = Vector3(0.16, 0.84, 1.70)
-	h.hips_turn = Vector3(0.16, 0.1, 0.0)
-	h.chest_turn = Vector3(0.42, 0.1, 0.0)
-	h.foot_l = Vector3(0.28, 0.075, 1.86)
-	h.foot_r = Vector3(0.02, 0.10, 1.34)
-	h.toe_l = Vector3(0.1, 0, 1)
-	h.toe_r = Vector3(0, -0.4, 1)
-	h.hand_r = Vector3(-0.10, 0.98, 1.98)
-	h.hand_l = Vector3(0.42, 0.98, 1.96)
-	h.elbow_l = Vector3(0.5, -0.2, -1)
-	h.elbow_r = Vector3(-0.5, -0.2, -1)
-	var i := ready_to_field()
-	i.hips += Vector3(0.14, 0, 1.95)
-	for n in ["foot_l", "foot_r", "hand_l", "hand_r"]:
-		i.set(n, i.get(n) + Vector3(0.14, 0, 1.95))
-	i.look = Vector3(0, 1.0, 14)
-	s.key(-0.56, a).key(-0.455, o).key(-0.345, b).key(-0.215, c).key(-0.095 - 0.03 * early, e)
-	if early > 0.0:
-		# The slower ball: the arm is up early, and the back of the hand turns to the batter.
-		var t := r.copy()
-		t.hips.z = -0.28
-		t.hand_r = Vector3(-0.36, 2.02, -0.24)
-		t.grip_r = Vector3(1, 0, 0.2)
-		s.key(-0.045, t)
-		r.grip_r = Vector3(1, 0, 0.2)
-	else:
-		s.key(-0.045, up)
-	s.key(0.0, r).key(0.045, over_).key(0.095, f).key(0.24, g).key(0.52, h).key(0.95, i)
-	return s
+	return Bowling.action(kind)
 
 
 # ---------------------------------------------------------------- fielding and joy
@@ -402,9 +269,58 @@ static func throw_in() -> Strip:
 	d.hips = Vector3(0.05, 0.80, 0.34)
 	d.chest_turn = Vector3(0.70, 0.60, 0)
 	d.hand_r = Vector3(0.18, 0.78, 0.74)
+	# The back leg swings through, he takes the step and looks where the ball goes.
+	var e := d.copy()
+	e.hips = Vector3(0.04, 0.80, 0.62)
+	e.hips_turn = Vector3(0.12, 0.25, 0)
+	e.chest_turn = Vector3(0.52, 0.45, 0)
+	e.foot_l = Vector3(0.10, 0.11, 0.48)
+	e.toe_l = Vector3(0.1, -0.5, 1)
+	e.foot_r = Vector3(-0.12, 0.075, 0.86)
+	e.toe_r = Vector3(-0.2, 0, 1)
+	e.hand_r = Vector3(0.10, 0.80, 0.98)
+	e.hand_l = Vector3(0.36, 0.96, 0.42)
+	e.look = Vector3(0, 1.2, 10)
+	var f := stand()
+	f.hips.z += 0.82
+	for k in ["foot_l", "foot_r"]:
+		f.set(k, (f.get(k) as Vector3) + Vector3(0, 0, 0.80))
+	f.foot_r = Vector3(-0.14, 0.075, 0.86)
+	f.hand_l.z += 0.82
+	f.hand_r.z += 0.82
+	var up := Pose.new()                                    # the eyes come up first, then the arm goes back
+	up.mix(a, b, 0.45)
+	up.look = Vector3(0, 0.75, 3.0)
 	var s := Strip.new()
-	s.key(0.0, a).key(0.36, b).key(0.55, c).key(0.72, d).key(1.25, stand())
+	var m := Pose.new()                                     # the foot in the air on its way through
+	m.mix(d, e, 0.5)
+	m.foot_r = Vector3(-0.12, 0.30, 0.30)
+	m.toe_r = Vector3(-0.1, -0.5, 1)
+	var q := Pose.new()
+	q.mix(e, f, 0.5)
+	q.foot_l = Vector3(0.11, 0.19, 0.66)
+	s.key(0.0, a).key(0.17, up).key(0.37, b).key(0.55, c).key(0.72, d).key(0.83, m).key(0.94, e).key(1.09, q).key(1.25, f)
 	return s
+
+
+## A slow ball: one knee on the ground behind it, both hands in front. Nothing gets past.
+static func barrier() -> Pose:
+	var p := Pose.new()
+	p.hips = Vector3(0.02, 0.42, -0.06)
+	p.hips_turn = Vector3(0.45, -0.55, 0)
+	p.chest_turn = Vector3(1.02, -0.20, 0)
+	p.look = Vector3(0, 0.0, 1.0)
+	p.foot_l = Vector3(0.20, 0.075, 0.22)
+	p.toe_l = Vector3(-0.5, 0, 1)
+	p.foot_r = Vector3(-0.10, 0.20, -0.42)
+	p.toe_r = Vector3(-0.8, -0.9, 0.4)
+	p.knee_l = Vector3(0.5, 0.2, 1)
+	p.knee_r = Vector3(-0.6, -0.8, 0.8)
+	p.hand_l = Vector3(0.08, 0.16, 0.48)
+	p.hand_r = Vector3(-0.06, 0.14, 0.50)
+	p.elbow_l = Vector3(0.8, 0.1, -0.4)
+	p.elbow_r = Vector3(-0.8, 0.1, -0.4)
+	return p
 
 
 ## Time 0: the ball is in the hands, `high` metres up. The hands wait early, give way with the ball and take it to the chest.
@@ -424,8 +340,8 @@ static func catch_ball(high: float) -> Strip:
 	b.foot_l = Vector3(0.20, 0.075 + up, 0.10 * low)
 	b.foot_r = Vector3(-0.20, 0.075 + up + 0.05 * low, -0.16 * low)
 	b.toe_r = Vector3(-0.3, -0.5 * low, 1)
-	b.hand_l = Vector3(0.05, high - 0.06, 0.30 + 0.14 * low)
-	b.hand_r = Vector3(-0.05, high - 0.06, 0.30 + 0.14 * low)
+	b.hand_l = Vector3(0.055, high - 0.06, 0.36 + 0.10 * low)          # in front of the face, never behind the head
+	b.hand_r = Vector3(-0.055, high - 0.06, 0.36 + 0.10 * low)
 	b.look = Vector3(0, high + 0.5 * (1.0 - low), 1.2)
 	b.grip_l = Vector3(0, 0.2, 1)
 	b.grip_r = Vector3(0, 0.2, 1)
@@ -437,9 +353,20 @@ static func catch_ball(high: float) -> Strip:
 	c.chest_turn = Vector3(0.38, 0, 0)
 	c.hand_l = Vector3(0.05, 1.04, 0.26)
 	c.hand_r = Vector3(-0.05, 1.04, 0.26)
-	c.look = Vector3(0, 0.8, 0.8)
+	c.look = Vector3(0, 0.95, 1.4)
+	# He gives with the ball, holds it to his chest, and is already on the way up again.
+	var give := Pose.new()
+	give.mix(b, c, 0.45)
+	give.look = Vector3(0, lerpf(high, 1.1, 0.25), 1.3)
+	var d := c.copy()
+	d.hips = Vector3(0, 0.84, 0)
+	d.hips_turn = Vector3(0.04, 0, 0)
+	d.chest_turn = Vector3(0.08, 0.10, 0)
+	d.look = Vector3(0, 1.4, 5)
+	d.hand_l = Vector3(0.14, 1.16, 0.28)
+	d.hand_r = Vector3(-0.10, 1.26, 0.28)
 	var s := Strip.new()
-	s.key(-0.35, a).key(0.0, b).key(0.17, c).key(0.55, c.copy())
+	s.key(-0.35, a).key(-0.02, b).key(0.11, give).key(0.29, c).key(0.55, d)
 	return s
 
 
@@ -461,8 +388,8 @@ static func dive(high: float) -> Strip:
 	b.hips = Vector3(0, clampf(high * 0.6 + 0.30, 0.45, 0.85), -0.16)
 	b.hips_turn = Vector3(1.05, 0, 0.10)
 	b.chest_turn = Vector3(1.10, 0, 0.12)
-	b.foot_l = Vector3(0.09, b.hips.y - 0.30, -0.88)
-	b.foot_r = Vector3(-0.10, b.hips.y - 0.16, -0.90)
+	b.foot_l = Vector3(0.17, b.hips.y - 0.32, -0.80)
+	b.foot_r = Vector3(-0.22, b.hips.y - 0.06, -0.86)
 	b.toe_l = Vector3(0, -1, 0.1)
 	b.toe_r = Vector3(0, -1, -0.2)
 	b.hand_l = Vector3(0.12, high + 0.10, 0.72)
@@ -477,8 +404,9 @@ static func dive(high: float) -> Strip:
 	c.hips = Vector3(0, clampf(high * 0.72, 0.26, 0.80), 0.18)
 	c.hips_turn = Vector3(1.38, 0, 0.12)
 	c.chest_turn = Vector3(1.42 - 0.35 * smoothstep(0.6, 1.4, high), 0, 0.15)
-	c.foot_l = Vector3(0.10, c.hips.y + 0.02, -0.62)
-	c.foot_r = Vector3(-0.12, c.hips.y + 0.14, -0.58)
+	c.foot_l = Vector3(0.22, maxf(0.14, c.hips.y - 0.10), -0.52)          # one leg trails, the other is bent: a body, not a board
+	c.foot_r = Vector3(-0.26, c.hips.y + 0.22, -0.44)
+	c.hips_turn.z = 0.24
 	c.hand_l = Vector3(0.05, high, REACH)
 	c.hand_r = Vector3(-0.05, high, REACH)
 	c.reach_l = 0.8
@@ -486,31 +414,60 @@ static func dive(high: float) -> Strip:
 	c.grip_l = Vector3(0, 0.2, 1)
 	c.grip_r = Vector3(0, 0.2, 1)
 	var d := c.copy()                                       # down on the chest, the hands stay under the ball
-	d.hips = Vector3(0, 0.15, 0.52)
-	d.hips_turn = Vector3(1.55, 0, 0.05)
-	d.chest_turn = Vector3(1.40, 0, 0.05)
-	d.foot_l = Vector3(0.12, 0.26, -0.24)
-	d.foot_r = Vector3(-0.14, 0.34, -0.20)
+	d.hips = Vector3(0, 0.25, 0.50)                          # the chest is down first, the hips follow
+	d.hips_turn = Vector3(1.78, 0, 0.18)
+	d.chest_turn = Vector3(1.60, 0, 0.12)
+	d.foot_l = Vector3(0.20, 0.42, -0.22)
+	d.foot_r = Vector3(-0.26, 0.56, -0.12)
 	d.hand_l = Vector3(0.06, 0.24, 1.36)
 	d.hand_r = Vector3(-0.06, 0.24, 1.36)
 	d.look = Vector3(0, 0.4, 4)
 	var e := d.copy()                                       # it slides on
 	e.hips = Vector3(0, 0.14, 0.86)
-	e.foot_l = Vector3(0.13, 0.12, 0.06)
-	e.foot_r = Vector3(-0.15, 0.13, 0.08)
+	e.hips_turn = Vector3(1.52, 0, 0.28)
+	e.chest_turn = Vector3(1.38, 0, 0.30)                    # and he rolls a little onto his side
+	e.foot_l = Vector3(0.18, 0.13, 0.04)
+	e.foot_r = Vector3(-0.24, 0.18, 0.16)
 	e.hand_l = Vector3(0.07, 0.22, 1.62)
 	e.hand_r = Vector3(-0.07, 0.24, 1.62)
-	var f := e.copy()                                       # up on one arm: look, I have it
-	f.hips = Vector3(0, 0.16, 0.88)
-	f.chest_turn = Vector3(0.82, -0.15, 0.0)
-	f.hand_l = Vector3(0.24, 0.10, 1.42)
+	var f := e.copy()                                       # both fists on the ground, he pushes himself up
+	f.hips = Vector3(0, 0.30, 0.92)
+	f.hips_turn = Vector3(1.10, 0, 0.0)
+	f.chest_turn = Vector3(0.95, 0, 0.0)
+	f.foot_l = Vector3(0.14, 0.13, 0.22)
+	f.foot_r = Vector3(-0.16, 0.12, 0.34)
+	f.toe_l = Vector3(0, -1, 0.3)
+	f.toe_r = Vector3(0, -1, 0.3)
+	f.knee_l = Vector3(0.1, -0.6, 1)
+	f.knee_r = Vector3(-0.1, -0.6, 1)
+	f.hand_l = Vector3(0.22, 0.10, 1.34)
+	f.hand_r = Vector3(-0.20, 0.10, 1.36)
 	f.elbow_l = Vector3(1, 0.3, -0.3)
+	f.elbow_r = Vector3(-1, 0.3, -0.3)
 	f.grip_l = Vector3()
-	f.hand_r = Vector3(-0.22, 1.10, 1.44)
-	f.elbow_r = Vector3(-1, 0.0, 0.3)
-	f.look = Vector3(0, 1.4, 8)
+	f.grip_r = Vector3()
+	f.look = Vector3(0, 0.9, 5)
+	var g := f.copy()                                       # a knee comes under him
+	g.hips = Vector3(0, 0.50, 0.92)
+	g.hips_turn = Vector3(0.45, 0, 0)
+	g.chest_turn = Vector3(0.52, 0, 0)
+	g.foot_l = Vector3(0.14, 0.075, 1.12)
+	g.toe_l = Vector3(0.1, 0, 1)
+	g.knee_l = Vector3(0.15, 0.3, 1)
+	g.foot_r = Vector3(-0.14, 0.14, 0.56)
+	g.hand_l = Vector3(0.22, 0.62, 1.24)
+	g.hand_r = Vector3(-0.22, 0.92, 1.30)
+	g.look = Vector3(0, 1.4, 8)
+	var h := g.copy()                                       # look, I have it
+	h.hips = Vector3(0, 0.62, 0.94)
+	h.hips_turn = Vector3(0.10, 0, 0)
+	h.chest_turn = Vector3(0.02, 0, 0.08)
+	h.hand_l = Vector3(0.24, 0.72, 1.14)
+	h.hand_r = Vector3(-0.24, 1.72, 1.10)
+	h.elbow_r = Vector3(-1, 0.0, 0.3)
+	h.look = Vector3(0, 1.6, 8)
 	var s := Strip.new()
-	s.key(-0.40, a).key(-0.17, b).key(0.0, c).key(0.15, d).key(0.38, e).key(0.60, e.copy()).key(0.92, f).key(1.6, f.copy())
+	s.key(-0.40, a).key(-0.17, b).key(0.0, c).key(0.15, d).key(0.38, e).key(0.62, e.copy()).key(0.92, f).key(1.22, g).key(1.6, h)
 	return s
 
 
@@ -519,8 +476,8 @@ static func cheer(phase: float) -> Pose:
 	var p := Pose.new()
 	var up := maxf(0.0, sin(phase * TAU))
 	var load_ := maxf(0.0, -sin(phase * TAU))
-	p.hips = Vector3(0, 0.86 + up * 0.26 - load_ * 0.13, 0)
-	p.hips_turn = Vector3(0.18 * load_, 0, 0)
+	p.hips = Vector3(0, 0.86 + up * 0.26 - load_ * load_ * 0.24, 0)
+	p.hips_turn = Vector3(0.34 * load_, 0, 0)
 	p.chest_turn = Vector3(-0.16 * up + load_ * 0.30, sin(phase * TAU) * 0.10, sin(phase * TAU * 0.5) * 0.08)
 	p.look = Vector3(0, 2.0, 8)
 	p.fist = 0.95
@@ -529,8 +486,8 @@ static func cheer(phase: float) -> Pose:
 	p.toe_l = Vector3(0.2, -0.9 * up, 1)
 	p.toe_r = Vector3(-0.2, -1.3 * up, 1)
 	# From the chest straight up over the head.
-	p.hand_l = Vector3(0.24, 1.36, 0.30).lerp(Vector3(0.30, 2.26, 0.06), smoothstep(0.0, 0.8, up))
-	p.hand_r = Vector3(-0.24, 1.40, 0.30).lerp(Vector3(-0.27, 2.32, 0.10), smoothstep(0.0, 0.7, up))
+	p.hand_l = Vector3(0.24, 1.36, 0.30).lerp(Vector3(0.46, 2.16, 0.04), smoothstep(0.0, 0.8, up))
+	p.hand_r = Vector3(-0.24, 1.40, 0.30).lerp(Vector3(-0.40, 2.24, 0.08), smoothstep(0.0, 0.7, up))
 	p.reach_l = up
 	p.reach_r = up
 	p.elbow_l = Vector3(0.9, -0.5, 0.1)
@@ -590,6 +547,45 @@ static func crossed(sway := 0.0) -> Pose:
 	p.elbow_l = Vector3(0.75, -0.9, -0.05)
 	p.elbow_r = Vector3(-0.75, -0.9, -0.05)
 	return p
+
+
+## The umpire. 0 looks on, 1 four, 2 six, 3 out, 4 wide, 5 leg, 6 not out. `u`: seconds since he began.
+static func umpire(what: int, u: float, sway := 0.0) -> Pose:
+	var p := stand(sway, 0)
+	p.hand_l = Vector3(0.05, 0.86, -0.15)                                 # hands on his back
+	p.hand_r = Vector3(-0.05, 0.90, -0.15)
+	p.elbow_l = Vector3(0.9, 0.0, -0.5)
+	p.elbow_r = Vector3(-0.9, 0.0, -0.5)
+	if what == 0:
+		return p
+	var q := stand(sway, 0)
+	match what:
+		1:
+			var w := sin(u * 6.2)
+			q.hand_r = Vector3(-0.18 + 0.30 * w, 1.08 + 0.05 * absf(w), 0.42)
+			q.elbow_r = Vector3(-0.8, -0.3, 0.2)
+		2:
+			q.hand_l = Vector3(0.24, 2.02, 0.04)
+			q.hand_r = Vector3(-0.24, 2.02, 0.04)
+			q.elbow_l = Vector3(1, 0.2, 0)
+			q.elbow_r = Vector3(-1, 0.2, 0)
+		3:
+			q.hand_r = Vector3(-0.20, 1.92, 0.22)
+			q.elbow_r = Vector3(-0.9, 0.1, 0.1)
+			q.fist = 0.6
+		4:
+			q.hand_l = Vector3(0.74, 1.42, 0.05)
+			q.hand_r = Vector3(-0.74, 1.42, 0.05)
+		5:
+			q.hand_r = Vector3(-0.12, 0.62 + 0.04 * sin(u * 9.0), 0.36)
+			q.chest_turn.x += 0.35
+			q.knee_r = q.knee_r
+		6:
+			q.look = q.look + Vector3(0.5 * sin(u * 7.0), 0, 0)
+	var k := smoothstep(0.0, 0.30, u) * (1.0 - smoothstep(1.35, 1.75, u))
+	var o := Pose.new()
+	o.mix(p, q, k)
+	return o
 
 
 static func on_hips(sway := 0.0) -> Pose:
@@ -792,8 +788,8 @@ static func offer(sway := 0.0) -> Pose:
 static func run_with_bat(phase: float, speed: float) -> Pose:
 	var p := run(phase, speed, 0.08)
 	var swing := sin(phase * TAU) * 0.10
-	p.bat_at = Vector3(-0.27, 1.00 + 0.03 * absf(swing), 0.22 + swing)
-	p.bat_down = Vector3(-0.10, -0.28 - swing, 0.95).normalized()
+	p.bat_at = Vector3(-0.34, 1.02 + 0.03 * absf(swing), 0.20 + swing)      # a hand away from the hip, the blade up in front
+	p.bat_down = Vector3(-0.16, -0.12 - swing, 0.97).normalized()
 	p.bat_face = Vector3(1, 0, 0)
 	p.elbow_r = Vector3(-0.5, -0.5, -1)
 	return p

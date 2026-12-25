@@ -20,6 +20,7 @@ var guests: Array[Rig] = []
 var _pool := {}
 var fielders: Array[Rig] = []
 var watchers: Array[Rig] = []
+var umpire: Rig                        # from part 4 on: the tailor stands behind the far sticks
 var keeper: Rig                        # crouches behind the stumps. He is only there while the eye looks that way
 var ball: MeshInstance3D
 var ball_shadow: MeshInstance3D
@@ -76,8 +77,9 @@ func build() -> void:
 	for who: String in ["rafi", "girl", "small", "sunny", "boy"]:
 		fielders.append(_from_pool(who, false))
 	cast_match("bablu", "sunny", "")
-	for c: Array in [["boy", Vector3(-4.7, 0, -33.4)], ["small", Vector3(-3.7, 0, -33.9)], ["girl", Vector3(4.4, 0, -33.6)], ["uncle", Vector3(26.0, 0, -21.4)],
-			["boy", Vector3(27.0, 0, -20.0)], ["rafi", Vector3(-25.2, 0, -22.4)], ["uncle", Vector3(-31.0, 0, 13.0)], ["sunny", Vector3(33.4, 0, 5.0)],
+	# People of the street who only look on. Each of them exists once.
+	for c: Array in [["student", Vector3(-4.7, 0, -33.4)], ["mina", Vector3(-3.7, 0, -33.9)], ["lady", Vector3(4.4, 0, -33.6)], ["driver", Vector3(26.0, 0, -21.4)],
+			["aunt", Vector3(27.0, 0, -20.0)], ["gopi", Vector3(-25.2, 0, -22.4)], ["grandpa", Vector3(-31.0, 0, 13.0)], ["tailor", Vector3(33.4, 0, 5.0)],
 			["mother", Vector3(-10.9, 6.3, -37.7)], ["sister", Vector3(-9.9, 6.3, -37.9)]]:
 		var w := _person(c[0])
 		w.position = c[1]
@@ -91,11 +93,7 @@ func build() -> void:
 		s.position = Vector3((i - 1) * 0.105, 0.0, -15.0)
 	reset_stumps()
 
-	var round_ := SphereMesh.new()
-	round_.radius = 0.052
-	round_.height = 0.104
-	round_.radial_segments = 14
-	round_.rings = 7
+	var round_ := Things.tennis_ball(0.052)
 	var bm := Things.material()
 	bm.set_shader_parameter("colour", Vector3(0.90, 0.95, 0.30))
 	bm.set_shader_parameter("layer", 4.0)
@@ -169,13 +167,21 @@ func _from_pool(who: String, near: bool) -> Rig:
 	return _pool[key]
 
 
+const UMPIRE_AT := Vector3(-0.62, 0, -18.1)
+
+
+## Is he already somewhere on the ground today?
+func _elsewhere(who: String) -> bool:
+	return (fielders + guests + [bowler, partner, umpire]).any(func(g: Rig) -> bool: return g != null and g.who == who)
+
+
 const KEEPER_AT := Vector3(0.12, 0, 5.9)
 
 const GUEST_AT := {"coach": Vector3(-10.4, 0, -32.4), "father": Vector3(7.4, 0, -33.0), "mother": Vector3(8.3, 0, -33.3), "sister": Vector3(6.6, 0, -32.6), "uncle": Vector3(-8.7, 0, -33.6)}
 
 
 ## Who bowls, who runs with you, and who has come to watch.
-func cast_match(vs: String, runs: String, guest: String, second := "") -> void:
+func cast_match(vs: String, runs: String, guest: String, second := "", count := 5) -> void:
 	for r: Rig in _pool.values():
 		r.visible = false
 	bowler = _from_pool(vs, true)
@@ -184,9 +190,13 @@ func cast_match(vs: String, runs: String, guest: String, second := "") -> void:
 		partner_bat.get_parent().remove_child(partner_bat)
 	partner.add_child(partner_bat)
 	fielders.clear()
-	for who: String in ["rafi", "girl", "small", "sunny", "boy", "neel"]:
-		if who != vs and who != runs and fielders.size() < 5:
+	for who: String in ["rafi", "girl", "small", "sunny", "boy", "gopi", "mina", "neel"]:
+		if who != vs and who != runs and fielders.size() < count and (count > 5 or Cast.PLAYS.has(who)):
 			fielders.append(_from_pool(who, false))
+	umpire = null
+	if count > 5 and Cast.here("tailor"):
+		umpire = _from_pool("tailor", false)
+		umpire.position = UMPIRE_AT
 	guests.clear()
 	var here: Array = GUEST_AT.keys() if guest == "all" else [guest]
 	for who: String in here:
@@ -205,12 +215,12 @@ func cast_match(vs: String, runs: String, guest: String, second := "") -> void:
 	keeper = _pool[last]
 	keeper.position = KEEPER_AT
 	keeper.rotation.y = PI
-	for r: Rig in fielders + guests + [bowler, partner]:
+	for r: Rig in fielders + guests + [bowler, partner] + ([umpire] if umpire != null else []):
 		r.visible = true
 		r.plants = true
 	# Nobody stands twice on the street.
 	for w in watchers:
-		w.visible = not (w.who == vs or w.who == runs or guests.any(func(g: Rig) -> bool: return g.who == w.who))
+		w.visible = not _elsewhere(w.who)
 
 
 var _ball_mat: ShaderMaterial
@@ -262,7 +272,7 @@ func knock_tin(i: int, from: Vector3) -> void:
 
 ## The one on the ground who has this name: who plays, who is a guest, who watches. Null: not here.
 func somebody(who: String) -> Rig:
-	for r: Rig in [bowler, partner] + guests + fielders + watchers:
+	for r: Rig in [bowler, partner, umpire] + guests + fielders + watchers:
 		if r != null and r.who == who and r.visible:
 			return r
 	return null
@@ -303,7 +313,7 @@ func change_bowler(who: String) -> void:
 			r.plants = true
 			fielders[i] = r
 	for w in watchers:
-		w.visible = not (w.who == who or w.who == partner.who or guests.any(func(g: Rig) -> bool: return g.who == w.who))
+		w.visible = not _elsewhere(w.who)
 
 
 func _person(who: String, near := false) -> Rig:
@@ -727,6 +737,12 @@ func pose_runner(r: Rig, stick: MeshInstance3D, p: Pose) -> void:
 	stick.transform = Transform3D(Basis(y.cross(z), y, z), top + y * 0.055)
 
 
+var spin := 0.0                       # turns a metre, plus to the off side
+var squash := 0.0
+var _ball_was := Vector3()
+var _ball_turn := Basis()
+
+
 func place_ball(at: Vector3, seen := true) -> void:
 	ball.visible = seen
 	ball_shadow.visible = seen
@@ -737,7 +753,19 @@ func place_ball(at: Vector3, seen := true) -> void:
 		var far := eye.global_position.distance_to(at) * tan(deg_to_rad(eye.fov * 0.5))
 		ball.scale = Vector3.ONE * clampf(far / 4.6, 0.85, 3.4)
 		ball_shadow.scale = ball.scale
-	ball.rotation = Vector3(at.z * 3.0, 0, at.x * 3.0)
+	# It turns the way it flies: over its front on the ground, sideways when it is a spinner. One sees the seam go round.
+	var way := at - _ball_was
+	if way.length() < 1.5:
+		var flat := Vector3(way.z, 0, -way.x)
+		if flat.length() > 0.0005:
+			_ball_turn = (Basis(flat.normalized(), way.length() * 6.0) * _ball_turn).orthonormalized()
+		if spin != 0.0:
+			_ball_turn = (Basis(Vector3(0, 0.35, 1).normalized(), spin * way.length() * 9.0) * _ball_turn).orthonormalized()
+	_ball_was = at
+	ball.basis = _ball_turn.scaled(ball.scale * Vector3(1, 1, 1))
+	if squash > 0.0:
+		# For two pictures the bat presses it flat.
+		ball.basis = Basis().scaled(Vector3(1.0 + 0.16 * squash, 1.0 + 0.16 * squash, 1.0 - 0.24 * squash)) * ball.basis
 	# Its shadow is the ball pressed flat along the sun, like everyone's.
 	ball_shadow.position = at
 

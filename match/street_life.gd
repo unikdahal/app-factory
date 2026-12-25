@@ -118,7 +118,7 @@ func window(angle: float) -> Vector3:
 func _process(dt: float) -> void:
 	dt = Clock.delta(dt)
 	_t += dt
-	var calm: bool = over.step_down > 0
+	var calm: bool = (over.step_down if over != null else 0) > 0
 	_motes.visible = not calm and Hours.now in ["gold", "morning", "dusk"]
 	# The kite pulls at its string. When it is cut it sails away and comes down, and tomorrow there is a new one.
 	if _kite_down >= 0.0:

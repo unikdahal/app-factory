@@ -23,6 +23,10 @@ const DIVE := [0.16, 0.45, 0.80, 1.15, 1.50]
 static var _bodies: MoveLibrary
 
 
+static func bodies() -> Array:
+	return (load("res://look/library/bodies.res") as MoveLibrary).clips.keys()
+
+
 static func body(name_: String) -> Clip:
 	if not _known.has(name_):
 		if _bodies == null:

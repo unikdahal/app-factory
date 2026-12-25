@@ -342,7 +342,7 @@ func play_match(i: int, again := false) -> void:
 	Store.data.erase("live")
 	Store.data.erase("owed")
 	var start := func() -> void:
-		over.view.cast_match(m.vs, "bablu", m.get("guest", ""), m.get("then", {}).get("who", ""))
+		over.view.cast_match(m.vs, "bablu", m.get("guest", ""), m.get("then", {}).get("who", ""), Career.field_of(m).size())
 		stage.leave()
 		home.close()
 		sounds.song("")
@@ -412,7 +412,7 @@ func _keep_match() -> void:
 func _match_over() -> void:
 	Store.data.erase("live")
 	var m: Dictionary = Career.matches()[_match]
-	var d := Career.judge(m, over.results)
+	var d := Career.judge(m, over.results, over.wides)
 	d.before = Career.step_part()
 	d.map = over.results.duplicate()
 	d.miles = Career.add_and_reach(d)
@@ -535,6 +535,7 @@ func take_settings() -> void:
 	over.vibrate = Store.fetch("vibration", true)
 	over.calm = Store.fetch("calm", Phone.calm_motion())
 	over.aid = Store.fetch("aid", true)
+	over.arrows = Store.fetch("arrows", false)
 	sounds.on = Store.fetch("sound", true)
 	hud.show_easy(over.thumb.mode == Thumb.Mode.EASY)
 	hud.board(over)

@@ -29,3 +29,8 @@ func at(t: float) -> Pose:
 	if _b != null and _k > 0.0:
 		r = Clip.between(r, _b.at(t), _k)
 	return Clip.body_pose(r)
+
+
+## When it begins and when it ends.
+func span() -> Vector2:
+	return Vector2(_a._times[0], _a._times[-1])
