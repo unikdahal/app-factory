@@ -703,32 +703,39 @@
     [
      "sister",
      0,
-     "You've got dust in your ears. Did you win?"
+     "You've got dust in your ears. You played against nine-year-olds. I saw it."
     ],
     [
      "you",
      1,
-     "Maybe."
+     "They asked if I'm coming back tomorrow."
     ],
     [
      "sister",
-     1,
-     "You did! How many? Wait, wait, I need my pen. Slowly.",
-     {
-      "hold": {
-       "sister": "book"
-      }
-     }
+     3,
+     "And? That's all?"
     ],
     [
      "you",
      1,
-     "Asha, it was against nine-year-olds."
+     "That's all."
     ],
     [
      "sister",
      0,
-     "Nine and a half, Bablu says. So. And what's that on the bat?"
+     "Nobody has asked us anything since Tuesday. I'm writing that down."
+    ],
+    {
+     "note": "She opens a new page. \"Things Tuesday can do now. One: can wait for a slow ball.\"",
+     "hold": {
+      "sister": "book"
+     },
+     "see": "hands:sister"
+    },
+    [
+     "sister",
+     0,
+     "And what's that on the bat?"
     ],
     {
      "ask": "The letters. What do you tell her?",
@@ -769,7 +776,7 @@
         [
          "sister",
          5,
-         "You touched your nose. You always touch your nose. I'm writing that down."
+         "You touched your nose. You always touch your nose. I'm writing that down, too."
         ]
        ]
       }
@@ -1534,7 +1541,7 @@
     [
      "coach",
      0,
-     "You. Come here. No, only him.",
+     "You. Come here. No, only you.",
      {
       "act": "crossed"
      }
@@ -1550,17 +1557,27 @@
     [
      "coach",
      0,
-     "You wait for the ball. Most boys here jump at it like it's food. Who showed you that?"
+     "You wait for the ball. Most people here jump at it like it's food."
     ],
     [
      "you",
-     0,
-     "Nobody, sir."
+     1,
+     "Is that good?"
     ],
     [
      "coach",
      0,
-     "Hm. I knew a nobody who did the same thing with his wrists. ... They say you had another bat."
+     "It's a start. But you look at the ground when you're out. And you never call. Not once."
+    ],
+    [
+     "you",
+     3,
+     "Bablu calls."
+    ],
+    [
+     "coach",
+     0,
+     "And if one day Bablu isn't there? ... They say you had another bat."
     ],
     {
      "ask": "He says it as if it wasn't important. His hand is a fist.",
@@ -1602,7 +1619,7 @@
         [
          "coach",
          2,
-         "I was, I think. For one summer. I stood at a station a long time.",
+         "I was, I think. For one summer. I stood at a station for a long time.",
          {
           "act": "away"
          }
@@ -1610,6 +1627,9 @@
        ]
       }
      ],
+     "acts": {
+      "coach": "fist"
+     },
      "see": "hands:coach"
     },
     [
@@ -1618,9 +1638,14 @@
      "Don't tell him I was here. ... Or do. Tell him Rana still has the ticket."
     ],
     [
+     "coach",
+     0,
+     "And you. Think about what you want from this game. I'll ask you once."
+    ],
+    [
      "bablu",
      3,
-     "What ticket? Tuesday, what TICKET? What did I miss?"
+     "What ticket? What does he want to ask? Tuesday, what did I MISS?"
     ]
    ]
   },
@@ -2187,7 +2212,7 @@
     [
      "uncle",
      0,
-     "Shoes off, all of you. Sit. That bench, that's where they sat. Mohan here, Rana there, elbows in each other's tea.",
+     "Shoes off, all of you. Sit. Mohan sat there, and Rana here. Elbows in each other's tea.",
      {
       "act": "tea"
      }
@@ -2195,12 +2220,12 @@
     [
      "uncle",
      1,
-     "They'd saved for one bat. One. So they burned both letters into it, and nearly burned my kitchen down."
+     "One bat for two boys! They burned their letters into it. My wife wanted some on her long spoon, too."
     ],
     [
      "uncle",
      0,
-     "Then a letter came. A trial for the state team. Both of them! I gave out free tea. I've never done that again."
+     "Then a letter came. A trial for the state team, for both of them."
     ],
     {
      "show": "ticket",
@@ -2209,7 +2234,7 @@
     [
      "uncle",
      2,
-     "Rana stood on that platform until the train was moving. Then he jumped on. On his own."
+     "Rana stood on the platform until the train was moving. Then he jumped on. Alone."
     ],
     [
      "you",
@@ -2219,17 +2244,7 @@
     [
      "uncle",
      2,
-     "Didn't come. Never said why. And Rana played like a man looking over his shoulder. They didn't take him."
-    ],
-    [
-     "bablu",
-     2,
-     "But they live in the same TOWN."
-    ],
-    [
-     "uncle",
-     0,
-     "One buys his bread at seven, the other one at eight. I think they worked it out without talking."
+     "He didn't come. He never said why."
     ],
     {
      "ask": "The rain is getting softer.",
@@ -2273,7 +2288,27 @@
        ]
       }
      ]
-    }
+    },
+    [
+     "bablu",
+     0,
+     "Tuesday? If I'm late one day. Do you get on the train?"
+    ],
+    [
+     "you",
+     0,
+     "I'd hold the door."
+    ],
+    [
+     "bablu",
+     2,
+     "They don't let you hold the door."
+    ],
+    [
+     "uncle",
+     0,
+     "Then hold it anyway."
+    ]
    ],
    "acts": {
     "bablu": "sit",
@@ -2513,7 +2548,7 @@
     [
      "father",
      0,
-     "Come, sit. You gave me the bat back and didn't say a word. I've been thinking about that.",
+     "Come, sit. You gave me the bat back and didn't say a word. I've thought about that.",
      {
       "if": "!asked"
      }
@@ -2521,7 +2556,7 @@
     [
      "father",
      0,
-     "I was already on the stairs that morning. Bag packed. Shoes so white they were silly.",
+     "That morning my bag was packed. And my father was lying at the bottom of the stairs.",
      {
       "act": "sit"
      }
@@ -2529,31 +2564,10 @@
     [
      "father",
      2,
-     "And my father was lying at the bottom. Your grandfather. In the dark. He looked at me and couldn't talk.",
+     "He couldn't talk. I carried him to the hospital, four kilometers. From there I heard the train.",
      {
       "act": "sit"
      }
-    ],
-    [
-     "father",
-     2,
-     "Nobody had a phone here. So I took him on my back. It's four kilometers. I didn't know that then.",
-     {
-      "act": "sit"
-     }
-    ],
-    [
-     "father",
-     0,
-     "They took him in, and I sat down. Somewhere outside I heard the train.",
-     {
-      "act": "sit"
-     }
-    ],
-    [
-     "you",
-     2,
-     "And you never told Rana?"
     ],
     {
      "show": "letters",
@@ -2562,7 +2576,7 @@
     [
      "father",
      2,
-     "I tried. Eleven times. After that... there was work, and then there was your mother, and then you.",
+     "I wrote to Rana eleven times. And then I never played again. That was the stupid part.",
      {
       "act": "sit",
       "hold": {
@@ -2570,8 +2584,29 @@
       }
      }
     ],
+    [
+     "father",
+     0,
+     "Now that train stands in front of you. Do you want to go?",
+     {
+      "act": "sit"
+     }
+    ],
+    [
+     "you",
+     0,
+     "Yes."
+    ],
+    [
+     "father",
+     3,
+     "That was quick.",
+     {
+      "act": "sit"
+     }
+    ],
     {
-     "ask": "He's holding them like something that could break.",
+     "ask": "He's holding the letters like something that could break.",
      "options": [
       {
        "say": "Offer to carry them",
@@ -2582,18 +2617,16 @@
        "then": [
         [
          "you",
-         5,
+         0,
          "Let me take them to him. He'll be there on Friday."
         ],
         [
          "father",
-         3,
-         "He'll send you back, too."
-        ],
-        [
-         "you",
          1,
-         "Then I'll walk slowly."
+         "He'll send you back, too.",
+         {
+          "act": "sit"
+         }
         ]
        ]
       },
@@ -2608,15 +2641,14 @@
          5,
          "You take them, Papa. It's not even one kilometer."
         ],
-        {
-         "note": "He starts to laugh. Then he holds his hand over his eyes for a moment.",
-         "hold": {
-          "father": ""
-         },
-         "acts": {
-          "father": "sit_wipe"
+        [
+         "father",
+         3,
+         "You sound like your mother.",
+         {
+          "act": "sit"
          }
-        }
+        ]
        ]
       }
      ],
@@ -2875,7 +2907,7 @@
    "music": "sad",
    "lines": [
     {
-     "note": "The others have gone. He's still on the wall. All the letters lie open around him, under small stones.",
+     "note": "The others have gone. He's still on the wall. The letters lie open around him, under small stones.",
      "see": "open_letters"
     },
     [
@@ -2893,24 +2925,8 @@
     ],
     [
      "coach",
-     0,
-     "Good. Good. I'm sorry, I missed it.",
-     {
-      "act": "sit"
-     }
-    ],
-    [
-     "coach",
      2,
-     "He carried him. On his BACK. And I told the whole town he was scared. I told it at weddings.",
-     {
-      "act": "sit"
-     }
-    ],
-    [
-     "coach",
-     2,
-     "The first one, I was angry, so I sent it back. And then what do you do with the second one?",
+     "I missed it. He carried him on his BACK. And I told the whole town that he was scared.",
      {
       "act": "sit"
      }
@@ -2919,14 +2935,6 @@
      "you",
      0,
      "He isn't angry with you."
-    ],
-    [
-     "coach",
-     2,
-     "No. He wouldn't be, the idiot.",
-     {
-      "act": "sit"
-     }
     ],
     {
      "ask": "He's trying to fold a letter. His hands won't do it.",
@@ -2942,10 +2950,7 @@
          "you",
          1,
          "He's on our roof every night. Around nine. He pretends he's fixing something."
-        ],
-        {
-         "note": "He nods. He goes on nodding for quite a while."
-        }
+        ]
        ]
       },
       {
@@ -2973,8 +2978,8 @@
     },
     [
      "coach",
-     5,
-     "This changes nothing for Saturday. One place. The best one gets it.",
+     0,
+     "So. I said I'd ask you once. What do you want?",
      {
       "act": "crossed",
       "hold": {
@@ -2982,6 +2987,30 @@
        "you": ""
       }
      }
+    ],
+    [
+     "you",
+     0,
+     "The place."
+    ],
+    [
+     "coach",
+     0,
+     "Louder. My scooter can't hear you."
+    ],
+    [
+     "you",
+     4,
+     "I WANT THE PLACE!"
+    ],
+    {
+     "note": "Down the street a window opens. Then it closes again.",
+     "sound": "hinge"
+    },
+    [
+     "coach",
+     0,
+     "Good. Saturday. One place, and the best one gets it."
     ],
     [
      "coach",

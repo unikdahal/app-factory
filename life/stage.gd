@@ -480,7 +480,7 @@ func see(what: String) -> void:
 		r.apply(_poses[who])
 		_carry(who, _poses[who])
 		var how: String = HOW.get(_holds.get(who, ""), "two")
-		var two: bool = not how in ["one", "palm"]
+		var two: bool = not how in ["one", "palm"] and _holds.get(who, "") != ""        # an empty hand: the right one
 		var mid: Vector3 = inv * (r.global_transform * ((r.holds(0) + r.holds(1)) * 0.5 if two else r.holds(1)) - _p.at)
 		var gaze: Vector3 = inv * r.global_transform.basis.z
 		var side := (gaze * 0.8 + eye * 0.9 + Vector3(0, 0.62, 0)).normalized()
@@ -1150,6 +1150,11 @@ func _pose_of(a: String, r: Rig) -> Pose:
 		"sit": p = Moves.sit(sway)
 		"crossed": p = Moves.crossed(sway)
 		"hips": p = Moves.on_hips(sway)
+		"fist":
+			p = Moves.stand(sway)
+			p.fist = 1.0                         # he holds on to nothing, very hard
+			p.hand_r = Vector3(-0.27, 0.98, 0.20)
+			p.elbow_r = Vector3(-0.8, -0.2, -0.8)
 		"cheer": p = Moves.cheer(fmod((_t - _act_at[a]) * 0.95, 1.0)) if _t - _act_at[a] < 2.4 else Moves.on_hips(sway)
 		"point": p = Moves.point(sway, clampf((_t - _act_at[a]) * 0.5, 0.0, 1.0))
 		"book": p = Moves.book(sway)

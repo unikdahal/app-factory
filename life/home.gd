@@ -217,9 +217,7 @@ func _head() -> void:
 				get_tree().create_timer(0.62 + q * 0.07).timeout.connect(func() -> void: sounds.play("coin", -2.0, 0.94 + 0.09 * q))
 		var from := _coins_shown
 		var to := Career.coins()
-		create_tween().tween_method(func(v: float) -> void:
-			if is_instance_valid(l):
-				l.text = Ui.thousands(roundi(v)), float(from), float(to), 0.4)
+		l.create_tween().tween_method(func(v: float) -> void: l.text = Ui.thousands(roundi(v)), float(from), float(to), 0.4)      # it ends when the number goes
 	_coins_shown = Career.coins()
 	var gear := Button.new()
 	gear.accessibility_name = Words.say("settings")

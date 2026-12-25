@@ -383,12 +383,15 @@ static func _band() -> StyleBoxFlat:
 	return b
 
 
+var _note_size := Vector2()
+
+
 func _say_note(t: String) -> void:
 	_note.text = t
-	_note.reset_size()
 	var wide := size.x - 44.0
 	var tall := Ui.font().get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, wide - 36.0, 22).y + 30.0
-	_note.size = Vector2(wide, tall)
+	_note_size = Vector2(wide, tall)
+	_note.size = _note_size
 	_note.position = Vector2(22, size.y - 52.0 - tall)
 	_note.visible_ratio = 0.0
 	_note.visible = true
@@ -564,6 +567,8 @@ func _process(dt: float) -> void:
 		stage.quiet_mouth = full
 		_more.visible = full
 	elif _note.visible:
+		if _note.size != _note_size:
+			_note.size = _note_size              # it had measured itself for a narrower text, and the words stood below the screen
 		_note.modulate.a = clampf(_shown / 5.0, 0.0, 1.0)         # no empty box before the first word
 		_note.visible_ratio = clampf(_shown / maxf(1.0, _note.text.length()), 0.0, 1.0)
 		_more.visible = _shown > _note.text.length()
