@@ -22,7 +22,7 @@ const FROM := {
 	"glance": {"film": "cover_drive", "up": 2, "enter": [-0.55, -0.19], "steps": [Vector2(-0.46, -0.12), Vector2(-0.54, -0.18)], "way": -74.0, "turn": 0.60, "after": [0.050, 0.10], "soft": 0.62, "short": 0.6, "tall": 0.05, "relax": 0.16, "eyes": -112.0, "roll": [18.0, -0.08, 0.10], "open": [22.0, 0.0, 0.25]},
 	"back_punch": {"film": "cover_drive", "up": 1, "way": 20.0, "turn": 0.75, "after": [0.060, 0.11], "soft": 0.85, "short": 0.42, "tall": 0.10, "lean": 0.16, "stay": -0.26, "back": Vector3(-0.14, 0, 0), "relax": 0.10, "eyes": 20.0},
 	"helicopter": {"film": "cover_drive", "way": -38.0, "turn": 0.68, "lean": 0.14, "quick": 1.30, "spin": 1.0, "tall": 0.05, "front": Vector3(0, 0, -0.22)},
-	"slog_sweep": {"film": "slog_sweep"},
+	"slog_sweep": {"film": "slog_sweep", "still": 0.95, "end": 0.24, "relax": 0.06},
 	# Down on the back knee as in the sweep, but the bat goes its own way: under the ball and over the front shoulder, or from leg to off.
 	"scoop": {"film": "slog_sweep", "way": -72.0, "after": [0.05, 0.12], "tall": 0.04, "arms": [
 		[-0.13, Vector3(0.24, -0.46, 0.26), Vector3(0.86, -0.50, 0.06), Vector3(0.50, 0.86, 0.0)],
@@ -40,7 +40,7 @@ const FROM := {
 		[0.0, Vector3(0.40, -0.40, 0.16), Vector3(0.86, -0.42, 0.28), Vector3(-0.28, 0.05, 0.95)],
 		[0.10, Vector3(0.34, -0.28, 0.32), Vector3(0.16, 0.06, 0.98), Vector3(-0.96, 0.10, 0.16)],
 		[0.26, Vector3(0.14, -0.04, 0.30), Vector3(-0.62, 0.58, 0.52), Vector3(-0.60, -0.10, -0.75)]], "arms_from": -0.38},
-	"sweep": {"film": "slog_sweep", "way": -98.0, "turn": 0.6, "after": [0.22, 0.20]},
+	"sweep": {"film": "slog_sweep", "still": 0.85, "way": -98.0, "turn": 0.6, "after": [0.22, 0.20]},
 	"cut": {"film": "cut", "quick": 1.13, "end": 0.27, "stay": -0.18, "tall": 0.09, "long": 0.04, "back": Vector3(-0.14, 0, 0.08), "eyes": 95.0, "roll": [-14.0, 0.04, 0.22], "finish": [[0.25, Vector3(0.36, -0.04, -0.10), Vector3(0.44, 0.12, -0.89), Vector3(-0.72, 0.55, -0.30)], [0.44, Vector3(0.18, 0.04, -0.26), Vector3(-0.44, 0.38, -0.81), Vector3(-0.70, 0.40, 0.55)]]},
 	"slash": {"film": "cut", "end": 0.25, "stay": -0.10, "way": 84.0, "turn": 0.8, "tall": 0.12, "quick": 1.15, "high": 0.35, "lean": 0.10, "long": 0.02, "finish": [[0.27, Vector3(0.36, 0.14, 0.06), Vector3(0.42, 0.78, -0.45), Vector3(-0.72, 0.58, 0.38)], [0.46, Vector3(0.16, 0.32, -0.10), Vector3(-0.62, 0.66, -0.42), Vector3(-0.62, -0.72, -0.20)]], "toes": 0.05, "eyes": 84.0},
 	"upper_cut": {"film": "cut", "end": 0.17, "stay": 0.0, "way": 118.0, "turn": 0.35, "tall": 0.15, "lean": 0.24, "high": 0.5, "toes": 0.05, "back": Vector3(-0.12, 0, 0), "eyes": 118.0},

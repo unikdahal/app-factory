@@ -610,6 +610,10 @@ func plant(p: Pose, mirror := 1.0) -> void:
 			if not f.down or on_ball != f.on_ball:
 				if not f.down:
 					f.lock_yaw = yaw + f.yaw
+				if f.down:
+					# From the ball of the foot to the heel or back: the shoe itself stays where it is.
+					var before := at + turn * (transform.basis * ((b * (heel if on_ball else ball)) * m))
+					f.off = (f.lock - before) * Vector3(1, 0, 1)
 				# What already lay on the ground in the last picture stays there.
 				var lay: bool = not f.down and f.seen_low and not fresh and f.seen_ball == on_ball and f.seen.distance_to(touch + f.off) < 0.12
 				f.lock = f.seen if lay else touch + f.off

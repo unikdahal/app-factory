@@ -1,7 +1,7 @@
 extends SceneTree
 ## Looks for what an eye calls a glitch, in every picture of a real match, on the bones as they are drawn: a foot that slides while it stands,
 ## a foot or a bat in the ground, a hand that isn't on the bat, a bat in a body, a wrist or an elbow that can't be, a joint that pops.
-## Small findings are counted and may be there, a few in a hundred pictures. A bad one, or too many small ones, breaks the build.
+## Small findings are counted and may be there, less than one in two hundred pictures. A bad one, or too many small ones, breaks the build.
 ## godot --headless --fixed-fps 60 --path . -s tests/glitch.gd -- balls=120 [hand=-1] [seed=5] [verbose]
 ## each=all plays every shot of the book three times, with its replay. each=pull,cut only these.
 
@@ -234,6 +234,6 @@ func go() -> void:
 	print("GLITCHES %d in %d pictures (%.1f in 100), %d bad" % [total, frames, part, bad.size()])
 	for k: String in bad:
 		print("::error title=Glitch::%s %s" % [k, bad[k]])
-	if part > 3.8:
+	if part > 0.5:
 		print("::error title=Glitch::%.1f findings in 100 pictures" % part)
-	quit(int(part > 3.8 or not bad.is_empty()))
+	quit(int(part > 0.5 or not bad.is_empty()))
