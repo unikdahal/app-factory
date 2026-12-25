@@ -73,7 +73,7 @@ class Person:
         hl, hr = (u > .36) & (u < .56) & (v < .2), (u >= .56) & (u < .76) & (v < .2); torso = (u < .64) & (v > .64); fx = np.repeat(np.array([np.mean([me.vertices[k].co.x for k in p.vertices]) for p in me.polygons]), [p.loop_total for p in me.polygons]); al, ar = torso & (fx > .2) , torso & (fx < -.2)
         put(head, .004, .47, .992, True); put(hl, .004, .218, .235, high=.245); put(hr, .245, .218, .235, high=.245); put(al, .004, .004, .23, high=.205); put(ar, .245, .004, .23, high=.205)
         put(ear, .50, .29, .27); put(mouth, .80, .32, .17); put(torso & ~al & ~ar, .50, .01, .49)
-        rest = ~(head | ear | mouth | hl | hr | torso); uv[rest] = (.985, .30); print('REST', int(rest.sum()))
+        rest = ~(head | ear | mouth | hl | hr | torso); uv[rest] = (.25, .50); print('REST', int(rest.sum()))
         me.uv_layers['UV'].data.foreach_set('uv', uv.ravel())
         s.paint_skin(o)
         for a in ('old',): me.uv_layers.remove(me.uv_layers[a])
@@ -117,8 +117,13 @@ class Person:
             # A grey man has a grey beard, and it ends in one line under the cheek.
             own = np.array(sp['hair'], float) * .62 + .02 if sp.get('hair') else np.array([.10, .085, .08]); jawl = jawl * ss(.50, .43, (z - chin) / H + .10 * ss(.045, .0, np.abs(P[..., 0])))
             col = mix(col, own, jawl * beard * (.35 + .65 * ss(.35, .75, noise(P, 900, 2))))
+        # the mouth is dark red inside
+        W_ = col.shape[0]; my, mx = slice(int(W_ * .54), int(W_ * .70)), slice(int(W_ * .79), int(W_ * .985)); col[my, mx] = np.where((np.abs(P[my, mx][..., 0]) < .045)[..., None] & (P[my, mx][..., 1] < s.j['neck'][1] - .01)[..., None], np.array([.36, .115, .10]) * (.8 + .4 * n2[my, mx])[..., None], col[my, mx])      # only the mouth, not the neck that lies beside it in the picture
         # scalp under the hair
         s.hairw = s.hairline(P); black = np.array(sp.get('hair', (.035, .028, .025)), np.float32)
+        # short fine hairs grow out of the edge, so the hair doesn't end like a cut piece of paper
+        streak = ss(.40, .62, noise(P * [1, 1, .14], 1000, 2)) * .7 + .3 * ss(.3, .7, noise(P, 500, 2))
+        col = mix(col, black * .85 + col * .15, np.clip(s.hairline(P, 1, .060) * (.25 + .75 * streak) * .80, 0, 1) * sp.get('hair_amount', 1))
         col = mix(col, black, np.clip(s.hairw * 1.25 - .25 * noise(P, 800, 2), 0, 1) * sp.get('hair_amount', 1))
         col = np.clip(col, 0, 1); up = 2 if W < 2048 else 1
         col = s.brows(col, black, P, N, mask, hgt)
@@ -126,7 +131,7 @@ class Person:
         s.im_c = image(s.skin_c, 'skin_c'); s.im_n = image(s.skin_n * .5 + .5, 'skin_n', True)
         material(o, 'skin', s.im_c, s.im_n, .56, sss=.30, bump=.45)
 
-    def hairline(s, P, rough=1):
+    def hairline(s, P, rough=1, below=0.):
         """1 where hair grows on the head, falling softly to 0 at the hair line."""
         H, c, e = s.H, s.chin, s.j['l-eye']; X = np.abs(P[..., 0]); z = (P[..., 2] - c) / H; y = P[..., 1]
         hx = s.half = getattr(s, 'half', .073); yf, yb = e[1], s.j['neck'][1] + .07
@@ -135,7 +140,7 @@ class Person:
         low = s.spec.get('hairlow', 0)
         if low: arc = np.interp(X, [0, .022, .040, .052, .061, .070], [.855, .843, .805, .755, .68, .56]) - low; line = arc + (line - arc) * ss(.24, .40, t)      # one round line from ear to ear
         line = line - .035 * (1 - min(1, low * 18)) * ss(.028, 0, X) * (t < .2) + .02 * (low == 0) * ss(.03, .055, X) * (t < .2)
-        w = ss(line - .02, line + .035, z + (noise(P, 260, 2) - .5) * .045 * rough)
+        w = ss(line - .02 - below, line + .035 - below * .4, z + (noise(P, 260, 2) - .5) * .045 * rough)
         return w * ss(hx * 1.17, hx * 1.06, X)                                                # nothing grows on the ears
 
     def brows(s, col, black, P, N, mask, hgt):
@@ -221,19 +226,25 @@ class Person:
             if u + v > 1: u, v = 1 - u, 1 - v
             p = A[i] + u * (B[i] - A[i]) + v * (C[i] - A[i]); w = float(s.hairline(p[None])[0])
             if w < .45 or r.random() > w: continue
+            if abs(p[0]) > s.half * .985 and (p[2] - c) / H < .66 and p[1] > e[1] + .045 and p[1] < e[1] + .105: continue      # not through the ear
             n = vn[tri[i, 0]] * (1 - u - v) + vn[tri[i, 1]] * u + vn[tri[i, 2]] * v; n = n / np.linalg.norm(n); roots.append((p, n))
             if len(roots) >= N: break
         roots.sort(key=lambda q: q[0][2])                                                  # low hairs first, so the top lies over them
         s.head_tri = tri; s.capw = s.hairline(P, 0 if style.get('tied') else 1)
         if style.get('tied'): s.tied(style, roots, tree, ti, vn, P, mid, (verts, faces, uvs, nor, shade)); roots = []
-        for p, n in roots:
+        if not style.get('tied'):
+            # Two layers: a closed one like shorn hair, over it the locks, and on top some large soft ones that give the outline.
+            s.cap(vn, P, mid, (verts, faces, uvs, nor, shade), .0055)
+            hi = [q for q in roots if (q[0][2] - c) / H > .66]; big = [hi[int(k)] for k in r.choice(len(hi), min(len(hi), style.get('big', 70)), replace=False)] if hi else []
+            roots = [(p, n, 0) for p, n in roots] + [(p, n, 1) for p, n in sorted(big, key=lambda q: q[0][2])]
+        for p, n, huge in roots:
             zz = (p[2] - c) / H; top = float(ss(.72, .92, zz)); front = float(ss(mid[1] + .01, e[1] - .0, p[1])); side = 1 if p[0] > 0 else -1
             away = p - crown; away -= n * away @ n; away /= np.linalg.norm(away) + 1e-6
             comb = np.array(style.get('comb', (-.55, -.75, 0.))); comb = comb - n * (comb @ n); comb /= np.linalg.norm(comb) + 1e-6
             down = np.array([0, .25, -1.]); down -= n * (down @ n); down /= np.linalg.norm(down) + 1e-6
             d = away * (1 - top) * .4 + down * (1 - top) + top * (comb * (.35 + .65 * front) + away * (1 - front) * .8); d += r.normal(0, style.get('mess', .22), 3); d -= n * (d @ n); d /= np.linalg.norm(d)
             L0 = np.interp(zz, [.15, .45, .70, .88, 1.0], style['length']) * (.75 + .5 * r.random()); lift = np.interp(zz, [.4, .7, .95], style['lift']) * (.6 + .8 * r.random()) + style.get('quiff', 0) * front * top
-            wd = style.get('width', .011) * (.75 + .5 * r.random()) * (.65 + .35 * min(1, L0 / .03)); K = 4 if L0 > .03 else 3; q = p - n * .0015; dirv = d * math.cos(lift) + n * math.sin(lift); lock = int(r.integers(0, 4)); line = []
+            L0 *= 1 + .35 * huge; lift *= 1 + .25 * huge; wd = style.get('width', .011) * (.75 + .5 * r.random()) * (.65 + .35 * min(1, L0 / .03)) * (1 + .75 * huge); K = 5 if huge else 4 if L0 > .03 else 3; q = p - n * .0015; dirv = d * math.cos(lift) + n * math.sin(lift); lock = int(r.integers(0, 4)); line = []
             for k in range(K):
                 line.append(q.copy()); dirv = dirv + np.array([0, 0, -style.get('fall', .30)]) * (k + 1) / K - n * lift * style.get('hug', .75) * (k + .5) / K; dirv /= np.linalg.norm(dirv); q = q + dirv * L0 / (K - 1)
                 dd, ix = tree.query(q); g = ti[ix]; under = (q - P[g]) @ vn[g]
@@ -267,6 +278,31 @@ class Person:
         nor = np.array(nor); nor /= np.linalg.norm(nor, axis=1, keepdims=True); m.polygons.foreach_set('use_smooth', [True] * len(m.polygons)); m.normals_split_custom_set_from_vertices([tuple(map(float, x)) for x in nor])
         o = bpy.data.objects.new('hair', m); bpy.context.collection.objects.link(o); s.hair_c = s.strands(); mt = material(o, 'hair', image(s.hair_c, 'hair_c'), None, .42, alpha=True); s.hair_o = o; print('HAIR cards', len(roots), 'tris', len(faces) * 2); return o
 
+    def cap(s, vn, P, mid, out, high=.0028):
+        verts, faces, uvs, nor, shade = out; c, H = s.chin, s.H
+        # under the locks lies a thin cap with the same picture of hair, so no skin shines through
+        num = {}; rimmed = []
+        for a, b, d in s.head_tri:
+            if min(float(s.capw[a]), float(s.capw[b]), float(s.capw[d])) < .62:
+                ws = [float(s.capw[v]) for v in (a, b, d)]
+                if max(ws) >= .62: rimmed.append(((a, b, d), ws))
+                continue
+            for v in (a, b, d):
+                if v not in num:
+                    q = P[v] + vn[v] * high; an = math.atan2(q[0], q[1] - mid[1]); num[v] = len(verts); verts.append(q); nor.append(vn[v]); uvs.append(((.5 + .30 * math.sin(an * 9)) / 4, .06 + .30 * float(np.clip((q[2] - c) / H, 0, 1)))); shade.append(.8)
+            faces.append((num[a], num[b], num[d]))
+        for t_, ws in rimmed:                                                               # triangles on the border are cut exactly where the hair ends
+            poly = []
+            for k in range(3):
+                a, b = t_[k], t_[(k + 1) % 3]; wa, wb = ws[k], ws[(k + 1) % 3]
+                if wa >= .62: poly.append((P[a], vn[a], high))
+                if (wa >= .62) != (wb >= .62): f = (.62 - wa) / (wb - wa); poly.append((P[a] + (P[b] - P[a]) * f, vn[a] + (vn[b] - vn[a]) * f, .0006))
+            ids = []
+            for q0, n0, up in poly:
+                q = q0 + n0 * up; an = math.atan2(q[0], q[1] - mid[1]); ids.append(len(verts)); verts.append(q); nor.append(n0); uvs.append(((.5 + .30 * math.sin(an * 9)) / 4, .06 + .30 * float(np.clip((q[2] - c) / H, 0, 1)))); shade.append(.8)
+            for k in range(1, len(ids) - 1): faces.append((ids[0], ids[k], ids[k + 1]))
+        s.hair_cap = len(faces)
+
     def tied(s, st, roots, tree, ti, vn, P, mid, out):
         """Long hair: parted in the middle, combed flat to a knot or two braids, some loose hair at the temples."""
         verts, faces, uvs, nor, shade = out; r = s.rng; c, H, e = s.chin, s.H, s.j['l-eye']; hd = P[np.unique(ti)]; body = P[:13380]; bt = cKDTree(body)
@@ -282,32 +318,11 @@ class Person:
                 if k: a = b0 + 2 * k; faces.append((a - 2, a - 1, a + 1, a))
         def rest(q, up):
             d, i = tree.query(q, k=3); g = ti[i]; w = 1 / (d + 1e-5); w /= w.sum(); n = (vn[g] * w[:, None]).sum(0); n /= np.linalg.norm(n); h = (q - (P[g] * w[:, None]).sum(0)) @ n; return q + n * (up - h), n
-        # under the locks lies a thin cap with the same picture of hair, so no skin shines through
-        num = {}; rimmed = []
-        for a, b, d in s.head_tri:
-            if min(float(s.capw[a]), float(s.capw[b]), float(s.capw[d])) < .62:
-                ws = [float(s.capw[v]) for v in (a, b, d)]
-                if max(ws) >= .62: rimmed.append(((a, b, d), ws))
-                continue
-            for v in (a, b, d):
-                if v not in num:
-                    q = P[v] + vn[v] * .0028; an = math.atan2(q[0], q[1] - mid[1]); num[v] = len(verts); verts.append(q); nor.append(vn[v]); uvs.append(((.5 + .30 * math.sin(an * 9)) / 4, .06 + .30 * float(np.clip((q[2] - c) / H, 0, 1)))); shade.append(.8)
-            faces.append((num[a], num[b], num[d]))
-        for t_, ws in rimmed:                                                               # triangles on the border are cut exactly where the hair ends
-            poly = []
-            for k in range(3):
-                a, b = t_[k], t_[(k + 1) % 3]; wa, wb = ws[k], ws[(k + 1) % 3]
-                if wa >= .62: poly.append((P[a], vn[a], .0028))
-                if (wa >= .62) != (wb >= .62): f = (.62 - wa) / (wb - wa); poly.append((P[a] + (P[b] - P[a]) * f, vn[a] + (vn[b] - vn[a]) * f, .0006))
-            ids = []
-            for q0, n0, up in poly:
-                q = q0 + n0 * up; an = math.atan2(q[0], q[1] - mid[1]); ids.append(len(verts)); verts.append(q); nor.append(n0); uvs.append(((.5 + .30 * math.sin(an * 9)) / 4, .06 + .30 * float(np.clip((q[2] - c) / H, 0, 1)))); shade.append(.8)
-            for k in range(1, len(ids) - 1): faces.append((ids[0], ids[k], ids[k + 1]))
-        s.hair_cap = len(faces)
+        s.cap(vn, P, mid, out)
         more = []
         for p, n in roots:                                                                # the top and the parting are thick, no scalp shines through
             if (p[2] - c) / H > .74:
-                for _ in range(4 if abs(p[0]) < .022 else 1):
+                for _ in range(7 if abs(p[0]) < .022 else 2):
                     q, m = rest(p + np.array([r.normal(0, .009), r.normal(0, .014), 0]), .0022)
                     if float(s.hairline(q[None])[0]) > .35: more.append((q, m))
         roots = sorted(roots + more, key=lambda a: a[0][2])
