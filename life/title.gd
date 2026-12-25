@@ -4,10 +4,14 @@ extends Control
 ## New people see the road of their career before the first ball. Whoever comes back is home after a moment.
 
 signal go(new_career: bool)
+signal players
 
 var sounds: Sounds
 var _picture: TextureRect
 var _dark: ColorRect
+var _alive: Control                       # flags of paper, flashes among the people, a ball that rolls to his feet
+var _where: Label                         # which part comes next
+var _who: Button                          # another player
 var _road: Road
 var _head: Label
 var _small: Label
@@ -31,6 +35,11 @@ func _ready() -> void:
 	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_picture.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_picture)
+	_alive = Control.new()
+	_alive.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_alive.mouse_filter = MOUSE_FILTER_IGNORE
+	_alive.draw.connect(_draw_alive)
+	add_child(_alive)
 	_dark = ColorRect.new()
 	_dark.color = Color(0.01, 0.03, 0.09, 0.0)
 	_dark.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -47,12 +56,24 @@ func _ready() -> void:
 		l.visible = false
 		l.add_theme_constant_override("line_spacing", -6)
 		add_child(l)
-	_hint = Ui.label(Words.say("tap_start"), 23, true, Color("#3A2300"))
+	_hint = Ui.label(Words.say("tap_start"), 24, true, Color("#3A2300"))
 	_hint.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_hint.add_theme_stylebox_override("normal", Ui.box(Ui.GOLD, 23, Vector4(10, 2, 10, 2)))
 	add_child(_hint)
+	_where = Ui.label("", 19, true, Color.WHITE)
+	_where.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_where.add_theme_color_override("font_outline_color", Color(0, 0.02, 0.06, 0.8))
+	_where.add_theme_constant_override("outline_size", 7)
+	add_child(_where)
+	_who = Ui.big(Words.say("players"), 2, 16)
+	_who.pressed.connect(func() -> void:
+		_t = 0.5
+		_stay = true
+		_hint.visible = true
+		players.emit())
+	add_child(_who)
 	_button = Ui.big(Words.say("start_career"), 0, 25)
 	_button.visible = false
 	_button.pressed.connect(_leave)
@@ -68,6 +89,10 @@ func open(new_career: bool, stay := false) -> void:
 	_t = 0.0
 	_picture.texture = load("res://look/story/title.jpg")
 	_hint.visible = new_career or stay
+	var i := Career.next()
+	_where.text = Words.say("episode") % (i + 1) + ": " + Career.matches()[i].name if Career.stars(Career.matches()[i].id) == 0 else Words.say("story_end")
+	_where.visible = not new_career
+	_who.visible = true
 	visible = true
 	sounds.song("final", -8.0)
 	_layout()
@@ -84,6 +109,10 @@ func _layout() -> void:
 	_line.size = Vector2(size.x - 8, 0)
 	_hint.position = Vector2(size.x * 0.5 - 100, size.y - 66)
 	_hint.size = Vector2(200, 46)
+	_where.position = Vector2(10, size.y - 106)
+	_where.size = Vector2(size.x - 20, 0)
+	_who.size = Vector2(0, 44)
+	_who.position = Vector2(size.x - _who.get_combined_minimum_size().x - 10, size.y * 0.74)
 	_button.size = Vector2(size.x - 40, 70)
 	_button.position = Vector2(20, size.y - 104)
 	var top := notch + 142.0
@@ -97,7 +126,10 @@ func _process(dt: float) -> void:
 		return
 	_t += dt
 	_picture.scale = Vector2.ONE * (1.0 + 0.035 * smoothstep(0.4, 9.0, _t))      # the eye comes slowly nearer
-	_hint.modulate.a = smoothstep(0.7, 1.1, _t) * (0.86 + 0.14 * sin(_t * 3.4)) if _step == 0 else 0.0
+	_hint.modulate.a = smoothstep(0.7, 1.1, _t) * (0.80 + 0.20 * sin(_t * 2.2)) if _step == 0 else 0.0
+	_where.modulate.a = smoothstep(0.3, 0.7, _t) if _step == 0 else 0.0
+	_who.visible = _step == 0
+	_alive.queue_redraw()
 	if _step == 0 and not _new and not _stay and _t > 1.5:
 		_leave()
 	if _step == 1:
@@ -111,6 +143,43 @@ func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
 		tap()
+
+
+func _draw_alive() -> void:
+	if _step == 2:
+		return
+	var w := size.x
+	var h := size.y
+	var on := 1.0 if _step == 0 else 0.35
+	# Paper falls slowly and turns.
+	for i in 26:
+		var z := 0.5 + fmod(i * 0.618, 1.0)
+		var y := fmod(i * 0.381 + _t * 0.050 * z, 1.0)
+		var x := fmod(i * 0.731, 1.0) * w + 16.0 * sin(_t * 0.9 * z + i)
+		var c: Color = [Ui.GOLD, Ui.TEAL, Color.WHITE][i % 3]
+		_alive.draw_set_transform(Vector2(x, h * (0.30 + 0.70 * y)), _t * (0.7 + 0.5 * z) + i, Vector2(1.0, absf(sin(_t * 2.1 * z + i)) + 0.15))
+		_alive.draw_rect(Rect2(-3.0 * z, -4.6 * z, 6.0 * z, 9.2 * z), Color(c, 0.75 * on * sin(PI * y)))
+	_alive.draw_set_transform(Vector2())
+	# Somebody takes a picture up there.
+	for i in 9:
+		var u := fmod(_t * 0.7 + i * 0.37, 1.0)
+		if u < 0.10:
+			var p := Vector2(fmod(i * 0.419 + floorf(_t * 0.7 + i * 0.37) * 0.233, 1.0) * w, h * (0.52 + 0.12 * fmod(i * 0.77, 1.0)))
+			var a := sin(u / 0.10 * PI) * on
+			for q in 3:
+				_alive.draw_circle(p, 3.0 + q * 4.0, Color(1, 1, 1, a * (0.55 - q * 0.17)), true, -1.0, true)
+	if _step == 0:
+		# The ball rolls in and lies down beside his shoe.
+		var k := 1.0 - pow(1.0 - clampf((_t - 0.25) / 1.5, 0.0, 1.0), 2.6)
+		var r := w * 0.022
+		var p := Vector2(lerpf(-20.0, w * 0.87, k), h * 0.930)
+		_alive.draw_set_transform(p + Vector2(0, r * 0.95), 0.0, Vector2(1.0, 0.25))
+		_alive.draw_circle(Vector2(), r * 1.25, Color(0, 0.05, 0, 0.45), true, -1.0, true)
+		_alive.draw_set_transform(p, k * (w * 0.87 + 20.0) / r)
+		_alive.draw_circle(Vector2(), r, Color("#D9E24A"), true, -1.0, true)
+		_alive.draw_arc(Vector2(-r * 1.1, 0), r * 0.95, -0.8, 0.8, 12, Color.WHITE, 1.4, true)
+		_alive.draw_arc(Vector2(r * 1.1, 0), r * 0.95, PI - 0.8, PI + 0.8, 12, Color.WHITE, 1.4, true)
+		_alive.draw_set_transform(Vector2())
 
 
 func tap() -> void:

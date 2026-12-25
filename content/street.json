@@ -182,91 +182,106 @@
    "id": "t_bablu",
    "after": 1,
    "who": "bablu",
-   "title": "The map of the street"
+   "title": "The map of the street",
+   "why": "Bablu drew something"
   },
   {
    "id": "t_golu",
    "after": 2,
    "who": "sunny",
-   "title": "Why Golu bowls so slowly"
+   "title": "Why Golu bowls so slowly",
+   "why": "Golu looks proud"
   },
   {
    "id": "t_mother",
    "after": 3,
    "who": "mother",
-   "title": "Eleven boxes"
+   "title": "Eleven boxes",
+   "why": "Mother found a box"
   },
   {
    "id": "t_tara",
    "after": 4,
    "who": "girl",
-   "title": "The hole in the wall"
+   "title": "The hole in the wall",
+   "why": "Tara waits at the wall"
   },
   {
    "id": "t_das",
    "after": 5,
    "who": "uncle",
-   "title": "The eye"
+   "title": "The eye",
+   "why": "Uncle Das is silent"
   },
   {
    "id": "t_rafi",
    "after": 6,
    "who": "rafi",
-   "title": "Six in the morning"
+   "title": "Six in the morning",
+   "why": "Rafi looks angry"
   },
   {
    "id": "t_asha",
    "after": 6,
    "who": "sister",
-   "title": "The list of small lies"
+   "title": "The list of small lies",
+   "why": "Asha hides a page"
   },
   {
    "id": "t_father",
    "after": 7,
    "who": "father",
-   "title": "Too many onions"
+   "title": "Too many onions",
+   "why": "Father has too many onions"
   },
   {
    "id": "t_chotu",
    "after": 8,
    "who": "small",
-   "title": "The captain"
+   "title": "The captain",
+   "why": "Chotu gives orders"
   },
   {
    "id": "t_neel",
    "after": 9,
    "who": "neel",
-   "title": "Clean shoes"
+   "title": "Clean shoes",
+   "why": "Neel has dirty shoes"
   },
   {
    "id": "t_mother2",
    "after": 10,
    "who": "mother",
-   "title": "The boy with the shoes"
+   "title": "The boy with the shoes",
+   "why": "Mother smiles at a photo"
   },
   {
    "id": "t_imran",
    "after": 10,
    "who": "boy",
-   "title": "A long talk with Imran"
+   "title": "A long talk with Imran",
+   "why": "Imran wants to say a word"
   },
   {
    "id": "t_coach",
    "after": 11,
    "who": "coach",
-   "title": "The platform"
+   "title": "The platform",
+   "why": "Coach Rana came without his book"
   },
   {
    "id": "t_bag",
    "after": 12,
    "who": "bablu",
-   "title": "Two bags"
+   "title": "Two bags",
+   "why": "Bablu packs a bag"
   },
   {
    "id": "t_stamp",
    "after": 12,
    "who": "sister",
-   "title": "The stamp"
+   "title": "The stamp",
+   "why": "Asha holds a stamp"
   }
  ],
  "title": "One bat, two names",
@@ -5784,11 +5799,15 @@
    "name": "The taped bat",
    "line": "Old, but it is yours.",
    "cost": 0,
-   "wood": "#F0D2A0",
+   "wood": "#D3AC74",
    "tape": "#3E3557",
    "tape2": "#D9CDBE",
    "timing": 0.0,
-   "power": 0.0
+   "power": 0.0,
+   "edge": 1.0,
+   "way": 1.0,
+   "tone": 1.0,
+   "wrap": "#1B1A22"
   },
   {
    "id": "light",
@@ -5799,7 +5818,10 @@
    "tape": "#1F8A86",
    "tape2": "#F2EFE6",
    "timing": 0.1,
-   "power": -0.02
+   "power": -0.02,
+   "edge": 0.72,
+   "way": 1.1,
+   "tone": 1.12
   },
   {
    "id": "heavy",
@@ -5810,7 +5832,10 @@
    "tape": "#A82E24",
    "tape2": "#2A2228",
    "timing": -0.05,
-   "power": 0.2
+   "power": 0.2,
+   "edge": 1.35,
+   "way": 0.88,
+   "tone": 0.86
   },
   {
    "id": "club",
@@ -5821,7 +5846,203 @@
    "tape": "#1C2C52",
    "tape2": "#E0B24A",
    "timing": 0.1,
-   "power": 0.12
+   "power": 0.12,
+   "edge": 1.12,
+   "way": 1.03,
+   "tone": 1.05,
+   "mark": "#B3261E"
+  },
+  {
+   "id": "star",
+   "name": "The street's own",
+   "line": "Nine stars painted it. It plays like the taped one.",
+   "stars": 9,
+   "cost": 0,
+   "wood": "#EBCB97",
+   "tape": "#C23B2C",
+   "tape2": "#F3D36B",
+   "timing": 0.02,
+   "power": 0.02,
+   "edge": 1.0,
+   "way": 1.0,
+   "tone": 1.02,
+   "mark": "#1F8A86"
+  },
+  {
+   "id": "gold",
+   "name": "The golden one",
+   "line": "Thirty stars. Nobody else on this street has it.",
+   "stars": 30,
+   "cost": 0,
+   "wood": "#F2C14E",
+   "tape": "#2A2228",
+   "tape2": "#FFF0B8",
+   "timing": 0.11,
+   "power": 0.13,
+   "edge": 1.12,
+   "way": 1.03,
+   "tone": 1.08,
+   "mark": "#7A2B1C"
+  }
+ ],
+ "shop": [
+  {
+   "id": "grip_red",
+   "kind": "grip",
+   "name": "Red grip",
+   "line": "New rubber for the handle.",
+   "cost": 80,
+   "colour": "#C23B2C"
+  },
+  {
+   "id": "grip_teal",
+   "kind": "grip",
+   "name": "Teal grip",
+   "line": "New rubber for the handle.",
+   "cost": 80,
+   "colour": "#159E9A"
+  },
+  {
+   "id": "grip_white",
+   "kind": "grip",
+   "name": "White grip",
+   "line": "Stays white for one day.",
+   "cost": 120,
+   "colour": "#EFEBDD"
+  },
+  {
+   "id": "mark_kite",
+   "kind": "mark",
+   "name": "Kite sticker",
+   "line": "Bablu cut it out of a kite.",
+   "cost": 100,
+   "colour": "#E0532F"
+  },
+  {
+   "id": "mark_sparrow",
+   "kind": "mark",
+   "name": "Sparrow sticker",
+   "line": "Small and quick.",
+   "cost": 150,
+   "colour": "#5E4632"
+  },
+  {
+   "id": "mark_14",
+   "kind": "mark",
+   "name": "The number 14",
+   "line": "Painted by Asha.",
+   "cost": 200,
+   "colour": "#1C2C52"
+  },
+  {
+   "id": "book_new",
+   "kind": "room",
+   "name": "A new notebook",
+   "line": "For Asha. The old one is nearly full.",
+   "cost": 120,
+   "who": "asha",
+   "icon": "book"
+  },
+  {
+   "id": "pens",
+   "kind": "room",
+   "name": "Six colored pens",
+   "line": "For Asha. Now the diary has pictures.",
+   "cost": 180,
+   "who": "asha",
+   "icon": "star"
+  },
+  {
+   "id": "lamp",
+   "kind": "room",
+   "name": "A lamp for the roof",
+   "line": "So nobody has to write in the dark.",
+   "cost": 260,
+   "who": "asha",
+   "icon": "flame"
+  },
+  {
+   "id": "kettle",
+   "kind": "room",
+   "name": "A new kettle",
+   "line": "For Uncle Das. It whistles higher than he does.",
+   "cost": 320,
+   "who": "das",
+   "icon": "cup"
+  }
+ ],
+ "shelf": [
+  {
+   "after": 1,
+   "icon": "bat",
+   "name": "A piece of purple tape",
+   "line": "It came off the bat on the first day."
+  },
+  {
+   "after": 2,
+   "icon": "wall",
+   "name": "Red glass",
+   "line": "From Uncle's window. He gave it to you himself."
+  },
+  {
+   "after": 3,
+   "icon": "chest",
+   "name": "A coin from the jar",
+   "line": "The jar for broken windows. This one is yours."
+  },
+  {
+   "after": 4,
+   "icon": "wall",
+   "name": "A door hinge",
+   "line": "The door batted fifteen balls. Then it went to the stove."
+  },
+  {
+   "after": 5,
+   "icon": "book",
+   "name": "A page with one word",
+   "line": "Coach Rana wrote it: \"Hm.\""
+  },
+  {
+   "after": 6,
+   "icon": "shoe",
+   "name": "A white shoelace",
+   "line": "Neel had two. Now he has one."
+  },
+  {
+   "after": 7,
+   "icon": "ball",
+   "name": "An onion skin",
+   "line": "It still makes Bablu cry."
+  },
+  {
+   "after": 8,
+   "icon": "ball",
+   "name": "A dry lump of mud",
+   "line": "The ball sat in it. Golu signed it."
+  },
+  {
+   "after": 9,
+   "icon": "star",
+   "name": "A chalk line on paper",
+   "line": "Imran drew it. He said four words that day."
+  },
+  {
+   "after": 10,
+   "icon": "tin",
+   "name": "A sparrow's feather",
+   "line": "Father found it. He said nothing and gave it to you."
+  },
+  {
+   "after": 11,
+   "icon": "book",
+   "name": "A red ribbon",
+   "line": "It held eleven letters together."
+  },
+  {
+   "after": 12,
+   "icon": "medal",
+   "name": "Ticket, seat 14",
+   "line": "One way. Not valid after this day."
   }
  ]
 }

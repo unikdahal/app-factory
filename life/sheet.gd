@@ -8,6 +8,8 @@ var _scroll: ScrollContainer
 var _list: VBoxContainer
 var _taps := 0
 var _test := false
+var _page := ""                           # "", "about", "new"
+var _closing := false
 var _frames: Label
 const RANGES := {
 	"perfect": [8, 40, 1], "good": [40, 140, 2], "edge": [80, 220, 2], "window_easy": [0.7, 2.0, 0.05], "turn": [0, 0.6, 0.02],
@@ -27,7 +29,7 @@ func _ready() -> void:
 			close())
 	add_child(dim)
 	_panel = PanelContainer.new()
-	var s := Ui.box(Ui.PAPER, 28, Vector4(20, 14, 20, 0))
+	var s := Ui.panel(Ui.PANEL, 28, Vector4(18, 14, 18, 0))
 	s.corner_radius_bottom_left = 0
 	s.corner_radius_bottom_right = 0
 	_panel.add_theme_stylebox_override("panel", s)
@@ -55,9 +57,10 @@ func _ready() -> void:
 
 
 func _layout() -> void:
-	var h := minf(size.y - 60.0, 700.0)
-	_panel.position = Vector2(0, size.y - h)
-	_panel.size = Vector2(size.x, h)
+	var h := minf(size.y - 60.0, 740.0)
+	var w := minf(size.x, 560.0)
+	_panel.position = Vector2((size.x - w) * 0.5, size.y - h)
+	_panel.size = Vector2(w, h)
 
 
 func open() -> void:
@@ -75,12 +78,28 @@ func open() -> void:
 
 
 func close() -> void:
-	visible = false
+	if not visible or _closing:
+		return
+	_page = ""
 	Store.save()
 	main.take_settings()
-	main.over.paused = main.stage.on
-	if not main.stage.on:
-		main.over.again()
+	var after := func() -> void:
+		visible = false
+		_closing = false
+		main.over.paused = main.stage.on
+		if not main.stage.on:
+			main.over.again()
+	if main.over.calm or Clock.fixed:
+		after.call()
+		return
+	# It goes the way it came.
+	_closing = true
+	var t := create_tween().set_parallel()
+	t.tween_property(_panel, "position:y", _panel.position.y + 90.0, 0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	t.tween_property(_panel, "modulate:a", 0.0, 0.15)
+	t.chain().tween_callback(func() -> void:
+		_panel.modulate.a = 1.0
+		after.call())
 
 
 func _keep(key: String, value: Variant) -> void:
@@ -114,6 +133,41 @@ func _switch(text: String, key: String, on: bool, line := "") -> void:
 		_list.add_child(Ui.label(line, 16, false, Ui.MUTED))
 
 
+## Three steps from silent to loud, with a thumb that is easy to catch.
+func _slider(text: String, key: String, sample: String) -> void:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	var l := Ui.label(text, 17, false)
+	l.custom_minimum_size.x = 118
+	l.size_flags_vertical = SIZE_SHRINK_CENTER
+	h.add_child(l)
+	var s := HSlider.new()
+	s.min_value = 0.0
+	s.max_value = 1.0
+	s.step = 0.05
+	s.value = float(Store.fetch("loud_" + key, 1.0))
+	s.custom_minimum_size = Vector2(0, 46)
+	s.size_flags_horizontal = SIZE_EXPAND_FILL
+	s.accessibility_name = text
+	s.value_changed.connect(func(v: float) -> void:
+		Store.put("loud_" + key, v)
+		Sounds.loud(key, v))
+	s.drag_ended.connect(func(_c: bool) -> void:
+		if sample != "":
+			main.sounds.play(sample, -6.0))
+	h.add_child(s)
+	_list.add_child(h)
+
+
+func _more(text: String, page: String) -> void:
+	var b := Ui.button(text)
+	b.pressed.connect(func() -> void:
+		_page = page
+		_scroll.scroll_vertical = 0
+		_fill())
+	_list.add_child(b)
+
+
 func _fill() -> void:
 	for c in _list.get_children():
 		c.queue_free()
@@ -121,12 +175,17 @@ func _fill() -> void:
 	if _test:
 		_fill_test()
 		return
+	if _page != "":
+		_fill_page()
+		return
 	if not main.stage.on and not main.over.opening:
-		var out := Ui.big(Words.say("go_home"), 0, 19)
+		var out := Ui.big(Words.say("go_home" if not over.plan.is_empty() else "go_home_practice"), 0, 19)
 		out.pressed.connect(func() -> void:
 			visible = false
 			main.leave_pitch())
 		_list.add_child(out)
+		if over.plan.is_empty() and over.drill.is_empty():
+			_fill_practice()
 	var lines := ["control_flick_line", "control_hold_line", "control_easy_line"]
 	_head(Words.say("control"))
 	var about := Ui.label(Words.say(lines[over.thumb.mode]), 16, false, Ui.MUTED)
@@ -137,31 +196,81 @@ func _fill() -> void:
 	_switch(Words.say("aid"), "aid", over.aid, Words.say("aid_line"))
 	_head(Words.say("hand"))
 	_list.add_child(Ui.choice([Words.say("right"), Words.say("left_hand")], 0 if over.view.hand > 0.0 else 1, func(i: int) -> void: _keep("hand", 1.0 if i == 0 else -1.0)))
-	_head(Words.say("help"), Words.say("help_line"))
+	_head(Words.say("help"))
+	var helps := ["help_me_line", "normal_line", "hard_line"]
+	var help_ := Ui.label(Words.say(helps[over.fit.help_mode]), 16, false, Ui.MUTED)
 	_list.add_child(Ui.choice([Words.say("help_me"), Words.say("normal"), Words.say("hard")], over.fit.help_mode, func(i: int) -> void:
 		over.fit.help_mode = i
 		over.fit.settle(22.0)
+		help_.text = Words.say(helps[i])
 		_keep("fit", over.fit.save())))
-	_head(Words.say("timing_fit"), Words.say("timing_fit_line") % roundi(over.fit.used()))
+	_list.add_child(help_)
+	# What the game has learned about the thumb, in words.
+	var ms := roundi(over.fit.used())
+	_head(Words.say("timing_fit"), Words.say("fit_off" if not over.fit.on else "fit_new" if over.fit.errors.size() < 6 else "fit_good" if absi(ms) < 6 else "fit_late" if ms > 0 else "fit_early"))
+	var bar := Control.new()
+	bar.custom_minimum_size = Vector2(0, 34)
+	bar.mouse_filter = MOUSE_FILTER_IGNORE
+	bar.draw.connect(func() -> void:
+		var o := Vector2(bar.size.x * 0.5, 14)
+		var w := bar.size.x * 0.40
+		bar.draw_line(o - Vector2(w, 0), o + Vector2(w, 0), Color(1, 1, 1, 0.30), 4.0, true)
+		for e: float in over.fit.errors:
+			bar.draw_circle(o + Vector2(clampf(e / 90.0, -1.0, 1.0) * w, 0), 4.0, Color(Ui.TEAL, 0.55), true, -1.0, true)
+		bar.draw_line(o + Vector2(clampf(over.fit.used() / 90.0, -1.0, 1.0) * w, -11), o + Vector2(clampf(over.fit.used() / 90.0, -1.0, 1.0) * w, 11), Ui.GOLD, 4.0, true)
+		var f := Ui.font()
+		bar.draw_string(f, Vector2(0, 32), Words.say("early"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Ui.MUTED)
+		bar.draw_string(f, Vector2(bar.size.x - f.get_string_size(Words.say("late"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x, 32), Words.say("late"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Ui.MUTED))
+	_list.add_child(bar)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	var on := Ui.button(("✓  " if over.fit.on else "–  ") + Words.say("timing_fit"))
 	on.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	on.pressed.connect(func() -> void:
 		over.fit.on = not over.fit.on
-		on.text = ("✓  " if over.fit.on else "–  ") + Words.say("timing_fit")
-		_keep("fit", over.fit.save()))
-	row.add_child(on)
-	var back := Ui.button(Words.say("reset"))
-	back.pressed.connect(func() -> void:
-		over.fit.reset()
 		_keep("fit", over.fit.save())
 		_fill())
-	row.add_child(back)
+	row.add_child(on)
+	if main.stage.on:
+		var ten := Ui.button(Words.say("fit_test"))
+		ten.pressed.connect(func() -> void:
+			visible = false
+			main.home.drill.emit("timing"))
+		row.add_child(ten)
 	_list.add_child(row)
-	_switch(Words.say("sound"), "sound", main.sounds.on)
+	var back := Ui.button(Words.say("reset"))
+	back.pressed.connect(func() -> void:
+		main.ask.open(Words.say("reset_ask"), Words.say("reset_line"), Words.say("no"), Words.say("yes"), func() -> void:
+			over.fit.reset()
+			_keep("fit", over.fit.save())
+			_fill()))
+	_list.add_child(back)
+	_head(Words.say("sound"))
+	_switch(Words.say("sound_on"), "sound", main.sounds.on)
+	_slider(Words.say("loud_music"), "music", "")
+	_slider(Words.say("loud_street"), "street", "clap")
+	_slider(Words.say("loud_play"), "play", "bat_good")
+	if Phone.other_music():
+		_list.add_child(Ui.label(Words.say("other_music"), 16, false, Ui.MUTED))
+	_head(Words.say("motion"))
 	_switch(Words.say("vibration"), "vibration", over.vibrate)
 	_switch(Words.say("calm"), "calm", over.calm, Words.say("calm_line"))
+	if Words.languages().size() > 1:
+		_head(Words.say("language"))
+		var all := Words.languages()
+		_list.add_child(Ui.choice(all.map(func(l: String) -> String: return Words.name_of(l)), all.find(Words.now()), func(i: int) -> void:
+			_keep("language", all[i])
+			Words.take(all[i])
+			_fill()))
+	_head(Words.say("more"))
+	if main.stage.on:
+		var who := Ui.button(Words.say("players"))
+		who.pressed.connect(func() -> void:
+			close()
+			main.players.open())
+		_list.add_child(who)
+	_more(Words.say("whats_new"), "new")
+	_more(Words.say("about"), "about")
 	var v := Ui.button(Words.say("version") % ProjectSettings.get_setting("application/config/version"))
 	v.pressed.connect(func() -> void:
 		_taps += 1
@@ -169,6 +278,56 @@ func _fill() -> void:
 			_test = true
 			_fill())
 	_list.add_child(v)
+	_list.add_child(_gap(28))
+
+
+## In practice one may wish: which ball, how long, how fast the world goes, and what time of the day it is.
+func _fill_practice() -> void:
+	var over: OverPlay = main.over
+	_head(Words.say("practice"), Words.say("practice_line"))
+	var kinds := [-1, BallRule.Kind.STRAIGHT, BallRule.Kind.IN, BallRule.Kind.AWAY, BallRule.Kind.SLOWER]
+	_list.add_child(Ui.choice([Words.say("any"), Words.say("ball_straight"), Words.say("ball_in"), Words.say("ball_away"), Words.say("ball_slow")], maxi(0, kinds.find(int(over.wish.get("kind", -1)))), func(i: int) -> void:
+		over.wish.kind = kinds[i]
+		main.sounds.play("tap", -6.0)))
+	var longs := [-1, BallRule.Length.FULL, BallRule.Length.GOOD, BallRule.Length.SHORT]
+	_list.add_child(Ui.choice([Words.say("any"), Words.say("ball_full"), Words.say("ball_good"), Words.say("ball_short")], maxi(0, longs.find(int(over.wish.get("length", -1)))), func(i: int) -> void:
+		over.wish.length = longs[i]
+		main.sounds.play("tap", -6.0)))
+	_list.add_child(Ui.choice([Words.say("speed_normal"), Words.say("speed_slow")], int(over.wish.get("slow", false)), func(i: int) -> void:
+		over.wish.slow = i == 1
+		main.sounds.play("tap", -6.0)))
+	if Career.all_stars() >= 18:
+		var hours := ["morning", "day", "gold", "dusk", "night"]
+		_list.add_child(Ui.choice(hours.map(func(h: String) -> String: return Words.say("hour_" + h)), hours.find(Hours.now), func(i: int) -> void:
+			Store.put("practice_hour", hours[i])
+			Hours.set_to(hours[i])
+			main.sounds.play("tap", -6.0)))
+
+
+## What is new, who made what, and what happens with your data: nothing.
+func _fill_page() -> void:
+	var back := Ui.big(Words.say("back"), 1, 18)
+	back.pressed.connect(func() -> void:
+		_page = ""
+		_fill())
+	_list.add_child(back)
+	if _page == "new":
+		_head(Words.say("whats_new"))
+		for i in range(1, 9):
+			var k := "new_%d" % i
+			if Words.has(k):
+				_list.add_child(Ui.label("·  " + Words.say(k), 17))
+		return
+	_head(Words.say("about_data"))
+	for k: String in ["about_data_1", "about_data_2", "about_data_3"]:
+		_list.add_child(Ui.label(Words.say(k), 17))
+	_head(Words.say("about_made"))
+	_list.add_child(Ui.label(Words.say("about_made_1"), 17))
+	_list.add_child(Ui.label(Words.say("about_made_2"), 17))
+	_head(Words.say("about_parts"))
+	_list.add_child(Ui.label(FileAccess.get_file_as_string("res://content/parts.txt"), 15, false, Ui.MUTED))
+	var engine := Ui.label(Engine.get_license_text(), 13, false, Ui.MUTED)
+	_list.add_child(engine)
 	_list.add_child(_gap(28))
 
 

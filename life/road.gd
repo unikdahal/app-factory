@@ -11,6 +11,7 @@ var at := 0                               # the step you are on
 var grown := 1.0                          # 0 only the street is lit, 1 the whole way to the cup
 var gap := 74.0
 var _t := 0.0
+var _me: Texture2D
 
 
 static func text(i: int) -> String:
@@ -44,6 +45,7 @@ func _draw() -> void:
 		var lit := i <= reach
 		var done_ := i < at
 		draw_line(way[k], way[k + 1], Color(Ui.GOLD, 1.0 if done_ else 0.75) if lit else Color(1, 1, 1, 0.16), 5.0 if done_ else 3.5, true)
+	_ground(way)
 	var f := Ui.font(true)
 	var g := Ui.font()
 	for i in n:
@@ -60,7 +62,14 @@ func _draw() -> void:
 		draw_circle(p, r, ground, true, -1.0, true)
 		if not here and not (last and lit):
 			draw_arc(p, r - 1.5, 0, TAU, 40, Color(Ui.GOLD, 0.8) if lit else Color(1, 1, 1, 0.18), 1.8, true)
-		Draw.paint(self, STEPS[i], p, r * 0.56, Color("#3A2300") if here or i < at or (last and lit) else Color(1, 1, 1, 0.92 if lit else 0.45))
+		if here:
+			# You yourself walk on it.
+			if _me == null:
+				_me = load("res://look/people/you_face.png")
+			draw_circle(p, r - 3.0, Color("#22396B"), true, -1.0, true)
+			draw_texture_rect(_me, Rect2(p - Vector2.ONE * (r - 3.0), Vector2.ONE * (r - 3.0) * 2.0), false)
+		if not here:
+			Draw.paint(self, STEPS[i], p, r * 0.56, Color("#3A2300") if here or i < at or (last and lit) else Color(1, 1, 1, 0.92 if lit else 0.45))
 		var x := 122.0
 		var a := 1.0 if lit else 0.45
 		var name_ := text(i)
@@ -73,9 +82,33 @@ func _draw() -> void:
 		if here:
 			var w := f.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 			var t: String = Words.say("you_are_here")
-			var tw := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-			draw_style_box(Ui.box(Ui.TEAL, 9, Vector4()), Rect2(x + w + 10, p.y - 19, tw + 16, 20))
-			draw_string(f, Vector2(x + w + 18, p.y - 4), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#04211E"))
+			var tw := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			draw_style_box(Ui.box(Ui.TEAL, 9, Vector4()), Rect2(x + w + 10, p.y - 21, tw + 16, 23))
+			draw_string(f, Vector2(x + w + 18, p.y - 4), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#04211E"))
+
+
+## What stands beside the way: houses at the bottom, then a gate, trees, lights, and stands at the top.
+func _ground(way: PackedVector2Array) -> void:
+	var c := Color(1, 1, 1, 0.07)
+	var at_ := func(i: float) -> Vector2: return way[clampi(roundi(i / (STEPS.size() - 1) * 96.0), 0, 96)]
+	var p: Vector2 = at_.call(0.45)
+	for q: Array in [[-58, 8, 24, 26], [-34, 14, 18, 20]]:
+		draw_rect(Rect2(p.x + q[0], p.y - q[3] + q[1], q[2], q[3]), c)
+		draw_colored_polygon(PackedVector2Array([Vector2(p.x + q[0] - 3, p.y - q[3] + q[1]), Vector2(p.x + q[0] + q[2] * 0.5, p.y - q[3] + q[1] - 11), Vector2(p.x + q[0] + q[2] + 3, p.y - q[3] + q[1])]), c)
+	p = at_.call(1.5)
+	for i in 5:
+		draw_line(Vector2(p.x + 22 + i * 6, p.y + 10), Vector2(p.x + 22 + i * 6, p.y - 8 - 6.0 * sin(PI * i / 4.0)), c, 2.0, true)
+	for i: float in [2.45, 2.62, 3.5]:
+		p = at_.call(i)
+		draw_circle(p + Vector2(-44, -6), 11, c, true, -1.0, true)
+		draw_line(p + Vector2(-44, 4), p + Vector2(-44, 16), c, 3.0, true)
+	p = at_.call(4.5)
+	for m: float in [-46.0, 34.0]:
+		draw_line(p + Vector2(m, 22), p + Vector2(m, -14), c, 2.4, true)
+		draw_rect(Rect2(p + Vector2(m - 8, -22), Vector2(16, 9)), Color(1, 0.93, 0.6, 0.20))
+	p = at_.call(5.5)
+	for i in 4:
+		draw_arc(p + Vector2(0, 20), 40.0 + i * 7.0, PI * 1.05, PI * 1.32, 12, c, 3.0, true)
 
 
 ## A thin strip for small places: seven points, the cup at the end.

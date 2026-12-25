@@ -61,6 +61,7 @@ func build() -> void:
 	sway.extra_cull_margin = 1.0
 
 	batter = _person("you", true)
+	_you = batter
 	bat = MeshInstance3D.new()
 	bat.mesh = Things.bat()
 	bat.material_override = Things.material()
@@ -208,6 +209,7 @@ func cast_match(vs: String, runs: String, guest: String, second := "") -> void:
 
 
 var _ball_mat: ShaderMaterial
+var _you: Rig
 
 
 ## 0 is the street's old tennis ball, 1 the same with white tape around it: the second bowler brings his own.
@@ -216,12 +218,65 @@ func ball_is(which: int) -> void:
 	_ball_mat.set_shader_parameter("gloss", 0.22 if which == 1 else 0.03)
 
 
+# ---- tins in the sand, for the small game
+
+var _tin_nodes: Array[MeshInstance3D] = []
+var _tin_down: Array[float] = []
+
+
+func show_tins(where: Array[float], far: float) -> void:
+	for i in maxi(where.size(), _tin_nodes.size()):
+		if i >= _tin_nodes.size():
+			_tin_nodes.append(_still(Things.tin(), Things.material()))
+			_tin_down.append(-1.0)
+		_tin_nodes[i].visible = i < where.size()
+		_tin_down[i] = -1.0
+		if i < where.size():
+			var a := deg_to_rad(where[i])
+			_tin_nodes[i].transform = Transform3D(Basis().scaled(Vector3.ONE * 1.6), Vector3(sin(a) * hand, 0, -cos(a)) * far)
+
+
+func tin_stands(i: int) -> bool:
+	return _tin_down[i] < 0.0
+
+
+func tin_at(i: int) -> Vector2:
+	return Vector2(_tin_nodes[i].position.x, _tin_nodes[i].position.z)
+
+
+func knock_tin(i: int, from: Vector3) -> void:
+	_tin_down[i] = 0.0
+	puff(_tin_nodes[i].position + Vector3(0, 0.1, 0), 0.8)
+	var way := (Vector3(from.x, 0, from.z)).normalized()
+	var t := create_tween().set_parallel()
+	var at := _tin_nodes[i].position
+	var axis := Vector3.UP.cross(way).normalized()
+	t.tween_method(func(k: float) -> void:
+		_tin_nodes[i].transform = Transform3D(Basis(axis, minf(k * 9.0, PI * 0.5 + k * 5.0)).scaled(Vector3.ONE * 1.6), at + way * k * 2.4 + Vector3(0, 0.16 * minf(k * 6.0, 1.0) + maxf(0.0, 1.2 * k - 3.4 * k * k), 0)), 0.0, 1.0, 0.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+
+
 ## The one on the ground who has this name: who plays, who is a guest, who watches. Null: not here.
 func somebody(who: String) -> Rig:
 	for r: Rig in [bowler, partner] + guests + fielders + watchers:
 		if r != null and r.who == who and r.visible:
 			return r
 	return null
+
+
+## Somebody else has the bat for a while: "you" is always the way back.
+func who_bats(who: String) -> void:
+	var to := _you if who == "you" else _from_pool(who, true)
+	if to == null or to == batter:
+		return
+	batter.visible = false
+	batter.remove_child(bat)
+	batter = to
+	batter.visible = true
+	batter.plants = false
+	batter.soft = Rig.SOFT
+	batter.add_child(bat)
+	set_hand(hand)
+	Rig.cut()
 
 
 ## Another one bowls now. Whoever bowled goes to the place in the field where the new one stood.

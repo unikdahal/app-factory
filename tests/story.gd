@@ -120,13 +120,13 @@ func run() -> void:
 					main.home.play_match.emit(i)
 		elif main.done.visible:
 			if steps % 60 == 0:
-				if main.done._help.visible:
+				if main.done.helps:
 					stats["a friend helped"] = 1
 					main.done.friend.emit()
 				else:
 					main.done.go_on.emit()
 				main.done.visible = false
-		elif o.state == OverPlay.State.FLIGHT and not played.has(o._release):
+		elif o.state == OverPlay.State.FLIGHT and not played.has(o._release) and not o.driver.is_valid():
 			# The first try of each match is given away, the second one is played as well as one can.
 			var lose: bool = int(tries.get(main._match, 9)) <= (3 if main._match == 3 else 1) and main._match >= 0
 			var at: float = o._release + o._ball["flight"] * 1000.0 - BallRule.LEAD_MS

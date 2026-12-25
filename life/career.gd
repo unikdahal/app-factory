@@ -79,6 +79,13 @@ static func ground_of(plan: Dictionary) -> Dictionary:
 	g.vary = lerpf(0.10, 0.15, far)
 	g.soft_big = lerpf(0.70, 0.62, far)
 	g.soft = lerpf(0.86, 0.80, far)
+	if trusts("bablu"):
+		g.run_s = float(g.get("run_s", 1.6)) * 0.95
+	if plan.get("hard", false):
+		# All stars are won. Now he means it.
+		g.level += 0.07
+		g.flight_ms -= 70.0
+		g.ease *= 0.92
 	# After a lost match the bowler goes easier on you. Nobody gets stuck in the story.
 	var again := mini(int(plan.get("lost", 0)), 4)
 	g.ease *= 1.0 + 0.10 * again
@@ -91,6 +98,14 @@ static func ground_of(plan: Dictionary) -> Dictionary:
 
 const HEARTS := 5
 const ALSO := {"sister": "asha", "girl": "tara", "small": "chotu", "sunny": "golu", "uncle": "das", "boy": "imran"}
+
+
+## What three hearts of somebody change in the game.
+const TRUST := {"bablu": "trust_bablu", "girl": "trust_girl", "father": "trust_father", "uncle": "trust_uncle"}
+
+
+static func trusts(who: String) -> bool:
+	return hearts(who) >= 3
 
 
 static func hearts(who: String) -> int:
@@ -136,6 +151,18 @@ static func learn_shot(name_: String) -> bool:
 	return true
 
 
+## How often, how many runs, how many perfect: for the card in the shot book.
+static func count_shot(name_: String, r: Dictionary) -> void:
+	var all: Dictionary = Store.fetch("shot_log", {})
+	var x: Array = all.get(name_, [0, 0, 0])
+	all[name_] = [int(x[0]) + 1, maxi(int(x[1]), int(r.runs)), int(x[2]) + int(r.contact == BallRule.Contact.PERFECT)]
+	Store.put("shot_log", all)
+
+
+static func shot_log(name_: String) -> Array:
+	return Store.fetch("shot_log", {}).get(name_, [0, 0, 0])
+
+
 static func matches() -> Array:
 	return book().matches
 
@@ -148,8 +175,20 @@ static func coins() -> int:
 	return int(Store.fetch("coins", 0))
 
 
-static func earn(n: int) -> void:
+## Coins come in, and one can read later where from. The last ten are kept.
+static func earn(n: int, why := "") -> void:
 	Store.put("coins", coins() + n)
+	if n <= 0 or why == "":
+		return
+	var l: Array = Store.fetch("earned", [])
+	l.push_front([n, why])
+	if l.size() > 10:
+		l.resize(10)
+	Store.put("earned", l)
+
+
+static func earned() -> Array:
+	return Store.fetch("earned", [])
 
 
 static func stars(id: String) -> int:
@@ -249,6 +288,18 @@ static func train(which: String) -> bool:
 	return true
 
 
+## What a point gives, before and after: milliseconds to both sides that are still a good hit, the speed of a clean long hit in km/h,
+## and by how many degrees a ball strays. The same numbers as in the rules.
+static func skill_gives(which: String, n: int) -> Array:
+	var t := BallRule.TUNING
+	return [n, mini(n + 1, SKILL_TOP)].map(func(k: int) -> String:
+		var x := k * 0.05
+		match which:
+			"timing": return "%d" % roundi(t.good * t.window_easy * (1.0 + t.window_skill * x))
+			"power": return "%d" % roundi((t.big_v + t.big_q + 3.5 * x) * 3.6)
+		return "%.1f" % (15.0 * (1.0 - 0.45 * x)))
+
+
 # ---- bats
 
 static func bat() -> Dictionary:
@@ -262,12 +313,58 @@ static func bat() -> Dictionary:
 ## Some matches of the story are played with something else than your own bat.
 static func bat_for(plan: Dictionary) -> Dictionary:
 	if plan.get("bat", "") == "door":
-		return {"id": "door", "wood": "#8E9B8A", "tape": "#5B4636", "tape2": "#8E9B8A", "timing": 0.0, "power": -0.04}
+		return {"id": "door", "edge": 1.25, "way": 0.85, "tone": 0.80, "wood": "#8E9B8A", "tape": "#5B4636", "tape2": "#8E9B8A", "timing": 0.0, "power": -0.04}
 	return bat()
 
 
 static func owns(id: String) -> bool:
+	for b: Dictionary in book().bats:
+		if b.id == id and b.has("stars"):
+			return all_stars() >= int(b.stars)
 	return id == "tape" or Store.fetch("bats", []).has(id)
+
+
+# ---- small things to buy. A grip and a sticker are seen on the bat, the others make somebody else happy.
+
+static func has(id: String) -> bool:
+	return Store.fetch("things", []).has(id)
+
+
+static func thing(id: String) -> Dictionary:
+	for t: Dictionary in book().shop:
+		if t.id == id:
+			return t
+	return {}
+
+
+static func wears(kind: String) -> Dictionary:
+	return thing(Store.fetch("on_" + kind, ""))
+
+
+## Buys it, or puts it on or off when it is yours already.
+static func take(t: Dictionary) -> bool:
+	if not has(t.id):
+		if coins() < int(t.cost):
+			return false
+		Store.put("coins", coins() - int(t.cost))
+		var all: Array = Store.fetch("things", [])
+		all.append(t.id)
+		Store.put("things", all)
+		if t.has("who"):
+			leave_marks({t.who: 1})
+		else:
+			Store.put("on_" + t.kind, t.id)
+		return true
+	if t.kind != "room":
+		Store.put("on_" + t.kind, "" if Store.fetch("on_" + t.kind, "") == t.id else t.id)
+	return true
+
+
+## The bat as one sees it: with the grip and the sticker he has put on.
+static func mesh_of(b: Dictionary) -> ArrayMesh:
+	var grip := wears("grip") if b.id == bat().id else {}
+	var mark := wears("mark") if b.id == bat().id else {}
+	return Things.bat(Color(b.wood), Color(grip.get("colour", b.tape)), Color(b.tape2), float(b.get("edge", 1.0)), b.get("wrap", ""), mark.get("id", "own" if b.has("mark") else ""), Color(mark.get("colour", b.get("mark", "#000000"))))
 
 
 static func take_bat(b: Dictionary) -> bool:
@@ -288,43 +385,127 @@ static func player(plan := {}) -> Dictionary:
 	return {"timing": maxf(0.0, skill("timing") * 0.05 + b.timing), "power": maxf(0.0, skill("power") * 0.05 + b.power), "placing": skill("placing") * 0.05}
 
 
-# ---- goals of the day. A missed day costs nothing.
+# ---- goals of the day and of the week. A missed day costs nothing.
+
+## [what, least, most, coins for each step of the way]. "early": won with balls left, "clean": won without an out, "leave": left a ball well.
+const GOALS := [["fours", 4, 6, 40], ["perfect", 3, 5, 50], ["wins", 1, 2, 60], ["runs", 20, 40, 40], ["sixes", 1, 3, 50], ["ones", 3, 5, 40],
+	["no_out", 1, 1, 60], ["early", 1, 1, 60], ["off", 3, 5, 40], ["leg", 3, 5, 40], ["block", 2, 3, 30], ["new_shot", 1, 1, 60]]
+const WEEK := [["wins", 6, 150], ["runs", 120, 120], ["perfect", 20, 120]]
+const CHEST := 60
+
 
 static func goals(today := "") -> Dictionary:
 	var day := today if today != "" else Time.get_date_string_from_system()
 	var g: Dictionary = Store.fetch("goals", {})
-	if String(g.get("day", "")) < day:                 # a clock that is set back brings no new goals
-		var pick := day.hash() % 3
-		g = {"day": day, "list": [
-			{"what": "fours", "need": 4 + pick, "have": 0, "coins": 40, "paid": false},
-			{"what": "perfect", "need": 3 + pick, "have": 0, "coins": 50, "paid": false},
-			{"what": "wins", "need": 1 + pick % 2, "have": 0, "coins": 60, "paid": false}]}
+	var now := Time.get_unix_time_from_system()
+	# A clock that is set back brings no new goals, and one that is set forward has to run for half a day first.
+	var run := now - float(g.get("since", 0.0)) >= 43200.0 or today != "" or not g.has("since") or Time.get_ticks_msec() < 0
+	if String(g.get("day", "")) < day and run:
+		var d := Dice.new(day.hash())
+		var all := GOALS.duplicate()
+		var list := []
+		for i in 3:
+			# One of the three is always a win, so that a match is enough for a good day.
+			var k: Array = GOALS[2] if i == 2 else all[d.pick(all.size())]
+			while i < 2 and k[0] == "wins":
+				k = all[d.pick(all.size())]
+			all.erase(k)
+			var need: int = k[1] + d.pick(k[2] - k[1] + 1)
+			list.append({"what": k[0], "need": need, "have": 0, "coins": int(k[3]) + 10 * (need - int(k[1])), "paid": false})
+		var week := _week(day)
+		var w: Dictionary = g.get("week", {})
+		if String(w.get("id", "")) != week:
+			w = {"id": week, "list": WEEK.map(func(x: Array) -> Dictionary: return {"what": x[0], "need": x[1], "have": 0, "coins": x[2], "paid": false})}
+		g = {"day": day, "since": now, "list": list, "chest": false, "best": 0, "week": w}
 		Store.put("goals", g)
 	return g
 
 
+## The Monday of the week, so that every week has its own name.
+static func _week(day: String) -> String:
+	var u := Time.get_unix_time_from_datetime_string(day + "T12:00:00")
+	var back: int = (int(Time.get_datetime_dict_from_unix_time(int(u)).weekday) + 6) % 7
+	return Time.get_date_string_from_unix_time(int(u) - back * 86400)
+
+
 static func count(what: String, n := 1) -> void:
 	var g := goals()
-	for x: Dictionary in g.list:
+	for x: Dictionary in g.list + g.get("week", {}).get("list", []):
 		if x.what == what:
 			x.have = mini(int(x.have) + n, int(x.need))
 	Store.put("goals", g)
 
 
+## One ball of a match, for all goals that count balls.
+static func count_ball(r: Dictionary) -> void:
+	count("runs", int(r.runs))
+	count("fours", int(r.four))
+	count("sixes", int(r.six))
+	count("perfect", int(r.contact == BallRule.Contact.PERFECT))
+	count("ones", int(r.runs == 1))
+	count("block", int(r.contact == BallRule.Contact.BLOCKED))
+	if r.runs > 0:
+		var a := DMath.wrap_deg(float(r.get("angle", 0.0)))
+		count("off", int(a > 12.0 and a < 150.0))
+		count("leg", int(a < -12.0 and a > -150.0))
+
+
+static func count_match(d: Dictionary, m: Dictionary) -> void:
+	if d.won:
+		count("wins")
+		count("no_out", int(d.outs == 0))
+		count("early", int(int(m.balls) - d.balls >= 2))
+	var g := goals()
+	g.best = maxi(int(g.get("best", 0)), int(d.runs))
+	Store.put("goals", g)
+	# The best this match has ever seen.
+	var all: Dictionary = Store.fetch("bests", {})
+	var was: Dictionary = all.get(m.id, {})
+	was.runs = maxi(int(was.get("runs", 0)), int(d.runs))
+	if d.won:
+		was.balls = mini(int(was.get("balls", 999)), int(d.balls))
+	all[m.id] = was
+	Store.put("bests", all)
+
+
+static func best_of(id: String) -> Dictionary:
+	return Store.fetch("bests", {}).get(id, {})
+
+
+static func _all_goals() -> Array:
+	var g := goals()
+	return g.list + g.get("week", {}).get("list", [])
+
+
+## `i` counts through the goals of the day and then those of the week.
 static func collect(i: int) -> int:
-	var x: Dictionary = goals().list[i]
+	var x: Dictionary = _all_goals()[i]
 	if x.paid or int(x.have) < int(x.need):
 		return 0
 	x.paid = true
-	earn(int(x.coins))
+	earn(int(x.coins), Words.goal(x.what, int(x.need)))
 	return int(x.coins)
+
+
+## All three of a day are done: a chest for it.
+static func chest_ready() -> bool:
+	var g := goals()
+	return not g.get("chest", false) and g.list.all(func(x: Dictionary) -> bool: return int(x.have) >= int(x.need))
+
+
+static func open_chest() -> int:
+	if not chest_ready():
+		return 0
+	goals().chest = true
+	earn(CHEST, Words.say("chest"))
+	return CHEST
 
 
 static func waiting_goals() -> int:
 	var n := 0
-	for x: Dictionary in goals().list:
+	for x: Dictionary in _all_goals():
 		n += int(not x.paid and int(x.have) >= int(x.need))
-	return n
+	return n + int(chest_ready())
 
 
 # ---- the numbers of a whole career. They only grow, and every later chapter adds to the same ones.
@@ -394,9 +575,22 @@ static func step_part() -> float:
 	return float(n) / matches().size()
 
 
-static func rank() -> String:
+static func rank_no() -> int:
 	var p := step_part()
-	return Words.say("rank_%d" % (3 if p >= 1.0 else 2 if p >= 0.6 else 1 if p >= 0.25 else 0))
+	return 3 if p >= 1.0 else 2 if p >= 0.6 else 1 if p >= 0.25 else 0
+
+
+static func rank() -> String:
+	return Words.say("rank_%d" % rank_no())
+
+
+static func next_rank() -> String:
+	return Words.say("rank_next_%d" % (rank_no() + 1))
+
+
+## The gold cup of a part: for somebody who has everything else.
+static func gold(id: String) -> bool:
+	return Store.fetch("gold", []).has(id)
 
 
 # ---- the end of a match
@@ -412,17 +606,33 @@ static func measure(results: Array) -> Dictionary:
 	return d
 
 
-## One star for winning, one for never being out, one for the goal of this match.
+## One star for winning, one for how, one for the goal of this match. The second one is easy in the first parts: never be out.
+## From part 4 on it is at most one out and four balls left.
+static func clean_rule(m: Dictionary) -> String:
+	if m.goal[0] == "clean":
+		return "star_early"
+	return "star_clean" if matches().find(m) < 3 else "star_calm"
+
+
 static func judge(m: Dictionary, results: Array) -> Dictionary:
 	var d := measure(results)
 	var won: bool = d.runs >= int(m.need)
 	d.won = won
-	d.clean = won and d.outs == 0 if m.goal[0] != "clean" else won and d.balls <= int(m.balls) - 2
+	var left: int = int(m.balls) - d.balls
+	match clean_rule(m):
+		"star_early": d.clean = won and left >= 2
+		"star_clean": d.clean = won and d.outs == 0
+		_: d.clean = won and d.outs <= 1 and left >= 4
 	d.goal = won and (d.outs == 0 if m.goal[0] == "clean" else d[m.goal[0]] >= int(m.goal[1]))
 	d.stars = int(won) + int(d.clean) + int(d.goal)
 	d.new_stars = maxi(0, d.stars - stars(m.id))
+	d.gold = won and stars(m.id) == 3 and not gold(m.id) and d.outs == 0 and left * 3 >= int(m.balls)
 	var first := won and stars(m.id) == 0
 	d.pay = [["win", int(m.coins) if first else int(m.coins) / 3 if won else 0], ["runs", d.runs], ["stars", d.new_stars * 25]]
+	if d.gold:
+		d.pay.append(["gold", 60])
+	if won and trusts("uncle"):
+		d.pay.append(["tea", 10])
 	d.coins = 0
 	for p: Array in d.pay:
 		d.coins += p[1]

@@ -68,9 +68,15 @@ static func box(colour: Color, radius := 16.0, pad := Vector4(16, 10, 16, 10)) -
 	return s
 
 
+## How large somebody wants his letters: the setting of the phone, up to 130 percent. Boxes grow with them.
+static func letters() -> float:
+	return clampf(Phone.text_scale(), 1.0, 1.3)
+
+
 static func label(text: String, px := 17, heavy := false, colour := INK) -> Label:
 	var l := Label.new()
 	l.text = text
+	px = roundi(px * letters())
 	l.add_theme_font_override("font", font(heavy))
 	l.add_theme_font_size_override("font_size", px)
 	l.add_theme_color_override("font_color", colour)
@@ -187,6 +193,25 @@ static func plate(top: Color, low: Color, edge: Color, foot: Color, radius := 11
 	return s
 
 
+## A small slate in a wooden frame, as shops hang it at the door. Everything of the match is written on it with chalk.
+static func slate(on: CanvasItem, r: Rect2) -> void:
+	var out := box(Color("#5B3D22"), 13)
+	out.shadow_color = Color(0, 0.01, 0.03, 0.45)
+	out.shadow_size = 9
+	out.shadow_offset = Vector2(0, 4)
+	on.draw_style_box(out, r)
+	var light := box(Color("#8A6238"), 12)
+	on.draw_style_box(light, Rect2(r.position + Vector2(1, 1), r.size - Vector2(2, 4)))
+	for i in 5:                                                          # the grain of the frame
+		var y := r.position.y + 2.5 + i * 0.9
+		on.draw_line(Vector2(r.position.x + 12 + i * 17, y), Vector2(r.end.x - 20 - i * 11, y), Color(0.30, 0.18, 0.08, 0.28), 0.7, true)
+	on.draw_style_box(box(Color("#22343A"), 7), r.grow(-5.0))
+	# Old chalk that never goes away.
+	for i in 7:
+		var p := r.position + Vector2(r.size.x * fmod(0.13 + i * 0.381, 0.86), 14.0 + fmod(i * 23.7, r.size.y - 34.0))
+		on.draw_line(p, p + Vector2(34.0 + 9.0 * (i % 3), -5.0 + 2.0 * (i % 4)), Color(1, 1, 1, 0.028), 9.0, true)
+
+
 static func panel(colour := PANEL, radius := 14, pad := Vector4(16, 14, 16, 14)) -> StyleBoxFlat:
 	var s := box(Color(colour, colour.a * 0.94), radius, pad)
 	s.border_color = Color(1, 1, 1, 0.13)
@@ -249,13 +274,13 @@ static func face(who: String, px: float, ring := EDGE) -> Control:
 	return c
 
 
-static func coin_pill() -> PanelContainer:
+static func coin_pill(n := -1) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", box(Color(DEEP, 0.78), 22, Vector4(8, 5, 16, 5)))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 8)
 	h.add_child(Draw.icon("coin", 30))
-	var l := label(thousands(Career.coins()), 21, true, Color.WHITE)
+	var l := label(thousands(Career.coins() if n < 0 else n), 21, true, Color.WHITE)
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	l.name = "n"
 	h.add_child(l)

@@ -34,7 +34,24 @@ var _song_fade: Tween
 var _talk := 0
 
 
+const GROUPS := ["music", "street", "play"]
+const STREET := ["cheer", "big_cheer", "ooh", "aww", "hey", "clap", "clap_big", "whistle", "beat"]
+
+
+## 0 silent, 1 as it was made. Three sliders in the settings.
+static func loud(group: String, k: float) -> void:
+	var i := AudioServer.get_bus_index(group)
+	if i >= 0:
+		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(k * k, 0.0001)))
+		AudioServer.set_bus_mute(i, k <= 0.01)
+
+
 func _ready() -> void:
+	for g: String in GROUPS:
+		if AudioServer.get_bus_index(g) < 0:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, g)
+		loud(g, float(Store.fetch("loud_" + g, 1.0)))
 	var names: Array = LEVEL.keys()
 	for v: String in VOICES:
 		names.append("voice_" + v)
@@ -53,10 +70,13 @@ func _ready() -> void:
 	loop.loop = true
 	_air.stream = loop
 	_air.volume_db = AIR
+	_air.bus = "street"
 	add_child(_air)
 	_song = AudioStreamPlayer.new()
+	_song.bus = "music"
 	add_child(_song)
 	_end = AudioStreamPlayer.new()
+	_end.bus = "music"
 	add_child(_end)
 	if on:
 		_air.play()
@@ -75,6 +95,7 @@ func _start(name: String, db: float, pitch: float) -> void:
 	_last[name] = v
 	var p := _players[_next]
 	_next = (_next + 1) % _players.size()
+	p.bus = "street" if name in STREET or name.begins_with("voice_") else "play"
 	p.stream = _streams[name][v]
 	p.volume_db = db
 	p.pitch_scale = pitch

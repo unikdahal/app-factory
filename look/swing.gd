@@ -8,6 +8,7 @@ const LINES := [-0.30, 0.0, 0.32]        # as in look/make/library.gd
 const HEIGHTS := [0.16, 0.40, 0.70, 1.18]
 
 var lead := LEAD
+var way := 1.0                           # how fast it goes round after the hit: a heavy bat is slower
 var _a: Clip
 var _b: Clip
 var _k := 0.0
@@ -83,7 +84,7 @@ func at(s: float) -> Pose:
 
 
 func _row(s: float) -> PackedFloat32Array:
-	var u := s * LEAD / lead if s < 0.0 else s
+	var u := s * LEAD / lead if s < 0.0 else s * way
 	var r := Clip.between(_a.at(u), _b.at(u), _k)
 	# The body goes most of the way to the ball and stays there, the bat does the rest and only around the hit.
 	var body := Vector3(_by.x * 0.55, _by.y * 0.22, _by.z * 0.85) * smoothstep(-0.30, -0.02, u)

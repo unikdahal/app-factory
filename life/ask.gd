@@ -52,6 +52,7 @@ func open(head: String, line: String, stay: String, go: String, then: Callable) 
 	_stay.accessibility_name = stay
 	_go.text = go.to_upper()
 	_go.accessibility_name = go
+	_go.visible = go != ""
 	_then = then
 	visible = true
 	_layout()

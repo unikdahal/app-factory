@@ -119,10 +119,41 @@ static func paint(on: CanvasItem, what: String, c: Vector2, r: float, col: Color
 			p.append(p[0])
 			on.draw_polyline(p, col, 1.2, true)
 		"gear":
-			for i in 3:
-				var y := (-0.55 + i * 0.55) * r
-				on.draw_line(c + Vector2(-r * 0.8, y), c + Vector2(r * 0.8, y), col, w * 0.9, true)
-				on.draw_circle(c + Vector2([0.35, -0.35, 0.2][i] * r, y), r * 0.24, col, true, -1.0, true)
+			var p := PackedVector2Array()
+			for i in 32:
+				var u := TAU * i / 32.0
+				p.append(c + Vector2(cos(u), sin(u)) * r * (1.0 if i % 4 in [0, 1] else 0.74))
+			on.draw_colored_polygon(p, col)
+			on.draw_circle(c, r * 0.32, Color("#22343A") if col.get_luminance() > 0.5 else Color.WHITE, true, -1.0, true)
+		"stumps_off":
+			# Knocked over: one still stands, one leans, one lies.
+			on.draw_line(c + Vector2(-r * 0.50, -r * 0.40), c + Vector2(-r * 0.30, r * 0.82), col, w * 1.2, true)
+			on.draw_line(c + Vector2(r * 0.62, -r * 0.30), c + Vector2(r * 0.02, r * 0.82), col, w * 1.2, true)
+			on.draw_line(c + Vector2(-r * 0.70, r * 0.86), c + Vector2(r * 0.70, r * 0.80), col, w * 1.2, true)
+		"ball":
+			on.draw_circle(c, r * 0.80, col, true, -1.0, true)
+			on.draw_arc(c + Vector2(-r * 0.95, 0), r * 0.80, -0.9, 0.9, 14, col.darkened(0.45), w * 0.7, true)
+			on.draw_arc(c + Vector2(r * 0.95, 0), r * 0.80, PI - 0.9, PI + 0.9, 14, col.darkened(0.45), w * 0.7, true)
+		"wall":
+			for y in 4:
+				for x in 3:
+					var q := Vector2(-r * 0.90 + x * r * 0.62 - (r * 0.31 if y % 2 == 1 else 0.0), -r * 0.80 + y * r * 0.42)
+					var from := maxf(q.x, -r * 0.9)
+					on.draw_rect(Rect2(c + Vector2(from, q.y), Vector2(minf(q.x + r * 0.54, r * 0.9) - from, r * 0.34)), col)
+		"tin":
+			on.draw_rect(Rect2(c + Vector2(-r * 0.55, -r * 0.62), Vector2(r * 1.10, r * 1.36)), col)
+			on.draw_rect(Rect2(c + Vector2(-r * 0.55, -r * 0.24), Vector2(r * 1.10, r * 0.60)), col.darkened(0.35))
+			on.draw_line(c + Vector2(-r * 0.62, -r * 0.66), c + Vector2(r * 0.62, -r * 0.66), col.lightened(0.25), w, true)
+		"shoe":
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.85, -r * 0.45), c + Vector2(-r * 0.15, -r * 0.45), c + Vector2(r * 0.15, 0), c + Vector2(r * 0.85, r * 0.22), c + Vector2(r * 0.85, r * 0.48), c + Vector2(-r * 0.85, r * 0.48)]), col)
+			on.draw_line(c + Vector2(-r * 0.88, r * 0.58), c + Vector2(r * 0.88, r * 0.58), col.darkened(0.4), w * 1.2, true)
+		"cap":
+			on.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.70, r * 0.25), c + Vector2(-r * 0.62, -r * 0.25), c + Vector2(-r * 0.25, -r * 0.60), c + Vector2(r * 0.18, -r * 0.55), c + Vector2(r * 0.45, -r * 0.10), c + Vector2(r * 0.50, r * 0.25)]), col)
+			on.draw_line(c + Vector2(r * 0.30, r * 0.25), c + Vector2(r * 0.98, r * 0.32), col.darkened(0.2), w * 1.8, true)
+		"chest":
+			on.draw_style_box(Ui.box(col, r * 0.14), Rect2(c + Vector2(-r * 0.9, -r * 0.55), Vector2(r * 1.8, r * 1.25)))
+			on.draw_line(c + Vector2(-r * 0.9, -r * 0.05), c + Vector2(r * 0.9, -r * 0.05), col.darkened(0.45), w, true)
+			on.draw_rect(Rect2(c + Vector2(-r * 0.15, -r * 0.22), Vector2(r * 0.30, r * 0.40)), col.darkened(0.55))
 		"back":
 			on.draw_polyline(PackedVector2Array([c + Vector2(r * 0.28, -r * 0.62), c + Vector2(-r * 0.36, 0), c + Vector2(r * 0.28, r * 0.62)]), col, w * 1.5, true)
 		"stumps":

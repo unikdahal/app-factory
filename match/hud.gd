@@ -7,6 +7,7 @@ signal open_settings
 const WALL := 112.0
 const DARK := Color(0.04, 0.07, 0.15)
 const GOLD := Color("#FFD98A")
+const CHALK := Color("#F3EFE2")
 
 var top := 0.0                       # the notch
 var game: OverPlay
@@ -111,8 +112,8 @@ func _layout() -> void:
 	_board.size = Vector2(size.x, WALL)
 	_gear.position = Vector2(size.x - 60, top - 4)
 	_gear.size = Vector2(52, 52)
-	_run.size = Vector2(236, 76)
-	_run.position = Vector2((size.x - 236) * 0.5, size.y - 168)
+	_run.size = Vector2(118, 96)
+	_run.position = Vector2(size.x - 126, size.y - 312)
 	_air.size = Vector2(190, 56)
 	_air.position = Vector2(size.x - 206, size.y - 96)
 
@@ -140,13 +141,46 @@ func hint(text: String) -> void:
 	_hint = text
 
 
+const WORD := 0.85
+
+
+var _gain := 0
+var _gain_t := 9.0
+
+
+## Points of a small game.
+func gain(n: int) -> void:
+	_gain = n
+	_gain_t = 0.0
+	_board.queue_redraw()
+
+
+func done_balls() -> int:
+	return game.results.size()
+
+
+## Early on the left, late on the right, and how much.
+func _timing_bar(y: Vector2, t: float, a: float, ms := 0) -> void:
+	_over.draw_line(y + Vector2(-42, 0), y + Vector2(42, 0), Color(DARK, 0.6 * a), 7.0, true)
+	_over.draw_line(y + Vector2(-40, 0), y + Vector2(40, 0), Color(CHALK, 0.8 * a), 2.6, true)
+	_over.draw_line(y + Vector2(0, -6), y + Vector2(0, 6), Color(CHALK, a), 2.6, true)
+	_over.draw_circle(y + Vector2(t * 40.0, 0), 6.5, Color(DARK, 0.8 * a))
+	_over.draw_circle(y + Vector2(t * 40.0, 0), 5.0, Color(GOLD, a))
+	if ms != 0:
+		var f := Ui.font(true)
+		var text: String = Words.say("ms_early" if ms < 0 else "ms_late") % absi(ms)
+		var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		_over.draw_string_outline(f, y + Vector2(-w * 0.5, 24), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 6, Color(DARK, 0.8 * a))
+		_over.draw_string(f, y + Vector2(-w * 0.5, 24), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(CHALK, a))
+
+
 func quiet() -> void:
 	_big = {}
 
 
 ## The whole street is on your side now.
 func fire() -> void:
-	_fire = 0.0
+	_fire = -1.0 if not _big.is_empty() else 0.0            # after the word for the hit, not at the same time
 
 
 func word(g: OverPlay, r: Dictionary, at: Vector3) -> void:
@@ -161,7 +195,7 @@ func word(g: OverPlay, r: Dictionary, at: Vector3) -> void:
 		key = "wrong_side_timed" if key == "perfect" else "wrong_side"          # the time was right, the way was not
 	var p := g.cam.unproject_position(at)
 	_word = {"text": Words.say(key), "at": Vector2(clampf(p.x, 90.0, size.x - 90.0), p.y), "t": clampf(r.t / (142.0 * maxf(r.window, 0.2)), -1.0, 1.0),
-		"age": 0.0, "burst": 1.0 if key == "perfect" else (0.6 if r.contact == BallRule.Contact.GOOD else 0.0), "seen": p, "bar": r.stroke > BallRule.Stroke.BLOCK, "colour": GOLD if key == "perfect" else Looks.CHALK}
+		"age": -0.05 if g.calm else 0.0, "burst": 1.0 if key == "perfect" else (0.6 if r.contact == BallRule.Contact.GOOD else 0.0), "seen": p, "bar": r.stroke > BallRule.Stroke.BLOCK, "colour": GOLD if key == "perfect" else Looks.CHALK}
 
 
 func too_late(g: OverPlay, at: Vector3) -> void:
@@ -211,7 +245,7 @@ func talk(b: Dictionary) -> void:
 func shot(name_: String, coins: int) -> void:
 	_shot = name_
 	_shot_new = coins
-	_shot_t = 0.0
+	_shot_t = -0.30                       # first the word for the timing, then the name
 
 
 func replay(name_: String) -> void:
@@ -236,11 +270,14 @@ func _draw_run() -> void:
 	_run.draw_style_box(Ui.plate(c.lightened(0.16), c.darkened(0.08), Color(1, 1, 1, 0.55), c.darkened(0.45), 16, Vector4(), 4.0), r)
 	var f := Ui.font(true)
 	var t := Words.say("one_more" if game._result.get("runs", 0) > 0 else "run_now")
-	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-	_run.draw_string(f, Vector2((r.size.x - w) * 0.5, 36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("#1A1204"))
+	var px := Ui.fit(f, t, r.size.x - 14.0, 25)
+	# An arrow up: a flick to the top does the same.
+	var m := Vector2(r.size.x * 0.5, 18.0 - 2.0 * sin(Time.get_ticks_msec() * 0.012))
+	_run.draw_polyline(PackedVector2Array([m + Vector2(-11, 6), m + Vector2(0, -5), m + Vector2(11, 6)]), Color("#1A1204"), 4.0, true)
+	_run.draw_string(f, Vector2((r.size.x - f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) * 0.5, 54), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color("#1A1204"))
 	var l := Words.say("run_safe" if _run_c >= BallRule.SURE else ("run_close" if _run_c > 0.55 else "run_mad"))
-	var lw := Ui.font().get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	_run.draw_string(Ui.font(), Vector2((r.size.x - lw) * 0.5, 56), l, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.10, 0.07, 0.02, 0.85))
+	var lp := Ui.fit(f, l, r.size.x - 14.0, 18)
+	_run.draw_string(f, Vector2((r.size.x - f.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, lp).x) * 0.5, 76), l, HORIZONTAL_ALIGNMENT_LEFT, -1, lp, Color(0.10, 0.07, 0.02, 0.88))
 
 
 func _draw_story() -> void:
@@ -251,7 +288,7 @@ func _draw_story() -> void:
 		var k := 1.0 - pow(1.0 - clampf(_beat_t / 0.22, 0.0, 1.0), 3.0)
 		var a := k * clampf((3.8 - _beat_t) / 0.3, 0.0, 1.0)
 		var tw := f.get_string_size(_beat.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
-		tw = maxf(tw, h.get_string_size(Career.name_of(_beat.who), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
+		tw = maxf(tw, h.get_string_size(Career.name_of(_beat.who), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x)
 		var wide := minf(size.x - 74.0, tw + 92.0)
 		var said := Ui.lines(f, _beat.text, wide - 76, 19)
 		var tall := maxf(58.0, 35.0 + 23.0 * said.size())
@@ -266,11 +303,11 @@ func _draw_story() -> void:
 		_over.draw_circle(Vector2(x + 30, y + 29), 25, Color(Ui.GOLD, a), true, -1.0, true)
 		if _faces[_beat.who] != null:
 			_over.draw_texture_rect(_faces[_beat.who], Rect2(x + 7, y + 6, 46, 46), false, Color(1, 1, 1, a))
-		_over.draw_string(h, Vector2(x + 64, y + 22), Career.name_of(_beat.who), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(Ui.GOLD, a))
+		_over.draw_string(h, Vector2(x + 64, y + 22), Career.name_of(_beat.who), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(Ui.GOLD, a))
 		for i in said.size():
 			_over.draw_string(f, Vector2(x + 64, y + 43 + i * 23), said[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(Color.WHITE, a))
 	# The name of the shot.
-	if _shot_t < 2.0 and _shot != "":
+	if _shot_t >= 0.0 and _shot_t < 2.0 and _shot != "":
 		var k := 1.0 - pow(1.0 - clampf(_shot_t / 0.25, 0.0, 1.0), 3.0)
 		var a := k * clampf((2.0 - _shot_t) / 0.3, 0.0, 1.0)
 		var t := Words.say("shot_" + _shot)
@@ -328,7 +365,7 @@ func _process(real_dt: float) -> void:
 		_board.queue_redraw()
 	if not _word.is_empty():
 		_word.age += dt
-		if _word.age > 0.8:
+		if _word.age > 0.22 + WORD:
 			_word = {}
 	if not _big.is_empty():
 		_big.age += dt
@@ -339,6 +376,7 @@ func _process(real_dt: float) -> void:
 	_shot_t += dt
 	_again_t += dt
 	_fire += dt
+	_gain_t += dt
 	if game != null:
 		_warm = move_toward(_warm, game.heat, dt * 1.6)
 	if not _fly.is_empty():
@@ -370,55 +408,80 @@ func _draw_board() -> void:
 	var f := Ui.font()
 	var h := Ui.font(true)
 	var match_: bool = not game.plan.is_empty() and not game.opening
-	_board.draw_style_box(Ui.panel(Color(Ui.DEEP, 0.80), 20), Rect2(10, 6, w - 78, WALL - 14))
+	Ui.slate(_board, Rect2(10, 6, w - 78, WALL - 14))
 	# The runs, large. They jump a little when they change.
 	var pop := 1.0 + 0.22 * sin(_write * PI) * float(_write < 1.0)
 	var px := int(50.0 * pop)
-	_board.draw_string(h, Vector2(24, 60 + (px - 50) * 0.3), _shown_total, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color.WHITE)
+	_board.draw_string(h, Vector2(24, 60 + (px - 50) * 0.3), _shown_total, HORIZONTAL_ALIGNMENT_LEFT, -1, px, CHALK)
 	var x0 := 24.0 + maxf(h.get_string_size(_shown_total, HORIZONTAL_ALIGNMENT_LEFT, -1, 50).x, 30.0) + 14.0
 	var head: String = Words.say("over") % game.over_no
 	var line: String = Words.say("best") % game.best if game.best > 0 else ""
+	if game.plan.is_empty() and game.results.size() > 0 and game.drill.is_empty():
+		var fine := 0
+		for r: Dictionary in game.results:
+			fine += int(int(r.contact) <= BallRule.Contact.GOOD)
+		line = Words.say("good_ones") % [fine, game.results.size()]
 	if game.opening:
 		head = Words.say("last_ball")
 		line = ""
+	elif not game.drill.is_empty():
+		head = Words.say("drill_" + game.drill.kind)
+		line = Words.say("drill_points") % int(game.drill.points)
 	elif match_:
 		var need := maxi(0, int(game.plan.need) - game.total() - _landed)
-		head = Words.say("need_now") % need if need > 0 else Words.say("won")
+		head = Words.say("won")
 		line = ""
 		if need > 0:
-			var left := game.needed() - game.results.size()
+			# Two equal numbers. Whatever is harder to get is red.
+			var left := game.needed() - done_balls()
+			head = Words.say("need_runs_one" if need == 1 else "need_runs") % need
 			var lt: String = Words.say("balls_left_one") if left == 1 else Words.say("balls_left") % left
-			_board.draw_string(f, Vector2(x0 + h.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 9, 36), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(f, lt, w - 88 - x0 - h.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x, 18), Color.WHITE)
+			var hard := float(need) / maxf(1.0, left)
+			var px_ := Ui.fit(h, head + "  " + lt, w - 92 - x0, 23)
+			_board.draw_string(h, Vector2(x0, 36), head, HORIZONTAL_ALIGNMENT_LEFT, -1, px_, Color("#FF9C8E") if hard > 1.6 else Ui.GOLD)
+			_board.draw_string(h, Vector2(x0 + h.get_string_size(head + "  ", HORIZONTAL_ALIGNMENT_LEFT, -1, px_).x, 36), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, px_, Color("#FF9C8E") if left <= 3 and hard > 1.0 else CHALK)
+			head = ""
 	_board.draw_string(h, Vector2(x0, 36), head, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(h, head, w - 88 - x0, 22), Ui.GOLD)
 	if match_:
 		# Sticks that still stand: how often you may still be out.
 		for i in int(game.plan.outs):
 			var up: bool = i < int(game.plan.outs) - game.outs()
-			var at := Vector2(x0 + 10 + i * 22, 54)
-			Draw.paint(_board, "stumps", at, 9, Color.WHITE if up else Color(Ui.SOFT, 0.28))
+			var at := Vector2(x0 + 10 + i * 25, 54)
+			Draw.paint(_board, "stumps" if up else "stumps_off", at, 10, CHALK if up else Color("#FF9C8E", 0.75))
 	if match_ and game.plan.get("rule", "") != "":
 		var rt: String = Words.say("rule_" + game.plan.rule)
-		var rx := x0 + 8 + int(game.plan.outs) * 22
+		var rx := x0 + 8 + int(game.plan.outs) * 25
 		_board.draw_string(f, Vector2(rx, 60), rt, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(f, rt, w - 84 - rx, 16), Ui.RED if game.plan.rule == "roof" else Ui.SOFT)
 	elif line != "":
 		_board.draw_string(f, Vector2(x0, 60), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Ui.SOFT)
-	# One mark for each ball.
+	# One mark for each ball, six to an over. The over that is played now is large, the others are small.
 	var n: int = game.needed()
-	var step := minf(24.0, (w - 112.0) / n)
-	var r_ := minf(9.5, step * 0.44)
+	var done_ := game.results.size()
+	var at_ := mini(done_, n - 1) / 6
+	var groups := ceili(n / 6.0)
+	var small_ := n - mini(6, n - at_ * 6)
+	var room := w - 102.0 - 7.0 * (groups - 1)
+	var big := minf(26.0, (room - small_ * 5.6) / 6.0)
+	var x_ := 24.0
 	for i in n:
-		var p := Vector2(32 + step * i, 80)
-		if i >= game.results.size():
-			_board.draw_arc(p, r_ - 1.5, 0, TAU, 20, Color.WHITE if i == game.results.size() else Color(Ui.SOFT, 0.45), 1.6, true)
+		if i > 0 and i % 6 == 0:
+			x_ += 7.0
+		var here := i / 6 == at_
+		var wide := big if here else 5.6
+		var r_ := wide * 0.46 if here else 2.4
+		var p := Vector2(x_ + wide * 0.5, 80)
+		x_ += wide
+		if i >= done_:
+			_board.draw_arc(p, r_ - 1.0, 0, TAU, 24, CHALK if i == done_ else Color(CHALK, 0.45), 1.8 if here else 1.2, true)
 			continue
 		var r: Dictionary = game.results[i]
 		var out: bool = r.out != BallRule.Out.NO
-		var c := Ui.RED if out else (Ui.GOLD if r.runs >= 4 else (Ui.TEAL if r.runs > 0 else Ui.EDGE))
+		var c := Ui.RED if out else (Ui.GOLD if r.runs >= 4 else (Ui.TEAL if r.runs > 0 else Color("#6C7F86")))
 		_board.draw_circle(p, r_, c, true, -1.0, true)
-		if r_ > 6.0:
+		if here:
 			var t := "W" if out else str(r.runs)
-			var tw := h.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-			_board.draw_string(h, p + Vector2(-tw * 0.5, 4.8), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#1A1204") if r.runs >= 1 and not out else Color.WHITE)
+			var tw := h.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			_board.draw_string(h, p + Vector2(-tw * 0.5, 5.8), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#1A1204") if not out else Color.WHITE)
 	if match_:
 		var full := w - 78.0 - 28.0
 		_board.draw_style_box(Ui.box(Color(0, 0, 0, 0.35), 3, Vector4()), Rect2(24, 94, full, 5))
@@ -426,27 +489,26 @@ func _draw_board() -> void:
 		if part > 0.01:
 			_board.draw_style_box(Ui.box(Ui.GOLD if part >= 1.0 else Ui.TEAL, 3, Vector4()), Rect2(24, 94, maxf(6.0, full * part), 5))
 	# The ring with the fielders: bat in the middle, up is the bowler.
-	var o := Vector2(w - 34, 74)
-	_board.draw_circle(o, 25, Color(Ui.DEEP, 0.80), true, -1.0, true)
-	_board.draw_arc(o, 22, 0, TAU, 40, Color(Color.WHITE, 0.55), 1.4, true)
-	_board.draw_line(o + Vector2(0, -5), o + Vector2(0, 1), Ui.GOLD, 2.6, true)
+	var o := Vector2(w - 35, 84)
+	_board.draw_circle(o, 32, Color("#22343A", 0.92), true, -1.0, true)
+	_board.draw_arc(o, 29, 0, TAU, 44, Color(CHALK, 0.6), 1.6, true)
+	_board.draw_line(o + Vector2(0, -7), o + Vector2(0, 1), Ui.GOLD, 3.2, true)
 	var live: bool = game.state == OverPlay.State.AFTER
 	for i in game._fielder_at.size():
 		var a: Vector3 = game.view.fielders[i].position if live else game._fielder_at[i]
-		_board.draw_circle(o + (Vector2(a.x, a.z) / 32.0 * 20.0).limit_length(22.0), 2.6, Ui.RED, true, -1.0, true)
+		_board.draw_circle(o + (Vector2(a.x, a.z) / 32.0 * 27.0).limit_length(29.0), 3.4, Ui.RED, true, -1.0, true)
+	for t: float in game._tins:
+		var u := deg_to_rad(t * game.view.hand)
+		_board.draw_rect(Rect2(o + Vector2(sin(u), -cos(u)) * 13.0 - Vector2(3, 3.5), Vector2(6, 7)), Ui.GOLD)
 	if live and game.view.ball.visible:
 		var b := game.view.ball.position
-		_board.draw_circle(o + (Vector2(b.x, b.z) / 32.0 * 20.0).limit_length(22.0), 3.2, Color.WHITE, true, -1.0, true)
+		_board.draw_circle(o + (Vector2(b.x, b.z) / 32.0 * 27.0).limit_length(29.0), 4.0, Color.WHITE, true, -1.0, true)
 
 
 func _draw_gear() -> void:
 	var o := Vector2(26, 26)
-	_gear.draw_circle(o, 21, Color(Ui.DEEP, 0.80), true, -1.0, true)
-	var c := Color(Looks.CHALK, 0.95)
-	for i in 3:
-		var y := -7.0 + i * 7.0
-		_gear.draw_line(o + Vector2(-10, y), o + Vector2(10, y), c, 2.2, true)
-		_gear.draw_circle(o + Vector2([4.0, -4.0, 2.0][i], y), 3.4, c)
+	_gear.draw_circle(o, 21, Color("#22343A", 0.92), true, -1.0, true)
+	Draw.paint(_gear, "gear", o, 13.0, CHALK)
 
 
 func _text(text: String, centre: Vector2, px: int, colour: Color, edge := 0.66) -> void:
@@ -467,23 +529,21 @@ func _draw_over() -> void:
 	_draw_story()
 	var c := Looks.CHALK
 	if not _word.is_empty():
-		var a: float = clampf(_word.age / 0.06, 0.0, 1.0) * clampf((0.8 - _word.age) / 0.4, 0.0, 1.0)
-		var at: Vector2 = _word.at - Vector2(0, 46.0 + 14.0 * (1.0 - exp(-_word.age * 6.0)))
-		at.y = maxf(at.y, top + WALL + 40)
-		if _word.burst > 0.0 and _word.age < 0.22:
-			_draw_burst(_word.seen, _word.age / 0.22, _word.burst)
-		_text(_word.text, at, 27, Color(_word.colour, a))
-		if _word.bar:
-			var y := at + Vector2(0, 23)
-			_over.draw_line(y + Vector2(-42, 0), y + Vector2(42, 0), Color(DARK, 0.6 * a), 7.0, true)
-			_over.draw_line(y + Vector2(-40, 0), y + Vector2(40, 0), Color(c, 0.8 * a), 2.6, true)
-			_over.draw_line(y + Vector2(0, -6), y + Vector2(0, 6), Color(c, a), 2.6, true)
-			_over.draw_circle(y + Vector2(_word.t * 40.0, 0), 6.5, Color(DARK, 0.8 * a))
-			_over.draw_circle(y + Vector2(_word.t * 40.0, 0), 5.0, Color(GOLD, a))
+		if _word.burst > 0.0 and _word.age < 0.10 and _word.age >= 0.0:
+			_draw_burst(_word.seen, _word.age / 0.10, _word.burst * 0.62)
+		# First one sees the hit. A quarter of a second later the word stands beside him.
+		var late: float = _word.age - 0.22
+		var a: float = clampf(late / 0.08, 0.0, 1.0) * clampf((WORD - late) / 0.3, 0.0, 1.0)
+		var at: Vector2 = _word.at + Vector2(-74.0 if _word.at.x > size.x * 0.5 else 74.0, -64.0 - 10.0 * (1.0 - exp(-maxf(late, 0.0) * 6.0)))
+		at = Vector2(clampf(at.x, 74.0, size.x - 74.0), maxf(at.y, top + WALL + 40))
+		if a > 0.0:
+			_text(_word.text, at, 22, Color(_word.colour, a))
+			if _word.bar:
+				_timing_bar(at + Vector2(0, 20), _word.t, a, _word.get("ms", 0))
 	if not _big.is_empty():
 		var k: float = _big.age
 		var pop := 1.0 + (0.35 * exp(-k * 13.0) * cos(k * 20.0) if not game.calm else 0.0)
-		var at := Vector2(size.x * 0.5, size.y * 0.66 if game.on_him else top + WALL + 62)      # never over his face or his raised arm
+		var at := Vector2(size.x * 0.5, _free_place() if game.on_him else top + WALL + 62)
 		if _big.strong and k < 0.5:
 			_draw_rays(at, k / 0.5)
 		_text(_big.text, at, int((66.0 if _big.strong else (50.0 if _big.loud else 38.0)) * pop), Color(_big.colour, clampf(k / 0.05, 0.0, 1.0)))
@@ -505,6 +565,9 @@ func _draw_over() -> void:
 		_text(Words.say("now"), Vector2(size.x * 0.5, size.y * 0.30), int(54.0 + 6.0 * sin(Time.get_ticks_msec() * 0.012)), GOLD, 0.8)
 	if _say != "" and _say_t < 2.2:
 		_bubble(_say, clampf(_say_t / 0.12, 0.0, 1.0) * clampf((2.2 - _say_t) / 0.25, 0.0, 1.0))
+	if _gain_t < 1.3:
+		var u := clampf(_gain_t / 1.3, 0.0, 1.0)
+		_text(Words.say("drill_points") % _gain if game.drill.get("kind", "") != "placing" else "+%d" % _gain, Vector2(size.x * 0.5, size.y * 0.36 - 40.0 * u), 44, Color(Ui.GOLD if _gain > 0 else CHALK, clampf((1.0 - u) * 4.0, 0.0, 1.0)))
 	if not _summary.is_empty():
 		_draw_summary()
 
@@ -526,6 +589,7 @@ func _draw_help() -> void:
 		show *= clampf(1.0 - (t - g._swing_ms / 1000.0) / 0.16, 0.0, 1.0)
 	else:
 		show *= clampf(1.0 + (left + 0.16) / 0.10, 0.0, 1.0)
+	show *= clampf((float(g._ball["flight"]) - 0.06 - t) / 0.05, 0.0, 1.0)            # the bat is in front of it now
 	if show <= 0.0:
 		return
 	_over.draw_arc(at, 17.0, 0, TAU, 36, Color(DARK, 0.4 * show), 5.0, true)
@@ -574,7 +638,11 @@ func _draw_field(at: Vector2, a: float) -> void:
 		ring.append(at + Vector2(sin(u), -cos(u)) * r * LIE)
 	_over.draw_polyline(ring, Color(DARK, 0.30 * a), 5.0, true)
 	_over.draw_polyline(ring, Color(Color.WHITE, 0.50 * a), 2.0, true)
-	for f: Array in game.field:
+	for t: float in game._tins:
+		# The tins of the small game: this way.
+		var u := deg_to_rad(t * game.view.hand)
+		Draw.paint(_over, "tin", at + Vector2(sin(u), -cos(u)) * r * 0.86 * LIE, 13.0, Color(Ui.GOLD, a))
+	for f: Array in game.field if game._tins.is_empty() else []:
 		var u := deg_to_rad(float(f[0]) * game.view.hand)
 		var p := at + Vector2(sin(u), -cos(u)) * r * LIE
 		_over.draw_circle(p, 9.0, Color(DARK, 0.55 * a), true, -1.0, true)
@@ -638,6 +706,7 @@ func _way(at: Vector2, angle: float, c: Color, wide := 1.0) -> void:
 
 ## A flame and a bar: how much the street is with you.
 var _glow: GradientTexture2D
+var _third := 0
 
 
 func _draw_street() -> void:
@@ -658,6 +727,18 @@ func _draw_street() -> void:
 	var at := Vector2(x, y + h + 17)
 	_over.draw_circle(at, 17.0 + (2.0 * beat if hot else 0.0), Color(Ui.GOLD if hot else Ui.DEEP, 1.0 if hot else 0.78), true, -1.0, true)
 	Draw.paint(_over, "flame", at, 12.0, Color("#3A2300") if hot else Color.WHITE)
+	for q in [1.0 / 3.0, 2.0 / 3.0]:
+		_over.draw_line(Vector2(x - 8, y + h * (1.0 - q)), Vector2(x + 8, y + h * (1.0 - q)), Color(CHALK, 0.55), 1.6, true)
+	var third := int(_warm * 3.0 + 0.001)
+	if third > _third and game.state == OverPlay.State.AFTER:
+		game.sounds.play("beat", -8.0 + third, 1.0 + 0.10 * third)
+	_third = third
+	if game.balls_ever < 14 and _warm > 0.02 and _fire > 3.2:
+		var lf := Ui.font(true)
+		var lt: String = Words.say("fire_name")
+		var lw := lf.get_string_size(lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		_over.draw_style_box(Ui.box(Color(Ui.DEEP, 0.80), 13), Rect2(x - 24 - lw - 20, y + h - 4, lw + 20, 28))
+		_over.draw_string(lf, Vector2(x - 24 - lw - 10, y + h + 16), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Ui.GOLD)
 	if hot and not game.calm:
 		# The edges of the picture glow, softly.
 		if _glow == null:
@@ -672,10 +753,21 @@ func _draw_street() -> void:
 			_glow.width = 128
 			_glow.height = 256
 		_over.draw_texture_rect(_glow, Rect2(Vector2(), size), false, Color(Ui.GOLD, (0.62 + 0.22 * beat) * (1.0 - shade)))
-	if _fire < 3.2:
+	if _fire >= 0.0 and _fire < 3.2:
 		var a := clampf(_fire / 0.12, 0.0, 1.0) * clampf((3.2 - _fire) / 0.4, 0.0, 1.0)
 		_text(Words.say("with_you"), Vector2(size.x * 0.5, size.y * 0.55), 32, Color(Ui.GOLD, a), 0.8)
 		_text(Words.say("with_you_line"), Vector2(size.x * 0.5, size.y * 0.55 + 32), 20, Color(Color.WHITE, a), 0.8)
+
+
+## In the picture of him alone: above his head if there is room, or else below his chest. Never on his face or his raised arm.
+func _free_place() -> float:
+	var r := game.view.batter
+	var high := 1e9
+	for p: Vector3 in [r.head_at + Vector3(0, 0.16, 0), r.hand_l.origin, r.hand_r.origin]:
+		high = minf(high, game.cam.unproject_position(r.global_transform * p).y)
+	if high - 86.0 > top + 60.0:
+		return maxf(top + 74.0, high - 90.0)
+	return size.y * 0.74
 
 
 func _draw_rays(at: Vector2, k: float) -> void:

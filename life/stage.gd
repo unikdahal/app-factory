@@ -59,6 +59,8 @@ func world(v: Vector3) -> Vector3:
 
 
 func enter(who: Array) -> void:
+	_film_of = ""
+	_after_ = 0
 	on = true
 	over.paused = true
 	var v := over.view
@@ -84,6 +86,8 @@ func enter(who: Array) -> void:
 
 func leave() -> void:
 	on = false
+	_film_of = ""
+	_after_ = 0
 	_is_home = false
 	for a: String in actors:
 		actors[a].visible = false
@@ -132,8 +136,9 @@ func portrait(hour := "day") -> void:
 	fresh_bat()
 	_bat.visible = true
 	_pos = Vector3(-0.35, 1.14, -4.25)
-	_look = Vector3(0.05, 1.14, 0)
+	_look = Vector3(0.05, 1.02, 0)              # he stands higher in the picture: the card below hides neither his legs nor the bat
 	_fov = 42.0
+	_touched = -9.0
 	_push = Vector3()
 
 
@@ -147,9 +152,185 @@ func _need_bat(r: Rig) -> void:
 
 
 func fresh_bat() -> void:
-	var b := Career.bat()
 	if _bat != null:
-		_bat.mesh = Things.bat(Color(b.wood), Color(b.tape), Color(b.tape2))
+		_bat.mesh = Career.mesh_of(Career.bat())
+
+
+# ---- on the home page: he stands there, and when he is touched he answers with the bat
+
+var _touched := -9.0
+var _answer := 0
+
+
+func touched() -> void:
+	if _t - _touched > 1.4:
+		_touched = _t
+		_answer += 1
+		(actors["you"] as Rig).face(4 if _answer % 2 == 0 else 1)
+
+
+func _at_home(r: Rig, dt: float) -> void:
+	var u := _t - _touched
+	var rest_ := _lean(sin(_t * 1.1))                 # it also puts the bat to its place on the ground
+	if u > 2.6:
+		r.apply(rest_)
+		return
+	var ground := _bat.transform
+	var up := smoothstep(0.0, 0.35, u) * (1.0 - smoothstep(1.7, 2.25, u))
+	var p := Moves.salute(_answer % 3, minf(u, 1.6))
+	p.look = r.to_local(over.cam.global_position)
+	var y := -p.bat_down.normalized()
+	var z := (p.bat_face - y * p.bat_face.dot(y)).normalized()
+	var high := Transform3D(Basis(y.cross(z), y, z), p.bat_at + y * 0.055)
+	var now := Transform3D(Basis(ground.basis.get_rotation_quaternion().slerp(high.basis.get_rotation_quaternion(), up)), ground.origin.lerp(high.origin, up))
+	_bat.transform = now
+	# The hand holds the handle wherever it is.
+	var q := Pose.new()
+	q.mix(rest_, p, up)
+	var way := q.point_r.normalized() if q.point_r.length() > 0.1 else Vector3(-0.2, -0.3, 1.0).normalized()
+	q.point_r = way
+	q.grip_r = now.basis.y
+	q.hand_r = Rig.wrist_for(now.origin - now.basis.y * lerpf(0.07, 0.055, up), way, now.basis.y, 1)
+	r.apply(q)
+
+
+# ---- after a match: you and Bablu, glad or tired
+
+var _after_ := 0                          # 0 nothing, 1 won, -1 lost
+
+
+func after_match(won: Variant) -> void:
+	if won == null:
+		_after_ = 0
+		return
+	place = "pitch"
+	_p = PLACES.pitch
+	_is_home = false
+	enter(["you", "bablu"])
+	_acts.clear()
+	_slots = {"you": 0, "bablu": 1}
+	talker = ""
+	_after_ = 1 if won else -1
+	light(Hours.now)
+	var y: Rig = actors["you"]
+	var b: Rig = actors["bablu"]
+	y.position = _p.at + Vector3(0.36, 0, 0)
+	b.position = _p.at + Vector3(-0.42, 0, 0.16)
+	y.rotation.y = PI - 0.16
+	b.rotation.y = PI + 0.24
+	y.face(4 if won else 2)
+	b.face(4 if won else 2)
+	_need_bat(y)
+	fresh_bat()
+	_bat.visible = true
+	_t = 0.0
+	Rig.cut()
+
+
+func _after_match(dt: float) -> void:
+	var y: Rig = actors["you"]
+	var b: Rig = actors["bablu"]
+	_touched = -9.0
+	if _after_ > 0:
+		# He lifts the bat again and again; Bablu cannot stand still.
+		var u := fmod(_t, 5.2)
+		if u < 2.7 and _t > 0.2:
+			_touched = _t - u
+			_answer = int(_t / 5.2) % 2
+		_at_home(y, dt)
+		b.apply(b.fit(Moves.cheer(fmod(_t * 0.9, 1.0)) if fmod(_t, 4.0) < 2.4 else Moves.clap(_t * 0.7)))
+	else:
+		var p := _lean(sin(_t * 1.6))
+		p.look = Vector3(0.10, 0.2, 1.6)
+		p.chest_turn.x += 0.14
+		y.apply(p)
+		var q := Moves.on_hips(sin(_t * 1.5))
+		q.look = b.to_local(y.global_position + Vector3(0, 1.4, 0)) if fmod(_t, 6.0) > 2.5 else Vector3(0.1, 0.5, 2.0)
+		q.chest_turn.x += 0.10
+		b.apply(b.fit(q))
+	# Heads and shoulders fill the free place between the way on top and the card.
+	var tall := clampf(0.66 / maxf(free.y - free.x, 0.12), 2.0, 3.6)
+	var mid := 1.90 - (0.5 - free.x) * tall
+	over.cam.position = _p.at + Vector3(0.05 * sin(_t * 0.4), 1.30, -3.6)
+	over.cam.fov = 2.0 * rad_to_deg(atan(tall * 0.5 / 3.6))
+	over.cam.look_at(_p.at + Vector3(0, mid, 0))
+
+
+var free := Vector2(0.12, 0.34)            # which part of the picture is free for them
+
+
+# ---- one shot from the book, on the real ground
+
+var _film_of := ""
+var _swing: Swing
+var _film_t := 0.0
+var _film_ball := Vector3()
+var _round := 0.0
+const WHERE := {"helicopter": 0.14, "sweep": 0.35, "slog_sweep": 0.35, "reverse_sweep": 0.35, "hook": 1.15, "pull": 1.0, "upper_cut": 1.15, "cut": 0.85, "back_punch": 0.85, "slash": 0.75}
+
+
+func show_shot(name_: String) -> void:
+	enter([])
+	_is_home = false
+	place = "pitch"
+	_p = PLACES.pitch
+	light("gold" if Hours.now == "night" else Hours.now)
+	var v := over.view
+	v.batter.visible = true
+	v.batter.face(5)
+	v.ball.visible = true
+	v.ball_shadow.visible = true
+	v.set_hand(v.hand)
+	v.batter.position = Vector3()
+	v.reset_stumps()
+	_film_of = name_
+	_film_ball = Vector3(0.10 if Shots.way(name_) < 0.0 else 0.22, WHERE.get(name_, 0.45), 0.16)
+	_swing = Swing.new()
+	_film_ball.x = Swing.meets(name_, _film_ball)
+	_swing.aim(name_, _film_ball)
+	_film_t = -1.0
+	_round = 0.0
+	Rig.cut()
+
+
+## A finger goes round him.
+func go_round(px: float) -> void:
+	_round = clampf(_round - px * 0.010, -2.6, 2.6)
+
+
+func _play_shot(dt: float) -> void:
+	var v := over.view
+	var near := lerpf(0.16, 0.75, smoothstep(0.02, 0.30, absf(_film_t)))
+	_film_t += dt * near
+	if _film_t > 1.25:
+		_film_t = -0.95
+		Rig.cut()
+	v.batter.pace = near
+	v.pose_solved(_swing.at(minf(_film_t, 0.95)))
+	# The ball: it comes, bounces, meets the bat and goes its way.
+	var p: Vector3
+	var s := _film_t
+	var full := _film_ball.y < 0.6
+	var jump := -0.16 if full else -0.42
+	if s < 0.0:
+		p = _film_ball + Vector3(-s * 13.0, 0, 0)
+		var k := clampf((s - jump) / -jump, 0.0, 1.0)
+		p.y = lerpf(0.05, _film_ball.y, sin(k * PI * 0.5)) if s > jump else 0.05 + (jump - s) * 2.0 + 0.9 * sin(clampf((jump - s) / 0.55, 0.0, 1.0) * PI * 0.6)
+	else:
+		var a := deg_to_rad(Shots.way(_film_of))
+		var air := _film_of in ["lofted_straight", "lofted_on", "inside_out", "pick_up", "slash", "hook", "slog_sweep", "ramp", "scoop", "upper_cut", "helicopter"]
+		var fast := 3.0 if _film_of == "block" else 7.0 if _film_of in ["push", "glance", "late_cut"] else 19.0
+		p = _film_ball + Vector3(cos(a), 0, sin(a)) * fast * s
+		p.y = maxf(0.05, _film_ball.y + (11.0 * s - 4.9 * s * s if air else -1.6 * s))
+	v.place_ball(v.batter.transform * p)
+	# The eye: from the side where his face and his hands are, a little nearer at the hit.
+	var way := Shots.way(_film_of)
+	var from := deg_to_rad((28.0 if way > 12.0 and way < 140.0 else 50.0)) + _round
+	var mid := v.batter.transform * Vector3(0.12, 0.72, 0.0)
+	var far := lerpf(4.9, 4.2, smoothstep(-0.5, 0.0, s) * (1.0 - smoothstep(0.3, 0.9, s)))
+	over.cam.position = mid + Vector3(sin(from) * v.hand, 0.10, -cos(from)) * far + Vector3(0, 0.25, 0)
+	over.cam.fov = 40.0
+	over.cam.look_at(mid - Vector3(0, 0.42, 0))
 
 
 ## Puts everybody in place for a scene.
@@ -331,10 +512,10 @@ func speak(who: String, mood: int, act := "", text := "") -> void:
 		# The one who listens is a narrow edge of the picture, never half of it.
 		var from := ear + way * 0.55 + eye * 0.60 + Vector3(0, 0.06, 0)
 		for k in 8:
-			if (head - from).angle_to(ear - from) > 0.245:
+			if (head - from).angle_to(ear - from) > 0.275:
 				break
 			from += eye * 0.10 + way * 0.03
-		if head.distance_to(from) > 1.30 and _framed != who + "2" and _clear(who, head, from, inv, other):
+		if (head - from).angle_to(ear - from) > 0.245 and (head - from).angle_to(inv * (_face_of(other) - _p.at) - from) > 0.20 and head.distance_to(from) > 1.30 and _framed != who + "2" and _clear(who, head, from, inv, other):
 			_framed = who + "2"
 			_cut(from, head.lerp(ear, 0.04) + Vector3(0, -0.12, 0), 31.0, (head - from).normalized() * 0.06)
 			_follow(who, 0.12)
@@ -356,8 +537,8 @@ func speak(who: String, mood: int, act := "", text := "") -> void:
 	var turned := (inv * gaze).normalized().dot(eye)
 	var best := -1.0
 	var from_near := near
-	for shorter: float in [1.0, 0.76, 0.58]:
-		for lean: float in [lerpf(1.7, 0.50, smoothstep(0.0, 0.75, turned)), 0.50, 0.15, -0.35, 1.0, -0.8]:
+	for shorter: float in [1.0, 0.76, 0.58, 0.46]:
+		for lean: float in [lerpf(1.7, 0.50, smoothstep(0.0, 0.75, turned)), 0.50, 0.15, -0.35, 1.0, -0.8, 1.4, -1.3, 0.75, -0.55]:
 			var to := (way * lean + eye).normalized()
 			var free := _room(who, head, head + to * from_near * shorter, inv)
 			if free > best + 0.02:
@@ -455,13 +636,19 @@ func _process(dt: float) -> void:
 		return
 	_t += dt
 	_since += dt
+	if _film_of != "":
+		_play_shot(dt)
+		return
+	if _after_ != 0:
+		_after_match(dt)
+		return
 	for a: String in actors:
 		var r: Rig = actors[a]
 		if not r.visible:
 			continue
 		r.talk = a == talker and not quiet_mouth
 		if _is_home:
-			r.apply(_lean(sin(_t * 1.1)))
+			_at_home(r, dt)
 			continue
 		var goal := _pose_of(a, r)
 		# People move into a new gesture, they never jump.
@@ -494,7 +681,7 @@ func _process(dt: float) -> void:
 
 
 ## How each of them stands when there is nothing to do.
-const WAYS := {"you": 1, "rafi": 2, "bablu": 0, "asha": 3, "mother": 3, "father": 2, "coach": 2, "golu": 1, "uncle": 0}
+const WAYS := {"you": 1, "rafi": 2, "bablu": 0, "sister": 3, "mother": 3, "father": 2, "coach": 2, "sunny": 1, "uncle": 0}
 
 
 func _pose_of(a: String, r: Rig) -> Pose:

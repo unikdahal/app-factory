@@ -69,7 +69,8 @@ static func circle(r: float, count: int, squash := 1.0) -> PackedVector2Array:
 
 ## A bat of willow: a rubber grip with ridges, round shoulders, a bowed face, a spine on the back, a round toe with tape.
 ## The handle ends at -0.01, the toe is at -0.885, the flat side looks along +z.
-static func bat(wood := Color("#F0D2A0"), tape := Color("#3E3557"), tape2 := Color("#D9CDBE")) -> ArrayMesh:
+## `thick`: how thick the edges are. `wrap`: tape round the lower third, for the oldest bat of the street. `mark`: a sticker below the shoulders.
+static func bat(wood := Color("#F0D2A0"), tape := Color("#3E3557"), tape2 := Color("#D9CDBE"), thick := 1.0, wrap := "", mark := "", ink := Color.BLACK) -> ArrayMesh:
 	const N := 28
 	var rings: Array = []             # [y, points, colours]
 	# The handle.
@@ -96,8 +97,8 @@ static func bat(wood := Color("#F0D2A0"), tape := Color("#3E3557"), tape2 := Col
 		var toe := clampf((u - 0.955) / 0.045, 0.0, 1.0)
 		var close := sqrt(maxf(0.0, 1.0 - toe * toe * 0.88))
 		w *= lerpf(0.72, 1.0, close)
-		var edge := lerpf(0.020, 0.030 + 0.006 * sin(clampf((u - 0.3) / 0.6, 0.0, 1.0) * PI), shoulder) * lerpf(0.55, 1.0, close)
-		var spine := lerpf(0.032, 0.046 + 0.018 * exp(-pow((u - 0.66) / 0.24, 2.0)), shoulder) * lerpf(0.45, 1.0, close)
+		var edge := lerpf(0.020, 0.030 + 0.006 * sin(clampf((u - 0.3) / 0.6, 0.0, 1.0) * PI), shoulder) * lerpf(0.55, 1.0, close) * thick
+		var spine := lerpf(0.032, 0.046 + 0.018 * exp(-pow((u - 0.66) / 0.24, 2.0)), shoulder) * lerpf(0.45, 1.0, close) * lerpf(1.0, thick, 0.6)
 		var pts := PackedVector2Array()
 		var cols: Array[Color] = []
 		for q in N:
@@ -129,9 +130,82 @@ static func bat(wood := Color("#F0D2A0"), tape := Color("#3E3557"), tape2 := Col
 				c = tape.lerp(wood, 0.12)
 			elif u > 0.30 and u < 0.335 and q >= 12:
 				c = tape2
+			if wrap != "" and u > 0.655 and u < 0.875:
+				# Turn over turn, a little crooked, and where the ball hits it is worn.
+				var turn := fmod((u - 0.655) * 26.0 + x * 5.0, 1.0)
+				c = Color(wrap) * (0.80 if turn < 0.16 else 1.0 + 0.25 * turn)
+				if q < 12:
+					c = c.lerp(wood * 0.8, 0.22 * exp(-pow((u - 0.72) / 0.05, 2.0) - pow(x / 0.02, 2.0)))
 			cols.append(Color(c.r, c.g, c.b))
 		rings.append([at, pts, cols])
-	return _smooth(rings, N)
+	var m := _smooth(rings, N)
+	if wrap != "" and mark == "":
+		mark = "letters"
+	return m if mark == "" else _sticker(m, mark, ink)
+
+
+## A sticker or a painted sign on the flat side, a hair in front of the wood.
+static func _sticker(m: ArrayMesh, mark: String, ink: Color) -> ArrayMesh:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var put := func(points: Array, col: Color, deep := 0.0) -> void:
+		if (points[1] - points[0] as Vector2).cross(points[2] - points[0]) > 0.0:
+			points.reverse()                                     # every corner goes round the same way, or one would look through it
+		for i in range(1, points.size() - 1):
+			for p: Vector2 in [points[0], points[i], points[i + 1]]:
+				v.append(Vector3(p.x, p.y, 0.0166 + deep))
+				n.append(Vector3(0, 0, 1))
+				c.append(col)
+	var bar := func(a: Vector2, b: Vector2, wide: float, col: Color, deep := 0.0004) -> void:
+		var s := (b - a).normalized().orthogonal() * wide * 0.5
+		put.call([a + s, b + s, b - s, a - s], col, deep)
+	var o := Vector2(0, -0.460)
+	match mark:
+		"own":                                      # the bat maker's sign: a wing over a bar
+			put.call([o + Vector2(-0.032, 0.050), o + Vector2(0.032, 0.066), o + Vector2(0.020, 0.030), o + Vector2(-0.032, 0.016)], ink)
+			put.call([o + Vector2(-0.032, 0.004), o + Vector2(0.014, 0.018), o + Vector2(0.004, -0.010), o + Vector2(-0.032, -0.022)], ink)
+			bar.call(o + Vector2(-0.032, -0.040), o + Vector2(0.032, -0.040), 0.010, ink.darkened(0.35))
+		"mark_kite":
+			put.call([o + Vector2(0, 0.058), o + Vector2(0.034, 0.010), o + Vector2(0, -0.034), o + Vector2(-0.034, 0.010)], ink)
+			put.call([o + Vector2(0, 0.058), o + Vector2(0.034, 0.010), o + Vector2(0, 0.010)], Color("#F0B83A"), 0.0003)
+			put.call([o + Vector2(0, -0.034), o + Vector2(-0.034, 0.010), o + Vector2(0, 0.010)], Color("#2E7FA8"), 0.0003)
+			for i in 4:
+				bar.call(o + Vector2(0.006 * sin(i * 2.0), -0.034 - i * 0.016), o + Vector2(0.006 * sin((i + 1) * 2.0), -0.050 - i * 0.016), 0.003, Color("#3A2A20"))
+		"mark_sparrow":
+			var body := []
+			for i in 14:
+				body.append(o + Vector2(cos(TAU * i / 14.0) * 0.026, sin(TAU * i / 14.0) * 0.017))
+			put.call(body, ink)
+			var head := []
+			for i in 12:
+				head.append(o + Vector2(0.022 + cos(TAU * i / 12.0) * 0.012, 0.016 + sin(TAU * i / 12.0) * 0.012))
+			put.call(head, ink.lightened(0.18), 0.0002)
+			put.call([o + Vector2(0.032, 0.020), o + Vector2(0.042, 0.015), o + Vector2(0.032, 0.012)], Color("#D79A2E"), 0.0003)
+			put.call([o + Vector2(-0.020, 0.006), o + Vector2(-0.044, 0.020), o + Vector2(-0.040, -0.004)], ink.darkened(0.25))
+			put.call([o + Vector2(0.008, 0.008), o + Vector2(-0.018, 0.010), o + Vector2(-0.024, -0.006), o + Vector2(0.000, -0.008)], ink.darkened(0.30), 0.0004)
+			for x: float in [-0.004, 0.006]:
+				bar.call(o + Vector2(x, -0.015), o + Vector2(x, -0.030), 0.002, Color("#3A2A20"))
+		"mark_14":
+			bar.call(o + Vector2(-0.018, 0.034), o + Vector2(-0.018, -0.036), 0.011, ink)
+			bar.call(o + Vector2(-0.032, 0.020), o + Vector2(-0.016, 0.034), 0.008, ink)
+			bar.call(o + Vector2(0.024, 0.034), o + Vector2(0.024, -0.036), 0.011, ink)
+			bar.call(o + Vector2(0.022, 0.034), o + Vector2(0.001, -0.010), 0.009, ink)
+			bar.call(o + Vector2(0.000, -0.012), o + Vector2(0.036, -0.012), 0.010, ink)
+		"letters":                                  # M + R, cut into the wood long ago
+			var cut := Color("#4A2C16")
+			for l: Array in [[-0.040, -0.014, -0.040, 0.016], [-0.040, 0.016, -0.029, -0.002], [-0.029, -0.002, -0.018, 0.016], [-0.018, 0.016, -0.018, -0.014],
+					[-0.007, 0.001, 0.007, 0.001], [0.0, 0.008, 0.0, -0.006], [0.018, -0.014, 0.018, 0.016], [0.018, 0.016, 0.034, 0.014], [0.034, 0.014, 0.034, 0.003], [0.034, 0.003, 0.018, 0.001], [0.022, 0.001, 0.038, -0.014]]:
+				bar.call(o + Vector2(l[0], l[1]), o + Vector2(l[2], l[3]), 0.0034, cut)
+	if v.is_empty():
+		return m
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_NORMAL] = n
+	a[Mesh.ARRAY_COLOR] = c
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
 
 
 static func _grip_ring(y: float, r: float, count: int, col: Color) -> Array:
@@ -271,6 +345,17 @@ static func pen() -> ArrayMesh:
 
 
 ## A small glass of milk tea.
+## An empty tin of oil or paint, with a stripe.
+static func tin() -> ArrayMesh:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var metal := Color("#B9BEC4")
+	_loft([[0.0, circle(0.085, 16)], [0.012, circle(0.088, 16)], [0.05, circle(0.085, 16)], [0.15, circle(0.085, 16)], [0.225, circle(0.085, 16)], [0.236, circle(0.088, 16)]],
+		[metal * 0.8, metal, Color("#C2412E"), Color("#E9D9A8"), metal], v, n, c)
+	return _mesh(v, n, c)
+
+
 static func tea() -> ArrayMesh:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()

@@ -1,0 +1,4 @@
+Godot Engine, MIT licence. godotengine.org
+Khand by Indian Type Foundry, SIL Open Font License 1.1
+Mukta by Ek Type, SIL Open Font License 1.1
+Every person, street, sound and song in this game was made for it.

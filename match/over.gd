@@ -159,6 +159,66 @@ func again() -> void:
 		_ready_in = 2.1                        # three, two, one: nobody is thrown into the next ball
 
 
+# ---- the three small games of the training page, and what one wishes for in practice
+
+## What this bat sounds like and how fast it goes round, 1 is the old one.
+var bat_tone := 1.0
+var bat_way := 1.0
+var bat_door := false
+
+var drill := {}                           # {"kind", "balls", "points"}
+var wish := {}                            # {"kind", "length"}, -1 is any
+var _tins: Array[float] = []              # where they stand, in degrees
+const TIN_FAR := 11.0
+
+
+func start_drill(kind: String) -> void:
+	drill = {"kind": kind, "balls": {"timing": 10, "power": 5, "placing": 8}[kind], "points": 0}
+	_tins.clear()
+	if kind == "placing":
+		_tins.append_array([-30.0, 9.0, 48.0])
+	view.show_tins(_tins, TIN_FAR)
+
+
+func end_drill() -> void:
+	drill = {}
+	_tins.clear()
+	view.show_tins(_tins, TIN_FAR)
+
+
+func _score() -> void:
+	var r := _result
+	var p := 0
+	match drill.kind:
+		"timing":
+			# Ten points for the best moment, one less for every seven milliseconds.
+			p = clampi(roundi(10.0 - (absf(r.t) - 5.0) / 7.0), 0, 10) if r.contact <= BallRule.Contact.EDGE and r.stroke > BallRule.Stroke.BLOCK else 0
+		"power":
+			p = roundi(float(results[-1].far)) if r.out == BallRule.Out.NO and r.contact <= BallRule.Contact.EDGE else 0
+		"placing":
+			p = int(_tin_hit)
+			if results.size() % 3 == 0:
+				view.show_tins(_tins, TIN_FAR)
+	_tin_hit = 0
+	drill.points = int(drill.points) + p
+	hud.gain(p)
+
+
+var _tin_hit := 0
+
+
+## Does the ball run into one of the tins? They fall with a sound.
+func _watch_tins(p: Vector3) -> void:
+	if _tins.is_empty() or p.y > 0.6:
+		return
+	for i in _tins.size():
+		if view.tin_stands(i) and Vector2(p.x, p.z).distance_to(view.tin_at(i)) < 0.75:
+			view.knock_tin(i, p)
+			_tin_hit += 1
+			sounds.play("roof", 0.0, 1.35)
+			Phone.tick(2)
+
+
 var _ready_in := 0.0
 var _hears := 0.0                         # the bowler still talks. A tap, and he runs
 
@@ -192,7 +252,7 @@ func as_it_is() -> Dictionary:
 
 
 func needed() -> int:
-	return 1 if opening else int(plan.balls) if not plan.is_empty() else 6
+	return 1 if opening else int(plan.balls) if not plan.is_empty() else int(drill.balls) if not drill.is_empty() else 6
 
 
 func outs() -> int:
@@ -221,6 +281,17 @@ func next_ball(first := false) -> void:
 		g.level = 0.20 * known
 		g.flight_ms = lerpf(1300.0, 1050.0, known)
 		g.ease = lerpf(1.6, 1.2, known)
+		if not drill.is_empty():
+			g.level = 0.0
+			g.flight_ms = 1380.0
+			g.ease = 1.5
+			g.nasty = 0.0
+		elif not wish.is_empty():
+			if int(wish.get("kind", -1)) >= 0:
+				kinds = [int(wish.kind)]
+			g.nasty = 0.0
+			if wish.get("slow", false):
+				g.flight_ms *= 1.65
 		view.ball_is(0)
 	else:
 		var b := Career.bowls(plan, n)
@@ -243,6 +314,10 @@ func next_ball(first := false) -> void:
 		_ball = BallRule.make(g, BallRule.Kind.STRAIGHT, [0, 1, 0][balls_ever], [0.5, -0.6, -0.2][balls_ever], false, Dice.mix(_seed, n))
 	else:
 		_ball = BallRule.bowl(g, g.level, kinds, Dice.mix(_seed, n))
+		if plan.is_empty() and (int(wish.get("length", -1)) >= 0 or not drill.is_empty()):
+			# What he asked for in practice, or what a small game needs.
+			var long: int = int(wish.get("length", -1)) if drill.is_empty() else [BallRule.Length.FULL, BallRule.Length.GOOD, BallRule.Length.FULL][n % 3]
+			_ball = BallRule.make(g, kinds[n % kinds.size()] if drill.is_empty() else BallRule.Kind.STRAIGHT, long, [0.3, -0.35, 0.05, 0.6][n % 4], false, Dice.mix(_seed, n))
 	_bowl = Motion.of("bowl/%d" % _ball["kind"])
 	_late_name = ""
 	_late_a = 0.0
@@ -504,6 +579,7 @@ func _build_shot(stroke: int, angle: float, missed: bool) -> void:
 	if _shot == null:
 		_shot = Swing.new()
 		_shot.lead = lead
+		_shot.way = bat_way
 		_shot.aim(name_, at, missed)
 		if view.batter_solved != null:
 			_shot.come_from(Clip.row(view.batter_solved), minf(s, -0.01), clampf(-s * 0.9, 0.05, 0.16), 0.24)
@@ -685,7 +761,18 @@ func _keep_smooth(dt: float) -> void:
 				w.visible = false
 			for f in view.fielders:
 				f.shadow.visible = false
+		Store.put("light", step_down)
 		print("CC: lighter picture ", step_down)
+
+
+func lighter(level: int) -> void:
+	step_down = clampi(level, 0, 3)
+	_resize([1.0, 1.0, 0.8, 0.66][step_down])
+	if step_down >= 2:
+		for w in view.watchers:
+			w.visible = false
+		for f in view.fielders:
+			f.shadow.visible = false
 
 
 ## The engine shows one broken picture whenever the size changes. The last good one covers it.
@@ -861,18 +948,20 @@ func _bat_meets_ball(t: float) -> void:
 	_last_perfect = c == BallRule.Contact.PERFECT
 	match c:
 		BallRule.Contact.PERFECT:
-			sounds.play("bat_perfect", 1.0)
+			sounds.play("bat_perfect", 1.0, bat_tone)
+			if bat_door:
+				sounds.play("glass", -14.0, 0.55)               # the hinge
 			_kick = 1.0
 			_buzz(2)
 			_freeze(70.0, t)
 		BallRule.Contact.GOOD:
-			sounds.play("bat_good", -2.0, 0.94 + 0.10 * _result.quality)
+			sounds.play("bat_good", -2.0, (0.94 + 0.10 * _result.quality) * bat_tone)
 			_buzz(0)
 			_freeze(30.0, t)
 		BallRule.Contact.EDGE:
 			sounds.play("bat_edge", -3.0)
 		BallRule.Contact.BLOCKED:
-			sounds.play("bat_block", -4.0)
+			sounds.play("bat_block", -4.0, bat_tone)
 	hud.word(self, _result, _hit_from)
 	view.batter.face(5 if c != BallRule.Contact.EDGE else 3)
 
@@ -925,6 +1014,7 @@ func _after_bat(t: float, dt: float) -> void:
 	else:
 		p = _beyond(s, n)
 	view.place_ball(p, not _heard.has("gone"))
+	_watch_tins(p)
 	_mark_landing(s)
 	for e: Array in _result.events:
 		if s >= e[0] and _once("e%.3f%s" % [e[0], e[1]]):
@@ -1161,7 +1251,10 @@ func _finish_ball() -> void:
 	var r := _result
 	var n := _path.size()
 	results.append({"runs": r.runs, "out": r.out, "contact": r.contact, "four": r.four, "six": r.six, "shot": r.get("shot", ""),
-		"angle": snappedf(float(r.angle) * view.hand, 0.1), "far": snappedf(Vector2(_path[n - 1].x, _path[n - 1].z).length() if n > 0 else 0.0, 0.1)})
+		"angle": snappedf(float(r.angle) * view.hand, 0.1), "far": snappedf(Vector2(_path[n - 1].x, _path[n - 1].z).length() if n > 0 else 0.0, 0.1),
+		"t": snappedf(r.t, 0.1), "suit": snappedf(float(r.get("suit", 1.0)), 0.01)})
+	if not drill.is_empty():
+		_score()
 	balls_ever += 1
 	fit.add_ball(r.runs, r.out != BallRule.Out.NO)
 	log_.append([_ball["kind"], _ball["length"], snappedf(_ball["line"], 0.01), r.touch.stroke, r.touch.angle, snappedf(r.t, 0.1), r.contact, r.runs, r.out, thumb.mode, roundi(_ball["flight"] * 1000.0)])

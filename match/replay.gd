@@ -19,6 +19,7 @@ func begin(over: OverPlay, long: bool) -> void:
 	g = over
 	var a: Array = g._shot_args
 	swing = Swing.new()
+	swing.way = over.bat_way
 	swing.aim(a[3], a[0])
 	var angle: float = a[1]
 	var off := angle > 12.0 and angle < 140.0

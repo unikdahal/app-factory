@@ -1,38 +1,54 @@
 class_name MatchDone
 extends Control
-## After a match: won or not, three stars that land one by one, coins that count up.
+## After a match: you and your friend on the ground, happy or tired, and under you what it was: stars that land one by one, every ball,
+## and coins that say what they are for.
 
 signal again
 signal go_on
 signal friend
 
 var sounds: Sounds
+var stage: Stage
 var _d := {}
 var _m := {}
 var _t := 0.0
 var _heard := 0
-var _paint: Control
-var _row: HBoxContainer
-var _help: Button
+var _road: Control
+var _card: PanelContainer
+var _fade: TextureRect
+var _paint: Control                      # stars
+var _sum: Label
+var _balls: Control
+var _line: Label
 var _shown := 0
+var helps := false                       # a friend may finish it
+var _touched := -1
+var _wide := 360.0
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
 	visible = false
+	_fade = TextureRect.new()
+	var g := GradientTexture2D.new()
+	g.fill_from = Vector2(0, 0)
+	g.fill_to = Vector2(0, 1)
+	g.gradient = Gradient.new()
+	g.gradient.offsets = PackedFloat32Array([0.0, 0.18, 0.40, 0.62, 1.0])
+	g.gradient.colors = PackedColorArray([Color(Ui.DEEP, 0.75), Color(Ui.DEEP, 0.10), Color(Ui.DEEP, 0.05), Color(Ui.DEEP, 0.85), Color(Ui.DEEP, 1.0)])
+	_fade.texture = g
+	_fade.stretch_mode = TextureRect.STRETCH_SCALE
+	_fade.mouse_filter = MOUSE_FILTER_IGNORE
+	_fade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(_fade)
+	_road = Control.new()
+	_road.mouse_filter = MOUSE_FILTER_IGNORE
+	_road.draw.connect(_draw_road)
+	add_child(_road)
 	_paint = Control.new()
 	_paint.mouse_filter = MOUSE_FILTER_IGNORE
-	_paint.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_paint.draw.connect(_draw_all)
-	add_child(_paint)
-	_row = HBoxContainer.new()
-	_row.add_theme_constant_override("separation", 12)
-	add_child(_row)
-	_help = Ui.big(Words.say("friend_finish"), 1, 18)
-	_help.visible = false
-	_help.pressed.connect(func() -> void: _leave(friend))
-	add_child(_help)
+	_paint.draw.connect(_draw_stars)
 
 
 func show_result(m: Dictionary, d: Dictionary) -> void:
@@ -41,20 +57,99 @@ func show_result(m: Dictionary, d: Dictionary) -> void:
 	_t = 0.0
 	_heard = 0
 	_shown = 0
+	_touched = -1
 	visible = true
-	for c in _row.get_children():
-		c.queue_free()
+	_wide = minf(size.x, 560.0)
+	if stage != null:
+		stage.after_match(d.won)
+	if _card != null:
+		if _paint.get_parent() != null:
+			_paint.get_parent().remove_child(_paint)
+		_card.queue_free()
+	_card = PanelContainer.new()
+	_card.add_theme_stylebox_override("panel", Ui.panel(Color(Ui.PANEL, 0.97), 26, Vector4(16, 14, 16, 16)))
+	add_child(_card)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 5)
+	_card.add_child(v)
+	move_child(_road, -1)
+	# What it was, in a sentence.
+	var left := int(m.balls) - int(d.balls)
+	var short_ := int(m.need) - int(d.runs)
+	var head := Ui.label(Words.say("won") if d.won else Words.say("lost_one") if short_ == 1 else Words.say("lost") % short_, 38, true, Ui.GOLD if d.won else Color.WHITE)
+	var line := Words.say("made_line") % [d.runs, int(m.need)] + ("  " + (Words.say("balls_over_one") if left == 1 else Words.say("balls_over") % left) if d.won and left > 0 else "")
+	var small := Ui.label(line, 17, false, Color("#D3DDF2"))
+	for l: Label in [head, small]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+	_paint.custom_minimum_size = Vector2(0, 74)
+	_paint.accessibility_name = Words.say("stars_got") % int(d.stars)
+	v.add_child(_paint)
+	var rows := [[d.won, Words.say("star_win")], [d.clean, Words.say(Career.clean_rule(m))], [d.goal, Words.goal(m.goal[0], int(m.goal[1]))]]
+	for r: Array in rows:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		var i := Draw.icon("tick" if r[0] else "star_off", 18, Ui.TEAL)
+		i.size_flags_vertical = SIZE_SHRINK_CENTER
+		h.add_child(i)
+		var l := Ui.label(r[1], 17, false, Color.WHITE if r[0] else Color("#B9C7E6"))
+		l.size_flags_horizontal = SIZE_EXPAND_FILL
+		h.add_child(l)
+		v.add_child(h)
+	# Every ball. A touch says what it was.
+	_balls = Control.new()
+	var per := floori((_wide - 24 - 32) / 28.0)
+	_balls.custom_minimum_size = Vector2(0, 30.0 * ceili(d.map.size() / float(per)) + 4.0)
+	_balls.mouse_filter = MOUSE_FILTER_STOP
+	_balls.accessibility_name = Words.say("ball_row") % d.map.size()
+	_balls.draw.connect(_draw_balls.bind(per))
+	_balls.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventScreenTouch and e.pressed or e is InputEventMouseButton and e.pressed:
+			var i := int(e.position.x / 28.0) + per * int(e.position.y / 30.0)
+			if i >= 0 and i < _d.map.size():
+				_touched = i
+				sounds.play("tap", -9.0)
+				_line.text = about(_d.map[i], i)
+				_balls.queue_redraw())
+	v.add_child(_balls)
+	_line = Ui.label(advice(d.map) if not d.won else Words.say("ball_touch"), 16, false, Ui.GOLD if not d.won else Color("#B9C7E6"))
+	v.add_child(_line)
+	# What the coins are for.
+	var pay := HFlowContainer.new()
+	pay.add_theme_constant_override("h_separation", 14)
+	pay.add_theme_constant_override("v_separation", 0)
+	for p: Array in d.pay:
+		if int(p[1]) > 0:
+			var l := Ui.label("%s +%d" % [Words.say("pay_" + p[0]), int(p[1])], 16, false, Color("#D3DDF2"))
+			l.autowrap_mode = TextServer.AUTOWRAP_OFF
+			pay.add_child(l)
+	v.add_child(pay)
+	var c := HBoxContainer.new()
+	c.alignment = BoxContainer.ALIGNMENT_CENTER
+	c.add_theme_constant_override("separation", 8)
+	c.add_child(Draw.icon("coin", 30))
+	_sum = Ui.label("+0", 28, true, Ui.GOLD)
+	_sum.autowrap_mode = TextServer.AUTOWRAP_OFF
+	c.add_child(_sum)
+	v.add_child(c)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
 	var a := Ui.big(Words.say("try_again"), 1 if d.won else 0, 20)
 	var b := Ui.big(Words.say("go_on"), 0 if d.won else 1, 22)
 	a.pressed.connect(func() -> void: _leave(again))
 	b.pressed.connect(func() -> void: _leave(go_on))
 	for x: Button in [a, b]:
 		x.size_flags_horizontal = SIZE_EXPAND_FILL
-		x.custom_minimum_size.y = 66
-		_row.add_child(x)
+		x.custom_minimum_size.y = 62
+		row.add_child(x)
+	v.add_child(row)
 	# The story never stops at a match that is too hard.
-	_help.visible = not d.won and Career.stars(m.id) == 0 and Career.lost(m.id) >= 3
-	_row.modulate.a = 0.0
+	helps = not d.won and Career.stars(m.id) == 0 and Career.lost(m.id) >= 3
+	if helps:
+		var help := Ui.big(Words.say("friend_finish"), 1, 18)
+		help.pressed.connect(func() -> void: _leave(friend))
+		v.add_child(help)
+	_lay()
 	if d.won:
 		sounds.play("clap_big", -3.0)
 		sounds.play("big_cheer", -5.0)
@@ -62,25 +157,35 @@ func show_result(m: Dictionary, d: Dictionary) -> void:
 		sounds.play("aww", -5.0)
 
 
+func _lay() -> void:
+	if _card == null:
+		return
+	_card.size = Vector2(_wide - 24, 0)              # texts that wrap know their height only when they know their width
+	var x := (size.x - _wide) * 0.5
+	var k := 1.0 - pow(1.0 - clampf(_t / 0.35, 0.0, 1.0), 3.0)
+	_card.position = Vector2(x + 12, size.y - _card.size.y - Ui.low_edge(self) + (1.0 - k) * 90.0)
+	_card.modulate.a = k
+	_road.position = Vector2(x + 12, Ui.top_notch(self) + 4)
+	_road.size = Vector2(_wide - 24, 130)
+	if stage != null:
+		stage.free = Vector2(_road.position.y + 76.0, size.y - _card.size.y - Ui.low_edge(self)) / size.y
+
+
 func _leave(s: Signal) -> void:
 	if _t < 0.5:
 		return
 	visible = false
+	if stage != null:
+		stage.after_match(null)
 	sounds.play("tap", -8.0)
 	s.emit()
 
 
 func _process(dt: float) -> void:
-	if not visible:
+	if not visible or _card == null:
 		return
 	_t += dt
-	var h := _tall()
-	_row.position = Vector2(20, size.y * 0.5 + h * 0.5 + 18 + (12.0 if _has_map() else 0.0))
-	_row.size = Vector2(size.x - 40, 66)
-	_help.position = Vector2(20, _row.position.y + 80)
-	_help.size = Vector2(size.x - 40, 56)
-	_help.modulate.a = _row.modulate.a
-	_row.modulate.a = clampf((_t - 0.5) / 0.3, 0.0, 1.0)
+	_lay()
 	if not _d.get("miles", []).is_empty() and _t > 1.0 and _heard < 10:
 		_heard += 10
 		sounds.play("drum_six", -8.0)
@@ -93,91 +198,91 @@ func _process(dt: float) -> void:
 		if to / 8 != _shown / 8:
 			sounds.play("tap", -14.0, 1.6)
 		_shown = to
+		_sum.text = "+%d" % to
 	_paint.queue_redraw()
+	_road.queue_redraw()
 
 
-## The card has room for the map of the shots, except on a very short phone.
-func _tall() -> float:
-	return 372.0 + (MAP if _has_map() else 0.0)
-
-
-const MAP := 108.0
-
-
-func _has_map() -> bool:
-	return size.y > 770.0 and not _help.visible and _d.get("map", []).any(func(b: Dictionary) -> bool: return b.has("far"))
-
-
-func _mid(text: String, y: float, px: int, c: Color, heavy := true) -> void:
-	var f := Ui.font(heavy)
-	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	_paint.draw_string(f, Vector2((size.x - w) * 0.5, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, c)
-
-
-func _draw_all() -> void:
-	if _d.is_empty():
-		return
-	var k := 1.0 - pow(1.0 - clampf(_t / 0.3, 0.0, 1.0), 3.0)
-	_paint.draw_rect(Rect2(Vector2(), size), Color(Ui.DEEP, 0.72 * k))
-	var h := _tall()
-	var y := size.y * 0.5 - h * 0.5 + (1.0 - k) * 60.0 + (12.0 if _has_map() else 0.0)
-	if _d.won:
-		# Slow rays of light behind the card.
-		for i in 14:
-			var a := TAU * i / 14.0 + _t * 0.12
-			var o := Vector2(size.x * 0.5, y + 86)
-			_paint.draw_colored_polygon(PackedVector2Array([o, o + Vector2(cos(a), sin(a)) * 520, o + Vector2(cos(a + 0.17), sin(a + 0.17)) * 520]), Color(Ui.GOLD, 0.055 * k))
-	_paint.draw_style_box(Ui.panel(Ui.PANEL, 26), Rect2(20, y, size.x - 40, h))
-	# Where this match has brought you on the way to the cup.
-	var way := Rect2(20, y - 92, size.x - 40, 78)
-	var now := Career.step_part()
-	var part := lerpf(float(_d.get("before", now)), now, smoothstep(1.6, 2.4, _t))
-	_paint.draw_style_box(Ui.box(Color(Ui.DEEP, 0.92 * k), 20), way)
-	_paint.draw_string(Ui.font(true), way.position + Vector2(16, 26), Words.say("road_step") % [Career.step() + 1, Road.text(Career.step())], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
-	var won_ := Words.say("n_wins") + " %d/%d" % [roundi(part * Career.matches().size()), Career.matches().size()]
-	_paint.draw_string(Ui.font(true), Vector2(way.end.x - 16 - Ui.font(true).get_string_size(won_, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, way.position.y + 26), won_, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Ui.GOLD)
-	# A milestone of the whole career, when this match has reached one.
-	var reached: Array = _d.get("miles", [])
-	if not reached.is_empty() and _t > 1.0:
-		var q := 1.0 - pow(1.0 - clampf((_t - 1.0) / 0.35, 0.0, 1.0), 3.0)
-		var f_ := Ui.font(true)
-		var i := mini(int((_t - 1.0) / 1.6), reached.size() - 1)
-		var text: String = Words.say("mile_new") % Career.mile_text(reached[i][0], reached[i][1])
-		var px := Ui.fit(f_, text, size.x - 120, 19)
-		var w_ := f_.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 62
-		var at := Rect2((size.x - w_) * 0.5, way.position.y - 54 - (1.0 - q) * 30.0, w_, 42)
-		_paint.draw_style_box(Ui.box(Color(Ui.GOLD, q), 21), at)
-		Draw.paint(_paint, "medal", at.position + Vector2(25, 19), 14, Color("#A65B12", q))
-		_paint.draw_string(f_, at.position + Vector2(46, 28), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(0.22, 0.13, 0.0, q))
-	Road.strip(_paint, Rect2(way.position + Vector2(10, 36), Vector2(way.size.x - 20, 34)), Career.step(), part)
-	_mid(Words.say("won" if _d.won else "lost"), y + 58, 40, Ui.GOLD if _d.won else Color.WHITE)
-	_mid(Words.say("made_line") % [_d.runs, _m.need, _d.balls], y + 86, 17, Ui.SOFT, false)
+func _draw_stars() -> void:
 	for i in 3:
-		var c := Vector2(size.x * 0.5 + (i - 1) * 84.0, y + 142 - (8 if i == 1 else 0))
-		Draw.paint(_paint, "star_off", c, 32, Color.WHITE)
+		var c := Vector2(_paint.size.x * 0.5 + (i - 1) * 84.0, 38 - (6 if i == 1 else 0))
+		Draw.paint(_paint, "star_off", c, 31, Color.WHITE)
 		if i < int(_d.stars):
 			var s := clampf((_t - 0.55 - i * 0.32) / 0.22, 0.0, 1.0)
 			if s > 0.0:
-				var big := 32.0 * (1.0 + 1.3 * (1.0 - s) * (1.0 - s) + 0.10 * sin(s * PI))
-				Draw.paint(_paint, "star", c, big, Color.WHITE)
-	var f := Ui.font()
-	var rows := [[_d.won, Words.say("star_win")], [_d.clean, Words.say("star_clean") if _m.goal[0] != "clean" else Words.say("star_early")], [_d.goal, Words.goal(_m.goal[0], int(_m.goal[1]))]]
-	for i in 3:
-		var yy := y + 208 + i * 28
-		var got: bool = rows[i][0]
-		if got:
-			Draw.paint(_paint, "tick", Vector2(56, yy - 6), 9, Ui.TEAL)
-		else:
-			_paint.draw_circle(Vector2(56, yy - 6), 3.5, Color(Ui.SOFT, 0.6), true, -1.0, true)
-		_paint.draw_string(f, Vector2(76, yy), rows[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(f, rows[i][1], size.x - 130, 18), Color.WHITE if got else Ui.SOFT)
-	if _has_map():
-		var my := y + 208 + 3 * 28 - 10
-		_paint.draw_line(Vector2(40, my), Vector2(size.x - 40, my), Color(1, 1, 1, 0.12), 1.5)
-		ShotMap.paint(_paint, Vector2(98, my + 57), 44.0, _d.map, smoothstep(0.9, 2.0, _t))
-		_paint.draw_string(Ui.font(true), Vector2(162, my + 28), Words.say("map_title"), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Ui.GOLD)
-		var lines := ShotMap.lines(_d.map)
-		for i in lines.size():
-			_paint.draw_string(f, Vector2(162, my + 50 + i * 20), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(f, lines[i], size.x - 162 - 40, 16), Color.WHITE)
-	_paint.draw_style_box(Ui.box(Color(0, 0, 0, 0.30), 18), Rect2(40, y + h - 78, size.x - 80, 56))
-	Draw.paint(_paint, "coin", Vector2(size.x * 0.5 - 40, y + h - 50), 18, Color.WHITE)
-	_paint.draw_string(Ui.font(true), Vector2(size.x * 0.5 - 12, y + h - 40), "+%d" % _shown, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Ui.GOLD)
+				Draw.paint(_paint, "star", c, 31.0 * (1.0 + 1.3 * (1.0 - s) * (1.0 - s) + 0.10 * sin(s * PI)), Color.WHITE)
+
+
+func _draw_balls(per: int) -> void:
+	var f := Ui.font(true)
+	for i in _d.map.size():
+		var r: Dictionary = _d.map[i]
+		var p := Vector2(14 + (i % per) * 28, 15 + (i / per) * 30)
+		var out: bool = r.out != BallRule.Out.NO
+		_balls.draw_circle(p, 13 if i == _touched else 11.5, Color.WHITE if i == _touched else Color(0, 0, 0, 0.3), true, -1.0, true)
+		_balls.draw_circle(p, 11, Ui.RED if out else (Ui.GOLD if r.runs >= 4 else (Ui.TEAL if r.runs > 0 else Color("#6C7F96"))), true, -1.0, true)
+		var t := "W" if out else str(r.runs)
+		_balls.draw_string(f, p + Vector2(-f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x * 0.5, 5.8), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE if out else Color("#1A1204"))
+
+
+## One ball in words: "Ball 5: Cover drive, 4 runs, 12 ms early".
+static func about(r: Dictionary, i: int) -> String:
+	var t: String = Words.say("ball_n") % (i + 1)
+	if r.get("shot", "") != "":
+		t += Words.say("shot_" + r.shot) + ", "
+	t += Words.say("out_word") if r.out != BallRule.Out.NO else Words.say("runs_one" if r.runs == 1 else "runs") % int(r.runs)
+	var ms := roundi(float(r.get("t", 0.0)))
+	if r.get("shot", "") not in ["", "block"] and absi(ms) >= 5:
+		t += ", " + Words.say("ms_early" if ms < 0 else "ms_late") % absi(ms)
+	return t
+
+
+## The coach has seen it: the mistake that came most often.
+static func advice(all: Array) -> String:
+	var n := {"early": 0, "late": 0, "side": 0, "left": 0}
+	var tried := 0
+	for r: Dictionary in all:
+		if r.get("shot", "") == "":
+			n.left += int(r.out != BallRule.Out.NO)
+			continue
+		tried += 1
+		if float(r.get("suit", 1.0)) < 0.45:
+			n.side += 1
+		elif float(r.get("t", 0.0)) < -38.0:
+			n.early += 1
+		elif float(r.get("t", 0.0)) > 38.0:
+			n.late += 1
+	var most := "early"
+	for k: String in n:
+		if n[k] > n[most]:
+			most = k
+	if n[most] == 0:
+		return Words.say("advice_none")
+	return Words.say("advice_" + most) % ([n[most]] if most == "left" else [n[most], tried])
+
+
+## Where this match has brought you on the way to the cup, and above it a milestone when there is one.
+func _draw_road() -> void:
+	if _d.is_empty():
+		return
+	var k := clampf(_t / 0.4, 0.0, 1.0)
+	var f := Ui.font(true)
+	var now := Career.step_part()
+	var part := lerpf(float(_d.get("before", now)), now, smoothstep(1.6, 2.4, _t))
+	var way := Rect2(0, 0, _road.size.x, 74)
+	_road.draw_style_box(Ui.box(Color(Ui.DEEP, 0.88 * k), 20), way)
+	_road.draw_string(f, Vector2(16, 25), Words.say("road_step") % [Career.step() + 1, Road.text(Career.step())], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
+	var won_ := Words.say("n_wins") + " %d/%d" % [roundi(part * Career.matches().size()), Career.matches().size()]
+	_road.draw_string(f, Vector2(way.end.x - 16 - f.get_string_size(won_, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, 25), won_, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Ui.GOLD)
+	Road.strip(_road, Rect2(Vector2(10, 34), Vector2(way.size.x - 20, 34)), Career.step(), part)
+	var reached: Array = _d.get("miles", [])
+	if not reached.is_empty() and _t > 1.0:
+		var q := 1.0 - pow(1.0 - clampf((_t - 1.0) / 0.35, 0.0, 1.0), 3.0)
+		var i := mini(int((_t - 1.0) / 1.6), reached.size() - 1)
+		var text: String = Words.say("mile_new") % Career.mile_text(reached[i][0], reached[i][1])
+		var px := Ui.fit(f, text, way.size.x - 80, 19)
+		var w_ := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 62
+		var at := Rect2((way.size.x - w_) * 0.5, _card.position.y - _road.position.y - 34.0 + (1.0 - q) * 20.0, w_, 42)
+		_road.draw_style_box(Ui.box(Color(Ui.GOLD, q), 21), at)
+		Draw.paint(_road, "medal", at.position + Vector2(25, 19), 14, Color("#A65B12", q))
+		_road.draw_string(f, at.position + Vector2(46, 28), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(0.22, 0.13, 0.0, q))

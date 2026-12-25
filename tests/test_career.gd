@@ -201,10 +201,50 @@ func test_buying_never_goes_below_zero() -> void:
 func test_goals_pay_once() -> void:
 	_fresh()
 	var g: Dictionary = Career.goals()
-	Career.count("fours", 50)
+	Career.count(g.list[0].what, 500)
 	t.ok(Career.collect(0) > 0, "a full goal pays")
 	t.same(Career.collect(0), 0, "only once")
 	t.same(g.list.size(), 3)
+	t.same(Career.open_chest(), 0, "the chest waits for all three")
+	for x: Dictionary in g.list:
+		Career.count(x.what, 500)
+	t.same(Career.open_chest(), Career.CHEST, "all three open it")
+	t.same(Career.open_chest(), 0, "once")
+	t.same(g.week.list.size(), 3, "a week has its own goals")
+	# The clock set forward, without half a day of real time: nothing new. A new day later: new goals, the same week keeps its numbers.
+	Career.goals().day = "2000-01-01"
+	t.same(Career.goals().chest, true, "no goals from a turned clock")
+	var a := Career.goals("2099-05-05")
+	t.ok(not a.chest and a.list.size() == 3, "a new day")
+	a.week.list[0].have = 2
+	t.same(int(Career.goals("2099-05-06").week.list[0].have), 2, "Wednesday is the same week as Tuesday")
+	t.same(int(Career.goals("2099-05-11").week.list[0].have), 0, "Monday begins a new one")
+	for day in 40:
+		var seen_ := {}
+		for x: Dictionary in Career.goals("2101-%02d-%02d" % [1 + day / 28, 1 + day % 28]).list:
+			t.ok(not seen_.has(x.what) and int(x.need) > 0, "three different goals")
+			seen_[x.what] = true
+
+
+func test_small_things_and_stars() -> void:
+	_fresh()
+	var t0: Dictionary = Career.book().shop[0]
+	t.ok(not Career.take(t0), "no coins, no grip")
+	Career.earn(1000, "test")
+	t.ok(Career.take(t0) and Career.wears("grip").id == t0.id, "bought and put on")
+	t.ok(Career.take(t0) and Career.wears("grip").is_empty(), "taken off")
+	t.same(Career.earned().size(), 1)
+	for b: Dictionary in Career.book().bats:
+		if b.has("stars"):
+			t.ok(not Career.owns(b.id) and int(b.stars) <= Career.matches().size() * 3, "stars open it, not coins")
+	var before := Career.hearts("sister")
+	for x: Dictionary in Career.book().shop:
+		if x.get("who", "") == "asha" and before == Career.hearts("sister"):
+			Career.take(x)
+	t.ok(Career.hearts("sister") > before, "a present brings her closer")
+	t.same(Career.book().shelf.size(), Career.matches().size(), "every part leaves something")
+	for m: Dictionary in Career.matches():
+		t.ok(Words.say(Career.clean_rule(m)) != "", "a second star for " + m.id)
 
 
 func test_the_numbers_of_a_career_only_grow() -> void:

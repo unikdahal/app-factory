@@ -465,7 +465,26 @@ func _draw_bars() -> void:
 		_bars.draw_line(Vector2(size.x * 0.5 - l, y + 34), Vector2(size.x * 0.5 + l, y + 34), Color(Ui.GOLD, a * 0.7), 2.0, true)
 
 
+var _turned := 0.0
+
+
 func _gui_input(e: InputEvent) -> void:
+	# A finger that moves over a thing turns it. A finger that only touches goes on.
+	if insert.visible and not insert.what.begins_with("dream"):
+		if e is InputEventMouseMotion and e.button_mask != 0:
+			_turned += e.relative.length()
+			insert.turn(e.relative)
+			accept_event()
+			return
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+			accept_event()
+			if e.pressed:
+				_turned = 0.0
+			else:
+				insert.let_go()
+				if _turned < 14.0:
+					tap()
+			return
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
 		tap()

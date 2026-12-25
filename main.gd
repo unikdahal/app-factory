@@ -16,11 +16,13 @@ var title: TitlePage
 var _match := -1                          # the place in the list, or -1 for practice
 var _after := Callable()
 var ask: AskCard
+var players: PlayersPage
 
 
 func _ready() -> void:
 	Input.use_accumulated_input = false
 	Store.open()
+	Words.take(Store.fetch("language", "en"))
 	sounds = Sounds.new()
 	sounds.on = Store.fetch("sound", true)
 	add_child(sounds)
@@ -48,6 +50,7 @@ func _ready() -> void:
 	_layer.add_child(story)
 	done = MatchDone.new()
 	done.sounds = sounds
+	done.stage = stage
 	done.theme = hud.theme
 	_layer.add_child(done)
 	title = TitlePage.new()
@@ -59,6 +62,12 @@ func _ready() -> void:
 	home.play_match.connect(func(i: int) -> void: through(play_match.bind(i)))
 	home.practice.connect(func() -> void: through(practice))
 	home.settings.connect(func() -> void: sheet.open())
+	home.try_bat.connect(func(b: Dictionary) -> void: through(func() -> void:
+		_trying = b
+		practice()))
+	home.drill.connect(func(kind: String) -> void: through(func() -> void:
+		over.start_drill(kind)
+		practice()))
 	story.done.connect(func() -> void:
 		through(func() -> void:
 			story.visible = false
@@ -80,13 +89,21 @@ func _ready() -> void:
 	sheet.main = self
 	_layer.add_child(sheet)
 	hud.open_settings.connect(func() -> void:
-		# Between the last ball and its result nothing else may open.
-		if over.state != OverPlay.State.DONE or (over.plan.is_empty() and not over.opening):
+		if can_stop():
 			sheet.open())
 	ask = AskCard.new()
 	ask.theme = hud.theme
 	ask.closed.connect(_play_on)
 	_layer.add_child(ask)
+	players = PlayersPage.new()
+	players.theme = hud.theme
+	players.ask = ask
+	players.chosen.connect(func() -> void:
+		Words.take(Store.fetch("language", "en"))
+		get_tree().reload_current_scene())
+	_layer.add_child(players)
+	_layer.move_child(ask, -1)
+	title.players.connect(players.open)
 	over.thumb.dp = Phone.dp()
 	take_settings()
 	over.fit.open(Store.fetch("fit", {}))
@@ -114,9 +131,51 @@ func _ready() -> void:
 	if Diag.wanted():
 		add_child(Diag.new())
 		return
+	if Store.rescued != "":
+		ask.open(Words.say("rescued"), Words.say("rescued_line") % Store.rescued, Words.say("fine"), "", Callable())
 	await RenderingServer.frame_post_draw
 	start_ms = Time.get_ticks_msec()
+	_try_phone()
 	print("CC: first picture after %d ms, exact touch %s" % [start_ms, Phone.bridge() != null])
+
+
+## While the title stands there, the street is drawn behind it. How long that takes says how much this phone can do: one of four levels,
+## kept for the next start.
+func _try_phone() -> void:
+	if Clock.fixed or DisplayServer.get_name() == "headless" or _direct():
+		return
+	var level := int(Store.fetch("light", -1))
+	if level < 0 and title.visible:
+		for i in 12:
+			await get_tree().process_frame
+		var from := Time.get_ticks_usec()
+		var n := 0
+		while n < 40 and title.visible:
+			await get_tree().process_frame
+			n += 1
+		if n >= 20:
+			var one := (Time.get_ticks_usec() - from) / 1000.0 / n
+			level = 0 if one < 19.0 else 1 if one < 25.0 else 2 if one < 38.0 else 3
+			Store.put("light", level)
+	if level > over.step_down:
+		over.lighter(level)
+
+
+## A page on which nothing moves needs only half the pictures. That keeps the phone cool.
+var _still_for := 0.0
+
+
+func _process(dt: float) -> void:
+	if Clock.fixed or DisplayServer.get_name() == "headless":
+		return
+	_still_for += dt
+	var quiet: bool = _still_for > 2.5 and (sheet.visible or players.visible or (home.visible and home.page != "home" and home._film == ""))
+	Engine.max_fps = 30 if quiet else 0
+
+
+func _input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch or e is InputEventScreenDrag or e is InputEventMouseButton:
+		_still_for = 0.0
 
 
 ## From one place to another: the picture goes dark, everything changes, the picture comes back. Never a hard cut.
@@ -226,6 +285,16 @@ func _first_ball() -> void:
 	over.start_over(_new_seed())
 
 
+## Between the last ball and its result, and after the opening ball, nothing else may open.
+func can_stop() -> bool:
+	if _going or done.visible:
+		return false
+	return over.state != OverPlay.State.DONE or (over.plan.is_empty() and not over.opening and _match < 0 and not _after_first)
+
+
+var _after_first := false
+
+
 func _go_home(page := "home") -> void:
 	hud.visible = false
 	Store.save()
@@ -236,15 +305,23 @@ func _shot_played(name_: String) -> void:
 	var first := not _direct() and Career.learn_shot(name_)
 	var coins := Shots.worth(name_) if first else 0
 	if first:
-		Career.earn(coins)
+		Career.earn(coins, Words.say("shot_" + name_))
+		Career.count("new_shot")
 		sounds.play("drum_four", -10.0, 1.2)
+	if not _direct() and not over.plan.is_empty():
+		Career.count_shot(name_, over._result)
 	hud.shot(name_, coins)
 
 
 func _take_player() -> void:
 	over.player = Career.player(over.plan)
-	var b := Career.bat_for(over.plan)
-	over.view.bat.mesh = Things.bat(Color(b.wood), Color(b.tape), Color(b.tape2))
+	var b: Dictionary = _trying if not _trying.is_empty() and over.plan.is_empty() else Career.bat_for(over.plan)
+	if not _trying.is_empty() and over.plan.is_empty():
+		over.player = {"timing": maxf(0.0, Career.skill("timing") * 0.05 + b.timing), "power": maxf(0.0, Career.skill("power") * 0.05 + b.power), "placing": Career.skill("placing") * 0.05}
+	over.view.bat.mesh = Career.mesh_of(b)
+	over.bat_tone = float(b.get("tone", 1.0))
+	over.bat_way = float(b.get("way", 1.0))
+	over.bat_door = b.id == "door"
 
 
 func play_match(i: int, again := false) -> void:
@@ -259,6 +336,8 @@ func play_match(i: int, again := false) -> void:
 	_match = i
 	var was := Career.waiting_match()
 	if again or int(was.get("i", -1)) != i:
+		if not was.is_empty() and Career.stars(Career.matches()[int(was.i)].id) == 0:
+			Career.count_lost(Career.matches()[int(was.i)].id)            # a match thrown away is a match lost
 		was = {}
 	Store.data.erase("live")
 	Store.data.erase("owed")
@@ -272,6 +351,9 @@ func play_match(i: int, again := false) -> void:
 		over.opening = false
 		over.plan = m.duplicate()
 		over.plan.lost = Career.lost(m.id) if Career.stars(m.id) == 0 else 0
+		over.plan.hard = Career.stars(m.id) == 3
+		if m.get("guest", "") in ["father", "all"] and Career.trusts("father"):
+			over.plan.outs = int(m.outs) + 1
 		over.plan.beats = m.beats.filter(func(b: Dictionary) -> bool: return Career.holds(b.get("if", "")))
 		_take_player()
 		if was.is_empty():
@@ -295,17 +377,23 @@ func talk(id: String) -> void:
 		if t.id == id:
 			tell(id, func() -> void:
 				if first:
-					Career.earn(20)
+					Career.earn(20, Words.say("listened") % Career.name_of(t.who))
 				_go_home("home" if first else "map"), {"small": Career.name_of(t.who), "big": t.title})
+
+
+var _trying := {}                         # a bat from the shop, for three balls
 
 
 func practice() -> void:
 	_match = -1
+	if not _trying.is_empty():
+		over.drill = {"kind": "try", "balls": 3, "points": 0}
 	over.view.cast_match("bablu", "sunny", "")
 	stage.leave()
 	home.close()
 	sounds.song("")
-	Hours.set_to(Hours.now if Hours.now != "night" else "gold")
+	var hour: String = Store.fetch("practice_hour", "") if Career.all_stars() >= 18 else ""
+	Hours.set_to(hour if hour != "" else Hours.now if Hours.now != "night" else "gold")
 	hud.visible = true
 	over.plan = {}
 	_take_player()
@@ -328,10 +416,18 @@ func _match_over() -> void:
 	d.before = Career.step_part()
 	d.map = over.results.duplicate()
 	d.miles = Career.add_and_reach(d)
-	Career.earn(d.coins)
+	if not d.miles.is_empty():
+		var extra := 0
+		for x: Array in d.miles:
+			extra += int(x[2])
+		d.pay.append(["miles", extra])
+	Career.earn(d.coins, m.name)
 	Career.set_stars(m.id, d.stars)
-	if d.won:
-		Career.count("wins")
+	if d.gold:
+		var g: Array = Store.fetch("gold", [])
+		g.append(m.id)
+		Store.put("gold", g)
+	Career.count_match(d, m)
 	_last_won = d.won
 	if not d.won:
 		Career.count_lost(m.id)
@@ -369,6 +465,44 @@ func _after_match() -> void:
 
 ## After three defeats a friend may bat the last over. The story goes on; the other stars wait for a better day.
 func _friend_finishes() -> void:
+	var m: Dictionary = Career.matches()[_match]
+	# Bablu bats: three balls that everybody can watch.
+	stage.leave()
+	Hours.set_to(m.hour)
+	hud.visible = true
+	over.view.cast_match(m.vs, "you", m.get("guest", ""))          # you run with him
+	over.view.who_bats("bablu")
+	over.plan = m.duplicate()
+	over.plan.merge({"need": 10, "balls": 3, "outs": 9, "beats": [], "lost": 4, "bablu": true, "goal": ["fours", 9]}, true)
+	over.plan.erase("mid")
+	var w := Walker.new()
+	w.steps = [["flick", "-20", "84", "0"], ["flick", "16", "84", "0"], ["flick", "-6", "150", "0"]]
+	var seed_ := 0
+	for s in 600:
+		if _bablu_makes(s, w.steps) >= 10:
+			seed_ = s
+			break
+	over.balls_ever = over.balls_ever / 3 * 3
+	over.driver = w.drive
+	over.start_over(seed_)
+
+
+func _bablu_makes(s: int, steps: Array) -> int:
+	var g := Career.ground_of(over.plan)
+	var n := 0
+	for i in 3:
+		var b := BallRule.bowl(g, g.level, Career.bowls(over.plan, i).kinds, Dice.mix(s, i))
+		var step: Array = steps[i]
+		var r := BallRule.play(b, {"stroke": BallRule.stroke_of(float(step[2])), "angle": float(step[1]), "start_ms": b["flight"] * 1000.0 - BallRule.LEAD_MS}, over.player, g, over.field)
+		if r.out != BallRule.Out.NO:
+			return 0
+		n += int(r.runs)
+	return n
+
+
+func _bablu_done() -> void:
+	over.driver = Callable()
+	over.view.who_bats("you")
 	Career.set_stars(Career.matches()[_match].id, 1)
 	_last_won = true
 	Store.put("owed", {"i": _match, "won": true})
@@ -381,8 +515,15 @@ func leave_pitch() -> void:
 	Hours.film(false)
 	hud.replay("")
 	over.count_now()
+	if over.plan.get("bablu", false):
+		_bablu_done()
+		over.plan = {}
+		_after_match()
+		return
 	_keep_match()
 	over.plan = {}
+	over.end_drill()
+	_trying = {}
 	over.opening = false
 	over.start_over(_new_seed())
 	_go_home()
@@ -400,15 +541,32 @@ func take_settings() -> void:
 	_show_hint()
 
 
+## One thing at a time: each ball of a new player teaches one small step.
 func _show_hint() -> void:
 	var text := ""
-	if not over.plan.is_empty() and int(over.plan.get("lost", 0)) > 0 and over.results.size() < 2:
+	var n := over.balls_ever
+	if not over.drill.is_empty():
+		text = Words.say("trying") % _trying.name if not _trying.is_empty() else Words.say("drill_%s_line" % over.drill.kind) if over.results.is_empty() else ""
+	elif not over.plan.is_empty() and int(over.plan.get("lost", 0)) > 0 and over.results.size() < 2:
 		text = Words.say("easier_today") % Career.name_of(over.plan.vs)
-	elif over.balls_ever < 5:
-		text = Words.say(["how_flick_aid" if over.aid else "how_flick", "how_hold", "how_easy"][over.thumb.mode])
-	elif over.balls_ever < 10 and over.aid and over.thumb.mode == Thumb.Mode.FLICK:
+	elif not over.plan.is_empty() and over.view.bowler.who == "girl" and Career.trusts("girl") and over._ball.has("kind"):
+		var k := int(over._ball.kind)
+		text = Words.say("off_word" if k == BallRule.Kind.IN else "off_word_away" if k == BallRule.Kind.AWAY else "off_word_slow" if k == BallRule.Kind.SLOWER else "off_word_straight") % Career.name_of("girl")
+	elif over.thumb.mode != Thumb.Mode.FLICK:
+		text = Words.say(["", "how_hold", "how_easy"][over.thumb.mode]) if n < 5 else ""
+	elif not over.aid:
+		text = Words.say("how_flick") if n < 5 else ""
+	elif n < 2:
+		text = Words.say("how_flick_aid")
+	elif n < 5:
+		text = Words.say("how_flick_aid_2")
+	elif n < 8:
 		text = Words.say("how_gap")
-	elif over.balls_ever < 16 and over.thumb.mode != Thumb.Mode.EASY:
+	elif n < 11:
+		text = Words.say("how_gap_2")
+	elif n < 14:
+		text = Words.say("how_block")
+	elif n < 17:
 		text = Words.say("how_move")
 	hud.hint(text)
 
@@ -425,10 +583,14 @@ func _ball_done(r: Dictionary) -> void:
 		print("CC: ball %d stroke %d t %.0f contact %d runs %d out %d" % [over.balls_ever, r.touch.stroke, r.t, r.contact, r.runs, r.out])
 	if walker != null and over.balls_ever in [1, 3, 5]:
 		_look_at_myself()
+	if over.plan.get("bablu", false):
+		if over.finished():
+			await get_tree().create_timer(1.6).timeout
+			_bablu_done()
+			_after_match()
+		return
 	if not over.plan.is_empty():               # goals are for matches, not for practice
-		Career.count("runs", int(r.runs))
-		Career.count("fours", int(r.four))
-		Career.count("perfect", int(r.contact == BallRule.Contact.PERFECT))
+		Career.count_ball(r)
 	Store.put("log", over.log_)
 	Store.put("balls", over.balls_ever)
 	Store.put("fit", over.fit.save())
@@ -474,14 +636,34 @@ func _look_at_myself() -> void:
 
 func _opening_over() -> void:
 	var won := over.total() >= 4
+	_after_first = true
 	await get_tree().create_timer(1.6).timeout
 	over.opening = false
-	Career.earn(50)
+	_after_first = false
+	Career.earn(50, Words.say("first_ball_pay"))
 	tell("intro_won" if won else "intro_lost", _go_home)
 
 
 func _end_of_over() -> void:
 	var n := over.total()
+	if not _trying.is_empty():
+		_trying = {}
+		over.end_drill()
+		_take_player()
+		through(_go_home.bind("train"))
+		return
+	if not over.drill.is_empty():
+		var k: String = over.drill.kind
+		var p := int(over.drill.points)
+		var all: Dictionary = Store.fetch("drills", {})
+		var best := int(all.get(k, 0))
+		if p > best:
+			all[k] = p
+			Store.put("drills", all)
+			if p >= {"timing": 60, "power": 160, "placing": 4}[k] and best < {"timing": 60, "power": 160, "placing": 4}[k]:
+				Career.earn(40, Words.say("drill_" + k))
+		hud.summary({"title": Words.say("drill_points") % p, "line": Words.say("drill_new") if p > best else Words.say("best") % best, "button": Words.say("drill_again")})
+		return
 	if over.opening:
 		hud.say(Words.say("again"))
 		hud.summary({"title": Words.say("you_won" if n >= 4 else "so_close"), "line": Words.say("runs_one" if n == 1 else "runs") % n, "button": Words.say("play_again")})
@@ -501,6 +683,8 @@ func _end_of_over() -> void:
 func _next_over() -> void:
 	if over.opening:
 		over.opening = false
+	elif not over.drill.is_empty():
+		over.start_drill(over.drill.kind)
 	else:
 		over.over_no += 1
 	over.start_over(_new_seed())
@@ -534,7 +718,7 @@ func _notification(what: int) -> void:
 				AudioServer.set_bus_mute(0, true)
 		NOTIFICATION_APPLICATION_RESUMED:
 			if over != null:
-				over.paused = sheet.visible or ask.visible or stage.on or title.visible
+				over.paused = sheet.visible or ask.visible or players.visible or stage.on or title.visible
 				if not over.paused:
 					over.again()
 				AudioServer.set_bus_mute(0, false)
@@ -549,6 +733,8 @@ func _back_key() -> void:
 		return
 	if ask.visible:
 		ask.close()
+	elif players.visible:
+		players.close()
 	elif sheet.visible:
 		sheet.close()
 	elif title.visible:
@@ -558,13 +744,17 @@ func _back_key() -> void:
 	elif done.visible:
 		done.go_on.emit()
 	elif home.visible:
-		if home.page != "home":
+		if home._film != "":
+			home.close_film()
+		elif home.page != "home":
 			sounds.play("tap", -8.0)
 			home.show_page("home")
 		else:
 			through(func() -> void:
 				home.close()
 				title.open(false, true))
+	elif not can_stop():
+		return
 	elif over.opening:
 		over.paused = true
 		ask.open(Words.say("leave_first"), Words.say("leave_first_line"), Words.say("stay_match"), Words.say("close_game"), _close_game)

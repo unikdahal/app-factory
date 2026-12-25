@@ -86,11 +86,16 @@ func test_the_game_needs_no_tools() -> void:
 
 func test_every_text_exists() -> void:
 	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/en.json"))
-	var finder := RegEx.create_from_string("Words\\.say\\(\"([a-z_]+)\"\\)")
+	var finder := RegEx.create_from_string("Words\\.say\\(\"([a-z_0-9]+)\"\\)")
 	for folder in ["match", "life", ""]:
 		for file in DirAccess.get_files_at("res://" + folder):
 			if file.ends_with(".gd"):
 				for m in finder.search_all(FileAccess.get_file_as_string("res://" + folder + "/" + file)):
 					t.ok(all.has(m.get_string(1)), "%s has no text %s" % [file, m.get_string(1)])
 	for key: String in all:
-		t.ok(String(all[key]).split(" ").size() <= 14, "%s is too long" % key)
+		# No sentence has more than 14 words. Only texts that stand in a box of several lines may have two or three sentences.
+		var text := String(all[key]).replace("...", " ").replace("!", ".").replace("?", ".").replace(":", ".")
+		for one in text.split(".", false):
+			t.ok(one.strip_edges().split(" ", false).size() <= 14, "%s: a sentence is too long" % key)
+		var wide := key.ends_with("_what") or key.ends_with("_line") or key.begins_with("advice_") or key.begins_with("star_rule")
+		t.ok(text.split(" ", false).size() <= (32 if wide else 14), "%s is too long" % key)

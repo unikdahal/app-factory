@@ -440,6 +440,7 @@ func life(o: OverPlay) -> void:
 			var d := Career.judge(o.plan, o.results)
 			d.map = o.results.duplicate()
 			d.miles = Career.add_and_reach(d)
+			main.home.close()
 			main.done.show_result(o.plan, d)
 			await _wait(200)
 			await grab("0")
@@ -463,7 +464,16 @@ func life(o: OverPlay) -> void:
 			main._back_key()
 			await _wait(20)
 			await grab("3")
+		"drill":
+			main.home.close()
+			main.over.start_drill(a.line)
+			main.practice()
+			await _wait(int(a.length))
+			await grab("0")
 		"match":
+			for m: Dictionary in Career.matches():
+				Career.saw(m.id)
+				Career.saw(m.id + "_won")
 			main.play_match(int(a.length) if a.length != "0" else 3, true)
 			for q in [4, 0, 1]:
 				o.results.append({"runs": q, "out": 1 if q == 0 else 0, "contact": 1, "four": q == 4, "six": false})
@@ -481,6 +491,79 @@ func life(o: OverPlay) -> void:
 				main._go_home("book")
 				await _wait(40)
 				await grab(str(i))
+		"insert":
+			main.story.visible = true
+			main.home.close()
+			for q: String in ["bat", "photo", "ticket", "letters", "letter12", "shirt", "window"]:
+				if a.line != "0.5" and q not in String(a.line).split(","):
+					continue
+				main.stage.set_scene("roof" if q in ["bat", "shirt"] else "pitch", a.hand if a.hand is String and a.hand != "1" else "gold", ["you", "sister"])
+				main.story.insert.open(q)
+				await _wait(6)
+				main.story.insert._t = 1.5
+				await _wait(6)
+				await grab(q)
+		"title":
+			main.home.close()
+			main.title.open(a.length == "0", true)
+			await _wait(int(a.err))
+			await grab("0")
+		"players":
+			main.home.close()
+			main.title.open(false, true)
+			main.players.open()
+			await _wait(20)
+			await grab("0")
+		"set":
+			main._go_home()
+			main.sheet._page = a.line if a.line != "0.5" else ""
+			main.sheet.open()
+			await _wait(20)
+			await grab("0")
+			for i in 4:
+				main.sheet._scroll.scroll_vertical += 600
+				await _wait(4)
+				await grab(str(i + 1))
+		"pages":
+			# Every page of the menu, for a new player (length=0) or one who is far (length=1).
+			if a.length == "1":
+				for i in 7:
+					Career.set_stars(Career.matches()[i].id, 2 + i % 2)
+				for id in ["t_bablu", "t_golu", "intro_won", "t_mother"]:
+					Career.saw(id)
+				Career.leave_marks({"rafi": 2, "bablu": 3, "asha": 1})
+				for q in ["pull", "cover_drive", "block", "helicopter", "push", "sweep"]:
+					Career.learn_shot(q)
+					Career.count_shot(q, {"runs": 4, "contact": 0})
+				Career.earn(420, "White shoes")
+				Career.earn(20, "Golu talked with you")
+				Store.put("career", {"runs": 141, "balls": 98, "outs": 9, "fours": 17, "sixes": 9, "perfect": 23, "matches": 9, "wins": 7, "best": 26})
+				Store.put("bests", {"e1": {"runs": 12, "balls": 5}})
+				Career.count("fours", 5)
+			for q: String in ["home", "map", "train", "goals", "coins", "stars", "sides", "book0", "book1", "book2"]:
+				if a.line != "0.5" and q not in String(a.line).split(","):
+					continue
+				if q.begins_with("book"):
+					main.home._side = int(q[4])
+				main._go_home(q.left(4) if q.begins_with("book") else q)
+				await _wait(26)
+				await grab(q)
+				for c in main.home._body.get_children():
+					if c is ScrollContainer:
+						for j in 4:
+							var was: int = c.scroll_vertical
+							c.scroll_vertical += int(c.size.y * 0.92)
+							await _wait(4)
+							if c.scroll_vertical == was:
+								break
+							await grab("%s_%d" % [q, j + 1])
+		"film":
+			for q: String in String(a.line).split(","):
+				main._go_home("book")
+				main.home.film(q)
+				main.stage._film_t = -0.22
+				await _wait(10)
+				await grab(q)
 		_:
 			main._go_home(a.kind)
 			await _wait(50)
@@ -623,11 +706,25 @@ func book_(o: OverPlay) -> void:
 		Rig.cut()
 		var st: Swing = _a_shot(name_)[0]
 		var t := -0.12
-		while t < BEST[name_]:
+		t = -0.60
+		var stops := [-0.20, 0.0, maxf(0.42, float(BEST[name_]))]
+		var got := 0
+		while got < 3:
 			Clock.now += 1000.0 / 60.0
 			t += 1.0 / 60.0
 			o.view.pose_solved(st.at(t))
+			for s in r._spots:
+				s.visible = false
 			await process_frame
+			if t >= stops[got]:
+				var g_ := deg_to_rad(62.0)
+				o.cam.fov = 24.0
+				o.cam.position = Vector3(0.10, 1.10, -0.25) + Vector3(sin(g_), 0.06, -cos(g_)) * 6.0
+				o.cam.look_at(Vector3(0.10, 1.10, -0.25))
+				await process_frame
+				await grab("%s_%d" % [name_, got])
+				got += 1
+		continue
 		for s in r._spots:
 			s.visible = false
 		var g := deg_to_rad(62.0)
