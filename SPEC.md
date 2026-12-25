@@ -319,4 +319,15 @@ A list of 2002 issues was made first (played, filmed, and measured with `tools/m
 - **After a pause** three, two, one. The board gets thin when the ball flies behind it. Replays for sixes and every third of the perfect fours only, with "Tap to go on". The mark where the ball will land fades from part to part.
 - **Reactions:** fielders and watchers start at their own time and not all in the same way (`OverPlay._dismay`).
 
-What is still weak: 5 fielders, one bowler per match, no bowling or fielding by the player, the app is large (people 51 MB, baked street 31 MB).
+## 25 December 2026, later: you bowl, and less than one glitch in 200 pictures
+
+- **Glitches.** `tests/glitch.gd` breaks the build above 0.5 findings in 100 pictures. The checker was not made easier, the movements were made better: `Rig.ease_arms` chooses the elbow so that neither ribs nor wrist are asked too much and rolls the hand on the handle, `Rig.plant` lets a foot turn on its ball and lifts it before it goes, hands go round the front of a shoulder and not through it, and `look/make/filmed.gd` clears bat, arms and wrists over all moments of every shot (`_clear`, `_own_wrists`, `_lift_feet`). `Strip` never swings a foot past its place.
+- **You bowl** (`rules/bowl.gd`, `match/my_over.gd`): drag the ring to the place, choose fast, slow or turn, let go, and tap when the ring closes around the hand. A clean release goes where you aim. The batter of the other side plays by the same rules as you (`BowlRule.answer`): another pace deceives him, the same ball twice does not. Six balls or two outs. In a match from part 6 on you bowl first, and the chase gets up to four runs shorter or longer (`BowlRule.new_need`). "Bablu bowls" skips it. The same over is a small game under Train.
+- **You catch:** when a ball goes up, tap when the ring closes on the hands. Too early or too late, and it falls out again (`OverPlay._drops`).
+- **Rules that came in this round:** edges with their own ways, a scoop only for full balls, a bouncer from part 9, spin that really turns, wides from part 5, a leg that is out the second time, a captain who moves a man after a four, seven fielders from part 4, wind in part 10, two bowlers in each part.
+- **A replay can be stopped:** "Look around" turns the eye with one finger, "Send picture" gives the picture to the phone (Android 10 and newer, no permission, only when the player taps).
+- **Own look** in the settings: five skins, four colours of hair.
+- **People** have teeth, a tongue, ten and more shapes of the face, two layers of hair and a soft hairline.
+- **Checked in every build now:** own bowling (`tests/mine.gd`), whoever calls in a match is there and moves (`tests/beats.gd`), nobody speaks like a photo (`tests/acting.gd`), every sound is whole and in four versions (`sound/check.py`).
+
+What is still weak: the app is large (the size was put aside for now), all texts are English only, and you don't throw the ball yourself after a catch.

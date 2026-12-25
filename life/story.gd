@@ -275,6 +275,14 @@ func _next() -> void:
 		stage.speak(l[0], int(l[1]), more.get("act", ""), l[2])
 		_name.text = Career.name_of(l[0])
 		_name.reset_size()
+		var met: Dictionary = Store.fetch("met", {})
+		if l[0] != "you" and not met.has(l[0]):
+			# The first time one hears who that is.
+			met[l[0]] = true
+			Store.put("met", met)
+			for w: Dictionary in Career.book().who:
+				if w.who == l[0]:
+					_tell("%s: %s" % [_name.text, w.lines[0][1]], l[0])
 		_text.text = l[2]
 		_text.visible_characters = 0
 		_layout()
@@ -357,12 +365,46 @@ func _choose(o: Dictionary) -> void:
 	_wait_choice = false
 	_skipping = false
 	sounds.play("drum_four", -12.0)
-	Career.leave_marks(o.does)
+	if not Career.seen(_scene):              # who reads it again decides nothing any more
+		Career.leave_marks(o.does)
+		_remembers(o.does)
 	_answers.append([_at, _lines[_at].options.find(o)])
 	_follow(o)
 	_bookmark()
 	Store.save()
 	_next()
+
+
+## Somebody will remember what you just said, and the game tells you who.
+func _remembers(does: Dictionary) -> void:
+	for k: String in does:
+		var who: String = Career.ALSO.find_key(k) if Career.ALSO.values().has(k) else k
+		if Career.book().people.has(who) and (does[k] is int or does[k] is float):
+			_tell(Words.say("remembers" if float(does[k]) > 0.0 else "remembers_too") % Career.name_of(who), who)
+			return
+
+
+## A small line with a face at the top, for a moment.
+func _tell(text: String, who: String) -> void:
+	var row := PanelContainer.new()
+	row.add_theme_stylebox_override("panel", Ui.box(Color(Ui.DEEP, 0.86), 22, Vector4(8, 5, 18, 5)))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	h.add_child(Ui.face(who, 34.0, Ui.GOLD))
+	var l := Ui.label(text, 17, true, Color.WHITE)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	h.add_child(l)
+	row.add_child(h)
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(row)
+	row.position = Vector2(14, Ui.top_notch(self) + 84)
+	row.modulate.a = 0.0
+	var t := create_tween()
+	t.tween_property(row, "modulate:a", 1.0, 0.2)
+	t.tween_interval(2.0)
+	t.tween_property(row, "modulate:a", 0.0, 0.3)
+	t.tween_callback(row.queue_free)
 
 
 ## What follows depends on what was just decided.

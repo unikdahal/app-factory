@@ -8,6 +8,7 @@ signal talk(id: String)
 signal settings
 signal try_bat(b: Dictionary)
 signal drill(kind: String)
+signal read(i: int)
 
 var stage: Stage
 var sounds: Sounds
@@ -610,6 +611,12 @@ func _map() -> void:
 			row.add_child(_stars(Career.stars(m.id), 22))
 			if Career.gold(m.id):
 				row.add_child(Draw.icon("cup", 22, Ui.GOLD))
+			# The scenes of this part, once more.
+			var again := Ui.button(Words.say("read"))
+			again.custom_minimum_size = Vector2(74, 34)
+			again.add_theme_font_size_override("font_size", 15)
+			again.pressed.connect(func() -> void: read.emit(i))
+			row.add_child(again)
 			t.add_child(row)
 			var b := Career.best_of(m.id)
 			if b.has("balls"):

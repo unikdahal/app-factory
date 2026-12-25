@@ -446,6 +446,7 @@ func next_ball(first := false) -> void:
 	_early_tap = false
 	thumb.begin()
 	view.reset_stumps()
+	view.roofs_cheer(false)
 	Rig.cut()
 	view.set_hand(view.hand)
 	view.batter.face(5 if n % 3 == 2 else 0)
@@ -1135,6 +1136,8 @@ func _before_bat(t: float, dt: float) -> void:
 	# The feet move while the ball is on its way.
 	if not _swing and not _ball.get("bouncer", false) and t > at - 0.22 and thumb.mode != Thumb.Mode.EASY or t > _ball["flight"] - 0.42 and not _swing and not _ball.get("bouncer", false):
 		_feet = minf(1.0, _feet + dt / 0.26)
+		if _feet > 0.85 and _once("foot_dust"):
+			view.puff(view.batter.global_transform * (view.batter.shown().foot_l * Vector3(view.hand, 0, 1) + Vector3(0, 0.05, 0)), 0.32)
 
 
 var _hand_ball := Vector3()
@@ -1499,6 +1502,8 @@ func _say_result() -> void:
 	hud.offer_run(-1.0)
 	_warm_up()
 	hud.result(self, _result)
+	if mine == null and _result.out == BallRule.Out.NO and (_result.four or _result.six):
+		_roofs_until = _seen_ms + 2600.0
 	var good: bool = _result.contact in [BallRule.Contact.PERFECT, BallRule.Contact.GOOD] and _result.suit > 0.40
 	if mine == null and _result.out == BallRule.Out.NO and (good and _result.runs > 0 or _result.contact == BallRule.Contact.BLOCKED):
 		shot_played.emit(_result.shot)
@@ -2199,7 +2204,15 @@ func _umpire_decides() -> void:
 		_sign = 6
 
 
+var _roofs_until := 0.0
+
+
 func _idle_watchers() -> void:
+	if view._roofs_full:
+		var on := _seen_ms < _roofs_until
+		view.roofs_cheer(on and fmod(_seen_ms, 520.0) < 260.0)
+		if not on:
+			_roofs_until = 0.0
 	_umpire_shows()
 	var here: Array = view.watchers + view.guests
 	for i in here.size():

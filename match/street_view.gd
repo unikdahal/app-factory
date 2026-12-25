@@ -249,6 +249,7 @@ func cast_match(vs: String, runs: String, guest: String, second := "", count := 
 		var das := _from_pool("uncle", false)
 		das.position = GUEST_AT.uncle
 		guests.append(das)
+	fill_roofs(guest == "all")
 	# Everybody who may bowl is made now, never during a match.
 	if second != "":
 		_from_pool(second, true).visible = false
@@ -266,6 +267,80 @@ func cast_match(vs: String, runs: String, guest: String, second := "", count := 
 	# Nobody stands twice on the street.
 	for w in watchers:
 		w.visible = not _elsewhere(w.who)
+
+
+## The last match: people on all the roofs, thirty of them. They are pictures of three bodies in two poses, so they cost next to nothing.
+var _roofs: Array[MultiMeshInstance3D] = []
+const ROOFS := [[-8.6, -37.5, 0.18, 6.3], [9.2, -38.5, -0.22, 9.45], [-7.6, -52.0, 0.55, 9.45], [7.0, -54.0, -0.55, 6.3]]
+
+
+var _roofs_full := false
+
+
+func fill_roofs(on: bool) -> void:
+	_roofs_full = on
+	if on and _roofs.is_empty():
+		_build_roofs()
+	for m in _roofs:
+		m.visible = on and int(m.get_meta("pose")) == 0
+
+
+## `up`: they jump, all of them.
+func roofs_cheer(up: bool) -> void:
+	for m in _roofs:
+		m.visible = _roofs_full and (int(m.get_meta("pose")) == 1) == up
+
+
+func _build_roofs() -> void:
+	var places: Array[Transform3D] = []
+	var d := Dice.new(12)
+	for h: Array in ROOFS + _ring_roofs():
+		var turn := Basis(Vector3.UP, float(h[2]))
+		for i in 3:
+			var at := Vector3(float(h[0]), float(h[3]), float(h[1])) + turn * Vector3(-2.4 + 2.2 * i + d.between(-0.5, 0.5), 0.0, 3.0 + d.between(-0.4, 0.2))
+			places.append(Transform3D(Basis(Vector3.UP, atan2(-at.x, -7.0 - at.z) + d.between(-0.3, 0.3)).scaled(Vector3.ONE * d.between(0.92, 1.04)), at))
+	var who := ["student", "lady", "gopi"]
+	for n in who.size():
+		if not Cast.here(who[n]):
+			continue
+		var r := Cast.make(who[n], false, false)
+		add_child(r)
+		for pose in 2:
+			r.apply_now(Moves.cheer(0.0) if pose == 0 else Moves.cheer(0.22))
+			for part: String in ["skin", "cloth", "hair"]:
+				var p: MeshInstance3D = r.parts[part]
+				var mm := MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				mm.mesh = p.bake_mesh_from_current_skeleton_pose()
+				var mine_ := []
+				for i in range(n, places.size(), who.size()):
+					mine_.append(places[i])
+				mm.instance_count = mine_.size()
+				for i in mine_.size():
+					mm.set_instance_transform(i, (mine_[i] as Transform3D) * Transform3D(Basis().scaled(r.scale), Vector3()))
+				var node := MultiMeshInstance3D.new()
+				node.multimesh = mm
+				node.material_override = p.material_override
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				node.set_meta("pose", pose)
+				add_child(node)
+				_roofs.append(node)
+		r.queue_free()
+
+
+## The houses of the ring, as look/make/street.py puts them there. Only those one sees from the bat.
+static func _ring_roofs() -> Array:
+	var out := []
+	var k := 0
+	for deg: int in range(36, 172, 19) + range(190, 330, 19):
+		if deg < 100 or deg > 250:
+			var a := deg_to_rad(deg)
+			var far := 36.5 + 1.8 * sin(float(deg))
+			var x := far * sin(a)
+			var z := -far * cos(a)
+			out.append([x, z, atan2(-x, -z), 3.15 * (1 + (k * 7 + 1) % 3)])
+		k += 1
+	return out
 
 
 ## You bowl: your friends stand in the field, and two of the others have the bats.

@@ -60,6 +60,7 @@ func _ready() -> void:
 	_layer.add_child(title)
 	home.talk.connect(func(id: String) -> void: through(talk.bind(id)))
 	home.play_match.connect(func(i: int) -> void: through(play_match.bind(i)))
+	home.read.connect(func(i: int) -> void: through(read_again.bind(i)))
 	home.practice.connect(func() -> void: through(practice))
 	home.settings.connect(func() -> void: sheet.open())
 	home.try_bat.connect(func(b: Dictionary) -> void: through(func() -> void:
@@ -507,6 +508,13 @@ func _lesson_done() -> void:
 
 
 var _after_lesson := Callable()
+
+
+## The two scenes of a part, to be read once more. Nothing in them counts now.
+func read_again(i: int) -> void:
+	var m: Dictionary = Career.matches()[i]
+	tell(m.id, func() -> void:
+		tell(m.id + "_won", _go_home.bind("map")), {"small": Words.say("episode") % (i + 1), "big": m.name})
 
 
 ## Somebody on the street has something to say.
