@@ -1851,6 +1851,7 @@ func _partner_waits() -> void:
 # ---- running. One list of times for everything: `_result.legs` says when each run begins, `_leg()` how long it takes,
 # `_arrive` when the ball is back. The rules, the runners, the throw, the sticks and the eye all read these.
 
+var _touch := [0.0, 0.0]                  # how far each of the two is down with his bat over the line
 const NEAR_LINE := -0.10
 const FAR_LINE := -PITCH + 1.05
 
@@ -1916,10 +1917,11 @@ func _run_between(s: float, dt: float) -> void:
 		_was_last = last
 		_run_off = Vector2()
 		_z_from = Vector2(view.batter.position.z, view.partner.position.z)
+		_touch = [0.0, 0.0]
 	var u := s - float(legs[leg])
 	var time := _leg()
 	# He pulls away, is fast until the bat is over the line, and lets himself run out. When one more comes, he brakes and turns.
-	var travel := _travel(u, time, 0.38, 0.001 if last else 0.26)
+	var travel := _travel(u, time, 0.34, 0.001 if last else 0.18)
 	# "One more!" in the middle of a run: the plan changes, the runners don't jump to the new one.
 	var changed := last != _was_last
 	_was_last = last
@@ -1939,7 +1941,7 @@ func _run_between(s: float, dt: float) -> void:
 		var fast := absf(way) * travel.y
 		var full := absf(way) / (time - 0.19)
 		var dives: bool = last and _called and i == _near_runner()
-		var on := 0.75 if dives else 1.9                      # how far he still runs after the line
+		var on := 0.75 if dives else 1.1                      # how far he still runs after the line
 		if after > 0.0:
 			fast = full * exp(-after * full / on)
 		var z := a + way * travel.x + ahead * on * (1.0 - exp(-after * full / on))
@@ -1960,7 +1962,9 @@ func _run_between(s: float, dt: float) -> void:
 		var p := Moves.run_with_bat(_phase[r], fast)
 		if not last:
 			# The bat goes down over the line, he turns on it.
-			var d := smoothstep(time - 0.36, time - 0.12, u)
+			# When the call comes late he is already near the line, and still nobody goes down in one picture.
+			_touch[i] = move_toward(_touch[i], smoothstep(time - 0.36, time - 0.12, u), dt / 0.16)
+			var d: float = _touch[i]
 			if d > 0.0:
 				var q := Pose.new()
 				q.mix(p, Moves.touch_in(_phase[r]), d)

@@ -29,7 +29,7 @@ func see(name_: String, kind: String, now: Vector3, was: Dictionary, dt: float, 
 		if v > most:
 			bad += 1
 			var k := kind + what.left(18)
-			if not told.has(k) or kind == "batter":
+			if not told.has(k) or kind in ["batter", "partner"]:
 				told[k] = true
 				print("JUMP %s %.1f m/s  %s  by %s" % [name_, v, what, now - was[name_]])
 	was[name_] = now
