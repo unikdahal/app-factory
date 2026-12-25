@@ -9,8 +9,8 @@ const NAMES := ["pelvis", "spine", "chest", "neck", "head", "arm_l", "fore_l", "
 const PARENT := [-1, 0, 1, 2, 3, 17, 5, 6, 18, 8, 9, 0, 11, 12, 0, 14, 15, 2, 2, 5, 8, 13, 16]
 ## Bones that stand half way inside a joint: shoulders, elbows, knees, hips. With them a joint bends round and keeps its size.
 const HALF := 55
-const HALF_PARENT := [17, 18, 5, 8, 11, 14, 0, 0]
-const HALF_OF := [[17, 53], [18, 54], [5, 6], [8, 9], [11, 12], [14, 15], [0, 11], [0, 14]]
+const HALF_PARENT := [17, 18, 5, 8, 11, 14, 0, 0, 6, 9, 53, 54]
+const HALF_OF := [[17, 53], [18, 54], [5, 6], [8, 9], [11, 12], [14, 15], [0, 11], [0, 14], [6, 19], [9, 20], [53, 5], [54, 8]]
 const FINGERS := ["thumb", "index", "middle", "ring", "pinky"]
 ## All people are made at their natural size, then drawn a little larger, so that legs and poses fit.
 const GROW := 1.03
@@ -191,8 +191,9 @@ func _wears() -> void:
 		return
 	var o: Array = OWN[who]
 	var m := TorusMesh.new()
-	m.inner_radius = float(o[2])
-	m.outer_radius = float(o[2]) + float(o[3]) * 2.0
+	var round_ := float(o[2]) * 1.16              # as thick as the wrists are now, see look/make/people/wrists.gd
+	m.inner_radius = round_
+	m.outer_radius = round_ + float(o[3]) * 2.0
 	m.rings = 18
 	m.ring_segments = 6
 	var at := BoneAttachment3D.new()
@@ -1090,7 +1091,8 @@ func _arm(first: int, shoulder_: Vector3, target: Vector3, pole: Vector3, grip: 
 	var axis := (rest[first + 2] - rest[first + 1]).normalized()
 	var turn := 2.0 * atan2(Vector3(q.x, q.y, q.z).dot(axis), q.w)
 	turn = wrapf(turn, -PI, PI)
-	_g[19 + side] = _g[first + 1] * Basis(axis, turn * 0.85)
+	_g[19 + side] = _g[first + 1] * Basis(axis, turn * 0.88)
+	_g[first + 1] = _g[first + 1] * Basis(axis, turn * 0.28)          # it begins at the elbow, so that no place in between has to give all of it
 	_g[17 + side] = _collar[side]
 	# Next to the shoulder the arm only swings. The turn about itself comes further down.
 	var way := (_g[17 + side].inverse() * (elbow - shoulder_)).normalized()

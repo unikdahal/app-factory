@@ -778,6 +778,7 @@ func speak(who: String, mood: int, act := "", text := "") -> void:
 			_side_was = 0.0
 			_cut(from, head.lerp(ear, 0.04) + Vector3(0, -0.12, 0), 31.0, (head - from).normalized() * 0.06)
 			_follow(who, 0.12)
+			_step_out(who, inv, [other])
 			return
 		kind = 0
 	if act == "cheer":
@@ -859,7 +860,7 @@ func _step_out(who: String, inv: Basis, but: Array = []) -> void:
 			continue
 		var q: Vector3 = inv * (_face_of(a) - _p.at)
 		var on_line := Geometry3D.get_closest_point_to_segment(q, head, _pos)
-		if on_line.distance_to(head) > 0.02 and Vector2(q.x - on_line.x, q.z - on_line.z).length() < 0.24:
+		if on_line.distance_to(head) > 0.02 and Vector2(q.x - on_line.x, q.z - on_line.z).length() < 0.33:
 			actors[a].visible = false
 			_stepped.append(a)
 

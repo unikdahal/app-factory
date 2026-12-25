@@ -2650,8 +2650,8 @@ func _follow(ball: Vector3, s: float, dt: float) -> void:
 			# Will he make it? Down to the crease.
 			var side := -signf(_near_x())
 			var man := (view.batter if _near_runner() == 0 else view.partner).position
-			at = Vector3(side * 1.5, 1.85, 6.3)
-			look = Vector3(man.x * 0.66, 0.62, clampf(man.z * 0.5, -3.0, 0.6))
+			at = Vector3(side * 1.5, 1.85, 6.3 + 0.9 * maxf(0.0, man.z))                 # he runs on past the sticks, and the eye gives him room
+			look = Vector3(man.x * lerpf(0.66, 0.86, smoothstep(0.0, 1.6, man.z)), 0.62 + 0.14 * smoothstep(0.0, 1.6, man.z), clampf(man.z * 0.5, -3.0, 1.8))
 			fov = 43.0
 			soft = 0.30
 		_glide(at, look, fov, soft + 0.12, soft, dt)
@@ -2894,10 +2894,13 @@ func _run_between(s: float, dt: float) -> void:
 		var fast := absf(way) * travel.y
 		var full := absf(way) / (time - 0.19)
 		var dives: bool = last and _called and i == _near_runner()
-		var on := 0.75 if dives else 1.1                      # how far he still runs after the line
+		# Over the line he runs on. Nobody stops at once: the steps get shorter, he comes up, and only then he stands.
+		var on := 3.0 if dives else 3.5
+		var out_s := 2.4 * on / full
+		var left := maxf(0.0, 1.0 - after / out_s)
 		if after > 0.0:
-			fast = full * exp(-after * full / on)
-		var z := a + way * travel.x + ahead * on * (1.0 - exp(-after * full / on))
+			fast = full * pow(left, 1.4)
+		var z := a + way * travel.x + ahead * on * (1.0 - pow(left, 2.4))
 		if not last and after > 0.0:
 			z = b
 			fast = 0.0
@@ -2909,10 +2912,16 @@ func _run_between(s: float, dt: float) -> void:
 		var side := (0.95 if i == 0 else -1.15) * view.hand
 		var x := side if leg > 0 or i == 1 else lerpf(_run_x, side, smoothstep(0.0, 0.85, u))
 		r.position = Vector3(x, 0, z)
-		StreetView.turn_to(r, Vector3(0, 0, ahead))
+		StreetView.turn_to(r, Vector3(0, 0, ahead if not last or after < out_s + 0.15 else -ahead))
 		var diving: bool = dives and u > time - 0.34 and after < 0.45
 		_phase[r] = float(_phase.get(r, i * 0.31)) + fast * dt / Moves.stride(fast)
-		var p := Moves.run_with_bat(_phase[r], fast)
+		var p := Moves.run_with_bat(_phase[r], fast, 1.0 - smoothstep(0.12, 0.72, u))
+		if last and after > 0.0:
+			var stands := 1.0 - smoothstep(0.5, 3.6, fast)
+			if stands > 0.0:
+				var q := Pose.new()
+				q.mix(p, Moves.ran_in(after), stands)
+				p = q
 		if not last:
 			# The bat goes down over the line, he turns on it.
 			# When the call comes late he is already near the line, and still nobody goes down in one picture.
@@ -2922,12 +2931,10 @@ func _run_between(s: float, dt: float) -> void:
 				var q := Pose.new()
 				q.mix(p, Moves.touch_in(_phase[r]), d)
 				p = q
-		if dives:
-			var d := clampf((u - time + 0.34) / 0.16, 0.0, 1.0) * clampf((0.95 - after) / 0.35, 0.0, 1.0)
-			if d > 0.0:
-				var q := Pose.new()
-				q.mix(p, Moves.slide_in(_phase[r]), d * d * (3.0 - 2.0 * d))
-				p = q
+		else:
+			# Low, and the bat along the ground, while the legs go on.
+			var down := smoothstep(time - (0.42 if dives else 0.34), time - 0.14, u) * (1.0 - smoothstep(0.10 if dives else 0.05, 0.50, after))
+			Moves.reach_in(p, down * (1.0 if dives else 0.82), 1.0 if dives else 0.0)
 		if diving and u > time - 0.10 and _once("dive%d" % leg):
 			sounds.play("chalk", -5.0, 0.9)
 			view.puff(Vector3(r.position.x, 0.1, r.position.z + 0.3 * ahead), 1.3)

@@ -83,6 +83,8 @@ func run() -> void:
 			await each(o)
 		"ends":
 			await ends(o)
+		"runs":
+			await runs(o)
 		"library":
 			await library(o)
 		"play":
@@ -1287,6 +1289,52 @@ func each(o: OverPlay) -> void:
 
 
 ## Looks at one person from close by, in the middle of a real match: near=who,angle,distance. who: you, partner, bowler, gather
+func runs(o: OverPlay) -> void:
+	# Two people run: line = how many runs, times = from,to,step, near = you or partner, angle, far; kind=1 for a close one with a slide
+	Clock.fixed = true
+	Clock.now = 100000.0
+	Clock.step = 1.0 / 60.0
+	main.story.visible = false
+	main.practice()
+	o = main.over
+	Hours.set_to(a.get("hour", "day"))
+	if float(a.hand) < 0.0:
+		o.set_hand(-1.0)
+	for i in 30:
+		Clock.now += 1000.0 / 60.0
+		await process_frame
+	o.set_process(false)
+	var span: PackedFloat64Array = String(a.times).split_floats(",")
+	var legs := []
+	for i in int(a.line):
+		legs.append(0.25 + i * o._leg())
+	o._result = {"legs": legs, "out": BallRule.Out.NO, "shot": "cover_drive", "four": false, "six": false, "runs": legs.size(), "spare": 0.1}
+	o._called = String(a.kind) == "1"
+	o._decided = true
+	o._arrive = 99.0
+	o.view.show_mark(Vector3(), 0, 0)
+	o.view.ball.visible = false
+	var s := 0.24
+	var next := span[0]
+	var n := 0
+	RenderingServer.render_loop_enabled = false
+	while s < span[1]:
+		s += 1.0 / 60.0
+		Clock.now += 1000.0 / 60.0
+		o._run_between(s, 1.0 / 60.0)
+		_near(o, String(a.get("near", "you,90,5")))
+		await process_frame
+		if s >= next:
+			RenderingServer.render_loop_enabled = true
+			await process_frame
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_jpg("res://%s_%02d.jpg" % [a.out, n], 0.92)
+			RenderingServer.render_loop_enabled = false
+			n += 1
+			next += span[2]
+	RenderingServer.render_loop_enabled = true
+
+
 func _near(o: OverPlay, how: String) -> void:
 	var w := how.split(",")
 	var r: Rig = {"you": o.view.batter, "partner": o.view.partner, "bowler": o.view.bowler}.get(w[0], o.view.batter)

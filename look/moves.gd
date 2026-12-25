@@ -805,13 +805,53 @@ static func offer(sway := 0.0) -> Pose:
 
 
 ## Running with a bat in one hand. Returns the pose; the bat lies along `bat_down` from `bat_at`.
-static func run_with_bat(phase: float, speed: float) -> Pose:
-	var p := run(phase, speed, 0.08)
-	var swing := sin(phase * TAU) * 0.10
-	p.bat_at = Vector3(-0.34, 1.02 + 0.03 * absf(swing), 0.20 + swing)      # a hand away from the hip, the blade up in front
-	p.bat_down = Vector3(-0.16, -0.12 - swing, 0.97).normalized()
+static func run_with_bat(phase: float, speed: float, low := 0.0) -> Pose:
+	# How the quick ones run between the sticks: he shoots out low and comes up over the first metres, the knees high, the heels up behind,
+	# the elbows bent. The bat goes with the arm: forward its toe comes up, back it points to the ground.
+	var p := run(phase, speed)
+	var fast := smoothstep(1.2, 5.5, speed)
+	p.hips_turn.x += (0.06 + 0.20 * low) * fast
+	p.chest_turn.x += (0.07 + 0.42 * low) * fast
+	p.hips.y -= 0.075 * low * fast
+	p.look = Vector3(0, lerpf(1.35, 0.55, low * fast), 9)
+	var arm := -sin((phase + 0.5) * TAU + 0.15) * fast                # against the right leg
+	var ahead := maxf(0.0, arm)
+	var behind := maxf(0.0, -arm)
+	var still := Vector3(-0.30, 0.86, 0.13)
+	p.bat_at = still.lerp(Vector3(-0.27 + 0.07 * ahead, 1.00 + 0.17 * ahead + 0.02 * behind - 0.10 * low, 0.15 + 0.25 * ahead - 0.24 * behind), fast)
+	var dip := lerpf(1.12, 0.62 - 0.55 * ahead + 0.52 * behind, fast)  # how far the blade points down
+	p.bat_down = Vector3(-0.13, -sin(dip), cos(dip)).normalized()
 	p.bat_face = Vector3(1, 0, 0)
-	p.elbow_r = Vector3(-0.5, -0.5, -1)
+	p.elbow_r = Vector3(-0.45, -0.35, -1)
+	return p
+
+
+## The last metres: he goes down while he runs, the arm gets long, the toe of the bat runs along the ground over the line, and the legs
+## never stop. `k` 0..1 is how far he is down, `deep` more of it when it is close.
+static func reach_in(p: Pose, k: float, deep := 0.0) -> void:
+	if k <= 0.0:
+		return
+	p.hips.y -= (0.085 + 0.09 * deep) * k
+	p.hips.z -= 0.05 * k
+	p.hips_turn += Vector3(0.20 + 0.12 * deep, 0.16, 0.0) * k
+	p.chest_turn += Vector3(0.34 + 0.26 * deep, 0.42, -0.05) * k
+	p.look = p.look.lerp(Vector3(0.0, 0.45, 5.0), k)
+	p.bat_at = p.bat_at.lerp(Vector3(-0.13, 0.56 - 0.06 * deep, 0.70 + 0.04 * deep), k)
+	p.bat_down = p.bat_down.lerp(Vector3(0.02, -0.56 + 0.06 * deep, 0.82), k).normalized()
+	p.elbow_r = p.elbow_r.lerp(Vector3(-0.5, 0.1, -0.6), k)
+	p.reach_r = k
+	p.hand_l = p.hand_l.lerp(Vector3(0.42, 0.98, -0.28), 0.65 * k)
+
+
+## He is in. The steps get shorter, he comes up, the bat hangs at his side and he gets his breath back.
+static func ran_in(t: float) -> Pose:
+	var breath := sin(t * 5.2)
+	var p := at_ease(9.0, 0.0)
+	p.chest_turn.x += 0.16 + 0.025 * breath
+	p.hips_turn.x += 0.05
+	p.hand_l = Vector3(0.235, 0.985, 0.075)           # on the hip
+	p.elbow_l = Vector3(1.0, 0.0, -0.35)
+	p.hips.y += 0.004 * breath
 	return p
 
 
@@ -857,29 +897,27 @@ static func salute(kind: int, t: float) -> Pose:
 	return p
 
 
-## The last stretch: low, arm and bat along the ground.
-static func slide_in(phase: float) -> Pose:
-	var p := run(phase, 5.0, 0.4)
-	p.hips.y = 0.62
-	p.chest_turn = Vector3(0.95, 0.35, 0)
-	p.bat_at = Vector3(-0.16, 0.42, 0.62)
-	p.bat_down = Vector3(0.0, -0.30, 0.95).normalized()
-	p.bat_face = Vector3(1, 0, 0)
-	return p
-
-
-## Between two runs: low, the bat reaches over the line.
+## Between two runs. He comes in side on and low, on wide feet, the bat reaches over the line at the end of a long arm, and from the front
+## foot he pushes himself back.
 static func touch_in(phase: float) -> Pose:
-	var p := run_with_bat(phase, 1.2)
-	p.hips.y = 0.70
-	p.hips_turn = Vector3(0.42, 0.30, 0.0)
-	p.chest_turn = Vector3(0.78, 0.52, 0)
-	p.look = Vector3(0.4, 0.6, 6)
-	p.bat_at = Vector3(-0.12, 0.66, 0.56)
-	p.bat_down = Vector3(-0.02, -0.62, 0.86).normalized()
+	var p := run_with_bat(phase, 0.0)
+	p.hips = Vector3(0.0, 0.60, -0.06)
+	p.hips_turn = Vector3(0.30, 1.00, 0.0)
+	p.chest_turn = Vector3(0.72, 0.92, 0.0)
+	p.look = Vector3(3.5, 0.9, -5.0)                  # over his shoulder: is there one more?
+	p.foot_l = Vector3(0.16, 0.075, -0.46)
+	p.foot_r = Vector3(-0.02, 0.075, 0.40)
+	p.toe_l = Vector3(1, 0, 0.10)
+	p.toe_r = Vector3(1, 0, 0.55)
+	p.knee_l = Vector3(1, 0, -0.35)
+	p.knee_r = Vector3(1, 0, 0.55)
+	p.bat_at = Vector3(-0.04, 0.50, 0.74)
+	p.bat_down = Vector3(0.05, -0.50, 0.86).normalized()
 	p.bat_face = Vector3(1, 0, 0)
-	p.hand_l = Vector3(0.36, 0.92, -0.02)
-	p.elbow_l = Vector3(0.7, 0.0, -0.7)
+	p.reach_r = 1.0
+	p.elbow_r = Vector3(-0.4, 0.4, -0.6)
+	p.hand_l = Vector3(0.52, 0.62, -0.10)
+	p.elbow_l = Vector3(0.5, 0.2, -0.9)
 	return p
 
 
