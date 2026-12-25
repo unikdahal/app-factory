@@ -612,7 +612,13 @@ func pose_runner(r: Rig, stick: MeshInstance3D, p: Pose) -> void:
 	r.apply_now(p)
 	var y := -down
 	var z := (p.bat_face - y * p.bat_face.dot(y)).normalized()
-	stick.transform = Transform3D(Basis(y.cross(z), y, z), p.bat_at + y * 0.055)
+	# If the arm was too short for this moment, the bat comes to the hand and not the other way round.
+	var top := p.bat_at
+	var held_ := r.holds(1)
+	var off := held_ - (top - y * clampf((top - held_).dot(y), -0.10, 0.36))
+	if off.length() > 0.03:
+		top += off * (1.0 - 0.03 / off.length())
+	stick.transform = Transform3D(Basis(y.cross(z), y, z), top + y * 0.055)
 
 
 func place_ball(at: Vector3, seen := true) -> void:
