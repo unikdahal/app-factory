@@ -5472,6 +5472,7 @@
    "ease": 1.37,
    "hands": 0.72,
    "nasty": 0.69,
+   "wind": 2.0,
    "level": 0.16,
    "kinds": [
     1,

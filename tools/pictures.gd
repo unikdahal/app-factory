@@ -66,6 +66,8 @@ func run() -> void:
 			await life(o)
 		"scene":
 			await scene(o)
+		"film2":
+			await film2(o)
 		"body":
 			await body_(o)
 		"mouths":
@@ -172,9 +174,36 @@ func strip(o: OverPlay) -> void:
 		o.balls_ever = 40
 		o.start_over(5)
 		o.ground = o._ground
+		o._intro = -1.0
+		main.hud.intro = ""
 		for i in int(a.get("done", "0")):
 			o.results.append({"runs": 0, "out": 0, "contact": 1, "four": false, "six": false, "shot": "push", "angle": 20.0, "far": 9.0, "leg": special == "leg", "t": 0.0, "suit": 1.0})
 		main.hud.board(o)
+	if special == "lesson":
+		o.view.cast_match("bablu", "sunny", "")
+		o.plan = {}
+		o.opening = false
+		o.start_lesson()
+		o.drill.step = int(a.get("done", "0"))
+		main.hud.show_skip(true)
+	if special in ["intro", "lesson"]:
+		Clock.fixed = true
+		Clock.now = 100000.0
+		Clock.step = 1.0 / 60.0
+		o.start_over(5)
+		main._show_hint()
+		var at_ := 0.0
+		var k := 0
+		var when: Array = String(a.times).split(",")
+		while k < when.size():
+			Clock.now += 1000.0 / 60.0
+			at_ += 1.0 / 60.0
+			await process_frame
+			if at_ >= float(when[k]):
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_jpg("res://%s_%02d.jpg" % [a.out, k], 0.92)
+				k += 1
+		return
 	o._ball = BallRule.make(o.ground, int(a.kind), int(a.length), float(a.line), false, int(a.get("seed", "5")), special == "bouncer")
 	if a.has("find"):
 		# A ball that ends like this: 3 caught behind, 2 caught, 1 bowled.
@@ -1248,6 +1277,40 @@ func scene(_o: OverPlay) -> void:
 
 
 ## How bright the face of each speaker is, in every line of the scenes in `line` (or in all of them): printed, no pictures.
+## Every shot at the same moments, from two places at once: angle=30,100
+func film2(o: OverPlay) -> void:
+	main.hud.visible = false
+	o.paused = true
+	o.set_process(false)
+	Hours.set_to("morning")
+	for f in o.view.fielders + o.view.watchers + [o.view.bowler, o.view.partner]:
+		f.visible = false
+	o.view.show_mark(Vector3(), 0, 0)
+	var r := o.view.batter
+	Clock.fixed = true
+	for name_: String in String(a.line).split(","):
+		Rig.cut()
+		var made := _a_shot(name_)
+		var st: Swing = made[0]
+		var ball: Vector3 = made[1]
+		var way := deg_to_rad(Shots.way(name_))
+		var n := 0
+		for g: String in String(a.angle).split(","):
+			for q: String in String(a.times).split(","):
+				var t := float(q)
+				o.view.pose_solved(st.at(t))
+				var b := ball + Vector3(9.0 * -t, 0.0, 0.0) if t < 0.0 else ball + Vector3(cos(way), 0.25, sin(way)) * 14.0 * t
+				o.view.place_ball(r.global_transform * b)
+				var mid := Vector3(0.05, 0.95, -0.10)
+				var w := deg_to_rad(float(g))
+				o.cam.fov = 26.0
+				o.cam.position = mid + Vector3(sin(w), 0.10, -cos(w)) * 5.2
+				o.cam.look_at(mid)
+				await _wait(1)
+				await grab("%s_%02d" % [name_, n])
+				n += 1
+
+
 ## A movement of a bowler or a fielder. line=bowl/0,dive/2 times=... angle=from where
 func body_(o: OverPlay) -> void:
 	main.hud.visible = false

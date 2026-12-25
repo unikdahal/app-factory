@@ -3,6 +3,7 @@ extends Control
 ## What is written over the street: the chalk wall on top, one word where the ball was hit, the end of the over.
 
 signal open_settings
+signal skip_lesson
 
 const WALL := 112.0
 const DARK := Color(0.04, 0.07, 0.15)
@@ -16,6 +17,7 @@ var _board: Control
 var _over: Control
 var _gear: Button
 var _air: Button
+var _skip: Button
 var _shown_total := ""
 var _write := 1.0
 var _word := {}
@@ -82,6 +84,10 @@ func _ready() -> void:
 		game.air_hit = not game.air_hit
 		_air.text = Words.say("air_hit" if game.air_hit else "ground_hit"))
 	add_child(_air)
+	_skip = Ui.button(Words.say("skip"))
+	_skip.visible = false
+	_skip.pressed.connect(func() -> void: skip_lesson.emit())
+	add_child(_skip)
 	_run = Button.new()
 	_run.visible = false
 	_run.accessibility_name = Words.say("one_more")
@@ -118,8 +124,14 @@ func _layout() -> void:
 	_gear.size = Vector2(52, 52)
 	_run.size = Vector2(118, 96)
 	_run.position = Vector2(size.x - 126, size.y - 312)
+	_skip.size = Vector2(112, 52)
+	_skip.position = Vector2(size.x - 126, top + WALL + 96)
 	_air.size = Vector2(190, 56)
 	_air.position = Vector2(size.x - 206, size.y - 96)
+
+
+func show_skip(on: bool) -> void:
+	_skip.visible = on
 
 
 func show_easy(on: bool) -> void:
@@ -128,7 +140,7 @@ func show_easy(on: bool) -> void:
 
 ## True when a finger there belongs to a button and not to the bat.
 func is_button(p: Vector2) -> bool:
-	return Rect2(_gear.position, _gear.size).has_point(p) or (_run.visible and Rect2(_run.position, _run.size).grow(12).has_point(p)) or (_air.visible and Rect2(_air.position, _air.size).has_point(p))
+	return Rect2(_gear.position, _gear.size).has_point(p) or (_run.visible and Rect2(_run.position, _run.size).grow(12).has_point(p)) or (_air.visible and Rect2(_air.position, _air.size).has_point(p)) or (_skip.visible and Rect2(_skip.position, _skip.size).has_point(p))
 
 
 func board(g: OverPlay) -> void:
@@ -575,6 +587,8 @@ func _draw_board() -> void:
 	elif not game.drill.is_empty():
 		head = Words.say("drill_" + game.drill.kind)
 		line = Words.say("drill_points") % int(game.drill.points)
+		if game.drill.kind == "lesson":
+			line = Words.say("lesson_of") % [mini(int(game.drill.step) + 1, 4), 4]
 	elif match_:
 		var need := maxi(0, int(game.plan.need) - game.total() - _landed)
 		head = Words.say("won")
@@ -611,7 +625,7 @@ func _draw_board() -> void:
 	var room := w - 102.0 - 7.0 * (groups - 1)
 	var big := minf(26.0, (room - small_ * 5.6) / 6.0)
 	var x_ := 24.0
-	for i in n:
+	for i in n if game.drill.get("kind", "") != "lesson" else 0:
 		if i > 0 and i % 6 == 0:
 			x_ += 7.0
 		var here := i / 6 == at_
@@ -650,6 +664,13 @@ func _draw_board() -> void:
 	for i in game._fielder_at.size():
 		var a: Vector3 = game.view.fielders[i].position if live else game._fielder_at[i]
 		_board.draw_circle(o + (Vector2(a.x, a.z) / 32.0 * 27.0).limit_length(29.0), 3.4, Ui.RED, true, -1.0, true)
+	# Which way the wind blows, and how hard.
+	var wind: float = float(game._ground.get("wind", 0.0)) * game.view.hand
+	if absf(wind) > 0.1:
+		var wx := signf(wind) * (9.0 + 5.0 * absf(wind))
+		var wy := o + Vector2(0, 16.0 + sin(Time.get_ticks_msec() * 0.004))
+		_board.draw_line(wy - Vector2(wx, 0), wy + Vector2(wx * 0.7, 0), Color("#9FD8FF"), 2.4, true)
+		_board.draw_colored_polygon(PackedVector2Array([wy + Vector2(wx * 1.15, 0), wy + Vector2(wx * 0.6, -5), wy + Vector2(wx * 0.6, 5)]), Color("#9FD8FF"))
 	for t: float in game._tins:
 		var u := deg_to_rad(t * game.view.hand)
 		_board.draw_rect(Rect2(o + Vector2(sin(u), -cos(u)) * 13.0 - Vector2(3, 3.5), Vector2(6, 7)), Ui.GOLD)
@@ -874,7 +895,7 @@ var _third := 0
 func _draw_street() -> void:
 	if count_in > 0 and _again == "" and _summary.is_empty():
 		_text(str(count_in), Vector2(size.x * 0.5, size.y * 0.42), 92, Ui.GOLD, 1.0)
-	if game.opening or game.on_him or not _summary.is_empty() or _again != "":
+	if game.opening or game.on_him or not _summary.is_empty() or _again != "" or intro != "" or game.drill.get("kind", "") == "lesson":
 		return
 	var h := 132.0
 	var x := size.x - 34.0

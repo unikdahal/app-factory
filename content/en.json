@@ -103,7 +103,7 @@
 	"n_fours": "Fours",
 	"n_sixes": "Sixes",
 	"n_perfect": "Perfect hits",
-	"skip": "Skip",
+	"skip": "SKIP",
 	"tab_home": "Home",
 	"tab_map": "Career",
 	"tab_train": "Train",
@@ -520,5 +520,13 @@
 	"call_no": "No!",
 	"call_wait": "Wait!",
 	"call_mine": "Mine!",
-	"umpire": "The tailor is our umpire now. He is fair."
+	"umpire": "The tailor is our umpire now. He is fair.",
+	"drill_lesson": "First lesson",
+	"lesson_of": "%d of %d",
+	"lesson_tap": "This one goes to the sticks. Just tap.",
+	"lesson_short": "Now a short flick. Push it into a gap.",
+	"lesson_long": "Now a long flick. Hit it hard!",
+	"lesson_side": "Rest your thumb and slide to the side. Then flick.",
+	"wind": "Feel the wind? It carries the high balls.",
+	"how_short": "Short flick: along the ground"
 }

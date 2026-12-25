@@ -88,6 +88,7 @@ func _ready() -> void:
 	sheet = Sheet.new()
 	sheet.main = self
 	_layer.add_child(sheet)
+	hud.skip_lesson.connect(_lesson_done)
 	hud.open_settings.connect(func() -> void:
 		if can_stop():
 			sheet.open())
@@ -342,6 +343,9 @@ func play_match(i: int, again := false) -> void:
 	Store.data.erase("live")
 	Store.data.erase("owed")
 	var start := func() -> void:
+		if i == 0 and was.is_empty() and not Store.fetch("lesson", false) and not Clock.fixed and walker == null and not _direct():
+			_lesson(play_match.bind(i, true))
+			return
 		over.view.cast_match(m.vs, "bablu", m.get("guest", ""), m.get("then", {}).get("who", ""), Career.field_of(m).size())
 		stage.leave()
 		home.close()
@@ -368,6 +372,39 @@ func play_match(i: int, again := false) -> void:
 		tell(m.id, start, {"small": Words.say("episode") % (i + 1), "big": m.name})
 	else:
 		start.call()
+
+
+## Before the first match of all: four balls from Bablu, four touches.
+func _lesson(then: Callable) -> void:
+	_after_lesson = then
+	_match = -1
+	stage.leave()
+	home.close()
+	sounds.song("")
+	Hours.set_to("day")
+	over.view.cast_match("bablu", "sunny", "")
+	over.plan = {}
+	over.opening = false
+	over.start_lesson()
+	hud.visible = true
+	hud.show_skip(true)
+	over.start_over(_new_seed())
+	_show_hint()
+
+
+func _lesson_done() -> void:
+	if not _after_lesson.is_valid():
+		return
+	var then := _after_lesson
+	_after_lesson = Callable()
+	hud.show_skip(false)
+	Store.put("lesson", true)
+	Store.save()
+	over.end_drill()
+	through(then)
+
+
+var _after_lesson := Callable()
 
 
 ## Somebody on the street has something to say.
@@ -523,6 +560,8 @@ func leave_pitch() -> void:
 	_keep_match()
 	over.plan = {}
 	over.end_drill()
+	hud.show_skip(false)
+	_after_lesson = Callable()
 	_trying = {}
 	over.opening = false
 	over.start_over(_new_seed())
@@ -546,7 +585,10 @@ func take_settings() -> void:
 func _show_hint() -> void:
 	var text := ""
 	var n := over.balls_ever
-	if not over.drill.is_empty():
+	if over.drill.get("kind", "") == "lesson":
+		text = ["how_block", "how_short", "how_flick", "how_move"][mini(int(over.drill.step), 3)]
+		text = Words.say(text)
+	elif not over.drill.is_empty():
 		text = Words.say("trying") % _trying.name if not _trying.is_empty() else Words.say("drill_%s_line" % over.drill.kind) if over.results.is_empty() else ""
 	elif not over.plan.is_empty() and int(over.plan.get("lost", 0)) > 0 and over.results.size() < 2:
 		text = Words.say("easier_today") % Career.name_of(over.plan.vs)
@@ -652,6 +694,9 @@ func _end_of_over() -> void:
 		over.end_drill()
 		_take_player()
 		through(_go_home.bind("train"))
+		return
+	if over.drill.get("kind", "") == "lesson":
+		get_tree().create_timer(0.8).timeout.connect(_lesson_done)
 		return
 	if not over.drill.is_empty():
 		var k: String = over.drill.kind

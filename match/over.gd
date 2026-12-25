@@ -157,6 +157,7 @@ func start_over(seed_value: int) -> void:
 	_walks = -1
 	_back = -1.0
 	_take_places()
+	view.show_roof_line(plan.get("rule", "") == "roof")
 	_bigs = 0
 	_sixes = 0
 	_outs_shown = 0
@@ -213,7 +214,41 @@ func end_drill() -> void:
 	view.show_tins(_tins, TIN_FAR)
 
 
+## The first lesson: four things, each until it works. Bablu throws the ball and says what to do.
+const LESSON := ["tap", "short", "long", "side"]
+
+
+func start_lesson() -> void:
+	drill = {"kind": "lesson", "balls": 99, "points": 0, "step": 0}
+	wish = {}
+
+
+func _learns() -> void:
+	var r := _result
+	var ok := false
+	match LESSON[int(drill.step)]:
+		"tap": ok = r.contact == BallRule.Contact.BLOCKED
+		"short": ok = r.stroke == BallRule.Stroke.PUSH and r.contact <= BallRule.Contact.GOOD
+		"long": ok = r.stroke >= BallRule.Stroke.NORMAL and r.contact <= BallRule.Contact.GOOD
+		"side": ok = absf(_move_to) > 0.15 and r.contact <= BallRule.Contact.GOOD
+	if not ok:
+		drill.tries = int(drill.get("tries", 0)) + 1
+		if int(drill.tries) < 4:
+			return
+	# After four tries he goes on as well: nobody is kept in school.
+	drill.tries = 0
+	drill.step = int(drill.step) + 1
+	if ok:
+		sounds.play("chalk", 0.0)
+		sounds.play("clap", -8.0)
+	if int(drill.step) >= LESSON.size():
+		drill.balls = results.size()
+
+
 func _score() -> void:
+	if drill.kind == "lesson":
+		_learns()
+		return
 	var r := _result
 	var p := 0
 	match drill.kind:
@@ -315,7 +350,7 @@ func next_ball(first := false) -> void:
 		g.ease = lerpf(1.6, 1.2, known)
 		if not drill.is_empty():
 			g.level = 0.0
-			g.flight_ms = 1380.0
+			g.flight_ms = 1380.0 if drill.kind != "lesson" else 1500.0
 			g.ease = 1.5
 			g.nasty = 0.0
 		elif not wish.is_empty():
@@ -353,6 +388,9 @@ func next_ball(first := false) -> void:
 			# What he asked for in practice, or what a small game needs.
 			var long: int = int(wish.get("length", -1)) if drill.is_empty() else [BallRule.Length.FULL, BallRule.Length.GOOD, BallRule.Length.FULL][n % 3]
 			_ball = BallRule.make(g, kinds[n % kinds.size()] if drill.is_empty() else BallRule.Kind.STRAIGHT, long, [0.3, -0.35, 0.05, 0.6][n % 4], false, Dice.mix(_seed, n))
+		if drill.get("kind", "") == "lesson":
+			var at: int = mini(int(drill.step), 3)
+			_ball = BallRule.make(g, BallRule.Kind.STRAIGHT, BallRule.Length.GOOD if at < 2 else BallRule.Length.FULL, [0.0, 0.3, 0.35, 0.95][at], false, Dice.mix(_seed, n))
 	_bowl = Motion.of("bowl/%d" % _ball["kind"])
 	view.spin = float(_ball.get("turn", 0.0)) * view.hand
 	_late_name = ""
@@ -414,6 +452,8 @@ func next_ball(first := false) -> void:
 		if n == 0:
 			_tell("start")
 		_tell("ball%d" % (n + 1))
+		if n == 1 and absf(float(_ground.get("wind", 0.0))) > 0.1:
+			_tell_once("wind", view.partner)
 		if n == 1 and view.umpire != null and Career.index_of(plan) == 3:
 			_tell_once("umpire", view.partner)
 		if n == needed() - 1:
@@ -422,6 +462,10 @@ func next_ball(first := false) -> void:
 			if int(plan.need) - total() <= k:
 				_tell("need%d" % k)
 	view.bowler.face(0)
+	if drill.get("kind", "") == "lesson" and int(drill.step) < LESSON.size() and int(drill.get("said", -1)) != int(drill.step):
+		drill.said = int(drill.step)
+		_tell_once("lesson_" + LESSON[int(drill.step)], view.bowler, 1)
+		_hears = 2.2
 	hud.quiet()
 	_ready_in = 0.0
 	_intro = -1.0
@@ -1038,8 +1082,9 @@ func _before_bat(t: float, dt: float) -> void:
 	view.show_mark(view.world(b[0], 0, b[2]), clampf((t - from) / 0.32, 0.0, 1.0), clear *
 		clampf((t - from) / 0.09, 0.0, 1.0) * clampf((at + 0.13 - t) / 0.13, 0.0, 1.0))
 	if t >= at and _once("bounce"):
-		sounds.play("ground", -5.0)
-		view.puff(view.world(b[0], 0.06, b[2]), 0.55)
+		var wet: bool = _ground.get("rule", "") == "wet"
+		sounds.play("ground", -5.0, 0.72 if wet else 1.0)
+		view.puff(view.world(b[0], 0.06, b[2]), 0.75 if wet else 0.55, Color("#C9D6E2") if wet else Looks.CHALK if false else Color("#E0C08A"))
 	if t > 0.0 and _once("release"):
 		view.bowler.face(4)
 	# The feet move while the ball is on its way.
@@ -1319,7 +1364,11 @@ func _lands_on() -> void:
 func _event(e: Array, p: Vector3) -> void:
 	match e[1]:
 		"bounce":
-			if _heard.size() < 14:
+			if _ground.get("rule", "") == "wet":
+				view.puff(Vector3(p.x, 0.08, p.z), 0.8, Color("#C9D6E2"))        # water, not dust
+				if _once("splash"):
+					sounds.play("ground", -4.0, 0.7)
+			elif _heard.size() < 14:
 				sounds.play("ground", -9.0)
 				view.puff(Vector3(p.x, 0.06, p.z), 0.6)
 		"four":

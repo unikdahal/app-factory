@@ -27,6 +27,7 @@ var ball_shadow: MeshInstance3D
 var mark: MeshInstance3D
 var streak: MeshInstance3D
 var stumps: Array[MeshInstance3D] = []
+var bails: Array[MeshInstance3D] = []      # two small twigs across the top
 var life: StreetLife
 var puffs: Array[MeshInstance3D] = []
 var hand := 1.0                       # 1 right handed, -1 left handed
@@ -91,6 +92,8 @@ func build() -> void:
 	for i in 3:                                              # and three at the other end, in a tin
 		var s := _still(Things.stump(), Things.material())
 		s.position = Vector3((i - 1) * 0.105, 0.0, -15.0)
+	for i in 2:
+		bails.append(_still(Things.stick(0.10, 0.007, Color("#8A6238"), Color("#6E4A28")), Things.material()))
 	reset_stumps()
 
 	var round_ := Things.tennis_ball(0.052)
@@ -130,6 +133,43 @@ func build() -> void:
 
 
 ## Everything is drawn once, unseen, so that the first six does not stutter.
+## A string with red rags across the street. What goes over it is out: that is Uncle Das's rule.
+var _line: MeshInstance3D
+
+
+func show_roof_line(on: bool) -> void:
+	if on and _line == null:
+		var v := PackedVector3Array()
+		var n := PackedVector3Array()
+		var c := PackedColorArray()
+		var at := func(a: float) -> Vector3: return Vector3(sin(a) * 31.0, 6.9 - 0.35 * absf(sin(a * 6.0)), -cos(a) * 31.0)
+		var a := -1.25
+		while a < 1.25:
+			var p: Vector3 = at.call(a)
+			var q: Vector3 = at.call(a + 0.035)
+			var up := Vector3(0, 0.035, 0)
+			for t: Array in [[p, q, q + up, Color("#F4E9D8")], [p, q + up, p + up, Color("#F4E9D8")], [p, p.lerp(q, 0.45), p.lerp(q, 0.22) - Vector3(0, 0.55, 0), Color("#D8332B")]]:
+				for k in 3:
+					v.append(t[k])
+					n.append(-Vector3(p.x, 0, p.z).normalized())
+					c.append(t[3])
+			a += 0.035
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = v
+		arr[Mesh.ARRAY_NORMAL] = n
+		arr[Mesh.ARRAY_COLOR] = c
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.vertex_color_use_as_albedo = true
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_line = _still(m, mat)
+	if _line != null:
+		_line.visible = on
+
+
 func warm_up() -> void:
 	mark.visible = true
 	_mark_mat.set_shader_parameter("fade", 0.004)
@@ -819,6 +859,9 @@ func breathe(dt: float) -> void:
 
 
 func reset_stumps() -> void:
+	for i in bails.size():
+		bails[i].position = Vector3(0.104 if i == 0 else 0.0, 0.752, BallRule.STUMPS_Z)
+		bails[i].rotation = Vector3(0, 0.06 if i == 0 else -0.05, PI * 0.5)
 	for i in 3:
 		stumps[i].position = Vector3((i - 1) * 0.105, 0.0, BallRule.STUMPS_Z)
 		stumps[i].rotation = Vector3()
@@ -826,6 +869,12 @@ func reset_stumps() -> void:
 
 ## Bowled: the sticks fly. `t` seconds after the ball got there.
 func break_stumps(t: float, x: float) -> void:
+	for i in bails.size():
+		var far := 1.0 if i == 0 else -1.0
+		var y0 := 0.752 + 2.9 * t - 4.9 * t * t
+		var k := minf(t, 0.76)
+		bails[i].position = Vector3(far * (0.05 + 0.55 * k) - x * hand * k, maxf(0.012, y0), BallRule.STUMPS_Z + 1.1 * k)
+		bails[i].rotation = Vector3(7.0 * k, 9.0 * k * far, PI * 0.5 + 5.0 * k)
 	for i in 3:
 		var side := (i - 1) - x * 2.0 * hand
 		var up := 2.6 + 0.7 * i

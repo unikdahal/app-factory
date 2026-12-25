@@ -259,6 +259,9 @@ func _recut() -> void:
 		var wide := float(how.get("wide", 0.0))
 		p.foot_l.z -= wide
 		p.foot_r.z += wide * 0.7
+		# Where he puts his feet for this shot and for no other.
+		p.foot_l += how.get("front", Vector3())
+		p.foot_r += how.get("back", Vector3())
 		var t := _t[i]
 		var near := smoothstep(-0.22, -0.02, t) * (1.0 - smoothstep(0.03, 0.165, t))
 		var tall := float(how.get("tall", 0.0))
@@ -280,6 +283,29 @@ func _recut() -> void:
 		var high := float(how.get("high", 0.0)) * smoothstep(0.05, 0.35, t)
 		if high != 0.0:
 			_swing(p, _between_shoulders(p), Basis(Vector3(0, 0, 1), high))
+		if how.has("open"):
+			# Hips and chest turn after the ball: [degrees of the chest, from, to]
+			var o := deg_to_rad(float(how.open[0])) * smoothstep(float(how.open[1]), float(how.open[2]), t)
+			var c_ := Vector3(p.hips.x, 0, p.hips.z)
+			p.hips_turn.y += o * 0.6
+			p.chest_turn.y += o
+			_swing(p, c_, Basis(Vector3.UP, o))
+		if how.has("roll"):
+			# The wrists turn the bat over: [degrees, from, to], plus closes the face.
+			var a_ := deg_to_rad(float(how.roll[0])) * smoothstep(float(how.roll[1]), float(how.roll[2]), t)
+			var b_ := Basis(p.bat_down.normalized(), a_)
+			p.bat_face = b_ * p.bat_face
+			p.hand_l = p.bat_at + b_ * (p.hand_l - p.bat_at)
+			p.hand_r = p.bat_at + b_ * (p.hand_r - p.bat_at)
+			p.point_l = b_ * p.point_l
+			p.point_r = b_ * p.point_r
+		if how.has("finish"):
+			_own_arms(p, t, how.finish)
+		if how.has("eyes"):
+			# He looks after the ball: degrees from the bowler, plus is the off side.
+			var e_ := deg_to_rad(float(how.eyes))
+			var to_ := p.hips + Vector3(cos(e_), 0.12, sin(e_)) * 6.0
+			p.look = p.look.lerp(to_, smoothstep(0.03, 0.22, t))
 		var spin := float(how.get("spin", 0.0))
 		if spin != 0.0:
 			# The bat goes on and draws its circle over his head, and he turns after it.
@@ -310,7 +336,7 @@ func _recut() -> void:
 		for i in range(at_ + 1, out.size()):
 			for e: int in [12, 13, 14]:
 				out[i][e] = lerpf(out[i][e], out[at_][e], smoothstep(float(how.stands), float(how.stands) + 0.05, _t[i]))
-	if how.has("arms"):
+	if how.has("arms") or how.has("finish"):
 		_regrip(out)
 	_rows = out
 	_done = how.has("arms")
@@ -320,9 +346,8 @@ func _recut() -> void:
 
 ## Hands and bat on a way that no film shows. Places are counted from the middle between the shoulders. The hands keep the hold they
 ## have in the film, only the whole thing goes somewhere else.
-func _own_arms(p: Pose, t: float) -> void:
-	var keys: Array = how.arms
-	var k := smoothstep(-0.32, float(keys[0][0]), t)
+func _own_arms(p: Pose, t: float, keys: Array = how.get("arms", [])) -> void:
+	var k := smoothstep(-0.32 if float(keys[0][0]) < 0.0 else 0.045, float(keys[0][0]), t)
 	if k <= 0.0:
 		return
 	var i := 0
@@ -377,7 +402,7 @@ func _regrip(out: Array) -> void:
 				sum += best[o] * g
 				w += g
 			var p := Clip.pose(out[i])
-			var q := _round_handle(p, side, sum / w * smoothstep(-0.34, -0.20, _t[i]))
+			var q := _round_handle(p, side, sum / w * (smoothstep(-0.34, -0.20, _t[i]) if how.has("arms") else smoothstep(0.05, 0.20, _t[i])))
 			if side == 0:
 				p.hand_l = q[0]
 				p.point_l = q[1]
