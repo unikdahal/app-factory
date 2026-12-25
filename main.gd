@@ -249,6 +249,13 @@ func _take_player() -> void:
 
 func play_match(i: int, again := false) -> void:
 	var m: Dictionary = Career.matches()[i]
+	# What they said to an earlier win comes first, if he went on to something else before he heard it.
+	for j in i:
+		var before: String = Career.matches()[j].id
+		if Career.stars(before) > 0 and Career.book().scenes.has(before + "_won") and not Career.seen(before + "_won"):
+			_match = j
+			tell(before + "_won", play_match.bind(i, again))
+			return
 	_match = i
 	var was := Career.waiting_match()
 	if again or int(was.get("i", -1)) != i:

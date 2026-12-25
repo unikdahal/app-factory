@@ -590,7 +590,7 @@ func _draw_flick(at: Vector2, t: float) -> void:
 	if known and g._result.get("contact", 0) == BallRule.Contact.LEFT:
 		return
 	var s := t - g._swing_ms / 1000.0
-	var a := clampf(s / 0.05, 0.0, 1.0) * clampf((1.15 - s) / 0.30, 0.0, 1.0)
+	var a := clampf(s / 0.05, 0.0, 1.0) * clampf((0.62 - s) / 0.25, 0.0, 1.0)
 	if a <= 0.0:
 		return
 	if g.aid:
