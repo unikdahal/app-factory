@@ -113,7 +113,10 @@ class Person:
         # beard shade
         beard = sp.get('beard', 0); jawl = ss(.52, .30, (z - chin) / H) * front * ss(.115, .06, np.abs(P[..., 1] - (e[1] + .02))) * (1 - lips)
         jawl *= 1 - ball(P, ntip, .024); under = ss(chin - .055, chin - .01, z); jawl = np.clip(jawl * under, 0, 1)
-        if beard: col = mix(col, np.array([.10, .085, .08]), jawl * beard * (.35 + .65 * ss(.35, .75, noise(P, 900, 2))))
+        if beard:
+            # A grey man has a grey beard, and it ends in one line under the cheek.
+            own = np.array(sp['hair'], float) * .62 + .02 if sp.get('hair') else np.array([.10, .085, .08]); jawl = jawl * ss(.50, .43, (z - chin) / H + .10 * ss(.045, .0, np.abs(P[..., 0])))
+            col = mix(col, own, jawl * beard * (.35 + .65 * ss(.35, .75, noise(P, 900, 2))))
         # scalp under the hair
         s.hairw = s.hairline(P); black = np.array(sp.get('hair', (.035, .028, .025)), np.float32)
         col = mix(col, black, np.clip(s.hairw * 1.25 - .25 * noise(P, 800, 2), 0, 1) * sp.get('hair_amount', 1))

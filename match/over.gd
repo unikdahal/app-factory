@@ -1331,7 +1331,7 @@ func _show_bowler(t: float) -> void:
 		r.apply(Moves.cheer(fmod(t * 1.5, 1.0)))
 	elif state == State.AFTER and (_result.four or _result.six) and t > _contact + 0.8:
 		StreetView.turn_to(r, view.ball.position - r.position)
-		r.apply(Moves.oh_no(sin(_breath)))
+		r.apply(_dismay(0))
 	else:
 		if state == State.AFTER and t > _contact + 0.2:
 			StreetView.turn_to(r, (view.ball.position - r.position) * Vector3(1, 0, 1))
@@ -1508,21 +1508,44 @@ func _idle_people(_dt: float) -> void:
 			var w := sin(_breath * 0.9 + i * 1.7)
 			var goal := Moves.ready_to_field(w)
 			if state == State.WAIT or state == State.DONE:
-				goal = Moves.stand(w)
+				# Between two balls nobody is on guard: hands on the hips, arms crossed, the weight on one leg.
+				match (i * 2 + balls_ever / 2) % 5:
+					0: goal = Moves.on_hips(w)
+					1: goal = Moves.crossed(w)
+					2: goal = Moves.stand(w, 2)
+					3: goal = Moves.stand(w, 1)
+					_: goal = Moves.stand(w)
 			r.apply(goal)
 			r.face(0)
 	_idle_watchers()
 
 
+## A four or a six against them. Not everybody puts his hands on his head: one looks at the ground, one claps for the shot.
+func _dismay(i: int) -> Pose:
+	var w := sin(_breath + i)
+	match (int(_ball["seed"]) + i * 3) % 4:
+		0:
+			return Moves.oh_no(w)
+		1:
+			var p := Moves.on_hips(w)
+			p.look = Vector3(0.4, 0.2, 2.2)
+			return p
+		2:
+			return Moves.clap(_breath * 0.7)
+	return Moves.on_hips(w)
+
+
 func _idle_watchers() -> void:
 	for i in view.watchers.size():
-		if (Engine.get_process_frames() + i) % 4 == 0 or Engine.get_process_frames() <= Rig.hard_until:
+		if (Engine.get_process_frames() + i) % 2 == 0 or Engine.get_process_frames() <= Rig.hard_until:
 			var r := view.watchers[i]
 			var joy: bool = state == State.AFTER and _decided and (_result.get("four", false) or _result.get("six", false))
+			# One sees it first, the others follow.
+			joy = joy and _t(_seen_ms) - _contact > 0.55 + 0.6 * fmod(i * 0.618, 1.0)
 			StreetView.turn_to(r, Vector3(0, 0, -6) - r.position)
 			if joy:
-				r.apply(Moves.cheer(fmod(_breath * 0.9 + i * 0.37, 1.0)))
-				r.face(4)
+				r.apply(Moves.clap(_breath * 0.8 + i * 0.3) if i % 3 == 2 and not _result.six else Moves.cheer(fmod(_breath * (0.80 + 0.05 * (i % 4)) + i * 0.37, 1.0)))
+				r.face(4 if i % 3 != 2 else 1)
 			else:
 				r.apply(Moves.clap(_breath * 0.5 + i * 0.3) if i == 1 else Moves.stand(sin(_breath + i), (i * 3 + 2) % 4))
 				r.face(0)
@@ -1602,14 +1625,13 @@ func _chase(s: float, ball: Vector3, dt: float) -> void:
 		var to := (ball - r.position) * Vector3(1, 0, 1)
 		var over_: bool = _said and _result.out != BallRule.Out.NO
 		if over_:
-			if (Engine.get_process_frames() + i) % 2 == 0:
-				r.apply(Moves.cheer(fmod(s * 1.4 + i * 0.27, 1.0)))
-				r.face(4)
+			r.apply(Moves.clap(s * 0.9 + i * 0.3) if i % 3 == 1 else Moves.cheer(fmod(s * (1.25 + 0.07 * i) + i * 0.27, 1.0)))
+			r.face(1 if i % 3 == 1 else 4)
 			continue
 		var limit: float = 15.0 if (_result.four or _result.six) and i == _nearest() else 3.5
 		var gone := (r.position - _fielder_at[i]).length()
 		# He sets off and slows down like a body with a weight, and his feet turn with the way he really makes.
-		var goes: bool = s > BallRule.FIELDER_WAIT and gone < limit and to.length() > 2.0 and not (_result.gather_at >= 0.0 and s > _result.gather_at)
+		var goes: bool = s > BallRule.FIELDER_WAIT + 0.07 * ((i * 3) % 5) and gone < limit and to.length() > 2.0 and not (_result.gather_at >= 0.0 and s > _result.gather_at)
 		if _pace.size() != view.fielders.size():
 			_pace.resize(view.fielders.size())
 		_pace[i] = move_toward(_pace[i], (6.0 if limit > 10.0 else 3.2) if goes else 0.0, (9.0 if goes else 11.0) * dt)
@@ -1619,7 +1641,7 @@ func _chase(s: float, ball: Vector3, dt: float) -> void:
 			r.position += r.basis.z.normalized() * _pace[i] * dt
 			r.apply(_runs(r, _pace[i], dt))
 		elif (Engine.get_process_frames() + i) % 2 == 0:
-			r.apply(Moves.oh_no(sin(_breath + i)) if _said and (_result.four or _result.six) else Moves.stand(sin(_breath + i), (i * 3 + 2) % 4))
+			r.apply(_dismay(i) if _said and (_result.four or _result.six) else Moves.stand(sin(_breath + i), (i * 3 + 2) % 4))
 	_idle_watchers()
 
 

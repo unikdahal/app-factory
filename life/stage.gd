@@ -74,7 +74,6 @@ func enter(who: Array) -> void:
 		if not actors.has(w):
 			actors[w] = Cast.make(w)
 			add_child(actors[w])
-			actors[w].material.set_shader_parameter("tone", Vector3(1.12, 1.10, 1.08))
 		actors[w].visible = true
 	for w in v.watchers:
 		# Nobody stands in the background of a scene as his own double.
@@ -107,6 +106,10 @@ func light(hour: String) -> void:
 	var dark: float = {"night": 1.0, "dusk": 0.55}.get(hour, 0.0)
 	Hours.lamp(world(_p.lamp), Vector3(5.6, 3.3, 1.35) * dark)
 	Hours.film(true)
+	# Faces near the eye: in full sun they must not turn to paper, at night they must not drown.
+	var k := lerpf(0.86, 1.14, clampf(dark * 1.6, 0.0, 1.0))
+	for a: String in actors:
+		actors[a].material.set_shader_parameter("tone", Vector3(k, k * 0.985, k * 0.97))
 
 
 ## The player alone, leaning on the bat, looking at you. The hour is the one of the next match.

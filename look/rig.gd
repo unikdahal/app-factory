@@ -216,7 +216,7 @@ func _part(name_: String, mesh: Mesh, mat: Material) -> MeshInstance3D:
 
 ## 0 calm, 1 happy, 2 sad, 3 wide eyes, 4 shout, 5 effort
 func face(which: int) -> void:
-	const FACES := [{"smile": 0.12}, {"smile": 1.0, "up": 0.25}, {"sad": 0.9}, {"up": 0.9, "open": 0.35}, {"open": 1.0, "smile": 0.5}, {"down": 0.8}]
+	const FACES := [{"smile": 0.12}, {"smile": 0.85, "up": 0.25}, {"sad": 0.55, "up": 0.10}, {"up": 0.9, "open": 0.35}, {"open": 1.0, "smile": 0.5}, {"down": 0.8}]
 	_face = FACES[which]
 
 
