@@ -352,13 +352,14 @@ func soften(p: Pose) -> Pose:
 	else:
 		# Everybody else: a fast movement goes on as it did a moment ago. A jump does not.
 		var k := clampf(dt / 0.0167, 1.0, 2.2)
+		var fresh := _calm <= 0.045                 # the step back to the usual speed right after a jump is none of its own
 		for n in WATCHED.size():
 			var place: Vector3 = p.get(WATCHED[n])
 			var was: Vector3 = _goal.get(WATCHED[n])
 			var v := (place - was) / dt
-			far = maxf(far, (v - _speed[n]).length() * dt / (STEPS[n] * k))
+			far = maxf(far, (v.length() * 0.5 if fresh else (v - _speed[n]).length()) * dt / (STEPS[n] * k))
 			_speed[n] = v
-	if far > 1.0 and (careful or _calm > 0.045):
+	if far > 1.0:
 		_gap = Pose.gap(_last, p)
 		_gap_t = 0.0
 		_calm = 0.0

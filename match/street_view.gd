@@ -292,6 +292,8 @@ func roofs_cheer(up: bool) -> void:
 
 
 func _build_roofs() -> void:
+	if DisplayServer.get_name() == "headless":
+		return                                    # a machine without a picture can't press people into a mould
 	var places: Array[Transform3D] = []
 	var d := Dice.new(12)
 	for h: Array in ROOFS + _ring_roofs():
