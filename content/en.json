@@ -528,5 +528,6 @@
 	"lesson_long": "Now a long flick. Hit it hard!",
 	"lesson_side": "Rest your thumb and slide to the side. Then flick.",
 	"wind": "Feel the wind? It carries the high balls.",
-	"how_short": "Short flick: along the ground"
+	"how_short": "Short flick: along the ground",
+	"made_line_one": "1 run. You needed %d."
 }

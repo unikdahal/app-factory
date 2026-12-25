@@ -371,6 +371,7 @@ var _mine := Pose.new()
 var _goal := Pose.new()
 var _calm := 1.0
 var careful := false                      # a batter
+var on_bat := false                       # both hands are on a handle, and it is known where
 const WATCHED := ["hips", "chest_turn", "hips_turn", "foot_l", "foot_r", "hand_l", "hand_r"]
 const STEPS := [0.045, 0.11, 0.13, 0.13, 0.13, 0.095, 0.095]
 var _speed: Array[Vector3] = [Vector3(), Vector3(), Vector3(), Vector3(), Vector3(), Vector3(), Vector3()]
@@ -529,6 +530,9 @@ class Sole:
 	var step_off := Vector3()
 	var step_yaw := 0.0
 	var step_up := 0.0
+	var seen := Vector3()                 # where it was in the last picture
+	var seen_ball := true
+	var seen_low := false
 
 
 static func _foot_basis(toe: Vector3) -> Basis:
@@ -576,21 +580,27 @@ func plant(p: Pose, mirror := 1.0) -> void:
 			f.step = -1.0
 		if f.step >= 0.0:
 			f.step += dt / f.step_s
-			var e := smoothstep(0.0, 1.0, minf(f.step, 1.0))
+			# First it comes off the ground, then it goes: nobody drags his sole along.
+			var e := smoothstep(0.14, 0.88, minf(f.step, 1.0))
 			f.off = f.step_off * (1.0 - e)
 			f.yaw = f.step_yaw * (1.0 - e)
-			foot.y += f.step_up * sin(PI * minf(f.step, 1.0))
+			foot.y += f.step_up * pow(maxf(0.0, sin(PI * minf(f.step, 1.0))), 0.45)
 			if f.step >= 1.0:
 				f.step = -1.0
 				f.down = false
-		var is_down := low < (0.030 if f.down else 0.018) and f.step < 0.0 and not slides
+		var is_down := low < (0.030 if f.down else 0.0225) and f.step < 0.0 and not slides
 		if not is_down and f.step < 0.0:
 			f.down = false
 			var k := exp(-dt * 13.0) if not fresh else 0.0
 			f.off *= k
 			f.yaw *= k
 		if is_down and f.down and flat:
-			f.yaw = angle_difference(yaw, f.lock_yaw)
+			# A whole sole stays as it stands. With his heel off the ground he turns on the ball of his foot.
+			if gap_h > 0.022 and gap_b <= gap_h:
+				f.yaw *= exp(-dt * 13.0)
+				f.lock_yaw = yaw + f.yaw
+			else:
+				f.yaw = angle_difference(yaw, f.lock_yaw)
 		var turn := Basis(Vector3.UP, f.yaw)
 		var part := ball if gap_b <= gap_h + 0.004 else heel
 		var at := transform * (foot * m)
@@ -600,7 +610,9 @@ func plant(p: Pose, mirror := 1.0) -> void:
 			if not f.down or on_ball != f.on_ball:
 				if not f.down:
 					f.lock_yaw = yaw + f.yaw
-				f.lock = touch + f.off
+				# What already lay on the ground in the last picture stays there.
+				var lay: bool = not f.down and f.seen_low and not fresh and f.seen_ball == on_ball and f.seen.distance_to(touch + f.off) < 0.12
+				f.lock = f.seen if lay else touch + f.off
 				f.down = true
 				f.on_ball = on_ball
 			f.off = (f.lock - touch) * Vector3(1, 0, 1)
@@ -613,7 +625,20 @@ func plant(p: Pose, mirror := 1.0) -> void:
 				f.step_off = f.off
 				f.step_yaw = f.yaw
 				f.step_s = clampf(0.17 + 0.28 * far, 0.17, 0.30)
-				f.step_up = 0.028 + 0.16 * minf(far, 0.4)
+				f.step_up = 0.036 + 0.15 * minf(far, 0.4)
+		elif not slides and not fresh and flat and (f.step < 0.0 or f.step > 0.6):
+			# He is on the ground again, whatever the plan was: here he stands. Not one picture in which a sole goes over the ground.
+			var h := minf(foot.y - 0.075 + (b * ball).y - ball.y, foot.y - 0.075 + (b * heel).y - heel.y)
+			if h < 0.020 and f.seen_low and f.seen_ball == (part == ball) and f.seen.distance_to(touch + f.off) < 0.12:
+				f.lock = f.seen
+				f.lock_yaw = yaw + f.yaw
+				f.on_ball = part == ball
+				f.down = true
+				f.step = -1.0
+				f.off = (f.lock - touch) * Vector3(1, 0, 1)
+		f.seen = touch + f.off
+		f.seen_ball = part == ball
+		f.seen_low = minf(foot.y - 0.075 + (b * ball).y - ball.y, foot.y - 0.075 + (b * heel).y - heel.y) < 0.020
 		at += f.off
 		foot = (back * at) * m
 		toe = (back.basis * (turn * way)) * m
@@ -1015,6 +1040,13 @@ static func bend(a: Vector3, b: Vector3, l1: float, l2: float, pole: Vector3) ->
 
 
 func _arm(first: int, shoulder_: Vector3, target: Vector3, pole: Vector3, grip: Vector3, point: Vector3, side: int) -> Transform3D:
+	# No elbow folds until the hand lies on its own shoulder: such a hand goes round in front of it.
+	if not on_bat:
+		var gap := target - shoulder_
+		var far := gap.length()
+		var least := (upper + fore) * 0.38
+		if far < least:
+			target = shoulder_ + (gap / least + _g[2].z * 0.9 * (1.0 - far / least)).normalized() * least
 	# A batter's elbows are already worked out, with the ribs in mind.
 	var joints := bend(shoulder_, target, upper, fore, pole if careful else past_body(_g[2], _ribs, shoulder_, target, pole))
 	var elbow := _round(side, shoulder_, joints, 45.0 if careful else 16.0)
@@ -1046,6 +1078,105 @@ func _arm(first: int, shoulder_: Vector3, target: Vector3, pole: Vector3, grip: 
 	var way := (_g[17 + side].inverse() * (elbow - shoulder_)).normalized()
 	_g[53 + side] = _g[17 + side] * Basis(Quaternion((rest[first + 1] - rest[first]).normalized(), way))
 	return Transform3D(_g[first + 2], wrist)
+
+
+## No wrist bends further than a wrist can. What is too much is given to the hand: it rolls on the handle a little and the arm follows, and
+## the handle stays exactly where it lies in the palm. Elbows that would touch the ribs go past them.
+const WRIST := 1.27
+
+
+func _middle(s: int, point: Vector3, g: Vector3) -> Vector3:
+	return _frame(point, -g) * _r0[7 + s * 3] * (_way[s] * 0.078 + _palm[s] * 0.030)
+
+
+func ease_arms(q: Pose) -> void:
+	for s in 2:
+		var g := q.grip_l if s == 0 else q.grip_r
+		var point := q.point_l if s == 0 else q.point_r
+		var from := shoulder(q, 1.0 if s == 0 else -1.0)
+		var back := _chest.inverse()
+		var hand: Vector3 = q.hand_l if s == 0 else q.hand_r
+		var pole: Vector3 = q.elbow_l if s == 0 else q.elbow_r
+		var holds_ := g.length_squared() > 0.25 and point.length_squared() > 0.001
+		g = g.normalized()
+		point = point.normalized() if holds_ else Vector3()
+		var line_ := (hand - from).normalized()
+		var a0 := pole - line_ * pole.dot(line_)
+		if a0.length_squared() > 0.0001:
+			a0 = a0.normalized()
+			# Only as far as an elbow gets in the time since the last picture.
+			var can := 36.0 * _dt_now()
+			var was_ := _sides[s] if _sides_ms != Clock.ms() else _sides_was[s]
+			was_ -= line_ * was_.dot(line_)
+			var free := can <= 0.0 or was_.length_squared() <= 0.01
+			var here := 0.0 if free else was_.normalized().signed_angle_to(a0, line_)
+			if absf(here) > can and not free:
+				# He isn't there yet: what counts is where the elbow really will be.
+				a0 = a0.rotated(line_, clampf(here, -can, can) - here)
+				here = clampf(here, -can, can)
+			# The elbow goes round the line from the shoulder to the hand to where neither the ribs nor the wrist are asked too much.
+			var least := _wrong(back, from, hand, a0, point)
+			var best := 0.0
+			if least > 0.0:
+				for i in range(1, 29):
+					var w := 0.12 * ((i + 1) >> 1) * (1.0 if i % 2 == 0 else -1.0)
+					if not free and absf(here + w) > can:
+						continue
+					var c := _wrong(back, from, hand, a0.rotated(line_, w), point) + 0.010 * w * w
+					if c < least:
+						least = c
+						best = w
+				if best != 0.0:
+					var l := _wrong(back, from, hand, a0.rotated(line_, best - 0.12), point) + 0.010 * (best - 0.12) * (best - 0.12)
+					var r := _wrong(back, from, hand, a0.rotated(line_, best + 0.12), point) + 0.010 * (best + 0.12) * (best + 0.12)
+					if l + r - 2.0 * least > 0.00001:
+						best += 0.12 * clampf(0.5 * (l - r) / (l + r - 2.0 * least), -0.5, 0.5)
+			pole = a0.rotated(line_, best)
+			if s == 0:
+				q.elbow_l = pole
+			else:
+				q.elbow_r = pole
+		if not holds_:
+			continue
+		var was := point
+		for again in 5:
+			var j := bend(from, hand, upper, fore, pole)
+			var line := (j[1] - j[0]).normalized()
+			var a := line.angle_to(point)
+			var axis := point.cross(line)
+			if a <= WRIST + 0.01 or axis.length_squared() < 0.0001:
+				break
+			var to := point.rotated(axis.normalized(), a - WRIST)
+			hand += _middle(s, point, g) - _middle(s, to, g)
+			point = to
+		if point != was:
+			if s == 0:
+				q.point_l = point
+				q.hand_l = hand
+			else:
+				q.point_r = point
+				q.hand_r = hand
+
+
+func _dt_now() -> float:
+	var at := Clock.ms()
+	if at == _sides_ms:
+		return _sides_dt
+	var gone := (at - _sides_ms) / 1000.0
+	return gone if gone > 0.0 and gone < 0.3 and Engine.get_process_frames() > hard_until else 0.0
+
+
+## How much is asked too much of an arm with its elbow on the side of `pole`: a lower arm in the ribs, a wrist bent too far.
+func _wrong(back: Basis, from: Vector3, hand: Vector3, pole: Vector3, point: Vector3) -> float:
+	var j := bend(from, hand, upper, fore, pole)
+	var deep := 0.0
+	for k: float in [0.0, 0.333, 0.667, 1.0]:
+		var l := back * (j[0].lerp(j[1], k) - _ribs)
+		var in_ := smoothstep(-0.34, -0.27, l.y) * (1.0 - smoothstep(0.15, 0.22, l.y))
+		if in_ > 0.0:
+			deep = maxf(deep, in_ * ((1.0 - Vector2(l.x / (_wide + 0.02), (l.z - _ribs_z) / 0.135).length()) * 0.135 - 0.012))
+	var bent := 0.0 if point == Vector3() else maxf(0.0, (j[1] - j[0]).normalized().angle_to(point) - WRIST + 0.05)
+	return deep * deep * 400.0 + bent * bent
 
 
 ## The angles of the fingers around a handle, worked out by look/make/grip.gd: for five ways the handle can lie across the hand,

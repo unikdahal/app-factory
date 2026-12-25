@@ -490,8 +490,13 @@ func _present(q: Pose) -> void:
 	batter_solved = q
 	if hand < 0.0:
 		q = q.mirrored()
+	else:
+		q = q.copy()
+	batter.ease_arms(q)
 	batter_shown = q
+	batter.on_bat = true
 	batter.apply_now(q)
+	batter.on_bat = false
 	var y := -q.bat_down.normalized()
 	var z := q.bat_face - y * q.bat_face.dot(y)
 	if z.length_squared() < 0.0001:
@@ -764,6 +769,13 @@ func pose_runner(r: Rig, stick: MeshInstance3D, p: Pose) -> void:
 	if r.speech != null:
 		r._speaks(p, false)               # he has a bat in his hands: only the head and the back say it
 	r.plant(p)
+	_past_trunk(r, p, down)
+	# The bat may touch the ground, but it doesn't go in: then it lies flatter.
+	var steep := (0.03 - p.bat_at.y / r.scale.y) / 0.90
+	if down.y < steep and steep > -1.0:
+		var flat := Vector3(down.x, 0, down.z) + r.ahead() * Vector3(1, 0, 1) * 0.12
+		steep = minf(steep, 0.0)
+		down = flat.normalized() * sqrt(1.0 - steep * steep) + Vector3(0, steep, 0)
 	_carry(r, p, down)
 	r.apply_now(p)
 	var y := -down
@@ -772,9 +784,31 @@ func pose_runner(r: Rig, stick: MeshInstance3D, p: Pose) -> void:
 	var top := p.bat_at
 	var held_ := r.holds(1)
 	var off := held_ - (top - y * clampf((top - held_).dot(y), -0.10, 0.36))
-	if off.length() > 0.03:
-		top += off * (1.0 - 0.03 / off.length())
+	if off.length() > 0.010:
+		top += off * (1.0 - 0.010 / off.length())
 	stick.transform = Transform3D(Basis(y.cross(z), y, z), top + y * 0.055)
+
+
+## A bat that is carried goes round him, not through him.
+func _past_trunk(r: Rig, p: Pose, down: Vector3) -> void:
+	var neck := (r.shoulder(p, 1.0) + r.shoulder(p, -1.0)) * 0.5
+	var low := p.hips + Vector3(0, 0.06, 0)
+	var top := neck + (neck - low).normalized() * 0.24
+	var d := top - low
+	var push := Vector3()
+	var deepest := 0.0
+	for i in 12:
+		var at := p.bat_at + down * (0.14 + 0.065 * i)
+		var on := low + d * clampf((at - low).dot(d) / d.length_squared(), 0.0, 1.0)
+		var off := at - on
+		var deep := 0.150 - off.length()
+		if deep > deepest:
+			deepest = deep
+			# Where it already is outside, there it stays: in front of him if in doubt.
+			push = (off + r.ahead() * 0.09).normalized() * deep
+	push = Vector3(r.steady("ox", push.x, 5.0), r.steady("oy", push.y, 5.0), r.steady("oz", push.z, 5.0))
+	p.bat_at += push
+	p.hand_r += push
 
 
 var spin := 0.0                       # turns a metre, plus to the off side

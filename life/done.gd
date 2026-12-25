@@ -77,7 +77,7 @@ func show_result(m: Dictionary, d: Dictionary) -> void:
 	var left := int(m.balls) - int(d.balls)
 	var short_ := int(m.need) - int(d.runs)
 	var head := Ui.label(Words.say("won") if d.won else Words.say("lost_one") if short_ == 1 else Words.say("lost") % short_, 38, true, Ui.GOLD if d.won else Color.WHITE)
-	var line := Words.say("made_line") % [d.runs, int(m.need)] + ("  " + (Words.say("balls_over_one") if left == 1 else Words.say("balls_over") % left) if d.won and left > 0 else "")
+	var line := (Words.say("made_line_one") % int(m.need) if int(d.runs) == 1 else Words.say("made_line") % [d.runs, int(m.need)]) + ("  " + (Words.say("balls_over_one") if left == 1 else Words.say("balls_over") % left) if d.won and left > 0 else "")
 	var small := Ui.label(line, 17, false, Color("#D3DDF2"))
 	for l: Label in [head, small]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

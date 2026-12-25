@@ -69,6 +69,8 @@ func look(r: Rig, who: String, phase: String, dt: float) -> void:
 				var slid: float = m[name_][4] + minf(step, step2 + 0.002)
 				now[name_] = [toe, low, ankle, tip, slid]
 				tell("slide", who, phase, slid)
+				if verbose and (step > 0.0015) and OS.has_environment("FEET") and who.begins_with(OS.get_environment("FEET")):
+					print("FOOT ", who, " ", "LR"[s], " slid %.3f toe %.4f ankle %.4f tip %.3f sole %.3f  " % [slid, step, step2, tip, sole], phase, " ", what.split("shot=")[0])
 				sum[who + " slid"] = float(sum.get(who + " slid", 0.0)) + minf(step, step2 + 0.002)
 			else:
 				now[name_] = [toe, low, ankle, tip, 0.0]

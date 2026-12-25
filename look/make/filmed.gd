@@ -661,7 +661,7 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 		shots.append(p)
 	# A foot that has landed stands. In the film it stands too; it only drifts because everything is counted from the hips.
 	var mid_ := shots[_mid()].copy()
-	var slides: bool = how.film == "slog_sweep" and not how.has("arms")      # here the front leg really slides away after the hit
+	var slides: bool = false
 	for i in times.size():
 		if times[i] <= 0.0 or not slides:
 			for k: String in ["foot_l", "foot_r"]:
@@ -696,6 +696,7 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 		for s in 2:
 			q[13 + s * 3] = maxf(q[13 + s * 3], 0.075)
 		out.append(Clip.pose(q))
+	_lift_feet(out, times)
 	for p in out:
 		view.batter.stand(p)
 	_steady(out, times)
@@ -713,6 +714,11 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 	for again in 2:
 		_free_ribs(out, times)
 		_hands_off(out, times)
+	for again in 6:
+		_clear(out, times)
+		_free_ribs(out, times)
+	for again in 3:
+		_own_wrists(out, times)
 	# Whoever turns further than half round goes on counting. Otherwise he spins back through himself between two moments.
 	for i in range(1, out.size()):
 		for k: String in ["hips_turn", "chest_turn"]:
@@ -720,6 +726,132 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 			var before: Vector3 = out[i - 1].get(k)
 			out[i].set(k, Vector3(now.x, before.y + angle_difference(before.y, now.y), now.z))
 	return out
+
+
+## The blade keeps out of legs, trunk and head, and the lower arms out of the ribs: looked at on the body as it is drawn. What touches is
+## moved apart, softly over the moments around it. While the bat meets the ball it is the body that gives way.
+func _clear(all: Array[Pose], times: PackedFloat32Array) -> void:
+	const PARTS := [[11, 12, 0.070], [14, 15, 0.070], [12, 13, 0.050], [15, 16, 0.050], [1, 3, 0.115], [4, 4, 0.085]]
+	var b: Rig = view.batter
+	Rig.hard_until = 1 << 60
+	b.careful = true
+	b.on_bat = true
+	var arms: Array[Vector3] = []
+	for p in all:
+		b.apply_now(p)
+		var bone := func(i: int) -> Vector3: return b.skeleton.get_bone_global_pose(i).origin
+		var push := Vector3()
+		var up := p.bat_down.normalized()
+		var deepest := 0.0
+		for part: Array in PARTS:
+			var a: Vector3 = bone.call(part[0]) if part[0] != 4 else b.head_at
+			var e: Vector3 = bone.call(part[1]) if part[0] != 4 else b.head_at
+			for i in 10:
+				var at := p.bat_at + up * (0.205 + 0.06 * i)
+				var d := e - a
+				var on := a + d * clampf((at - a).dot(d) / maxf(d.length_squared(), 0.00001), 0.0, 1.0)
+				var gap := at.distance_to(on)
+				var deep := float(part[2]) - 0.012 - gap
+				if deep > deepest:
+					deepest = deep
+					push = (at - on) / maxf(gap, 0.001) * deep
+		var c := b.skeleton.get_bone_global_pose(2)
+		var worst := 0.0
+		var off := Vector3()
+		for side in 2:
+			var j: Vector3 = bone.call(6 + side * 3)
+			var w: Vector3 = bone.call(7 + side * 3)
+			for k in 4:
+				var l := c.basis.inverse() * (j.lerp(w, k / 3.0) - b._ribs)
+				var in_ := smoothstep(-0.36, -0.28, l.y) * (1.0 - smoothstep(0.16, 0.24, l.y))
+				var deep := in_ * ((1.0 - Vector2(l.x / (b._wide + 0.02), (l.z - b._ribs_z) / 0.135).length()) * 0.135 - 0.010)
+				if deep > worst:
+					worst = deep
+					off = c.basis * Vector3(l.x * 0.5, 0, maxf(l.z - b._ribs_z, 0.04)).normalized() * deep
+		# And no elbow folds further than an elbow can: a hand never lies on its own shoulder.
+		var room := Vector3()
+		for side in 2:
+			var from := b.shoulder(p, 1.0 if side == 0 else -1.0)
+			var to: Vector3 = (p.hand_l if side == 0 else p.hand_r) - from
+			var short_ := (b.upper + b.fore) * 0.36 - to.length()
+			if short_ > 0.0:
+				var way := (to.normalized() + c.basis.z * (0.9 if to.length() < 0.14 else 0.35)).normalized()
+				room += way * short_
+		arms.append(push + off + room.limit_length(0.12))
+	for i in all.size():
+		var sum := Vector3()
+		var w := 0.0
+		for o in range(maxi(0, i - 24), mini(all.size(), i + 25)):
+			var k := exp(-0.5 * pow((times[o] - times[i]) / 0.030, 2.0))
+			sum += arms[o] * k
+			w += k
+		var t := times[i]
+		sum *= 1.2 * smoothstep(-0.60, -0.50, t) / w
+		if sum.length() < 0.0005:
+			continue
+		var hit := smoothstep(-0.09, -0.02, t) * (1.0 - smoothstep(0.0, 0.05, t))
+		var p := all[i]
+		p.hips -= sum * hit * Vector3(1, 0, 1)
+		for k: String in ["bat_at", "hand_l", "hand_r"]:
+			p.set(k, (p.get(k) as Vector3) + sum * (1.0 - hit))
+	Rig.hard_until = -1
+	b.on_bat = false
+
+
+## A foot on its way is off the ground, from the first centimetre to the last.
+func _lift_feet(all: Array[Pose], times: PackedFloat32Array) -> void:
+	for k: String in ["foot_l", "foot_r"]:
+		var need := PackedFloat32Array()
+		for i in all.size():
+			var a: Vector3 = all[maxi(i - 1, 0)].get(k)
+			var b: Vector3 = all[mini(i + 1, all.size() - 1)].get(k)
+			var v := Vector2(b.x - a.x, b.z - a.z).length() / maxf(times[mini(i + 1, all.size() - 1)] - times[maxi(i - 1, 0)], 0.004)
+			need.append(0.036 * smoothstep(0.12, 0.55, v))
+		for i in all.size():
+			var up := 0.0
+			for o in range(maxi(0, i - 6), mini(all.size(), i + 7)):
+				up = maxf(up, need[o] * (1.0 - smoothstep(0.010, 0.045, absf(times[o] - times[i]))))
+			var f: Vector3 = all[i].get(k)
+			var toe: Vector3 = all[i].get("toe_l" if k == "foot_l" else "toe_r")
+			# On his toes the ankle is higher than the sole is.
+			var sole := 0.075 + maxf(0.0, -toe.normalized().y) * 0.13
+			f.y = maxf(f.y, sole + up)
+			all[i].set(k, f)
+
+
+## His wrists were not ours either. What is too much for one is spread softly over the moments around it: the hand rolls on the handle.
+func _own_wrists(all: Array[Pose], times: PackedFloat32Array) -> void:
+	for side in 2:
+		var hand_ := "hand_l" if side == 0 else "hand_r"
+		var point_ := "point_l" if side == 0 else "point_r"
+		var turns: Array[Vector3] = []
+		var most := 0.0
+		for p in all:
+			var q := p.copy()
+			view.batter.ease_arms(q)
+			var a: Vector3 = (p.get(point_) as Vector3).normalized()
+			var b: Vector3 = (q.get(point_) as Vector3).normalized()
+			var axis := a.cross(b)
+			turns.append(axis.normalized() * a.angle_to(b) if axis.length_squared() > 0.000001 else Vector3())
+			most = maxf(most, a.angle_to(b))
+		if most < 0.01:
+			continue
+		for i in all.size():
+			var sum := Vector3()
+			var w := 0.0
+			for o in range(maxi(0, i - 20), mini(all.size(), i + 21)):
+				var k := exp(-0.5 * pow((times[o] - times[i]) / 0.022, 2.0))
+				sum += turns[o] * k
+				w += k
+			sum = sum / w * 1.15 * smoothstep(-0.60, -0.50, times[i])
+			if sum.length() < 0.002:
+				continue
+			var p := all[i]
+			var g: Vector3 = (p.grip_l if side == 0 else p.grip_r).normalized()
+			var a: Vector3 = (p.get(point_) as Vector3).normalized()
+			var b := a.rotated(sum.normalized(), sum.length())
+			p.set(hand_, (p.get(hand_) as Vector3) + r._middle(side, a, g) - r._middle(side, b, g))
+			p.set(point_, b)
 
 
 ## A body of seventy kilos has no jerks. What is left of them comes from reading the film and from fitting one movement to the next.
