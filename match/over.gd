@@ -2169,7 +2169,7 @@ func _chase(s: float, ball: Vector3, dt: float) -> void:
 				var gap := (r.position - b.position) * Vector3(1, 0, 1)
 				if gap.length() < 1.6 and not _round.has(b):
 					_round[b] = 1.0 if gap.x >= 0.0 else -1.0
-				r.position.x += float(_round.get(b, 0.0)) * 0.78 * exp(-gap.length_squared() / 0.36) * smoothstep(0.0, 0.2, k)
+				r.position.x += float(_round.get(b, 0.0)) * 0.86 * exp(-gap.length_squared() / 0.55) * smoothstep(0.0, 0.08, k)
 		if flies and s >= _result.gather_at - 0.38:
 			StreetView.turn_to(r, way)
 			r.slides = s > _result.gather_at - 0.2

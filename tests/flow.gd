@@ -113,7 +113,7 @@ func go() -> void:
 					inside += 1
 					if not told.has("in%d%d" % [i, j]):
 						told["in%d%d" % [i, j]] = true
-						print("INSIDE ", i, " ", j, " ", what)
+						print("INSIDE ", i, " ", j, " ", all[i].position, " ", all[j].position, " ", what)
 	print("FASTEST ", worst)
 	print("BALLS ", balls, "  seconds a ball %.1f" % (seconds / balls), "  runs called ", calls, "  ", tally)
 	print("FLOW ", "smooth" if bad <= balls / 150 and inside == 0 else "BROKEN: %d jumps, %d frames inside somebody" % [bad, inside])
