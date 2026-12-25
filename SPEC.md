@@ -302,3 +302,19 @@ How to look: `tools/pic.sh what=close line=stance,ready,cover_drive@0.0,salute1 
 - **High balls:** a ring on the ground where the ball will come down (`OverPlay._mark_landing`), and the eye goes close to the catch.
 - **Shot map** on the result card (`life/shot_map.gd`): every ball of the match keeps its shot, angle and distance in `results`.
 - `tools/pic.sh what=ends line=bowled,behind,caught,runout,roof,six,four,dropped times=from,to,step` plays until an ending comes and films it.
+
+## 25 December 2026: 2002 issues, and every shot from film
+
+A list of 2002 issues was made first (played, filmed, and measured with `tools/measure.gd`), then the work began at the top of it.
+
+- **All 25 shots come from films of real batting.** The path of the body is read from film outside the repo; `look/make/filmed.gd` turns four measured movements and one recipe per shot into `look/library/shots.res` (204 clips: height and line of the ball). No footage is in the repo. Rebuild: `godot --headless --path . -s look/make/filmed.gd [-- only=pull,cut]`.
+- **Each shot meets the ball at its own place** (`Swing.meets`): a drive in front of the body, a late cut behind it. `OverPlay._late` shifts the picture of the ball a little, the rule itself never.
+- **People** are built by `look/make/people/` (a lean player with wide shoulders and a narrow waist, collars that lie on the neck, grey beards for grey men). Eyes lead the head, the upper lid follows the eye, the iris is brown and not black (`eye.gdshader`, `Rig._gaze_to`).
+- **Talks:** `Moves.say` has eight gestures that fit the mood of a line, listeners nod and shift their weight, `Stage.wide` finds a place where every head can be seen, and `tests/sight.gd` checks that in 2060 pictures.
+- **Nothing is lost:** the back key of the phone goes one step back and asks before a match is left (`life/ask.gd`); a match, a scene and a result are saved after every ball and every line. `tests/story.gd option="1 rough"` closes the game again and again while it plays the whole story.
+- **Balance:** a flick beside the right side is no longer a four; a push is a single; a perfect big hit is a six in 88 of 100 balls in part 1 and in 54 in part 12. `tests/matches.gd` prints how often four kinds of players win each match. "On time, wrong side" says why a well timed ball went nowhere.
+- **A keeper** stands behind the stumps, so a thin edge is caught by somebody one can see.
+- **After a pause** three, two, one. The board gets thin when the ball flies behind it. Replays for sixes and every third of the perfect fours only, with "Tap to go on". The mark where the ball will land fades from part to part.
+- **Reactions:** fielders and watchers start at their own time and not all in the same way (`OverPlay._dismay`).
+
+What is still weak: 5 fielders, one bowler per match, no bowling or fielding by the player, the app is large (people 51 MB, baked street 31 MB).
