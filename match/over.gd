@@ -75,7 +75,6 @@ var _hit_from := Vector3()
 var _path := PackedVector3Array()
 var _pace := PackedFloat32Array()        # how fast each fielder runs now
 var _round_no := PackedFloat32Array()    # and how far his feet have turned
-var _round := {}                          # on which side the bowler runs round somebody
 var _bat_pose: Pose
 var _lift := 0.0                          # 0 bat down, 1 bat up
 var _breath := 0.0
@@ -429,7 +428,6 @@ func next_ball(first := false) -> void:
 	_heard.clear()
 	_trail.clear()
 	_path.clear()
-	_round.clear()
 	on_him = false
 	_pace.fill(0.0)
 	_feet = 0.0
@@ -2310,16 +2308,7 @@ func _chase(s: float, ball: Vector3, dt: float) -> void:
 		var speed := travel.y * way.length()
 		r.position = home + way * k
 		if runner == view.bowler:
-			# He runs round the batters, not through them: on the side of his way on which there is more room, in one long bow.
-			var on := way.normalized()
-			var beside := Vector3(on.z, 0, -on.x)
-			for b: Rig in [view.batter, view.partner]:
-				var gap := (r.position - b.position) * Vector3(1, 0, 1)
-				var off := gap.dot(beside)
-				if not _round.has(b):
-					_round[b] = 1.0 if off >= 0.0 else -1.0
-				var room := 0.68 - off * float(_round[b])
-				r.position += beside * float(_round[b]) * clampf(room, 0.0, 0.9) * exp(-pow(gap.dot(on), 2.0) / 0.45) * smoothstep(0.0, 0.10, k)
+			_keep_clear(r, dt)
 		if flies and s >= _result.gather_at - 0.38:
 			StreetView.turn_to(r, way)
 			r.slides = s > _result.gather_at - 0.2
@@ -2373,6 +2362,39 @@ func _chase(s: float, ball: Vector3, dt: float) -> void:
 		elif (Engine.get_process_frames() + i) % 2 == 0:
 			r.apply(_dismay(i) if _said and (_result.four or _result.six) else Moves.stand(sin(_breath + i), (i * 3 + 2) % 4))
 	_idle_watchers()
+
+
+## The bowler runs round the batters, not through them, and steps aside when one of them runs past him. He sees where they will meet,
+## and goes to the side of it on which there is more room, never faster than a man can.
+var _aside := Vector3()
+var _gaps := {}
+
+func _keep_clear(r: Rig, dt: float) -> void:
+	if _once("aside"):
+		_aside = Vector3()
+		_gaps.clear()
+	var near := false
+	for b: Rig in [view.batter, view.partner]:
+		var gap := (r.position + _aside - b.position) * Vector3(1, 0, 1)
+		var pace := (gap - (_gaps.get(b, gap) as Vector3)) / maxf(dt, 0.004)
+		var miss := gap
+		if pace.length() > 0.5:
+			var on := pace.normalized()
+			if gap.dot(on) < 0.0:                                # they come nearer
+				miss = gap - on * gap.dot(on)
+				if miss.length() < 0.02:
+					miss = Vector3(on.z, 0, -on.x) * 0.02
+		if gap.length() < 2.2:
+			near = true
+			var need := 0.66 - miss.length()
+			if need > 0.0:
+				var step := miss.normalized() * minf(need, 5.0 * dt)
+				_aside += step
+				gap += step
+		_gaps[b] = gap
+	if not near:
+		_aside = _aside.move_toward(Vector3(), 1.5 * dt)
+	r.position += _aside
 
 
 ## It only rolls. There is time for a knee.
