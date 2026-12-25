@@ -583,7 +583,8 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 			_shift(p, by + Vector3(0, 0.02 * rest, 0), false)
 		if rest > 0.0:
 			var chest_ := Basis.from_euler(p.chest_turn, EULER_ORDER_YXZ)
-			var sink := (Vector3(0, -0.085, 0) + chest_.z * 0.03) * rest
+			# After a pull the bat lies over the shoulder: there the hands may only go up and away from it.
+			var sink := (Vector3(0, -0.085, 0) + chest_.z * 0.03) * rest if how.film != "pull" else (Vector3(0, 0.030, 0) + chest_.z * 0.075) * smoothstep(0.35, 0.80, t)
 			for k: String in ["bat_at", "hand_l", "hand_r"]:
 				p.set(k, (p.get(k) as Vector3) + sink)
 		shots.append(p)
