@@ -24,12 +24,12 @@ func see(name_: String, kind: String, now: Vector3, was: Dictionary, dt: float, 
 		var v: float = now.distance_to(was[name_]) / dt
 		if v > worst.get(kind, [0.0])[0]:
 			worst[kind] = [snappedf(v, 0.1), what]
-		# A swing throws the whole body forward.
-		var most: float = 20.0 if kind == "batter" and (what.begins_with("FLIGHT") or absf(o_s) < 0.1) else FASTEST[kind]
+		# A swing turns the shoulders fast, but the head stays calm over it.
+		var most: float = 12.0 if kind == "batter" and (what.begins_with("FLIGHT") or absf(o_s) < 0.1) else FASTEST[kind]
 		if v > most:
 			bad += 1
 			var k := kind + what.left(18)
-			if not told.has(k):
+			if not told.has(k) or kind == "batter":
 				told[k] = true
 				print("JUMP %s %.1f m/s  %s  by %s" % [name_, v, what, now - was[name_]])
 	was[name_] = now
@@ -37,9 +37,12 @@ func see(name_: String, kind: String, now: Vector3, was: Dictionary, dt: float, 
 
 func go() -> void:
 	var want := 200
+	var dice := 12
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("balls="):
 			want = int(s.split("=")[1])
+		if s.begins_with("seed="):
+			dice = int(s.split("=")[1])
 	Store.folder = "user://flow_"
 	for i in 2:
 		DirAccess.remove_absolute(Store.folder + "career_%d.json" % i)
@@ -52,7 +55,7 @@ func go() -> void:
 	main.story.visible = false
 	main.practice()
 	var o: OverPlay = main.over
-	var d := Dice.new(12)
+	var d := Dice.new(dice)
 	var was := {}
 	var balls := 0
 	var played := {}
@@ -92,7 +95,7 @@ func go() -> void:
 			was.clear()
 			continue
 		o_s = o._t(Clock.ms()) - o._contact
-		var what: String = "%s ball %d %s" % [OverPlay.State.keys()[o.state], balls, "s=%.2f gather=%s high=%.2f runs=%s out=%s legs=%s" % [o._t(Clock.ms()) - o._contact, o._result.get("gather_at"), o._path[-1].y if o._path.size() > 0 else 0.0, o._result.get("runs"), o._result.get("out"), o._result.get("legs", [])]]
+		var what: String = "%s ball %d %s %s" % [OverPlay.State.keys()[o.state], balls, o._result.get("shot", o._shot_name if "_shot_name" in o else ""), "s=%.2f gather=%s high=%.2f runs=%s out=%s legs=%s" % [o._t(Clock.ms()) - o._contact, o._result.get("gather_at"), o._path[-1].y if o._path.size() > 0 else 0.0, o._result.get("runs"), o._result.get("out"), o._result.get("legs", [])]]
 		see("batter", "batter", head(o.view.batter), was, 1.0 / 60.0, what)
 		see("partner", "partner", head(o.view.partner), was, 1.0 / 60.0, what)
 		see("bowler", "bowler", head(o.view.bowler), was, 1.0 / 60.0, what)

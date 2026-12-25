@@ -587,6 +587,15 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 			for k: String in ["bat_at", "hand_l", "hand_r"]:
 				p.set(k, (p.get(k) as Vector3) + sink)
 		shots.append(p)
+	# A foot that has landed stands. In the film it stands too; it only drifts because everything is counted from the hips.
+	var mid_ := shots[_mid()].copy()
+	var slides: bool = how.film == "slog_sweep" and not how.has("arms")      # here the front leg really slides away after the hit
+	for i in times.size():
+		if times[i] <= 0.0 or not slides:
+			for k: String in ["foot_l", "foot_r"]:
+				var f: Vector3 = shots[i].get(k)
+				var to: Vector3 = mid_.get(k)
+				shots[i].set(k, Vector3(to.x, f.y, to.z))
 	_soft_elbows(shots, times)
 	for i in times.size():
 		var t := times[i]
@@ -602,7 +611,7 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 				var u := smoothstep(steps[s].x, steps[s].y, t)
 				for c in 3:
 					q[12 + s * 3 + c] = lerpf(was[12 + s * 3 + c], film_foot[s][c], u)
-				q[13 + s * 3] = maxf(q[13 + s * 3], 0.075 + 0.065 * sin(PI * u))
+				q[13 + s * 3] = maxf(q[13 + s * 3], 0.075 + 0.065 * pow(sin(PI * clampf(u, 0.0, 1.0)), 0.6))
 			# The body stays over its feet while they find their new place.
 			var here := Vector3((q[12] + q[15]) * 0.5, 0, (q[14] + q[17]) * 0.5)
 			var a_ := Vector3(was[0] - (was[12] + was[15]) * 0.5, 0, was[2] - (was[14] + was[17]) * 0.5)
@@ -617,6 +626,9 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 		out.append(Clip.pose(q))
 	for p in out:
 		view.batter.stand(p)
+	_steady(out, times)
+	for p in out:
+		view.batter.stand(p)
 		for side in 2:
 			var from := r.shoulder(p, 1.0 if side == 0 else -1.0)
 			var hand: Vector3 = p.hand_l if side == 0 else p.hand_r
@@ -626,9 +638,54 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 			else:
 				p.elbow_r = e
 	_soft_elbows(out, times)
-	_free_ribs(out, times)
-	_hands_off(out, times)
+	for again in 2:
+		_free_ribs(out, times)
+		_hands_off(out, times)
+	# Whoever turns further than half round goes on counting. Otherwise he spins back through himself between two moments.
+	for i in range(1, out.size()):
+		for k: String in ["hips_turn", "chest_turn"]:
+			var now: Vector3 = out[i].get(k)
+			var before: Vector3 = out[i - 1].get(k)
+			out[i].set(k, Vector3(now.x, before.y + angle_difference(before.y, now.y), now.z))
 	return out
+
+
+## A body of seventy kilos has no jerks. What is left of them comes from reading the film and from fitting one movement to the next.
+func _steady(all: Array[Pose], times: PackedFloat32Array) -> void:
+	const WIDE := 0.050
+	var hips := []
+	var turns := []
+	for i in all.size():
+		var sum := Vector3()
+		var w := 0.0
+		var a := Basis(Vector3(), Vector3(), Vector3())
+		var b := Basis(Vector3(), Vector3(), Vector3())
+		for o in range(maxi(0, i - 30), mini(all.size(), i + 31)):
+			var gap := times[o] - times[i]
+			if absf(gap) > 0.16:
+				continue
+			# The moments lie closer together around the hit, so each counts as much as the time it stands for.
+			var k := exp(-0.5 * pow(gap / WIDE, 2.0)) * (times[mini(o + 1, all.size() - 1)] - times[maxi(o - 1, 0)])
+			sum += all[o].hips * k
+			var p := Basis.from_euler(all[o].hips_turn, EULER_ORDER_YXZ)
+			var q := Basis.from_euler(all[o].chest_turn, EULER_ORDER_YXZ)
+			for c in 3:
+				a[c] += p[c] * k
+				b[c] += q[c] * k
+			w += k
+		hips.append(sum / w)
+		turns.append([a.orthonormalized().get_euler(EULER_ORDER_YXZ), b.orthonormalized().get_euler(EULER_ORDER_YXZ)])
+	for i in all.size():
+		var t := times[i]
+		var go := smoothstep(-0.56, -0.46, t)
+		var p := all[i]
+		var by: Vector3 = ((hips[i] as Vector3) - p.hips) * go
+		var hit := smoothstep(-0.10, -0.035, t) * (1.0 - smoothstep(0.02, 0.10, t))
+		p.hips += by
+		for k: String in ["bat_at", "hand_l", "hand_r"]:
+			p.set(k, (p.get(k) as Vector3) + by * (1.0 - hit))
+		p.hips_turn = Basis.from_euler(p.hips_turn, EULER_ORDER_YXZ).slerp(Basis.from_euler(turns[i][0], EULER_ORDER_YXZ), go).get_euler(EULER_ORDER_YXZ)
+		p.chest_turn = Basis.from_euler(p.chest_turn, EULER_ORDER_YXZ).slerp(Basis.from_euler(turns[i][1], EULER_ORDER_YXZ), go).get_euler(EULER_ORDER_YXZ)
 
 
 ## And where turning the elbow isn't enough, the hands go a little away from the chest, never while the bat meets the ball.
@@ -656,7 +713,7 @@ func _hands_off(all: Array[Pose], times: PackedFloat32Array) -> void:
 			sum += push[o] * k
 			w += k
 		var t := times[i]
-		sum *= smoothstep(-0.54, -0.42, t) / w
+		sum *= smoothstep(-0.60, -0.50, t) / w
 		# Around the hit the bat has to stay where the ball is. There his body goes away from his arms instead.
 		var hit := smoothstep(-0.10, -0.035, t) * (1.0 - smoothstep(0.02, 0.10, t))
 		var p := all[i]
@@ -694,7 +751,7 @@ func _free_ribs(all: Array[Pose], times: PackedFloat32Array) -> void:
 				if i > 0:
 					least = 1e9
 					for o in range(maxi(0, k - 5), mini(N, k + 6)):
-						var v: float = costs[i - 1][o] + 0.00035 * pow((k - o) * 0.075, 2.0) / dt
+						var v: float = costs[i - 1][o] + 0.004 * pow((k - o) * 0.075, 2.0) / dt
 						if v < least:
 							least = v
 							who = o
@@ -722,6 +779,6 @@ func _free_ribs(all: Array[Pose], times: PackedFloat32Array) -> void:
 			var from := r.shoulder(p, 1.0 if side == 0 else -1.0)
 			var line := ((p.hand_l if side == 0 else p.hand_r) - from).normalized()
 			if side == 0:
-				p.elbow_l = p.elbow_l.rotated(line, sum / w * smoothstep(-0.54, -0.40, times[i]))
+				p.elbow_l = p.elbow_l.rotated(line, sum / w * smoothstep(-0.60, -0.50, times[i]))
 			else:
-				p.elbow_r = p.elbow_r.rotated(line, sum / w * smoothstep(-0.54, -0.40, times[i]))
+				p.elbow_r = p.elbow_r.rotated(line, sum / w * smoothstep(-0.60, -0.50, times[i]))

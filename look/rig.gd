@@ -66,6 +66,7 @@ var _level_head := Basis()
 var _spots: Array[MeshInstance3D] = []
 var _head_turn := Quaternion()
 var _head_ms := -9999.0
+var _head_seen := Quaternion()         # how the head was turned in the world a moment ago
 var _posed := false
 ## A body has weight. When a new movement begins far from where the body is, the difference fades out over this time.
 const SOFT := 0.24
@@ -578,6 +579,17 @@ func apply_now(p: Pose) -> void:
 		if off > 0.0001:
 			_head_turn = _head_turn.slerp(turned, minf(1.0 - exp(-past * 24.0), minf(1.0, 11.0 * past / off))).normalized()
 	head = chest * Basis(_head_turn)
+	# The head of a batter stays calm in the world, also when the shoulders fly round under it: at most 330 degrees a second.
+	if p.level > 0.0 and past >= 0.0 and past <= 0.3 and Engine.get_process_frames() > hard_until and _head_seen != Quaternion():
+		var want := head.get_rotation_quaternion()
+		var away := _head_seen.angle_to(want)
+		var calm := _head_seen.slerp(want, minf(1.0, 5.8 * past / maxf(away, 0.0001))) if away > 0.0001 else want
+		# Further than a neck can turn it goes along.
+		var on_neck := chest.get_rotation_quaternion().inverse() * calm
+		var bent := on_neck.get_angle()
+		head = Basis(chest.get_rotation_quaternion() * (Quaternion().slerp(on_neck, 1.45 / bent) if bent > 1.45 else on_neck))
+		_head_turn = (chest.inverse() * head).get_rotation_quaternion()
+	_head_seen = head.get_rotation_quaternion()
 	if _near and look.length_squared() > 0.0001:
 		var ahead := head.inverse() * look.normalized()
 		var to := Vector2(atan2(ahead.x, ahead.z), asin(clampf(ahead.y, -1.0, 1.0)))
@@ -802,14 +814,15 @@ func stand(p: Pose) -> void:
 	for s in 2:
 		var foot := p.foot_l if s == 0 else p.foot_r
 		var toe := p.toe_l if s == 0 else p.toe_r
-		if foot.y > 0.13:
+		var on := 1.0 - smoothstep(0.085, 0.165, foot.y)        # a foot in the air carries nobody, and that begins softly
+		if on <= 0.0:
 			continue
 		var d := foot + Vector3(0, lift, 0) - (root + hips * (rest[11 + s * 3] - rest[0]))
 		if d.length() > most:
 			var flat := Vector2(d.x, d.z).length()
 			var by := -d.y - sqrt(maxf(0.0, most * most - flat * flat))
 			# On the toes there is a little more room.
-			by *= 1.0 if toe.normalized().y > -0.2 else 0.4
+			by *= on * lerpf(0.4, 1.0, smoothstep(-0.34, -0.10, toe.normalized().y))
 			p.hips.y -= by
 			root.y -= by
 

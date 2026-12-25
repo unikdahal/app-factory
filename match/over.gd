@@ -244,7 +244,7 @@ func next_ball(first := false) -> void:
 	_late_b = 0.0
 	_late_from = 0.0
 	_late_to = 0.01
-	_waits_for(FULL_SHOT if _ball["length"] != BallRule.Length.SHORT else "pull", _ball["bounce_at"], float(_ball["flight"]) - 0.05)
+	_waits_for(_asks_for(), _ball["bounce_at"], float(_ball["flight"]) - 0.05)
 	_result = {}
 	_shot = null
 	_swing = false
@@ -478,23 +478,32 @@ func _build_shot(stroke: int, angle: float, missed: bool) -> void:
 	if name_ != _late_name:
 		_late_name = name_
 		_waits_for(name_, _t(_seen_ms), _contact)
-	var p := BallRule.at(_ball, (_contact if _contact < _ball["flight"] else _ball["flight"] + minf((_contact - _ball["flight"]) * 0.55, LATEST)) - _late_b)
+	var when: float = _contact if _contact < _ball["flight"] else _ball["flight"] + minf((_contact - _ball["flight"]) * 0.55, LATEST)
+	var p := BallRule.at(_ball, when - _late_b)
+	# Early or late he meets it further in front or nearer to him, but only as far as arms are long. A few thousandths of a second in the
+	# picture of the ball do the rest.
+	var far := -float(p[2]) - Swing.meets(name_, Vector3(0.0, p[1], p[0] - _move_to * STEP_ASIDE))
+	if not missed and far != clampf(far, -0.09, 0.13):
+		_late_b += _time_of(clampf(far, -0.09, 0.13) - far)
+		p = BallRule.at(_ball, when - _late_b)
 	var at := Vector3(-p[2], p[1], p[0] - _move_to * STEP_ASIDE)   # batting space
 	if missed:
 		at += Vector3(0.05, 0.10 if p[1] < 0.7 else -0.16, -0.10)
-	var lead := maxf(0.05, _contact - _swing_ms / 1000.0)
 	var s := _t(_seen_ms) - _contact
+	# He goes on from where he waits. The time that is left until the ball is there decides how fast the bat comes down.
+	var waits_at := lerpf(STEP_FROM, STEP_TO, _feet) if _feet > 0.0 else -0.30
+	var lead := Swing.LEAD * maxf(0.035, -s) / -waits_at
 	if _shot == null:
 		_shot = Swing.new()
 		_shot.lead = lead
 		_shot.aim(name_, at, missed)
 		if view.batter_solved != null:
-			_shot.come_from(Clip.row(view.batter_solved), minf(s, -0.01), clampf(-s * 0.9, 0.05, 0.16))
+			_shot.come_from(Clip.row(view.batter_solved), minf(s, -0.01), clampf(-s * 0.9, 0.05, 0.16), 0.24)
 	elif key != _shot_key:
 		# The flick turned out different from its beginning: he changes over softly.
 		var was := _shot.row(s)
 		_shot.aim(name_, at, missed)
-		_shot.come_from(was, s, 0.09)
+		_shot.come_from(was, s, 0.09, 0.20)
 	_shot_key = key
 	_shot_args = [at, angle, stroke, name_, int(_ball["length"])]
 
@@ -1370,8 +1379,16 @@ func _batter_waits(dt: float, show := true) -> void:
 
 
 var _tap_t := 0.0
+var _waited_for := 0.0
 var _step: Swing                         # how he goes to meet a full ball
-const FULL_SHOT := "straight_drive"      # what a ball looks like it asks for, before he has decided
+
+## What this ball asks for. He goes to meet it for that shot before the thumb has decided, so in most cases his body is already there.
+func _asks_for() -> String:
+	var sides := BallRule.natural_sides(_ball, _move_to)
+	var side: float = sides[1] if sides.size() > 1 and float(_ball["line"]) - BallRule.MOVE_LINE * _move_to < 0.12 else sides[0]
+	return Shots.name_of(_ball, BallRule.Stroke.NORMAL, side)
+
+
 const STEP_FROM := -0.47
 const STEP_TO := -0.205
 
@@ -1402,28 +1419,27 @@ func _show_batter(t: float) -> void:
 	if _feet > 0.0:
 		var q := Pose.new()
 		var ball_z: float = _ball["to"][0] - _move_to * STEP_ASIDE
-		if _ball["length"] != BallRule.Length.SHORT:
-			# The step to a full ball is the one of the real shot. So whatever he plays, he is already on his way.
-			if _step == null:
-				_step = Swing.new()
-				_step.aim(FULL_SHOT, Vector3(Swing.meets(FULL_SHOT, Vector3(0, _ball["to"][1], ball_z)), _ball["to"][1], ball_z))
-				if view.batter_solved != null:
-					_step.come_from(Clip.row(view.batter_solved), STEP_FROM, 0.20)
-			q = _step.at(lerpf(STEP_FROM, STEP_TO, _feet))
-			_bat_pose = q
-			view.pose_solved(q)
-			return
-		var goal := Moves.set_feet(_ball["length"], ball_z)
-		if _lift < 0.5:
-			goal.bat_at = _bat_pose.bat_at
-			goal.bat_down = _bat_pose.bat_down
-		var k := _feet * _feet * (3.0 - 2.0 * _feet)
-		q.mix(_bat_pose, goal, k)
-		q.foot_l.y += 0.10 * sin(k * PI)
-		var b := _ball_place(minf(t, _ball["flight"]))
-		q.look = Vector3(-b.z, b.y, b.x * view.hand - _move_to * STEP_ASIDE)
+		# The step is the one of the real shot. So whatever he plays, he is already on his way.
+		if _step == null:
+			_step = Swing.new()
+			var ask := _asks_for()
+			_step.aim(ask, Vector3(Swing.meets(ask, Vector3(0, _ball["to"][1], ball_z)), _ball["to"][1], ball_z))
+			if view.batter_solved != null:
+				_step.come_from(Clip.row(view.batter_solved), STEP_FROM, 0.20)
+		q = _step.at(lerpf(STEP_FROM, STEP_TO, _feet))
+		if _feet >= 1.0:
+			# He waits for the ball like a cat, not like a statue: he sinks a little and the bat breathes.
+			_waited_for += Clock.delta(get_process_delta_time())
+			var low := 1.0 - exp(-_waited_for * 3.0)
+			q.hips += Vector3(0.012 * low, -0.016 * low, 0.004 * sin(_waited_for * 7.0))
+			var up := Vector3(-0.010, 0.018, 0.0) * low + Vector3(0.0, 0.006, 0.003) * sin(_waited_for * 9.0) * low
+			q.bat_at += up
+			q.hand_l += up
+			q.hand_r += up
+		else:
+			_waited_for = 0.0
 		_bat_pose = q
-		view.pose_batter(q)
+		view.pose_solved(q)
 
 
 ## The shot is over: one hand lets go, he stands up and looks after the ball. For a four or six the bat goes up.
@@ -1884,6 +1900,10 @@ func _run_between(s: float, dt: float) -> void:
 		view.batter.soft = Rig.SOFT
 		if not _heard.has("lets_go"):
 			view.batter.hold(view.batter_shown)
+		# After a step to the ball he is already on his way. He runs from there, not from where he stood in the stance.
+		var gone_ := view.batter.shown().hips * Vector3(1, 0, 1)
+		view.batter.node_moved(gone_)
+		view.batter.position += view.batter.basis * gone_
 		_run_x = view.batter.position.x
 		_leg_no = -1
 	var leg := 0
@@ -1932,7 +1952,7 @@ func _run_between(s: float, dt: float) -> void:
 		if absf(_run_off[i]) > 0.0:
 			z += _run_off[i] * (_off_left / maxf(_off_full, 0.01))
 		var side := (0.95 if i == 0 else -1.15) * view.hand
-		var x := side if leg > 0 or i == 1 else lerpf(_run_x, side, smoothstep(0.0, 0.45, u))
+		var x := side if leg > 0 or i == 1 else lerpf(_run_x, side, smoothstep(0.0, 0.85, u))
 		r.position = Vector3(x, 0, z)
 		StreetView.turn_to(r, Vector3(0, 0, ahead))
 		var diving: bool = dives and u > time - 0.34 and after < 0.45

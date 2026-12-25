@@ -15,6 +15,7 @@ var _by := Vector3()                     # from the ball of the library to this 
 var _gap := PackedFloat32Array()         # what he was doing when it began
 var _gap_from := 0.0
 var _gap_time := 0.1
+var _gap_body := 0.1
 var _key := ""
 
 
@@ -51,25 +52,29 @@ func off() -> float:
 
 
 ## He comes from this pose, `s` seconds from the ball (negative), and has `time` to be in the movement.
-func come_from(was: PackedFloat32Array, s: float, time: float) -> void:
+## A body is heavier than a bat: `body` is how long hips, chest and feet may take for it, also beyond the hit. The arms make up for the rest.
+func come_from(was: PackedFloat32Array, s: float, time: float, body := 0.0) -> void:
 	_gap = PackedFloat32Array()
 	var to := _row(s)
 	for i in to.size():
-		_gap.append(was[i] - to[i])
+		_gap.append(angle_difference(to[i], was[i]) if i == 4 or i == 7 else was[i] - to[i])
 	_gap_from = s
 	_gap_time = maxf(time, 0.02)
+	_gap_body = maxf(body, _gap_time)
 
 
 func row(s: float) -> PackedFloat32Array:
 	var r := _row(s)
 	if not _gap.is_empty():
-		var left := 1.0 - (s - _gap_from) / _gap_time
-		if left <= 0.0:
+		var left := clampf(1.0 - (s - _gap_from) / _gap_time, 0.0, 1.0)
+		var body := clampf(1.0 - (s - _gap_from) / _gap_body, 0.0, 1.0)
+		if body <= 0.0:
 			_gap = PackedFloat32Array()
 		else:
 			left = left * left * (3.0 - 2.0 * left)
+			body = body * body * (3.0 - 2.0 * body)
 			for i in r.size():
-				r[i] += _gap[i] * left
+				r[i] += _gap[i] * (body if i < 30 or i > 58 else left)
 	return r
 
 

@@ -3,12 +3,15 @@ extends SceneTree
 ## godot --headless --path . -s tools/measure.gd -- out=/tmp/m.csv
 
 var out := "/tmp/m.csv"
+var only := PackedStringArray()
 
 
 func _initialize() -> void:
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("out="):
 			out = s.substr(4)
+		if s.begins_with("only="):
+			only = s.substr(5).split(",")
 	run.call_deferred()
 
 
@@ -22,6 +25,8 @@ func run() -> void:
 	await process_frame
 	var r: Rig = view.batter
 	for name_: String in Shots.ALL:
+		if not only.is_empty() and not name_ in only:
+			continue
 		for h in Swing.HEIGHTS.size():
 			if MoveLibrary.shot(name_, h, 1) == null:
 				continue

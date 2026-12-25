@@ -313,11 +313,13 @@ func pose_solved(q: Pose) -> void:
 	batter.careful = true
 	batter.plant(q, hand)
 	batter.stand(q)
+	# He leans after his hands, but only so far that nobody is torn off his feet. The rest the bat gives up.
+	var was := q.hips
 	for again in 2:
 		for side in 2:
 			var e := _short(batter, q, side)
 			if e != Vector3():
-				q.hips += e * Vector3(1.0, 0.6, 1.0)
+				q.hips = was + (q.hips + e * Vector3(1.0, 0.6, 1.0) - was).limit_length(0.085)
 	for side in 2:
 		var e := _short(batter, q, side)
 		if e != Vector3():

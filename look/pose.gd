@@ -123,6 +123,9 @@ static func gap(a: Pose, b: Pose) -> Pose:
 	var p := Pose.new()
 	for k: String in PLACES:
 		p.set(k, a.get(k) - b.get(k))
+	# Round the shorter way.
+	p.hips_turn.y = angle_difference(b.hips_turn.y, a.hips_turn.y)
+	p.chest_turn.y = angle_difference(b.chest_turn.y, a.chest_turn.y)
 	p.head_tilt = a.head_tilt - b.head_tilt
 	p.level = a.level - b.level
 	p.reach_l = a.reach_l - b.reach_l
