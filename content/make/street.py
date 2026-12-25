@@ -275,7 +275,7 @@ sc("e10_won","home","dusk","warm",
  L("you",3,"Is this... when did you make this?"),
  L("mother",2,"I started the night you came home with that bat. You think I don't know what's in my own house?"),
  L("sister",0,"You're crying, Mama."),
- L("mother",0,"It's the onions."))
+ L("mother",0,"It's the onions.","wipe"))
 # ---------------------------------------------------------------- 11
 sc("e11","wall","morning","tense",
  L("neel",5,"No jokes today. I didn't sleep. If I lose to a street, my father wants to hear it from me personally.","hips"),

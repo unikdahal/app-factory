@@ -2445,7 +2445,10 @@
     [
      "mother",
      0,
-     "It's the onions."
+     "It's the onions.",
+     {
+      "act": "wipe"
+     }
     ]
    ]
   },

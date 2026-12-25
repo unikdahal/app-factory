@@ -121,7 +121,7 @@ func light(hour: String) -> void:
 	var k := lerpf(0.86, 1.14, clampf(dark * 1.6, 0.0, 1.0))
 	for a: String in actors:
 		actors[a].material.set_shader_parameter("tone", Vector3(k, k * 0.985, k * 0.97))
-		actors[a].material.set_shader_parameter("card", 0.085 if dark < 0.5 else 0.075)
+		actors[a].material.set_shader_parameter("card", 0.130 if dark < 0.5 else 0.120)
 
 
 ## The player alone, leaning on the bat, looking at you. The hour is the one of the next match.
@@ -703,6 +703,7 @@ func _pose_of(a: String, r: Rig) -> Pose:
 		"show": p = Moves.hold_bat(sway)
 		"tea": p = Moves.tea(sway)
 		"letters": p = Moves.offer(sway)
+		"wipe": p = Moves.wipe(_t - float(_act_at.get(a, _t)), sway)
 		"away": p.chest_turn.y += 0.55
 		_:
 			if a == talker and _speech.says > 0:

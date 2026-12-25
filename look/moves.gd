@@ -776,6 +776,21 @@ static func tea(sway := 0.0) -> Pose:
 	return p
 
 
+## The back of the hand goes over the eyes, once, quickly, so that nobody sees it.
+static func wipe(t: float, sway := 0.0) -> Pose:
+	var p := stand(sway)
+	var k := smoothstep(0.15, 0.55, t) * (1.0 - smoothstep(1.45, 1.95, t))
+	var over := smoothstep(0.6, 1.4, t)
+	var q := p.copy()
+	q.hand_r = Vector3(lerpf(0.010, -0.085, over), 1.490, 0.185)
+	q.point_r = Vector3(0.80, 0.50, 0.10).normalized()
+	q.grip_r = Vector3(0.1, -0.2, 1.0).normalized()
+	q.elbow_r = Vector3(-0.90, -0.45, 0.30)
+	q.chest_turn += Vector3(0.10, 0.10, 0.0)
+	p.mix(p.copy(), q, k)
+	return p
+
+
 ## Holds something out with both hands.
 static func offer(sway := 0.0) -> Pose:
 	var p := stand(sway)

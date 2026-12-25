@@ -1969,6 +1969,12 @@ func _batter_waits(dt: float, show := true) -> void:
 			3:                                             # he draws a line in the sand
 				p.bat_at += Vector3(0.0, 0.004, 0.075 * sin(_tap_t * 6.5)) * h
 				p.bat_down += Vector3(0.0, 0.0, 0.05 * sin(_tap_t * 6.5)) * h
+	if state in [State.RUN_UP, State.FLIGHT, State.AFTER]:
+		# The small step when the ball leaves the hand: forward and across, then he stands still.
+		var s := _t(_seen_ms)
+		var step := smoothstep(-0.42, -0.14, s)
+		p.foot_l += Vector3(0.060 * step, 0.030 * sin(PI * step), 0.020 * step)
+		p.hips += Vector3(0.020 * step, -0.012 * step, 0.0)
 	if _duck > 0.0:
 		# At his head: he goes down under it, the eyes on the ground, the bat out of the way.
 		var d := _duck * _duck * (3.0 - 2.0 * _duck)
