@@ -87,13 +87,24 @@ func run() -> void:
 			Clock.step = 1.0 / 30.0
 			m.begin()
 			main.hud.visible = true
-			o.start_over(int(a.seed) if a.get("seed", "") != "" else 7)
+			var first := int(a.seed) if a.get("seed", "") != "" else 7
+			if a.get("find", "") != "":
+				# The first over whose first ball ends like this: 2 caught, 1 bowled
+				for s in range(first, first + 4000):
+					var b := BowlRule.ball(m.ground(), 0, Vector2(0.1, 4.9), 10.0, Dice.mix(s, 0))
+					var r := BallRule.play(b, BowlRule.answer(b, [], 0.40, m.skill), {"timing": 0.0, "power": 0.0, "placing": 0.0, "fit_ms": 0.0}, m.ground(), BallRule.FIELD_SEVEN)
+					if int(r.out) == int(a.find):
+						first = s
+						break
+			o.start_over(first)
 			var n := 0
 			while o.results.size() < maxi(1, int(a.kind)) and n < 3000:
 				Clock.now += 1000.0 / 30.0
 				await process_frame
 				n += 1
-				if n % 8 == 0:
+				if a.get("drop", "") != "" and o.state == OverPlay.State.AFTER:
+					m.auto = false
+				if n % 8 == 0 and n >= int(a.get("from", "0")):
 					await grab("%04d_%s" % [n, OverPlay.State.keys()[o.state]])
 		"each":
 			await each(o)

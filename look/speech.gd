@@ -83,7 +83,11 @@ func lay_over(p: Pose, u: float, reach: float, ear: Vector3, left := 1.0) -> voi
 		if h.y < 0.95:
 			continue                                                        # this hand has nothing to say
 		h = p.hips + turn * ((h - s.hips) * reach)
-		p.set("hand_" + side, (p.get("hand_" + side) as Vector3).lerp(h, k))
+		var from: Vector3 = p.get("hand_" + side)
+		# Hands that were behind his back come round him, not through him.
+		var behind := smoothstep(0.02, -0.12, (turn.inverse() * (from - p.hips)).z)
+		var by := turn * Vector3((0.20 if side == "l" else -0.20) * behind * sin(k * PI), -0.10 * behind * sin(k * PI), 0)
+		p.set("hand_" + side, from.lerp(h, k) + by)
 		p.set("elbow_" + side, (p.get("elbow_" + side) as Vector3).lerp(turn * (s.get("elbow_" + side) as Vector3), k))
 		p.set("point_" + side, (p.get("point_" + side) as Vector3).slerp(turn * (s.get("point_" + side) as Vector3), k))
 		p.set("grip_" + side, (p.get("grip_" + side) as Vector3).slerp(turn * (s.get("grip_" + side) as Vector3), k))

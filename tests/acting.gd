@@ -52,9 +52,11 @@ func run() -> void:
 					for i in 66:
 						Clock.now += 1000.0 / 30.0
 						await process_frame
-						var p: Pose = st._poses[st.talker]
+						var p: Pose = st._poses.get(st.talker, null)
+						if p == null:
+							continue
 						var one := [p.hand_r, p.hand_l, r.skeleton.get_bone_global_pose(4).basis.z, p.chest_turn]
-						if i == 0:
+						if from.is_empty():
 							from = one
 							continue
 						hands = maxf(hands, maxf(one[0].distance_to(from[0]), one[1].distance_to(from[1])))

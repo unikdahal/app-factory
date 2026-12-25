@@ -244,6 +244,11 @@ func cast_match(vs: String, runs: String, guest: String, second := "", count := 
 			var g := _from_pool(who, false)
 			g.position = GUEST_AT[who]
 			guests.append(g)
+	# Uncle Das is always at home, and he sees everything.
+	if guest != "uncle" and guest != "all" and vs != "uncle" and Cast.here("uncle"):
+		var das := _from_pool("uncle", false)
+		das.position = GUEST_AT.uncle
+		guests.append(das)
 	# Everybody who may bowl is made now, never during a match.
 	if second != "":
 		_from_pool(second, true).visible = false

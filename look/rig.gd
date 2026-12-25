@@ -1050,7 +1050,9 @@ func _arm(first: int, shoulder_: Vector3, target: Vector3, pole: Vector3, grip: 
 		var far := gap.length()
 		var least := (upper + fore) * 0.38
 		if far < least:
-			target = shoulder_ + (gap / least + _g[2].z * 0.9 * (1.0 - far / least)).normalized() * least
+			# Evenly fast all the way round.
+			var on := PI * 0.5 * far / least
+			target = shoulder_ + (gap / maxf(far, 0.001) * sin(on) + _g[2].z * cos(on)).normalized() * least
 	# A batter's elbows are already worked out, with the ribs in mind.
 	var joints := bend(shoulder_, target, upper, fore, pole if careful else past_body(_g[2], _ribs, shoulder_, target, pole))
 	var elbow := _round(side, shoulder_, joints, 45.0 if careful else 16.0)

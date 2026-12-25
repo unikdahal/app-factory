@@ -786,7 +786,7 @@ func _draw_over() -> void:
 		var hw := hf.get_string_size(_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hp).x
 		_over.draw_style_box(Ui.box(Color(Ui.DEEP, 0.80 * _hint_a), 14), Rect2((size.x - hw) * 0.5 - 18.0, size.y - 97.0, hw + 36.0, 42.0))
 		_over.draw_string(hf, Vector2((size.x - hw) * 0.5, size.y - 69.0), _hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hp, Color(Color.WHITE, _hint_a))
-		if game == null or not game.aid or not game.state in [OverPlay.State.FLIGHT, OverPlay.State.AFTER]:
+		if game == null or game.mine == null and (not game.aid or not game.state in [OverPlay.State.FLIGHT, OverPlay.State.AFTER]):
 			_draw_thumb(thumb_place(), _hint_a)
 	if game != null and game.waits:
 		_text(Words.say("now"), Vector2(size.x * 0.5, size.y * 0.30), int(54.0 + 6.0 * sin(Time.get_ticks_msec() * 0.012)), GOLD, 0.8)

@@ -14,7 +14,7 @@ def read(f):
 
 print("| Sound | Loudness | Brightness, Hz | Below 150 Hz | Length, ms |\n|---|---|---|---|---|")
 for title, n in [("Perfect", "bat_perfect"), ("Good", "bat_good"), ("Edge", "bat_edge"), ("Block", "bat_block"), ("Missed: air", "air"), ("Missed: gloves", "gloves"), ("Out: stumps", "stumps")]:
-    x = read(next(d.glob(n + "_1.*")))[:, 0]
+    x = read(next(f for f in d.glob(n + "_1.*") if f.suffix != ".import"))[:, 0]
     p = np.abs(np.fft.rfft(x)) ** 2; f = np.fft.rfftfreq(len(x), 1 / SR)
     e = np.cumsum(x ** 2) / (x ** 2).sum()
     print(f"| {title} | {20*np.log10(np.sqrt((x[:int(.06*SR)]**2).mean())):.0f} dB | {(p*f).sum()/p.sum():.0f} | {100*p[f<150].sum()/p.sum():.0f}% | {1000*np.argmax(e>.95)/SR:.0f} |")
