@@ -501,6 +501,8 @@ func see(what: String) -> void:
 			out0 = (out0 if out0.dot(eye) > 0.0 else -out0).lerp(eye, 0.25).normalized()
 			_framed = "shake"
 			_cut(m0 + out0 * 2.0 + Vector3(0, 0.35, 0), m0 + Vector3(0, 0.12, 0), 44.0, -out0 * 0.12)
+			for w0 in pair:
+				_step_out(w0, inv, pair)
 			return
 	if what.begins_with("faces:"):
 		# Two people beside each other, near enough to read both faces.
@@ -623,8 +625,10 @@ func wide(corner := false) -> bool:
 	var found := false
 	var most_ := -1.0
 	var best_ := from
-	for step: float in [1.3, -1.3, 0.9, -0.9, 0.5, -0.5, 1.9, -1.9, 0.0] if corner else [0.0, 0.5, -0.5, 0.9, -0.9, 1.4, -1.4, 1.9, -1.9]:
-		var eye := from + across * step
+	var steps: Array = [1.3, -1.3, 0.9, -0.9, 0.5, -0.5, 1.9, -1.9, 0.0] if corner else [0.0, 0.5, -0.5, 0.9, -0.9, 1.4, -1.4, 1.9, -1.9]
+	for try_ in steps.size() * 3:
+		# If no place at eye level is free, it goes higher and looks over them.
+		var eye: Vector3 = from + across * float(steps[try_ % steps.size()]) + Vector3(0, 0.40 * (try_ / steps.size()), 0)
 		var free := true
 		var least_ := 9.0                          # how near two heads come to each other in this picture
 		for f in faces:
@@ -727,7 +731,7 @@ func speak(who: String, mood: int, act := "", text := "") -> void:
 	if _shot == 1:
 		wide()
 		return
-	if _shot - _wide_at >= 7 and not strong_ and act != "away":
+	if _shot - _wide_at >= 7 and not strong_ and not act in ["away", "cheer"]:
 		# In the middle of a long talk the whole place once more, from another corner. One forgets who stands where.
 		if wide(true):
 			return
@@ -828,6 +832,7 @@ func speak(who: String, mood: int, act := "", text := "") -> void:
 	_cut(head + side * near + Vector3(0, 0.02 if head.y < 1.3 else -0.02, 0), head + Vector3(0, -0.14 if near > 1.2 else -0.08, 0), 40.0 if near > 1.6 else 36.0 if near > 1.2 else 33.0, -side * (0.13 if strong_ else 0.09))
 	_follow(who, 0.30 if near > 1.6 else 0.14 if near > 1.3 else 0.09)
 	_aim_side = give
+	_step_out(who, inv)
 	if _same == 2:
 		_listener_first(other, inv)
 
@@ -844,6 +849,19 @@ func _listener_first(other: String, inv: Basis) -> void:
 	_after = [_pos, _look, _fov, _push, _aim, _aim_down, _aim_side]
 	_cut(head + side * 1.3 + Vector3(0, 0.01, 0), head + Vector3(0, -0.12, 0), 36.0, -side * 0.05)
 	_follow(other, 0.12)
+
+
+## So many stand here that one is in the way from every side: for this picture he takes a step out of it.
+func _step_out(who: String, inv: Basis, but: Array = []) -> void:
+	var head: Vector3 = inv * (_face_of(who) - _p.at)
+	for a: String in _slots:
+		if a == who or a in but or not actors[a].visible:
+			continue
+		var q: Vector3 = inv * (_face_of(a) - _p.at)
+		var on_line := Geometry3D.get_closest_point_to_segment(q, head, _pos)
+		if on_line.distance_to(head) > 0.02 and Vector2(q.x - on_line.x, q.z - on_line.z).length() < 0.24:
+			actors[a].visible = false
+			_stepped.append(a)
 
 
 ## Nobody else stands between the eye and the face.
@@ -1064,6 +1082,7 @@ func _process(dt: float) -> void:
 		_cut(q[0], q[1], q[2], q[3])
 		_follow(q[4], q[5])
 		_aim_side = q[6]
+		_step_out(q[4], Basis(Vector3.UP, _p.yaw).inverse())
 	if _aim != "":
 		var at: Vector3 = Basis(Vector3.UP, _p.yaw).inverse() * (_nose(_aim) - _p.at) + Vector3(0, -_aim_down, 0) + _aim_side
 		_look = at if _since < 0.12 else _look.lerp(at, 1.0 - exp(-dt * 2.5))
