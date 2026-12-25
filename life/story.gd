@@ -295,7 +295,7 @@ func _next() -> void:
 			sounds.song("final" if _dreams == 1 else "", -7.0)
 			sounds.play("big_cheer" if _dreams == 1 else "breath", -8.0)
 			return
-		sounds.play({"window": "glass", "letters": "page", "letter12": "page", "photo": "page", "ticket": "page"}.get(l.show, "lift"), -6.0)
+		sounds.play({"window": "glass", "trunk": "gloves", "trunk_open": "page", "letters": "page", "letter12": "page", "photo": "page", "ticket": "page"}.get(l.show, "lift"), -6.0)
 	else:
 		stage.talker = ""
 		if _at > 0:

@@ -494,7 +494,7 @@ func life(o: OverPlay) -> void:
 		"insert":
 			main.story.visible = true
 			main.home.close()
-			for q: String in ["bat", "photo", "ticket", "letters", "letter12", "shirt", "window"]:
+			for q: String in ["bat", "photo", "ticket", "letters", "letter12", "shirt", "window", "trunk", "trunk_open"]:
 				if a.line != "0.5" and q not in String(a.line).split(","):
 					continue
 				main.stage.set_scene("roof" if q in ["bat", "shirt"] else "pitch", a.hand if a.hand is String and a.hand != "1" else "gold", ["you", "sister"])
@@ -503,6 +503,16 @@ func life(o: OverPlay) -> void:
 				main.story.insert._t = 1.5
 				await _wait(6)
 				await grab(q)
+		"places":
+			# Every place of the story, empty, at two hours. line = which ones.
+			main.home.close()
+			for q: String in ["pitch", "wall", "shop", "home", "roof"]:
+				if a.line != "0.5" and q not in String(a.line).split(","):
+					continue
+				for h: String in ["day", "night"]:
+					main.stage.set_scene(q, h, ["you", "bablu"])
+					await _wait(30)
+					await grab("%s_%s" % [q, h])
 		"title":
 			main.home.close()
 			main.title.open(a.length == "0", true)

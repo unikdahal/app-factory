@@ -16,8 +16,8 @@ void vertex() {
 	corner = UV;
 	float a = TIME * 1.9 + VERTEX.x * 0.7 + VERTEX.z * 0.5;
 	VERTEX += vec3(sin(a) * 0.10, sin(a * 1.3) * 0.02, cos(a * 0.8) * 0.13) * s;
-	world = VERTEX;
-	facing = NORMAL;
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	facing = mat3(MODEL_MATRIX) * NORMAL;
 	baked = vec4(CUSTOM0.rgb * 2.0 * CLEAR, COLOR.a);
 }
 
@@ -71,7 +71,7 @@ void fragment() {
 			o = vec3(0.020, 0.022, 0.034) + sky * (0.022 + 0.055 * pane + 0.75 * pow(1.0 - max(dot(n, v), 0.0), 4.0)) * step(0.0, r.y + 0.2);
 			// In the evening somebody turns the light on, not in every room.
 			float room = fract(sin(floor(dot(world, t) / 2.1) * 12.9 + floor(world.y / 3.0) * 78.2 + floor(dot(world, n) / 3.0) * 37.7) * 43758.5);
-			o += vec3(1.9, 1.02, 0.36) * step(room, 0.62) * smoothstep(0.15, 0.75, hour_air.y) * (0.45 + 0.55 * room) * (0.7 + 0.3 * smoothstep(1.0, 2.4, mod(world.y, 3.0)));
+			o += vec3(1.9, 1.02, 0.36) * step(fract(room * 13.7 + floor(TIME / 41.0 + room * 5.0) * 0.31), 0.60) * smoothstep(0.15, 0.75, hour_air.y) * (0.45 + 0.55 * room) * (0.7 + 0.3 * smoothstep(1.0, 2.4, mod(world.y, 3.0)));
 		}
 		ALBEDO = to_screen(air(o, far));
 	}

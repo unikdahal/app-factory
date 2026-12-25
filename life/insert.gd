@@ -85,9 +85,12 @@ func _show() -> void:
 			"letter12": _sheet(n, "letter12", 0.175, 0.08, 0.03)
 			"shirt": _sheet(n, "shirt", 0.52, 0.05, 0.0, 1.0)
 			"window": _window(n)
+			"trunk", "trunk_open":
+				var m := Looks.shader("street")
+				_put(n, load("res://look/baked/%s_0.res" % what), m)
 	_thing = _parts[what]
 	_thing.visible = true
-	_me.visible = what != "window"
+	_me.visible = not what in ["window", "trunk", "trunk_open"]
 	_me.material.set_shader_parameter("tone", Vector3(0.84, 0.83, 0.82))
 
 
@@ -208,6 +211,13 @@ func _hold(_dt: float) -> void:
 		_cam.fov = 48.0
 		_cam.position = Vector3(0.0, -0.12, 1.62 - 0.04 * minf(_t, 6.0))
 		_cam.look_at(Vector3(0.015 * minf(_t, 4.0), -0.14, 0))
+		return
+	if what.begins_with("trunk"):
+		# It stands on the ground before him, he looks down at it.
+		_thing.transform = Transform3D(Basis(Vector3.UP, _yaw - 0.42 + 0.05 * sin(_t * 0.4)), Vector3(0, -0.02, 0))
+		_cam.fov = 46.0
+		_cam.position = Vector3(0, 1.25 - _tilt * 0.6, 2.35 - 0.06 * minf(_t, 5.0))
+		_cam.look_at(Vector3(0, -0.20 if what == "trunk" else -0.02, 0))
 		return
 	var at: Vector3 = WHERE[what] + sway + Vector3(0, -0.22 * (1.0 - up), 0)
 	var eye := Vector3(0, 1.640, 0.165)

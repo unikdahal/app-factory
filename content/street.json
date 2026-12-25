@@ -1154,6 +1154,10 @@
      "It goes back in the trunk. Tonight. And we won't talk about it."
     ],
     {
+     "show": "trunk",
+     "text": "The lock is made of brass. It's older than you."
+    },
+    {
      "note": "You lie on your mat and hear the key turn. Then nothing for a long time. Then the stairs."
     }
    ]
@@ -2204,7 +2208,8 @@
      }
     ],
     {
-     "note": "Down on the last step sits your father. The trunk is wide open. He doesn't look up."
+     "show": "trunk_open",
+     "text": "Down on the last step sits your father. The trunk is wide open. He doesn't look up."
     }
    ],
    "acts": {

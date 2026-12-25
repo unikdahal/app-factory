@@ -112,6 +112,7 @@ func _ready() -> void:
 	view = StreetView.new()
 	add_child(view)
 	view.build()
+	view.life.over = self
 	cam = Camera3D.new()
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	cam.near = 0.2
@@ -143,6 +144,7 @@ func start_over(seed_value: int) -> void:
 	_seed = seed_value
 	results.clear()
 	_told.clear()
+	view.life.broken = false
 	heat = 0.0
 	hud.board(self)
 	next_ball(true)
@@ -1142,6 +1144,25 @@ func _hands_of(i: int) -> Vector3:
 	return r.global_transform * both.lerp(r.holds(1), smoothstep(0.22, 0.55, r.hand_l.origin.distance_to(r.hand_r.origin)))
 
 
+## Where a six comes down: a kite, a window, a tin roof, the water tank, a tree. Everything there has its own sound.
+func _lands_on() -> void:
+	var a := float(_result.angle)
+	if view.life.six(a):
+		sounds.play("lift", 2.0, 0.7)
+		get_tree().create_timer(0.7).timeout.connect(func() -> void: said.emit({"who": "small", "text": Words.say("my_kite"), "face": 4}))
+		return
+	var w := view.life.window(a)
+	if w != Vector3():
+		get_tree().create_timer(0.55).timeout.connect(func() -> void:
+			sounds.play("glass", -3.0)
+			view.puff(w, 1.6, Color("#CFE0EA"))
+			if not plan.get("beats", []).any(func(b: Dictionary) -> bool: return b.when == "six" and b.who == "uncle") and not plan.is_empty():
+				said.emit({"who": "uncle", "text": Words.say("my_window"), "face": 5}))
+		return
+	var what: Array = [["roof", 1.0, 0.0], ["roof", 0.62, -2.0], ["ground", 0.8, -4.0], ["lift", 0.5, 4.0]][int(_ball["seed"]) % 4]
+	get_tree().create_timer(0.75).timeout.connect(func() -> void: sounds.play(what[0], what[2], what[1]))
+
+
 func _event(e: Array, p: Vector3) -> void:
 	match e[1]:
 		"bounce":
@@ -1159,6 +1180,7 @@ func _event(e: Array, p: Vector3) -> void:
 			sounds.play("clap_big", -2.0)
 			sounds.play("whistle", -7.0, 0.94 + 0.03 * (_ball["seed"] % 4))
 			view.batter.face(1)
+			_lands_on()
 		"caught":
 			sounds.play("gloves", -2.0)
 			sounds.play("breath", -4.0)
@@ -1255,6 +1277,10 @@ func _finish_ball() -> void:
 		"t": snappedf(r.t, 0.1), "suit": snappedf(float(r.get("suit", 1.0)), 0.01)})
 	if not drill.is_empty():
 		_score()
+	# Where he stood, the sand shows it.
+	var shown := view.batter.shown()
+	for f: Array in [[shown.foot_l, shown.toe_l], [shown.foot_r, shown.toe_r]]:
+		view.life.step(view.batter.global_transform * (f[0] as Vector3), view.batter.global_basis * (f[1] as Vector3), 0.9)
 	balls_ever += 1
 	fit.add_ball(r.runs, r.out != BallRule.Out.NO)
 	log_.append([_ball["kind"], _ball["length"], snappedf(_ball["line"], 0.01), r.touch.stroke, r.touch.angle, snappedf(r.t, 0.1), r.contact, r.runs, r.out, thumb.mode, roundi(_ball["flight"] * 1000.0)])

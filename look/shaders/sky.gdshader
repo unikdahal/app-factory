@@ -7,7 +7,7 @@ render_mode use_debanding;
 uniform sampler2D dome : filter_linear, repeat_enable;
 
 void sky() {
-	vec2 at = vec2(atan(EYEDIR.x, -EYEDIR.z) / 6.2831853 + 0.5, 1.0 - clamp(EYEDIR.y, 0.0, 0.999));
+	vec2 at = vec2(atan(EYEDIR.x, -EYEDIR.z) / 6.2831853 + 0.5 + 0.018 * sin(TIME * 0.013), 1.0 - clamp(EYEDIR.y, 0.0, 0.999));
 	vec3 c = texture(dome, at).rgb;
 	float grey = dot(c, vec3(0.33));
 	c = mix(c, vec3(grey), clamp(hour_air.y * 0.65 + hour_air.z * 0.75, 0.0, 1.0)) * sky_tint;

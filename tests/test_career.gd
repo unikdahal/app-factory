@@ -11,7 +11,7 @@ func _fresh() -> void:
 
 const HOURS := ["day", "morning", "gold", "dusk", "night", "rain"]
 const MUSIC := ["warm", "soft", "tense", "sad", "hope", ""]
-const THINGS := ["bat", "photo", "ticket", "letters", "letter12", "window", "shirt", "dream"]
+const THINGS := ["bat", "photo", "ticket", "letters", "letter12", "window", "shirt", "dream", "trunk", "trunk_open"]
 
 
 ## Every mark a choice can leave.

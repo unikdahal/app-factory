@@ -26,6 +26,7 @@ var ball_shadow: MeshInstance3D
 var mark: MeshInstance3D
 var streak: MeshInstance3D
 var stumps: Array[MeshInstance3D] = []
+var life: StreetLife
 var puffs: Array[MeshInstance3D] = []
 var hand := 1.0                       # 1 right handed, -1 left handed
 var _puff := 0
@@ -57,6 +58,9 @@ func build() -> void:
 	var walls := Looks.shader("street")
 	for i in 8:
 		_still(load("res://look/baked/street_%d.res" % i), walls)
+	life = StreetLife.new()
+	add_child(life)
+	life.build(walls)
 	var sway := _still(load("res://look/baked/street_sway_0.res"), walls)
 	sway.extra_cull_margin = 1.0
 
@@ -73,7 +77,8 @@ func build() -> void:
 		fielders.append(_from_pool(who, false))
 	cast_match("bablu", "sunny", "")
 	for c: Array in [["boy", Vector3(-4.7, 0, -33.4)], ["small", Vector3(-3.7, 0, -33.9)], ["girl", Vector3(4.4, 0, -33.6)], ["uncle", Vector3(26.0, 0, -21.4)],
-			["boy", Vector3(27.0, 0, -20.0)], ["rafi", Vector3(-25.2, 0, -22.4)], ["uncle", Vector3(-31.0, 0, 13.0)], ["sunny", Vector3(33.4, 0, 5.0)]]:
+			["boy", Vector3(27.0, 0, -20.0)], ["rafi", Vector3(-25.2, 0, -22.4)], ["uncle", Vector3(-31.0, 0, 13.0)], ["sunny", Vector3(33.4, 0, 5.0)],
+			["mother", Vector3(-10.9, 6.3, -37.7)], ["sister", Vector3(-9.9, 6.3, -37.9)]]:
 		var w := _person(c[0])
 		w.position = c[1]
 		watchers.append(w)
@@ -205,7 +210,7 @@ func cast_match(vs: String, runs: String, guest: String, second := "") -> void:
 		r.plants = true
 	# Nobody stands twice on the street.
 	for w in watchers:
-		w.visible = not (w.who == vs or w.who == runs)
+		w.visible = not (w.who == vs or w.who == runs or guests.any(func(g: Rig) -> bool: return g.who == w.who))
 
 
 var _ball_mat: ShaderMaterial
@@ -298,7 +303,7 @@ func change_bowler(who: String) -> void:
 			r.plants = true
 			fielders[i] = r
 	for w in watchers:
-		w.visible = not (w.who == who or w.who == partner.who)
+		w.visible = not (w.who == who or w.who == partner.who or guests.any(func(g: Rig) -> bool: return g.who == w.who))
 
 
 func _person(who: String, near := false) -> Rig:

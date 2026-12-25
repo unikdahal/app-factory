@@ -18,7 +18,7 @@ def rgb(h):
 
 
 BRICK, BRICK2, CREAM, ROSE, SAND, OCHRE = map(rgb, ("#B5563C", "#A24A35", "#F0D6A8", "#DE9A78", "#E3B98C", "#E0A04E"))
-WOOD, DARK, TIN, TANK, LEAF, LEAF2 = map(rgb, ("#7A4A38", "#3A2C46", "#C9B4A6", "#4A4560", "#7F8F45", "#94A050"))
+WOOD, DARK, TIN, TANK, LEAF, LEAF2 = map(rgb, ("#7A4A38", "#3A2C46", "#C9B4A6", "#4A4560", "#5C7538", "#6A7E3C"))
 WHITE, SLATE, PLUM, STONE = map(rgb, ("#F6F0E2", "#8C93AD", "#7B4A62", "#CDA887"))
 LIT = np.array([1.06, .985, .88])
 SHADE = np.array([.60, .47, .66])
@@ -99,7 +99,7 @@ PINK, PINK2, SKYBLUE, MINT = map(rgb, ("#D8447E", "#B93A8C", "#7FB4C8", "#9CC4A4
 def window(h, x, y, z, w, t, col, shut, r=None):
     """A frame that stands out, glass that lies deep, a cross in it, sometimes a curtain."""
     r = r or np.random.default_rng(int(abs(x * 97 + y * 31)))
-    f, g = WHITE * .92, .085
+    f, g = WHITE * .92, .11
     for lo, hi in (((x - w / 2 - g, y - g), (x - w / 2, y + t + g)), ((x + w / 2, y - g), (x + w / 2 + g, y + t + g)), ((x - w / 2, y + t), (x + w / 2, y + t + g)), ((x - w / 2, y - g), (x + w / 2, y))):
         h.box((*lo, z), (*hi, z + .15), f)
     h.quad([(x - w / 2, y, z + .012), (x + w / 2, y, z + .012), (x + w / 2, y + t, z + .012), (x - w / 2, y + t, z + .012)], DARK, lit=False, cast=False)
@@ -107,7 +107,7 @@ def window(h, x, y, z, w, t, col, shut, r=None):
     h.box((x - w / 2 - .14, y + t + g, z), (x + w / 2 + .14, y + t + g + .07, z + .22), f)
     if shut:
         for s in (-1, 1):                                                       # shutters stand open, each at its own angle
-            a, k = x + s * (w / 2 + .02), r.uniform(.02, .16)
+            a, k = x + s * (w / 2 + .02), r.uniform(.02, .34)
             q = [(a, y, z + .16), (a + s * w * .48, y, z + .16 + k), (a + s * w * .48, y + t, z + .16 + k), (a, y + t, z + .16)]
             h.quad(q if s > 0 else [q[1], q[0], q[3], q[2]], col, two=True, mat=WOODEN)
             for u in np.arange(.14, t - .05, .14):                                # slats
@@ -187,6 +187,11 @@ def house(m, x, z, yaw, w, d, floors, col, trim, door=True, tank=True, awning=Fa
             h.box((q + k - .025, fh + .14, .98), (q + k + .025, fh + 1.0, 1.03), DARK, cast=False)
         h.box((q - 1.35, fh + .98, .95), (q + 1.35, fh + 1.05, 1.05), DARK)
     details(h, w, d, floors, fh, at, door_i, trim, col, seed)
+    if seed % 3 != 2 and seed not in (3, 5):
+        q = at[door_i] if door_i >= 0 else at[0]
+        sign(h, q, 2.62, min(2.2, w / n * .9), .52, [np.array([.10, .34, .42]), OCHRE, BRICK * .9, MINT * .7][seed % 4], [WHITE, DARK, CREAM, WHITE][seed % 4], seed)
+    for i in range(3):
+        stain(h, r.uniform(-w / 2 + .8, w / 2 - .8), H - .32, r.uniform(.5, 1.4), r.uniform(.8, 2.2), col * r.uniform(.78, .88), seed * 31 + i)
     if awning:
         for i in range(8):
             a, b = -w / 2 + .3 + i * (w - .6) / 8, -w / 2 + .3 + (i + 1) * (w - .6) / 8
@@ -286,6 +291,257 @@ def bench(h, x0, x1, z, y=.45):
     h.box((x0, y - .05, z - .18), (x1, y, z + .18), WOOD * 1.15, mat=WOODEN)
 
 
+def sign(h, x, y, w, t, col, ink, seed):
+    """A painted board over a door: big shapes, no words. Everybody knows what is sold there."""
+    r = np.random.default_rng(seed)
+    h.box((x - w / 2, y, .02), (x + w / 2, y + t, .10), col, mat=METAL)
+    h.box((x - w / 2 - .04, y - .04, .01), (x + w / 2 + .04, y, .12), WOOD, cast=False, mat=WOODEN)
+    h.box((x - w / 2 - .04, y + t, .01), (x + w / 2 + .04, y + t + .04, .12), WOOD, cast=False, mat=WOODEN)
+    k = r.integers(0, 4)
+    for i in range(3):
+        q = x - w * .30 + i * w * .30
+        if k == 0:                                                              # cups
+            h.quad([(q - .10, y + t * .25, .105), (q + .10, y + t * .25, .105), (q + .14, y + t * .72, .105), (q - .14, y + t * .72, .105)], ink, cast=False, mat=METAL)
+        elif k == 1:                                                            # a needle and thread, a shirt
+            h.quad([(q - .12, y + t * .2, .105), (q + .12, y + t * .2, .105), (q + .12, y + t * .8, .105), (q - .12, y + t * .8, .105)], ink * (1 - .15 * i), cast=False, mat=METAL)
+        elif k == 2:
+            n = 12
+            h.quad([(q + .15 * np.cos(2 * np.pi * u / n), y + t * .5 + .15 * np.sin(2 * np.pi * u / n), .105) for u in range(n)], ink, cast=False, mat=METAL)
+        else:
+            h.quad([(q - .16, y + t * .5, .105), (q, y + t * .2, .105), (q + .16, y + t * .5, .105), (q, y + t * .8, .105)], ink, cast=False, mat=METAL)
+
+
+def stain(h, x, y, w, t, col, seed):
+    """Where the rain runs down for years."""
+    r = np.random.default_rng(seed)
+    n = 9
+    top = [(x - w / 2 + w * i / n, y, .012) for i in range(n + 1)]
+    low = [(x - w / 2 + w * i / n, y - t * r.uniform(.35, 1.0), .012) for i in range(n + 1)]
+    for i in range(n):
+        h.quad([low[i], low[i + 1], top[i + 1], top[i]], col, cast=False)
+
+
+def trunk(h, x, y, z, open_=False):
+    """Father's trunk: old tin over wood, iron bands, and the lock of brass."""
+    T = np.array([.17, .27, .30])
+    h.box((x - .50, y, z - .28), (x + .50, y + .36, z + .28), T, mat=METAL)
+    for q in (-.42, 0, .42):
+        h.box((x + q - .035, y - .01, z - .295), (x + q + .035, y + .37, z + .295), TIN * .5, mat=METAL)
+    if not open_:
+        h.box((x - .51, y + .37, z - .29), (x + .51, y + .48, z + .29), T * 1.12, mat=METAL)
+        for q in (-.42, .42):
+            h.box((x + q - .035, y + .36, z - .30), (x + q + .035, y + .495, z + .30), TIN * .5, mat=METAL)
+        h.box((x - .055, y + .25, z + .295), (x + .055, y + .36, z + .34), OCHRE, cast=False, mat=METAL)
+        h.tube((x - .035, y + .36, z + .318), (x - .035, y + .42, z + .318), .010, OCHRE * .8, 6, cast=False, mat=METAL)
+        h.tube((x + .035, y + .36, z + .318), (x + .035, y + .42, z + .318), .010, OCHRE * .8, 6, cast=False, mat=METAL)
+        h.tube((x - .035, y + .42, z + .318), (x + .035, y + .42, z + .318), .010, OCHRE * .8, 6, cast=False, mat=METAL)
+
+
+def cot(m, x, z, yaw):
+    h = Place(m, x, z, yaw)
+    for a in (-.9, .9):
+        for b in (-.38, .38):
+            h.tube((a, 0, b), (a, .48, b), .034, WOOD, 7, mat=WOODEN)
+    for b in (-.40, .40):
+        h.tube((-.95, .40, b), (.95, .40, b), .030, WOOD, 7, mat=WOODEN)
+    for i in range(14):
+        h.box((-.88 + i * .127, .385, -.39), (-.88 + i * .127 + .085, .40, .39), CREAM * (.92 if i % 2 else .78), cast=i % 2 == 0, mat=CLOTH)
+
+
+def cart(m, x, z, yaw):
+    """A barrow with fruit under a cloth."""
+    h = Place(m, x, z, yaw)
+    for a in (-.62, .62):
+        for b in (-.40, .40):
+            h.tube((a, .26, b - .03), (a, .26, b + .03), .26, DARK * .9, 12, mat=METAL)
+    h.box((-1.05, .62, -.55), (1.05, .72, .55), WOOD * 1.1, mat=WOODEN)
+    for b in (-.55, .52):
+        h.box((-1.05, .72, b), (1.05, .86, b + .03), WOOD, mat=WOODEN)
+    r = np.random.default_rng(5)
+    for i in range(38):
+        a, b = r.uniform(-.92, .92), r.uniform(-.42, .42)
+        c = OCHRE * 1.1 if a < -.3 else (np.array([.72, .20, .14]) if a < .35 else LEAF2 * 1.1)
+        k = .055 * r.uniform(.85, 1.15)
+        h.tube((a, .72, b), (a, .72 + k * 1.7, b), (k, k * .5), c, 7, cast=False, mat=PLASTER)
+    for a in (-1.0, 1.0):
+        for b in (-.5, .5):
+            h.tube((a, .72, b), (a, 1.95, b), .022, WOOD, 5, mat=WOODEN)
+    for i in range(6):
+        a, b = -1.15 + i * .383, -1.15 + (i + 1) * .383
+        h.quad([(a, 1.92, .72), (b, 1.92, .72), (b, 2.10, 0), (a, 2.10, 0)], [ROSE, WHITE][i % 2], two=True, mat=CLOTH)
+        h.quad([(a, 2.10, 0), (b, 2.10, 0), (b, 1.92, -.72), (a, 1.92, -.72)], [ROSE, WHITE][i % 2], two=True, mat=CLOTH)
+
+
+def bricks(m, x, z, yaw, n=26, seed=3):
+    h = Place(m, x, z, yaw)
+    r = np.random.default_rng(seed)
+    for i in range(n):
+        lay = i // 10
+        a, b = -.55 + (i % 5) * .26 + lay * .08, (-.14 if i % 10 < 5 else .14)
+        a, b = a + r.uniform(-.02, .02), b + r.uniform(-.02, .02)
+        h.box((a, lay * .085, b - .055), (a + .23, lay * .085 + .078, b + .055), BRICK * r.uniform(.8, 1.12), mat=CONCRETE)
+    for i in range(5):                                                           # and some that fell down
+        a, b = r.uniform(-1.0, 1.1), r.uniform(.35, .7)
+        h.box((a, 0, b), (a + .23, .075, b + .11), BRICK * r.uniform(.8, 1.1), cast=False, mat=CONCRETE)
+
+
+def shoes(h, x, z, col, y=0.0, turn=.1):
+    for i, s_ in enumerate((-.07, .07)):
+        h.box((x + s_ - .042, y, z - .12 + turn * i), (x + s_ + .042, y + .035, z + .13 + turn * i), WHITE * .85, cast=False, mat=CLOTH)
+        h.box((x + s_ - .038, y + .035, z - .11 + turn * i), (x + s_ + .038, y + .095, z + .01 + turn * i), col, cast=False, mat=CLOTH)
+        h.box((x + s_ - .036, y + .035, z + .01 + turn * i), (x + s_ + .036, y + .062, z + .12 + turn * i), col * .95, cast=False, mat=CLOTH)
+
+
+def dog(m, x, z, yaw, col):
+    """It sleeps in the shade."""
+    h = Place(m, x, z, yaw)
+    h.tube((-.30, .11, 0), (.24, .12, 0), (.11, .125), col, 10, mat=CLOTH)
+    h.tube((.24, .12, 0), (.46, .10, .10), (.085, .060), col, 9, mat=CLOTH)
+    h.tube((.46, .10, .10), (.60, .055, .15), (.058, .030), col * .9, 8, mat=CLOTH)
+    for q in (.03, .15):
+        h.quad([(.42, .15, .05 + q), (.36, .13, .08 + q), (.40, .07, .10 + q)], col * .7, two=True, cast=False, mat=CLOTH)
+    for a, b in ((-.22, .16), (.14, .17)):
+        h.tube((a, .06, .06), (a + .18, .03, b + .08), (.045, .028), col * .95, 7, mat=CLOTH)
+    h.tube((-.30, .10, 0), (-.52, .035, .16), (.030, .014), col * .85, 6, cast=False, mat=CLOTH)
+
+
+def edges(m):
+    """What lies at the side of a ground that is really a street. Everything stands behind the rope of chalk."""
+    cart(m, 27.5, -19.5, -.9)
+    cart(m, -31.0, -13.5, 1.15)
+    bricks(m, 31.6, -13.0, -1.2)
+    bricks(m, -32.6, 6.5, 1.4, 20, 8)
+    bricks(m, 13.8, 31.0, 3.0, 24, 9)
+    cot(m, -29.6, -17.4, .75)
+    cot(m, 33.2, 1.5, 1.45)
+    cot(m, -9.5, 33.0, .2)
+    for x, z, yaw, col in ((32.6, -4.5, -1.3, SKYBLUE * .7), (-32.7, -1.0, 1.7, PLUM), (22.0, 25.5, .6, OCHRE * .8), (-20.5, 26.5, -.5, np.array([.16, .34, .42])), (12.2, -33.4, .3, BRICK)):
+        cycle(m, x, z, yaw, col)
+    for x, z, yaw, c in ((-12.0, -32.6, .5, OCHRE * .62), (29.8, 9.0, 2.0, WOOD * 1.2), (3.0, 33.0, 1.0, CREAM * .8)):
+        dog(m, x, z, yaw, c)
+    for x, z, k in ((-32.0, 10.5, 3), (32.0, 14.0, 5), (-24.5, 23.5, 6), (18.0, 28.5, 7), (-32.9, -8.0, 9), (32.8, -8.5, 11)):
+        h = Place(m, x, z, np.arctan2(-x, -z))
+        pot(h, 0, 0, 0, k, 1.4, [TIN, BRICK, OCHRE][k % 3]); pot(h, .55, 0, .10, k + 1, 1.0, [BRICK, OCHRE, TIN][k % 3])
+        bench(h, 1.2, 2.8, .1)
+    for x, z, a in ((7.2, -32.9, 0), (7.6, -32.7, 1), (-6.9, -32.8, 2)):
+        shoes(Place(m, x, z, a), 0, 0, [WHITE, BRICK, SLATE][a])
+    # A barrel, sacks, a ladder against a wall.
+    for x, z in ((-28.2, -20.0), (33.0, 6.0), (-31.9, 12.4)):
+        h = Place(m, x, z, .3)
+        h.tube((0, 0, 0), (0, .86, 0), (.30, .30), SKYBLUE * .55, 14, mat=METAL)
+        h.tube((.62, 0, .1), (.62, .48, .1), (.27, .20), CREAM * .75, 9, mat=CLOTH)
+        h.tube((1.1, 0, -.05), (1.1, .42, -.05), (.25, .18), CREAM * .68, 9, mat=CLOTH)
+
+
+def scene_things(m):
+    """What makes a place a home, a shop, a corner where one meets. They stand there all the time."""
+    # The wall under the tree: old scores in chalk, a forgotten cap, the end of a kite string, leaves, ants.
+    h = Place(m, -13.9, -34.9, .12)
+    for g in range(4):
+        x = -1.75 + g * .42 + (.10 if g > 1 else 0)
+        for i in range(4):
+            h.quad([(x + i * .05 - .008, .62, .205), (x + i * .05 + .008, .62, .205), (x + i * .05 + .014, .84, .205), (x + i * .05 - .002, .84, .205)], WHITE, cast=False)
+        h.quad([(x - .03, .66, .207), (x - .02, .64, .207), (x + .19, .80, .207), (x + .18, .82, .207)], WHITE, cast=False)
+    for a, b in (((.55, .60), (.55, .92)), ((.68, .60), (.68, .92)), ((.81, .60), (.81, .92)), ((.50, .94), (.86, .94))):
+        d = np.array(b) - a; u = np.array([-d[1], d[0]]) / np.linalg.norm(d) * .010
+        h.quad([(a[0] - u[0], a[1] - u[1], .205), (b[0] - u[0], b[1] - u[1], .205), (b[0] + u[0], b[1] + u[1], .205), (a[0] + u[0], a[1] + u[1], .205)][::-1], WHITE, cast=False)
+    h.tube((1.62, 1.20, .02), (1.62, 1.29, .02), (.105, .075), BRICK * 1.1, 12, cast=False, mat=CLOTH)
+    h.box((1.54, 1.20, .08), (1.70, 1.212, .24), BRICK, cast=False, mat=CLOTH)
+    r = np.random.default_rng(21)
+    for i in range(46):
+        a, b, k, t = r.uniform(-2.6, 2.6), .28 + r.uniform(0, 1) ** 1.6 * 2.4, r.uniform(.035, .06), r.uniform(0, 6.28)
+        u, v = np.array([np.cos(t), 0, np.sin(t)]) * k, np.array([-np.sin(t), .25, np.cos(t)]) * k * .5
+        o = np.array([a, .012, b])
+        h.quad([o - u, o - v, o + u, o + v], [LEAF2 * 1.2, OCHRE * .8, WOOD * 1.3][i % 3], two=True, cast=False)
+    for i in range(16):
+        h.box((-.9 + i * .055, 0, .42 + .03 * np.sin(i * .8)), (-.9 + i * .055 + .016, .006, .428 + .03 * np.sin(i * .8)), DARK * .5, cast=False)
+    # The coach's corner: his folding chair, the board he writes on, a whistle on a cord.
+    for a in (2.02, 2.42):
+        h.tube((a, 0, .30), (a, .84, .62), .013, TIN, 6, mat=METAL)
+        h.tube((a, 0, .68), (a, .46, .34), .013, TIN, 6, mat=METAL)
+    h.box((2.00, .43, .32), (2.44, .455, .70), np.array([.16, .30, .46]), mat=CLOTH)
+    h.quad([(2.00, .56, .515), (2.44, .56, .515), (2.44, .84, .620), (2.00, .84, .620)], np.array([.16, .30, .46]), two=True, mat=CLOTH)
+    h.box((2.10, .456, .40), (2.33, .468, .66), WOOD * 1.2, cast=False, mat=WOODEN)
+    h.box((2.12, .469, .42), (2.31, .471, .62), WHITE, cast=False, mat=CLOTH)
+    h.box((2.18, .470, .63), (2.25, .482, .665), TIN, cast=False, mat=METAL)
+    h.tube((2.38, .462, .46), (2.42, .462, .46), .014, OCHRE, 8, cast=False, mat=METAL)
+    pts = [(2.42, .462, .47), (2.40, .462, .55), (2.36, .462, .60), (2.40, .46, .66)]
+    for a, b in zip(pts[:-1], pts[1:]):
+        h.tube(a, b, .004, BRICK, 4, cast=False, mat=CLOTH)
+    # The tea shop: glasses that are in use, a radio, today's paper, a rag, a bench that has seen many trousers.
+    h = Place(m, -8.6, -37.5, .18)
+    for i, (a, b) in enumerate([(1.05, 1.68), (1.62, 1.82), (2.30, 1.70), (-.75, 2.30), (-1.35, 2.42), (-1.95, 2.28)]):
+        y = .45
+        h.tube((a, y, b), (a, y + .095, b), (.026, .033), np.array([.80, .58, .38]) if i % 2 else WHITE * .95, 9, cast=False, mat=METAL)
+        if i % 2:
+            h.tube((a, y + .055, b), (a, y + .097, b), (.029, .034), WHITE, 9, cast=False, mat=METAL)
+    h.box((-.62, .95, .60), (-.28, 1.14, .74), BRICK * .9, mat=WOODEN)                                         # the radio
+    h.quad([(-.59, .98, .745), (-.44, .98, .745), (-.44, 1.11, .745), (-.59, 1.11, .745)], CREAM * .7, cast=False, mat=CLOTH)
+    h.tube((-.36, 1.05, .74), (-.36, 1.05, .755), .026, TIN, 10, cast=False, mat=METAL)
+    h.tube((-.60, 1.14, .67), (-.38, 1.48, .67), .005, TIN, 4, cast=False, mat=METAL)
+    for i in range(3):                                                           # the newspaper hangs over the bench
+        h.quad([(2.42 - .005 * i, .452 + .002 * i, 1.60), (2.42 - .005 * i, .452 + .002 * i, 1.92), (2.00 - .02 * i, .452 + .002 * i, 1.92), (2.00 - .02 * i, .452 + .002 * i, 1.60)][::-1], WHITE * (.90 - .06 * i), cast=False, mat=CLOTH)
+    for i in range(7):
+        h.box((2.06, .458, 1.64 + i * .036), (2.36 - (.10 if i % 3 == 0 else 0), .459, 1.650 + i * .036), SLATE * .6, cast=False, mat=CLOTH)
+    h.quad([(-.95, .955, 1.10), (-.70, .955, 1.10), (-.72, .72, 1.135), (-.93, .74, 1.13)][::-1], ROSE, two=True, cast=False, mat=CLOTH)
+    for q in (.95, 1.75, 2.45):
+        h.box((q - .10, .4505, 1.60), (q + .10, .452, 1.90), WOOD * 1.45, cast=False, mat=WOODEN)
+    # Home: a mat, a pot with cool water, the letter box, and the place where the plaster falls.
+    h = Place(m, 9.2, -38.5, -.22)
+    h.box((-.46, .162, .28), (.46, .176, .72), PLUM * 1.1, cast=False, mat=CLOTH)
+    for i in range(5):
+        h.box((-.40 + i * .18, .177, .30), (-.40 + i * .18 + .07, .180, .70), OCHRE * .9, cast=False, mat=CLOTH)
+    prof = [(0, .10), (.05, .17), (.14, .225), (.24, .21), (.31, .13), (.35, .085), (.39, .11)]
+    for (y0, r0), (y1, r1) in zip(prof[:-1], prof[1:]):
+        h.tube((-1.02, y0, 1.02), (-1.02, y1, 1.02), (r0, r1), BRICK * 1.12, 14, mat=CONCRETE)
+    h.tube((-1.02, .39, 1.02), (-1.02, .40, 1.02), .12, WOOD, 12, cast=False, mat=WOODEN)
+    h.tube((-1.02, .40, 1.02), (-1.02, .49, 1.02), (.030, .036), TIN * 1.1, 9, cast=False, mat=METAL)
+    h.box((.80, 1.12, .02), (1.08, 1.46, .14), np.array([.70, .16, .12]), cast=False, mat=METAL)
+    h.box((.83, 1.36, .14), (1.05, 1.385, .150), DARK * .5, cast=False, mat=METAL)
+    h.box((.80, 1.46, 0), (1.08, 1.485, .17), np.array([.60, .13, .10]), cast=False, mat=METAL)
+    for q, y, k in ((-1.55, 1.55, .42), (2.85, 1.30, .36)):
+        n = 12
+        h.quad([(q + k * (1 + .30 * np.sin(3.1 * i + y)) * np.cos(2 * np.pi * i / n), y + .75 * k * (1 + .28 * np.sin(2.3 * i)) * np.sin(2 * np.pi * i / n), .014) for i in range(n)], CREAM * .86, cast=False)
+    for a, b in (((-1.35, 1.92), (-1.18, 2.30)), ((-1.18, 2.30), (-1.26, 2.62)), ((2.72, 1.60), (2.58, 1.95))):
+        h.quad([(a[0], a[1], .016), (a[0] + .018, a[1], .016), (b[0] + .012, b[1], .016), (b[0], b[1], .016)], DARK, cast=False)
+    # The roof: an antenna, a blanket over the wall, a candle in a glass.
+    h, y = Place(m, -8.6, -37.5, .18), 6.3
+    h.tube((-2.35, y, -4.9), (-2.35, y + 2.5, -4.9), .022, TIN * .7, 6, mat=METAL)
+    for i in range(5):
+        k = .55 - .07 * i
+        h.tube((-2.35 - k, y + 2.42 - i * .0, -4.9 + .16 * i - .3), (-2.35 + k, y + 2.42, -4.9 + .16 * i - .3), .008, TIN * .8, 4, cast=False, mat=METAL)
+    h.tube((-2.35, y + 2.42, -5.25), (-2.35, y + 2.42, -4.5), .010, TIN * .7, 4, cast=False, mat=METAL)
+    h.tube((2.18, y, -2.45), (2.18, y + .12, -2.45), (.036, .042), WHITE * .9, 10, cast=False, mat=METAL)
+    h.tube((2.18, y + .02, -2.45), (2.18, y + .075, -2.45), .024, CREAM, 8, cast=False)
+
+
+def school(m):
+    """The school, far behind the roofs: a gate, a long house, a flag, and a ground so green that one sees it from the roof."""
+    h = Place(m, -33, -112, .30)
+    h.box((-19, 0, -13), (19, 9.0, 27), STONE * .82, cast=False, mat=CONCRETE)                       # it stands on a hill
+    h.box((-16, 9.0, -10), (16, 9.2, 26), np.array([.30, .50, .22]), top=np.array([.34, .56, .24]), cast=False, mat=CLOTH)
+    h.box((-13, 9.2, -10), (13, 17.0, -4), CREAM, top=ROSE, cast=False)
+    h.box((-2.4, 17.0, -10), (2.4, 21.0, -5), CREAM * .96, top=BRICK, cast=False)
+    for f in (0, 1):
+        for i in range(10):
+            a = -11.8 + i * 2.55
+            h.quad([(a - .55, 10.4 + f * 3.6, -3.98), (a + .55, 10.4 + f * 3.6, -3.98), (a + .55, 12.3 + f * 3.6, -3.98), (a - .55, 12.3 + f * 3.6, -3.98)], DARK, lit=False, cast=False)
+    h.box((-13.3, 12.9, -4), (13.3, 13.3, -3.7), BRICK, cast=False)
+    n = 14
+    h.quad([(.9 * np.cos(2 * np.pi * i / n), 19.2 + .9 * np.sin(2 * np.pi * i / n), -4.95) for i in range(n)], WHITE, cast=False)
+    h.tube((8, 9.2, 6), (8, 19.5, 6), .10, WHITE, 6, cast=False, mat=METAL)
+    h.quad([(8.1, 17.8, 6), (11.0, 17.6, 6), (11.0, 19.2, 6), (8.1, 19.4, 6)], TEAL_FLAG, two=True, cast=False, mat=CLOTH)
+    for s_ in (-1, 1):
+        h.box((s_ * 3.2 - .6, 9.0, 25), (s_ * 3.2 + .6, 13.6, 26.2), BRICK, cast=False, mat=BRICKS)
+        for i in range(8):
+            a = s_ * (4.4 + i * 1.45)
+            h.box((a - .06, 9.0, 25.5), (a + .06, 11.8, 25.7), DARK, cast=False, mat=METAL)
+    h.box((-3.4, 13.0, 25.3), (3.4, 14.2, 25.9), OCHRE, cast=False)
+
+
+TEAL_FLAG = np.array([.06, .55, .54])
+
+
 def roof(m, s):
     """Home. The flat roof of the house with the tea shop, where the evenings happen."""
     h, y = Place(m, -8.6, -37.5, .18), 6.3
@@ -302,11 +558,7 @@ def roof(m, s):
         h.box((q, y + .385, -3.39), (q + .075, y + .40, -2.61), CREAM * (.94 if i % 2 else .80), cast=i % 2 == 0, mat=CLOTH)
     h.box((1.28, y + .40, -3.34), (1.76, y + .54, -2.68), ROSE * .8, mat=CLOTH)
     h.box((1.30, y + .54, -3.30), (1.72, y + .60, -2.72), OCHRE * .9, mat=CLOTH)
-    # Father's trunk
-    h.box((2.55, y, -4.35), (3.55, y + .46, -3.80), np.array([.17, .25, .27]), mat=METAL)
-    for q in (2.62, 3.02, 3.42):
-        h.box((q, y - .01, -4.37), (q + .07, y + .48, -3.78), TIN * .55, mat=METAL)
-    h.box((3.00, y + .30, -3.79), (3.11, y + .42, -3.75), OCHRE * .9, cast=False, mat=METAL)
+    trunk(h, 3.05, y, -4.05)
     # stairs up from the house
     h.box((-4.4, y, -7.6), (-2.2, y + 2.25, -5.6), CREAM * .95, top=SAND)
     h.box((-4.55, y + 2.25, -7.75), (-2.05, y + 2.37, -5.40), ROSE)
@@ -418,7 +670,7 @@ def tree(m, x, z, s, seed, leaf=LEAF):
              r.uniform(1.15, 1.55) * s, leaf if i % 2 else leaf * 1.08, seed * 10 + i, .78, sway=.35, n=2 if i < 1 else 1)
 
 
-def wire(m, a, b, sag, th=.022, col=DARK):
+def wire(m, a, b, sag, th=.011, col=SLATE * .62):
     a, b = np.array(a, float), np.array(b, float)
     pts = [a + (b - a) * t - np.array([0, sag * 4 * t * (1 - t), 0]) for t in np.linspace(0, 1, 13)]
     for p, q in zip(pts[:-1], pts[1:]):
@@ -594,7 +846,10 @@ def cow(m, x, z, yaw):
     for a in t:
         c = v[a].mean(0)
         patch = np.sin(c[0] * 7 + 1) + np.sin(c[1] * 5) + np.sin(c[2] * 6 + 2) > 1.15
-        m.poly(w[a], WOOD * 1.1 if patch else WHITE, nrm=n[a] @ h.r.T, mat=CLOTH)
+        # Tail and ears move, the head a little: it chews.
+        q = v[a]
+        sw = np.clip((-.93 - q[:, 2]) * 6, 0, 1) * np.clip((1.15 - q[:, 1]) * 1.6, 0, 1) * .8 + np.clip((np.abs(q[:, 0]) - .13) * 6, 0, 1) * (q[:, 2] > .85) * .22 + np.clip((q[:, 2] - .95) * 2, 0, 1) * .10
+        m.poly(w[a], WOOD * 1.1 if patch else WHITE, nrm=n[a] @ h.r.T, mat=CLOTH, sway=sw)
     for s in (-1, 1):
         h.tube((s * .07, 1.50, .98), (s * .15, 1.66, .96), (.022, .008), STONE, 5)
 
@@ -624,6 +879,9 @@ def build():
     roof(m, s)
     shop(m)
     doorstep(m)
+    scene_things(m)
+    edges(m)
+    school(m)
     # A low brick wall, left and right of the street mouth.
     for x0, x1, z0 in [(-16.5, -12.4, -35.0), (13.0, 17.4, -34.6)]:
         h = Place(m, 0, z0, 0)
@@ -660,7 +918,6 @@ def build():
     for x, z in [(11.2, -33.9), (11.5, -33.7)]:
         h = Place(m, x, z, .2)
         h.tube((0, 0, 0), (0, .22, 0), .36, DARK, 10)
-    rickshaw(m, -19.4, -33.2, -.55)                                           # not before the little wall: people sit and talk there
     cycle(m, 6.6, -34.9, .12, np.array([.16, .34, .42]))
     cycle(m, 25.5, 17.5, 2.2, BRICK)
     cycle(m, -27.5, 17.0, .9, SLATE * .7)
@@ -870,7 +1127,22 @@ def ground(light, name, x0, x1, z0, z1, w, h, near):
         tone = .5 + .55 * (noise(n, 26, 1) - .5) + .45 * (noise(n, 70, 2) - .5) + .30 * (noise(n, 190, 3) - .5)
         tone = tone[:H, :W]
         zz, xx = np.meshgrid(np.linspace(z0, z1, H, dtype=np.float32), np.linspace(x0, x1, W, dtype=np.float32), indexing="ij")
-        tone += .34 * np.clip(1 - np.abs(xx) / 1.25, 0, 1) ** .7                     # the beaten strip
+        edge = 1.32 + .07 * np.sin(zz * 2.3) + .05 * np.sin(zz * 5.1 + 1)
+        strip = 1 / (1 + np.exp((np.abs(xx) - edge) * 16)) * (zz < 1.9) * (zz > -16.9)      # the beaten strip: lighter and harder than the rest
+        tone += .30 * strip + .16 * np.clip(1 - np.abs(xx) / 1.0, 0, 1) ** .7
+        tone -= .22 * np.exp(-((np.abs(xx) - edge - .06) / .05) ** 2) * (noise(n, 90, 12)[:H, :W] > .35)          # sand that the broom has left at its side
+        crack = np.zeros((H, W), np.uint8)
+        rc = np.random.default_rng(41)
+        for _ in range(26):
+            x, z, a = rc.uniform(-1.1, 1.1), rc.uniform(-16, 1.2), rc.uniform(0, 6.28)
+            for _ in range(rc.integers(5, 14)):
+                a += rc.normal(0, .55)
+                x1_, z1_ = x + .09 * np.cos(a), z + .09 * np.sin(a)
+                if abs(x1_) > 1.2:
+                    break
+                cv2.line(crack, tuple(int(v) for v in px(x, z)), tuple(int(v) for v in px(x1_, z1_)), 255, 1, cv2.LINE_AA)
+                x, z = x1_, z1_
+        tone -= .55 * cv2.GaussianBlur(crack, (0, 0), 1.1).astype(np.float32) / 255
         for cz in (-1.0, -14.6):
             tone += .28 * np.exp(-((xx + .35) ** 2 / .5 + (zz - cz) ** 2 / .9))
         tone -= .5 * (np.exp(-((xx - 1.9 - .12 * np.sin(zz * .9)) / .07) ** 2) + np.exp(-((xx - 2.45 - .12 * np.sin(zz * .9)) / .07) ** 2)) * (noise(n, 60, 9)[:H, :W] > .32)
@@ -904,8 +1176,87 @@ def ground(light, name, x0, x1, z0, z1, w, h, near):
     print(name, img.shape, "shade", round(float((img[..., 2] > 127).mean()), 2))
 
 
+def beside():
+    """Things of their own: they are only there in some scenes, or they move. Built where they stand, or round their own middle."""
+    out = {}
+    m = Mesh()                                                                   # the pitch, when people talk there
+    h = Place(m, 0, 0, 0)
+    bricks(m, 1.75, -4.55, .3, 22, 4)
+    h = Place(m, 4.55, -4.75, -.4)                                                # the bag with the bats
+    h.tube((-.55, .15, 0), (.50, .15, 0), (.15, .165), np.array([.12, .22, .34]), 12, mat=CLOTH)
+    h.tube((-.36, .15, 0), (-.30, .15, 0), .168, OCHRE, 12, cast=False, mat=CLOTH)
+    h.tube((.22, .15, 0), (.28, .15, 0), .172, OCHRE, 12, cast=False, mat=CLOTH)
+    for a, c in ((-.03, np.array([.76, .19, .17])), (.05, np.array([.24, .21, .34]))):
+        h.tube((.48, .17 + a, a), (.80, .19 + a, a * 1.6), .017, c, 8, mat=CLOTH)
+    h = Place(m, 3.95, -4.30, 0)
+    h.tube((0, 0, 0), (0, .22, 0), .036, SKYBLUE * .8, 10, mat=METAL)
+    h.tube((0, .22, 0), (0, .26, 0), (.030, .016), WHITE, 8, mat=METAL)
+    shoes(Place(m, 2.55, -4.35, .5), 0, 0, WHITE * .95)
+    h = Place(m, 2.90, -4.15, .2)
+    h.box((-.09, 0, -.06), (.09, .07, .06), CREAM * .8, mat=CLOTH)
+    for i in range(3):
+        h.tube((-.05 + i * .045, .07, -.03), (-.05 + i * .045, .085, .035), .010, [WHITE, ROSE, SKYBLUE][i], 6, cast=False)
+    cycle(m, 5.9, -3.6, .5, np.array([.16, .34, .42]))
+    cycle(m, .55, -3.3, -.35, BRICK)
+    out["set_pitch"] = m
+    m = Mesh(); trunk(Place(m, 0, 0, 0), 0, 0, 0); out["trunk"] = m
+    m = Mesh(); h = Place(m, 0, 0, 0); trunk(h, 0, 0, 0, True)                      # open: the lid leans back, letters lie in it
+    T = np.array([.17, .27, .30])
+    h.quad([(-.51, .37, -.29), (.51, .37, -.29), (.51, .90, -.46), (-.51, .90, -.46)], T * .8, two=True, mat=METAL)
+    h.quad([(-.51, .37, -.31), (.51, .37, -.31), (.51, .90, -.48), (-.51, .90, -.48)][::-1], T * 1.1, two=True, mat=METAL)
+    h.box((-.46, .30, -.24), (.46, .37, .24), DARK * .5, mat=WOODEN)
+    r = np.random.default_rng(3)
+    for i in range(12):
+        a, b, t = -.30 + (i % 4) * .17 + r.uniform(-.03, .03), -.10 + (i // 4) * .11, r.uniform(-.35, .35)
+        c, s_ = np.cos(t), np.sin(t)
+        q = [(a + u * c - v * s_, .372 + i * .0022, b + u * s_ + v * c) for u, v in ((-.085, .055), (.085, .055), (.085, -.055), (-.085, -.055))]
+        h.quad(q, CREAM * r.uniform(.9, 1.05), cast=False, mat=CLOTH)
+    out["trunk_open"] = m
+    m = Mesh(); rickshaw(m, 0, 0, 0); out["rickshaw"] = m
+    m = Mesh(); cat(m); out["cat"] = m
+    m = Mesh()                                                                   # a kite as children cut it
+    for q, col in (([(0, .42, 0), (-.34, 0, 0), (0, -.42, 0)], np.array([.86, .22, .18])), ([(0, .42, 0), (0, -.42, 0), (.34, 0, 0)], OCHRE * 1.15)):
+        m.poly(np.array(q, float), col, sway=[.02, .05, .02], two=True, mat=CLOTH)
+    for i in range(8):
+        a = np.array([.02 * np.sin(i), -.42 - i * .16, 0]); b = a + [.02 * np.sin(i + 1.) - .02 * np.sin(i), -.16, 0]
+        m.poly([a - [.012, 0, 0], a + [.012, 0, 0], b + [.012, 0, 0], b - [.012, 0, 0]], WHITE, sway=[.05 + .05 * i] * 2 + [.10 + .05 * i] * 2, two=True, mat=CLOTH)
+        if i % 2:
+            m.poly([a - [.07, .03, 0], a, a - [.07, -.03, 0]], SKYBLUE, sway=[.05 + .05 * i] * 3, two=True, mat=CLOTH)
+            m.poly([a + [.07, .03, 0], a, a + [.07, -.03, 0]], SKYBLUE, sway=[.05 + .05 * i] * 3, two=True, mat=CLOTH)
+    out["kite"] = m
+    return out
+
+
+def cat(m):
+    """A street cat that sits and looks. The tail sways."""
+    h, c = Place(m, 0, 0, 0), np.array([.24, .20, .20])
+    prof = [(0, .085), (.06, .105), (.14, .095), (.22, .066), (.27, .050)]
+    for (y0, r0), (y1, r1) in zip(prof[:-1], prof[1:]):
+        h.tube((0, y0, -.02 + y0 * .22), (0, y1, -.02 + y1 * .22), (r0, r1), c, 12, mat=CLOTH)
+    prof = [(.255, .030), (.285, .056), (.325, .060), (.360, .038), (.372, .012)]
+    for (y0, r0), (y1, r1) in zip(prof[:-1], prof[1:]):
+        h.tube((0, y0, .065), (0, y1, .065), (r0, r1), c * 1.05, 12, mat=CLOTH)
+    for s_ in (-1, 1):
+        h.quad([(s_ * .012, .355, .06), (s_ * .050, .345, .06), (s_ * .040, .405, .06)], c, two=True, cast=False, mat=CLOTH)
+        h.tube((s_ * .035, 0, .085), (s_ * .030, .16, .055), (.020, .022), c * 1.05, 7, mat=CLOTH)
+        h.quad([(s_ * .022 - .009, .325, .124), (s_ * .022 + .009, .325, .124), (s_ * .022 + .006, .338, .122), (s_ * .022 - .006, .338, .122)], np.array([.85, .80, .25]), cast=False, lit=True)
+    pts = [np.array(q) for q in ((0, .03, -.09), (.10, .025, -.15), (.19, .03, -.12), (.25, .06, -.06), (.27, .11, -.03))]
+    for i, (a, b) in enumerate(zip(pts[:-1], pts[1:])):
+        h.tube(a, b, .016 - .002 * i, c * .9, 7, cast=False, mat=CLOTH, sway=None)
+
+
+def save_beside(all_):
+    for name, m in all_.items():
+        save(m, name, Light(m))
+
+
 if __name__ == "__main__":
+    import sys
+    if "beside" in sys.argv:
+        save_beside(beside())
+        raise SystemExit
     m, s = build()
+    save_beside(beside())
     light = Light(m, s)
     save(m, "street", light, 8)
     save(s, "street_sway", light)

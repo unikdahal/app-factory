@@ -103,12 +103,14 @@ func leave() -> void:
 	v.ball_shadow.visible = true
 	Hours.lamp(Vector3(0, 3, 0))
 	Hours.film(false)
+	over.view.life.scene("", Hours.now)
 	over.paused = false
 	over._settle_camera(1.0)
 
 
 func light(hour: String) -> void:
 	Hours.set_to(hour)
+	over.view.life.scene(place, hour)
 	var dark: float = {"night": 1.0, "dusk": 0.55}.get(hour, 0.0)
 	Hours.lamp(world(_p.lamp), Vector3(5.6, 3.3, 1.35) * dark)
 	# Under an awning and beside a wall less light comes from the sky than on the open ground.
@@ -136,7 +138,7 @@ func portrait(hour := "day") -> void:
 	fresh_bat()
 	_bat.visible = true
 	_pos = Vector3(-0.35, 1.14, -4.25)
-	_look = Vector3(0.05, 1.02, 0)              # he stands higher in the picture: the card below hides neither his legs nor the bat
+	_look = Vector3(0.05, 1.06, 0)              # he stands higher in the picture: the card below hides neither his legs nor the bat
 	_fov = 42.0
 	_touched = -9.0
 	_push = Vector3()
