@@ -157,6 +157,8 @@ func start_over(seed_value: int) -> void:
 	_walks = -1
 	_back = -1.0
 	_take_places()
+	for q: Rig in view.fielders + [view.batter, view.bowler]:
+		q.dirty(0.0, 0.0, 0.0)
 	view.show_roof_line(plan.get("rule", "") == "roof")
 	_bigs = 0
 	_sixes = 0
@@ -1043,7 +1045,7 @@ func _known_at() -> float:
 ## How long a result stands before the next ball.
 func _time_to_look() -> float:
 	if _result.out != BallRule.Out.NO:
-		return 1.35
+		return 1.95 if not _film_this and not calm else 1.35
 	if _film_this:
 		return 0.95
 	if _result.six or (_result.four and _last_perfect):
@@ -1517,6 +1519,7 @@ func _finish_ball() -> void:
 			var stood := view.fielders[_walks].position
 			_take_places()
 			_walk_from = stood
+	view.batter.dirty(0.0, minf(0.55, results.size() * 0.035), minf(0.5, maxf(0.0, results.size() - 6) * 0.045))
 	# Where he stood, the sand shows it.
 	var shown := view.batter.shown()
 	for f: Array in [[shown.foot_l, shown.toe_l], [shown.foot_r, shown.toe_r]]:
@@ -1805,6 +1808,7 @@ func _batter_waits(dt: float, show := true) -> void:
 	_lift = move_toward(_lift, 1.0 if up else 0.0, dt / 0.34)
 	var k := _lift * _lift * (3.0 - 2.0 * _lift)
 	var tap := 0.0
+	var p_tap := Vector3(-0.16, 0.0, -0.30)
 	if state in [State.WAIT, State.RUN_UP]:
 		_tap_t += dt
 		for at: float in [0.42, 0.78]:
@@ -1813,6 +1817,7 @@ func _batter_waits(dt: float, show := true) -> void:
 				tap = sin(u * PI)
 			if u >= 1.0 and _lift <= 0.0 and _once("tap%.2f" % at):
 				sounds.play("bat_block", -21.0, 1.25)
+				view.puff(view.batter.global_transform * (p_tap + Vector3(0, 0.02, 0)), 0.22)
 	else:
 		tap = maxf(0.0, sin(_breath * 1.1) - 0.6) * 2.0
 	var p := Pose.new()
@@ -1821,6 +1826,17 @@ func _batter_waits(dt: float, show := true) -> void:
 	var bow := sin(k * PI)
 	p.bat_down += Vector3(-0.55, 0.0, 0.10) * bow
 	p.bat_at += Vector3(-0.03, 0.0, 0.03) * bow
+	if state in [State.WAIT, State.RUN_UP] and k < 1.0:
+		# Everybody has small habits before a ball, and not the same one each time.
+		var h := sin(PI * clampf((_tap_t - 0.35) / 1.25, 0.0, 1.0)) * (1.0 - k)
+		match int(_ball["seed"]) % 4:
+			1:                                             # he looks where the fielders stand
+				p.look = p.look.rotated(Vector3.UP, 0.62 * sin((_tap_t - 0.35) * 4.4) * h)
+			2:                                             # he rolls his shoulders
+				p.chest_turn += Vector3(-0.07 * absf(sin(_tap_t * 6.0)), 0.05 * sin(_tap_t * 6.0), 0.05 * cos(_tap_t * 6.0)) * h
+			3:                                             # he draws a line in the sand
+				p.bat_at += Vector3(0.0, 0.004, 0.075 * sin(_tap_t * 6.5)) * h
+				p.bat_down += Vector3(0.0, 0.0, 0.05 * sin(_tap_t * 6.5)) * h
 	if _duck > 0.0:
 		# At his head: he goes down under it, the eyes on the ground, the bat out of the way.
 		var d := _duck * _duck * (3.0 - 2.0 * _duck)
@@ -1914,7 +1930,13 @@ func _lets_go(s: float, joy := true) -> void:
 		if _joy_at < 0.0:
 			_joy_at = s
 		var q := Pose.new()
-		q.mix(p, Moves.salute(0, s - _joy_at), smoothstep(0.0, 0.30, s - _joy_at))
+		# The bigger the hit, the bigger the joy: a nod, a fist, the bat in the air.
+		var joy_ := 0 if _result.six or finished() else 1
+		if _result.six or _last_perfect or finished():
+			q.mix(p, Moves.salute(joy_, s - _joy_at), smoothstep(0.0, 0.30, s - _joy_at))
+		else:
+			q.mix(p, p, 0.0)
+			q.look.y -= 0.16 * q.look.length() * sin(PI * clampf((s - _joy_at - 0.15) / 0.5, 0.0, 1.0))
 		p = q
 	var a := (1.15 if view.hand > 0.0 else -1.15)
 	p = p.turned(a)
@@ -1938,7 +1960,7 @@ var _let_from := Vector3()
 
 ## After a six, or a four that was hit perfectly, one looks at him and no longer at the ball. For a second it is about the boy.
 func _his_moment(t: float) -> bool:
-	return state == State.AFTER and _said and not calm and not _early_tap and not _film_this and (_result.six or (_result.four and _last_perfect)) and t - _said_at > 0.62
+	return state == State.AFTER and _said and not calm and not _early_tap and not _film_this and (_result.six or (_result.four and _last_perfect) or _result.out in [BallRule.Out.CAUGHT, BallRule.Out.BOWLED, BallRule.Out.LEG, BallRule.Out.RUN_OUT, BallRule.Out.OVER_ROOF]) and not opening and t - _said_at > 0.62
 
 
 func _show_him(u: float, dt: float) -> void:
@@ -1950,10 +1972,11 @@ func _show_him(u: float, dt: float) -> void:
 		Hours.film(true)
 		r.position = Vector3(0.0, 0, -0.4)
 		r.rotation.y = atan2(2.45, -2.35) + 0.10
-		r.face(1 if _ball["seed"] % 3 == 2 else 4)
+		r.face(2 if _result.out != BallRule.Out.NO else 1 if _ball["seed"] % 3 == 2 else 4)
 		view.draw_streak(PackedVector3Array(), Vector3(), 0, Color.WHITE)
-		sounds.play("clap", -7.0)
-	view.pose_runner(r, view.bat, Moves.salute(int(_ball["seed"]) % 3, u))
+		if _result.out == BallRule.Out.NO:
+			sounds.play("clap", -7.0)
+	view.pose_runner(r, view.bat, Moves.salute(0 if _result.six else 1 if heat < 1.0 else 2, u) if _result.out == BallRule.Out.NO else Moves.let_down(u + 0.5, int(_ball["seed"]) % 2, sin(_breath)))
 	# From below, slowly nearer: he looks tall.
 	var k := smoothstep(0.0, 1.5, u)
 	# The sun stands on his side, so his face has a light and a dark half.
@@ -2150,6 +2173,8 @@ func _chase(s: float, ball: Vector3, dt: float) -> void:
 		if flies and s >= _result.gather_at - 0.38:
 			StreetView.turn_to(r, way)
 			r.slides = s > _result.gather_at - 0.2
+			if s > _result.gather_at + 0.2 and _once("dusty"):
+				r.dirty(0.7, 0.35, 0.0)                       # the sand stays on him until the match is over
 			r.apply(_dive_strip(high / r.scale.y).at(s - _result.gather_at))
 			r.face(4 if s > _result.gather_at + 0.3 else 3)
 		elif s >= _result.gather_at - (0.34 if catching else 0.24):

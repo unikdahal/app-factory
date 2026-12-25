@@ -1352,7 +1352,7 @@ func mouths() -> void:
 	for k: String in ["", "smile", "open", "wide", "round", "press", "bite", "sad", "up", "down", "hair"]:
 		r.set_process(false)
 		r.apply_now(Moves.stand())
-		for part: String in ["skin", "lashes"]:
+		for part: String in ["face", "lashes"]:
 			var m: MeshInstance3D = r.parts[part]
 			for i in m.get_blend_shape_count():
 				m.set_blend_shape_value(i, 1.0 if m.mesh.get_blend_shape_name(i) == k else 0.0)

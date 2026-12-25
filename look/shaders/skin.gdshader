@@ -19,7 +19,8 @@ void fragment() {
 	vec3 base = normalize(facing);
 	vec3 n = bumped(vec3(texture(bumps, UV).rg, 1.0), 0.55, true);
 	vec3 v = normalize(CAMERA_POSITION_WORLD - world);
-	float sun = open_sky(world);
+	// A shadow on skin is never black: light from the sunny side comes through under it.
+	float sun = 0.32 + 0.68 * open_sky(world);
 	float open_ = 0.28 + 0.72 * t.a;                  // even under the chin some light comes from the ground
 	float d = dot(n, SUN);
 	float ds = dot(base, SUN);

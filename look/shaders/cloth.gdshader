@@ -9,6 +9,7 @@ uniform vec4 trunk;                 // turn of the chest against the hips, bend 
 uniform vec4 limbs;                 // bend of the left knee, right knee, left hip, right hip
 uniform vec2 arms;                  // how high the left and the right arm are
 uniform vec4 joints;                // height of the hips, height of the ribs, height of the knees, how far a knee is from the middle
+uniform vec2 dusty = vec2(0.0);     // the front after a dive, the legs after a long match
 uniform float own;                  // no two people have the same folds
 varying highp vec3 lies;
 
@@ -82,6 +83,9 @@ vec3 raised(vec3 n, float h) {
 void fragment() {
 	vec4 t = texture(colours, UV);
 	vec3 c = linear(t.rgb);
+	float spots = 0.55 + 0.45 * sin(lies.x * 41.0 + 3.0 * sin(lies.y * 23.0)) * sin(lies.y * 37.0 + 2.0 * sin(lies.x * 19.0));
+	float sand_ = dusty.x * smoothstep(0.0, 0.09, lies.z) * (0.35 + 0.65 * spots) + dusty.y * (1.0 - smoothstep(0.05, 0.42, lies.y)) * spots;
+	c = mix(c, vec3(0.46, 0.31, 0.17), clamp(sand_, 0.0, 0.62));
 	vec2 s = texture(bumps, UV).rg;
 	vec3 n = bumped(vec3(s, sqrt(max(1.0 - dot(s * 2.0 - 1.0, s * 2.0 - 1.0), 0.0)) * 0.5 + 0.5), 1.0, FRONT_FACING);
 	float deep = 0.0;

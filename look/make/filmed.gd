@@ -8,16 +8,16 @@ extends SceneTree
 ## the rest is done by the bat; `after`/`before`: how the time of the film runs around the hit, [how far the film may go on, how fast it
 ## fades]; `lean`: the trunk goes back under a ball that shall fly; `quick`: the hands come through faster; `short`: size of the step.
 const FROM := {
-	"cover_drive": {"film": "cover_drive", "still": 0.62, "eyes": 48.0, "deep": 0.03},
-	"straight_drive": {"film": "cover_drive", "way": 0.0, "turn": 0.72, "high": 0.10, "still": 0.65, "eyes": 0.0, "deep": 0.05},
-	"on_drive": {"film": "cover_drive", "way": -28.0, "turn": 0.66, "high": -0.12, "still": 0.60, "eyes": -32.0, "deep": 0.075, "toe": 30.0, "open": [22.0, 0.0, 0.30]},
-	"square_drive": {"film": "cover_drive", "way": 74.0, "turn": 0.8, "low": 0.55, "still": 0.60, "eyes": 74.0, "deep": 0.10, "roll": [-18.0, 0.02, 0.20]},
-	"push": {"film": "cover_drive", "up": 1, "way": 30.0, "turn": 0.75, "after": [0.045, 0.10], "soft": 0.62, "relax": 0.16, "eyes": 30.0},
-	"block": {"film": "cover_drive", "up": 1, "way": 8.0, "turn": 0.7, "after": [0.012, 0.05], "soft": 0.40, "close": 0.04, "relax": 0.10, "press": 4.0, "front": Vector3(0.06, 0, 0)},
+	"cover_drive": {"film": "cover_drive", "still": 0.72, "eyes": 48.0, "deep": 0.03},
+	"straight_drive": {"film": "cover_drive", "way": 0.0, "turn": 0.72, "high": 0.10, "still": 0.74, "eyes": 0.0, "deep": 0.05},
+	"on_drive": {"film": "cover_drive", "way": -28.0, "turn": 0.66, "high": -0.12, "still": 0.72, "eyes": -32.0, "deep": 0.075, "toe": 30.0, "open": [22.0, 0.0, 0.30]},
+	"square_drive": {"film": "cover_drive", "way": 74.0, "turn": 0.8, "low": 0.55, "still": 0.72, "eyes": 74.0, "deep": 0.10, "roll": [-18.0, 0.02, 0.20]},
+	"push": {"film": "cover_drive", "up": 1, "way": 30.0, "turn": 0.75, "after": [0.045, 0.10], "soft": 0.62, "relax": 0.16, "eyes": 30.0, "still": 0.5},
+	"block": {"film": "cover_drive", "up": 1, "way": 8.0, "turn": 0.7, "after": [0.012, 0.05], "soft": 0.40, "close": 0.04, "relax": 0.18, "press": 4.0, "front": Vector3(0.06, 0, 0)},
 	"lofted_straight": {"film": "cover_drive", "way": 0.0, "turn": 0.70, "lean": 0.20, "quick": 1.22, "high": 0.22, "still": 0.45, "eyes": 0.0},
 	"lofted_on": {"film": "cover_drive", "way": -30.0, "turn": 0.64, "lean": 0.18, "quick": 1.22, "round": 0.5, "still": 0.45, "eyes": -30.0, "open": [34.0, 0.0, 0.28]},
 	"inside_out": {"film": "cover_drive", "way": 40.0, "turn": 0.7, "lean": 0.16, "quick": 1.20, "room": 0.16, "still": 0.45, "eyes": 40.0, "front": Vector3(0, 0, -0.24), "back": Vector3(0, 0, -0.12)},
-	"flick": {"film": "cover_drive", "way": -60.0, "turn": 0.68, "after": [0.20, 0.16], "short": 0.8, "tall": 0.03, "still": 0.5, "eyes": -66.0, "roll": [34.0, -0.03, 0.12], "front": Vector3(0, 0, 0.05), "finish": [[0.17, Vector3(0.44, -0.10, -0.22), Vector3(0.40, 0.20, -0.90), Vector3(-0.50, -0.60, -0.40)], [0.34, Vector3(0.20, -0.26, -0.44), Vector3(-0.30, 0.30, -0.90), Vector3(-0.35, -0.90, -0.18)]]},
+	"flick": {"film": "cover_drive", "way": -60.0, "turn": 0.68, "after": [0.20, 0.16], "short": 0.8, "tall": 0.03, "still": 0.5, "eyes": -66.0, "roll": [34.0, -0.03, 0.12], "front": Vector3(0, 0, 0.05), "finish": [[0.23, Vector3(0.44, -0.10, -0.22), Vector3(0.40, 0.20, -0.90), Vector3(-0.50, -0.60, -0.40)], [0.44, Vector3(0.20, -0.26, -0.44), Vector3(-0.30, 0.30, -0.90), Vector3(-0.35, -0.90, -0.18)]]},
 	"pick_up": {"film": "cover_drive", "way": -62.0, "turn": 0.68, "lean": 0.16, "quick": 1.2, "short": 0.8, "tall": 0.03, "still": 0.4, "eyes": -66.0, "open": [40.0, -0.04, 0.28], "front": Vector3(0, 0, -0.10)},
 	"glance": {"film": "cover_drive", "up": 2, "enter": [-0.55, -0.19], "steps": [Vector2(-0.46, -0.12), Vector2(-0.54, -0.18)], "way": -74.0, "turn": 0.60, "after": [0.050, 0.10], "soft": 0.62, "short": 0.6, "tall": 0.05, "relax": 0.16, "eyes": -112.0, "roll": [18.0, -0.08, 0.10], "open": [22.0, 0.0, 0.25]},
 	"back_punch": {"film": "cover_drive", "up": 1, "way": 20.0, "turn": 0.75, "after": [0.060, 0.11], "soft": 0.85, "short": 0.42, "tall": 0.10, "lean": 0.16, "stay": -0.26, "back": Vector3(-0.14, 0, 0), "relax": 0.10, "eyes": 20.0},
@@ -41,11 +41,11 @@ const FROM := {
 		[0.10, Vector3(0.34, -0.28, 0.32), Vector3(0.16, 0.06, 0.98), Vector3(-0.96, 0.10, 0.16)],
 		[0.26, Vector3(0.14, -0.04, 0.30), Vector3(-0.62, 0.58, 0.52), Vector3(-0.60, -0.10, -0.75)]], "arms_from": -0.38},
 	"sweep": {"film": "slog_sweep", "way": -98.0, "turn": 0.6, "after": [0.22, 0.20]},
-	"cut": {"film": "cut", "end": 0.27, "stay": -0.18, "tall": 0.09, "long": 0.04, "back": Vector3(-0.14, 0, 0.08), "eyes": 95.0, "roll": [-14.0, 0.04, 0.22], "finish": [[0.16, Vector3(0.36, -0.04, -0.10), Vector3(0.44, 0.12, -0.89), Vector3(-0.72, 0.55, -0.30)], [0.32, Vector3(0.18, 0.04, -0.26), Vector3(-0.44, 0.38, -0.81), Vector3(-0.70, 0.40, 0.55)]]},
-	"slash": {"film": "cut", "end": 0.25, "stay": -0.10, "way": 84.0, "turn": 0.8, "tall": 0.12, "quick": 1.15, "high": 0.35, "lean": 0.10, "long": 0.02, "finish": [[0.17, Vector3(0.36, 0.14, 0.06), Vector3(0.42, 0.78, -0.45), Vector3(-0.72, 0.58, 0.38)], [0.34, Vector3(0.16, 0.32, -0.10), Vector3(-0.62, 0.66, -0.42), Vector3(-0.62, -0.72, -0.20)]], "toes": 0.05, "eyes": 84.0},
+	"cut": {"film": "cut", "quick": 1.13, "end": 0.27, "stay": -0.18, "tall": 0.09, "long": 0.04, "back": Vector3(-0.14, 0, 0.08), "eyes": 95.0, "roll": [-14.0, 0.04, 0.22], "finish": [[0.25, Vector3(0.36, -0.04, -0.10), Vector3(0.44, 0.12, -0.89), Vector3(-0.72, 0.55, -0.30)], [0.44, Vector3(0.18, 0.04, -0.26), Vector3(-0.44, 0.38, -0.81), Vector3(-0.70, 0.40, 0.55)]]},
+	"slash": {"film": "cut", "end": 0.25, "stay": -0.10, "way": 84.0, "turn": 0.8, "tall": 0.12, "quick": 1.15, "high": 0.35, "lean": 0.10, "long": 0.02, "finish": [[0.27, Vector3(0.36, 0.14, 0.06), Vector3(0.42, 0.78, -0.45), Vector3(-0.72, 0.58, 0.38)], [0.46, Vector3(0.16, 0.32, -0.10), Vector3(-0.62, 0.66, -0.42), Vector3(-0.62, -0.72, -0.20)]], "toes": 0.05, "eyes": 84.0},
 	"upper_cut": {"film": "cut", "end": 0.17, "stay": 0.0, "way": 118.0, "turn": 0.35, "tall": 0.15, "lean": 0.24, "high": 0.5, "toes": 0.05, "back": Vector3(-0.12, 0, 0), "eyes": 118.0},
 	"late_cut": {"film": "cut", "stay": -0.02, "way": 125.0, "turn": 0.35, "tall": 0.05, "soft": 0.7, "after": [0.14, 0.13], "eyes": 125.0, "roll": [-16.0, -0.06, 0.12], "relax": 0.14},
-	"pull": {"film": "pull", "stay": -0.12, "wide": 0.10, "plant": 0.02, "stands": -0.30, "untwist": 0.55, "long": 0.04, "eyes": -95.0, "front": Vector3(0.10, 0, -0.24), "back": Vector3(-0.04, 0, 0.08)},
+	"pull": {"film": "pull", "quick": 1.04, "stay": -0.12, "wide": 0.10, "plant": 0.02, "stands": -0.30, "untwist": 0.55, "long": 0.04, "eyes": -95.0, "front": Vector3(0.10, 0, -0.24), "back": Vector3(-0.04, 0, 0.08)},
 	"hook": {"film": "pull", "stay": -0.18, "wide": 0.12, "plant": 0.02, "stands": -0.30, "way": -112.0, "turn": 0.8, "lean": 0.12, "quick": 1.12, "high": 0.10, "untwist": 0.55, "long": 0.03, "eyes": -115.0, "front": Vector3(0.06, 0, -0.26), "back": Vector3(-0.08, 0, 0.12)},
 }
 
@@ -104,7 +104,7 @@ func go() -> void:
 				if k > 0.0:
 					how.tall = lerpf(float(how.get("tall", 0.0)), 0.13, k)
 					how.unbow = 0.42 * k
-					how.short = lerpf(float(how.get("short", 1.0)), 0.45, k)
+					how.short = lerpf(float(how.get("short", 1.0)), 0.68, k)
 					how.stay = lerpf(0.10, -0.20, k)
 					how.steps = [Vector2(-0.38, -0.17), Vector2(-0.52, -0.31)]
 				_rows = _first.duplicate()
@@ -631,7 +631,7 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 	for t in times:
 		var p := Clip.pose(_film(clampf(_when(t), _t[0], _t[_t.size() - 1])))
 		# Low balls are played low from the step on, and he comes up after it.
-		_shift(p, body - Vector3(0, minf(body.y, 0.0) * 0.85 * smoothstep(0.04, 0.38, t) * (0.0 if how.film == "slog_sweep" else 1.0), 0), true)
+		_shift(p, body - Vector3(0, minf(body.y, 0.0) * 0.85 * smoothstep(0.10, 0.85, t) * (0.0 if how.film == "slog_sweep" else 1.0), 0), true)
 		if t > 0.0 and how.has("still"):
 			# The weight is over the front foot and stays there. Only the arms go on.
 			var gone := shots[_mid()].hips - p.hips if shots.size() > _mid() else Vector3()

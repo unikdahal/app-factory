@@ -78,6 +78,11 @@ func _one(path: String, who: String) -> void:
 				shapes.append(d)
 		if not only.is_empty() and part.name != only:
 			continue
+		var whole := a.duplicate()                            # the light body is cut from all of it
+		if part.name == "skin" and not shapes.is_empty():
+			_face(a, shapes, part.shapes, who)
+			shapes = []
+			m = ArrayMesh.new()
 		var flags := 0
 		if part.name == "cloth":
 			# Where each point of the cloth lies on a person who stands still: folds are drawn there (see cloth.gdshader).
@@ -100,8 +105,69 @@ func _one(path: String, who: String) -> void:
 		ResourceSaver.save(m, "res://look/people/%s_%s.res" % [who, part.name], ResourceSaver.FLAG_COMPRESS)
 		a[Mesh.ARRAY_CUSTOM0] = null
 		if not lods.is_empty() and part.name != "eyes":
-			_far(a, lods.values()[{"skin": 0, "cloth": 0, "hair": 1}[part.name]], who, part.name)
+			whole[Mesh.ARRAY_CUSTOM0] = null
+			_far(whole, lods.values()[{"skin": 0, "cloth": 0, "hair": 1}[part.name]], who, part.name)
 	print("%s: %d parts, %d bytes left" % [who, head.parts.size(), b.size() - at[0]])
+
+
+## Only the face moves when he speaks. So only the face carries the ten shapes, and the rest of the skin is a plain mesh.
+func _face(a: Array, shapes: Array, names: Array, who: String) -> void:
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var moves := PackedByteArray()
+	moves.resize(v.size())
+	for d: Array in shapes:
+		var w: PackedVector3Array = d[0]
+		for i in v.size():
+			if v[i].distance_squared_to(w[i]) > 1.2e-7:             # a third of a millimetre
+				moves[i] = 1
+	var face := PackedInt32Array()
+	var other := PackedInt32Array()
+	var index: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	for t in range(0, index.size(), 3):
+		(face if moves[index[t]] + moves[index[t + 1]] + moves[index[t + 2]] > 0 else other).append_array(index.slice(t, t + 3))
+	var place := {}
+	var order := PackedInt32Array()
+	var idx := PackedInt32Array()
+	for i in face:
+		if not place.has(i):
+			place[i] = order.size()
+			order.append(i)
+		idx.append(place[i])
+	var pick := func(from: Array) -> Array:
+		var b := []
+		b.resize(from.size())
+		for k in from.size():
+			if from[k] == null or k == Mesh.ARRAY_INDEX and from.size() == Mesh.ARRAY_MAX:
+				continue
+			var each: int = from[k].size() / v.size()
+			var out: Variant = from[k].duplicate()
+			out.resize(order.size() * each)
+			for i in order.size():
+				for q in each:
+					out[i * each + q] = from[k][order[i] * each + q]
+			b[k] = out
+		return b
+	var f: Array = pick.call(a)
+	f[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+	for s: String in names:
+		m.add_blend_shape(s)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, f, shapes.map(func(d: Array) -> Array: return pick.call(d)))
+	ResourceSaver.save(m, "res://look/people/%s_face.res" % who, ResourceSaver.FLAG_COMPRESS)
+	# What is left loses the points that only the face has used.
+	place.clear()
+	order.clear()
+	idx.clear()
+	for i in other:
+		if not place.has(i):
+			place[i] = order.size()
+			order.append(i)
+		idx.append(place[i])
+	var g: Array = pick.call(a)
+	for k in g.size():
+		a[k] = g[k]
+	a[Mesh.ARRAY_INDEX] = idx
 
 
 func _v3(f: PackedFloat32Array) -> PackedVector3Array:

@@ -15,7 +15,7 @@ const FINGERS := ["thumb", "index", "middle", "ring", "pinky"]
 ## All people are made at their natural size, then drawn a little larger, so that legs and poses fit.
 const GROW := 1.03
 ## Hair that is not black, in linear light.
-const HAIR := {"coach": Vector3(0.150, 0.145, 0.140), "father": Vector3(0.030, 0.027, 0.025), "mother": Vector3(0.022, 0.016, 0.014), "uncle": Vector3(0.024, 0.021, 0.019)}
+const HAIR := {"bablu": Vector3(0.020, 0.012, 0.008), "neel": Vector3(0.026, 0.015, 0.009), "girl": Vector3(0.022, 0.013, 0.009), "sister": Vector3(0.020, 0.012, 0.008), "sunny": Vector3(0.017, 0.011, 0.008), "grandpa": Vector3(0.42, 0.41, 0.40), "tailor": Vector3(0.070, 0.066, 0.062), "coach": Vector3(0.150, 0.145, 0.140), "father": Vector3(0.030, 0.027, 0.025), "mother": Vector3(0.022, 0.016, 0.014), "uncle": Vector3(0.024, 0.021, 0.019)}
 ## An open hand at rest: how far the thumb comes over, then three joints for thumb, index, middle, ring and small finger.
 const REST := [0.10, 0.05, 0.12, 0.12, 0.14, 0.24, 0.16, 0.19, 0.30, 0.20, 0.23, 0.34, 0.22, 0.27, 0.36, 0.24]
 ## Where the middle of the handle lies in the hand: from the wrist toward the fingers, and out of the palm.
@@ -119,6 +119,8 @@ func setup(name_: String, with_shadow := true, near := true) -> Rig:
 	var far := path + ("" if near else "far_")
 	set_process(near)
 	_part("skin", skin_mesh if near else load(far + "skin.res"), material)
+	if near and ResourceLoader.exists(path + "face.res"):
+		_part("face", load(path + "face.res"), material)
 	var cloth := Looks.shader("cloth")
 	cloth.set_shader_parameter("colours", tex.call("cloth_c"))
 	cloth.set_shader_parameter("bumps", tex.call("cloth_n"))
@@ -133,7 +135,7 @@ func setup(name_: String, with_shadow := true, near := true) -> Rig:
 	_eye = eye
 	var hair := Looks.shader("hair")
 	hair.set_shader_parameter("strands", load("res://look/people/hair_c.png"))
-	hair.set_shader_parameter("colour", HAIR.get(who, Vector3(0.012, 0.009, 0.008)))
+	hair.set_shader_parameter("colour", HAIR.get(who, Vector3(0.016, 0.011, 0.009)))
 	_part("hair", load(far + "hair.res"), hair)
 	if near:
 		_lashes(path)
@@ -146,9 +148,57 @@ func setup(name_: String, with_shadow := true, near := true) -> Rig:
 		spot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(spot)
 		_spots.append(spot)
+	_cloth = cloth
+	if near:
+		_wears()
 	if with_shadow:
 		shadow = _part("shade", load(path + "shade.res"), Looks.shadow_material())
 	return self
+
+
+var _cloth: ShaderMaterial
+
+
+## Sand on him: the front after he threw himself at a ball, the legs from ball to ball. And sweat.
+func dirty(front: float, legs: float, sweat: float) -> void:
+	_cloth.set_shader_parameter("dusty", Vector2(front, legs))
+	material.set_shader_parameter("wet", sweat)
+
+
+## One small thing that belongs to nobody else: [bone, colour, half its width, thickness, shift]
+const OWN := {
+	"you": [10, Color("#B3322B"), 0.0290, 0.0022, Vector3(0, 0, 0)],
+	"coach": [7, Color("#3A3F46"), 0.0330, 0.0050, Vector3(0, 0, 0)],
+	"father": [7, Color("#8A7440"), 0.0320, 0.0040, Vector3(0, 0, 0)],
+	"girl": [7, Color("#F2B63C"), 0.0265, 0.0026, Vector3(0, 0, 0)],
+	"mother": [10, Color("#D9A93B"), 0.0285, 0.0030, Vector3(0, 0, 0)],
+	"bablu": [7, Color("#2C6E63"), 0.0310, 0.0026, Vector3(0, 0, 0)],
+}
+
+
+func _wears() -> void:
+	if not OWN.has(who):
+		return
+	var o: Array = OWN[who]
+	var m := TorusMesh.new()
+	m.inner_radius = float(o[2])
+	m.outer_radius = float(o[2]) + float(o[3]) * 2.0
+	m.rings = 18
+	m.ring_segments = 6
+	var at := BoneAttachment3D.new()
+	skeleton.add_child(at)
+	at.bone_idx = int(o[0])
+	var part := MeshInstance3D.new()
+	part.mesh = m
+	var mat := Things.material()
+	mat.set_shader_parameter("colour", Vector3(o[1].r, o[1].g, o[1].b))
+	part.material_override = mat
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Round the wrist, across the forearm.
+	var i := int(o[0])
+	var way := (rest[i] - rest[i - 1]).normalized()
+	part.transform = Transform3D(Basis(Quaternion(Vector3.UP, way)) * Basis().scaled(Vector3(1.0, 1.6, 0.82)), -way * 0.016)
+	at.add_child(part)
 
 
 func _lashes(path: String) -> void:
@@ -254,7 +304,7 @@ func _process(dt: float) -> void:
 		var next := to if k == "blink" else move_toward(now, to, dt * (9.0 if talk else 5.0))
 		if next != now or not _shapes.has(k):
 			_shapes[k] = next
-			for part: String in ["skin", "lashes"]:
+			for part: String in ["face", "lashes"]:
 				var m: MeshInstance3D = parts[part]
 				var i := m.find_blend_shape_by_name(k)
 				if i >= 0:
@@ -374,13 +424,39 @@ var _turn_ms := -1.0
 func apply(p: Pose) -> void:
 	careful = false
 	var q := soften(p)
-	if plants or speech != null:
+	if plants or speech != null or MANNER.has(who):
 		q = q.copy()
+	_manner(q)
 	if speech != null:
 		_speaks(q)
 	if plants:
 		plant(q)
 	apply_now(q)
+
+
+## Nobody holds himself like somebody else: [bend of the back, chin up, how much the weight goes to and fro, how fast, turn of the shoulders]
+const MANNER := {
+	"bablu": [0.00, 0.02, 0.050, 1.9, 0.06], "rafi": [-0.05, 0.14, 0.012, 0.6, -0.05], "neel": [-0.07, 0.06, 0.006, 0.8, 0.0], "boy": [0.09, -0.12, 0.014, 1.1, 0.05],
+	"sunny": [0.04, 0.0, 0.034, 0.7, 0.0], "small": [-0.02, 0.12, 0.040, 2.4, 0.0], "girl": [-0.03, 0.05, 0.022, 1.5, -0.08], "sister": [-0.02, 0.08, 0.030, 2.0, 0.0],
+	"mother": [0.03, 0.0, 0.016, 1.0, 0.04], "father": [0.13, -0.08, 0.010, 0.5, 0.0], "coach": [0.12, 0.02, 0.008, 0.45, 0.03], "uncle": [-0.10, 0.04, 0.020, 0.6, 0.05],
+	"grandpa": [0.22, 0.0, 0.010, 0.4, 0.0], "tailor": [0.12, 0.0, 0.010, 0.5, 0.0],
+}
+
+
+func _manner(q: Pose) -> void:
+	if not MANNER.has(who):
+		return
+	# Whoever runs, dives or crouches has no time for manners.
+	var calm := smoothstep(0.80, 0.85, q.hips.y) * (1.0 - smoothstep(0.35, 0.60, absf(q.chest_turn.x)))
+	if calm <= 0.0:
+		return
+	var m: Array = MANNER[who]
+	var t := Clock.ms() / 1000.0 * float(m[3]) + who.length()
+	var far := q.look.length()
+	q.chest_turn += Vector3(float(m[0]), float(m[4]), float(m[2]) * 0.6 * sin(t)) * calm
+	q.hips.x += float(m[2]) * 0.35 * sin(t) * calm
+	q.hips.z -= float(m[0]) * 0.10 * calm
+	q.look.y += (float(m[1]) - 0.0) * far * 0.5 * calm
 
 
 ## The poses are made for somebody of the hero's size. Small and tall people reach as far as their own arms go.

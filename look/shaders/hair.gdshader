@@ -27,7 +27,7 @@ void fragment() {
 	float a = dot(normalize(way + n * (0.10 + 0.22 * (strand - 0.5))), h);
 	float b = dot(normalize(way - n * (0.16 + 0.22 * (strand - 0.5))), h);
 	float shade = smoothstep(-0.25, 0.4, d) * sun * root;
-	o += SUN_LIGHT * shade * (pow(max(1.0 - a * a, 0.0), 60.0) * 0.0035 + pow(max(1.0 - b * b, 0.0), 18.0) * c * 1.3);
+	o += SUN_LIGHT * shade * (pow(max(1.0 - a * a, 0.0), 60.0) * 0.0085 + pow(max(1.0 - b * b, 0.0), 18.0) * c * 2.1);
 	o += around(n) * pow(1.0 - abs(dot(n, v)), 3.0) * 0.006 * root;
 	ALBEDO = to_screen(air(o, length(VERTEX)));
 	ALPHA = t.a;
