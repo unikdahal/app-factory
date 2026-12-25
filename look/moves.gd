@@ -849,8 +849,8 @@ static func salute(kind: int, t: float) -> Pose:
 			p.chest_turn += Vector3(0.08 * beat, 0.14 * up, 0)
 			p.hips.y -= 0.03 * maxf(0.0, -beat)
 		2:
-			p.bat_at = low.lerp(Vector3(-0.24, 1.18, 0.26), up)
-			p.bat_down = low_way.lerp(Vector3(-0.06, 0.72, -0.70), up).normalized()
+			p.bat_at = low.lerp(Vector3(-0.25, 1.26, 0.27), up) + Vector3(-0.05, 0, 0.14) * sin(PI * up)
+			p.bat_down = (low_way.lerp(Vector3(-0.06, 0.72, -0.70), up) + Vector3(0.10, 0.0, 0.75) * sin(PI * up)).normalized()      # up in front of him, then back on the shoulder
 			p.elbow_r = Vector3(-0.8, -0.6, -0.1)
 			p.hand_l = Vector3(0.27, 0.84, 0.05)
 			p.elbow_l = Vector3(0.8, 0.0, -0.8)

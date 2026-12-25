@@ -5,9 +5,9 @@ extends SceneTree
 ## godot --headless --fixed-fps 60 --path . -s tests/glitch.gd -- balls=120 [hand=-1] [seed=5] [verbose]
 ## each=all plays every shot of the book three times, with its replay. each=pull,cut only these.
 
-const LIMIT := {"slide": 0.035, "under": 0.030, "hand off": 0.020, "bat in body": 0.035, "bat in ground": 0.03, "arm in body": 0.035, "wrist": 0.35, "pop": 11.0, "knee pop": 11.0, "stretch": 0.025}
+const LIMIT := {"slide": 0.035, "under": 0.030, "hand off": 0.020, "bat in body": 0.015, "bat in ground": 0.03, "arm in body": 0.035, "wrist": 0.35, "pop": 11.0, "knee pop": 11.0, "stretch": 0.025}
 ## What nobody could overlook.
-const BAD := {"slide": 0.30, "under": 0.09, "hand off": 0.13, "bat in body": 0.14, "bat in ground": 0.10, "arm in body": 0.155, "pop": 34.0, "knee pop": 34.0, "stretch": 0.16}
+const BAD := {"slide": 0.30, "under": 0.09, "hand off": 0.13, "bat in body": 0.09, "bat in ground": 0.10, "arm in body": 0.155, "pop": 34.0, "knee pop": 34.0, "stretch": 0.16}
 var bad := {}
 var sum := {}
 var worst := {}
@@ -103,9 +103,14 @@ func look(r: Rig, who: String, phase: String, dt: float) -> void:
 			continue
 		var h := (r.transform * r.holds(s))
 		tell("hand off", who, phase, to_line(h, top + up * 0.10, top - up * 0.36))
+	# The blade against the body as it is drawn: a box against the balls that fill him.
+	if who == "batter":
+		var d := Solid.deepest(Solid.body(r), stick.transform)
+		if d[0] > 0.0:
+			tell("bat in body", who + " " + ["leg", "body", "arm", "head"][Solid.BALLS[d[3]][5]], phase, d[0])
 	# The blade against legs, body and head.
 	var parts := [[11, 12, 0.070, "thigh"], [14, 15, 0.070, "thigh"], [12, 13, 0.050, "shin"], [15, 16, 0.050, "shin"], [1, 3, 0.115, "body"], [4, 4, 0.085, "head"]]
-	for p: Array in parts:
+	for p: Array in parts if who != "batter" else []:
 		var a: Vector3 = at.call(p[0])
 		var b: Vector3 = at.call(p[1])
 		if p[3] == "head":

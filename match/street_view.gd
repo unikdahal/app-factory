@@ -604,6 +604,8 @@ func _present(q: Pose) -> void:
 	batter_shown = q
 	batter.on_bat = true
 	batter.apply_now(q)
+	if _keep_apart(batter, q):
+		batter.apply_now(q)
 	batter.on_bat = false
 	var y := -q.bat_down.normalized()
 	var z := q.bat_face - y * q.bat_face.dot(y)
@@ -886,15 +888,24 @@ func pose_runner(r: Rig, stick: MeshInstance3D, p: Pose) -> void:
 		down = flat.normalized() * sqrt(1.0 - steep * steep) + Vector3(0, steep, 0)
 	_carry(r, p, down)
 	r.apply_now(p)
+	p.bat_at = _to_hand(r, p.bat_at, down)
+	if r == batter:
+		p.bat_down = down
+		if _keep_apart(r, p):
+			down = p.bat_down.normalized()
+			r.apply_now(p)
+			p.bat_at = _to_hand(r, p.bat_at, down)
 	var y := -down
 	var z := (p.bat_face - y * p.bat_face.dot(y)).normalized()
-	# If the arm was too short for this moment, the bat comes to the hand and not the other way round.
 	var top := p.bat_at
-	var held_ := r.holds(1)
-	var off := held_ - (top - y * clampf((top - held_).dot(y), -0.10, 0.36))
-	if off.length() > 0.010:
-		top += off * (1.0 - 0.010 / off.length())
 	stick.transform = Transform3D(Basis(y.cross(z), y, z), top + y * 0.055)
+
+
+## If the arm was too short for this moment, the bat comes to the hand and not the other way round.
+func _to_hand(r: Rig, top: Vector3, down: Vector3) -> Vector3:
+	var held_ := r.holds(1)
+	var off := held_ - (top + down * clampf((held_ - top).dot(down), -0.10, 0.36))
+	return top + off * (1.0 - 0.010 / off.length()) if off.length() > 0.010 else top
 
 
 ## A bat that is carried goes round him, not through him.
@@ -917,6 +928,56 @@ func _past_trunk(r: Rig, p: Pose, down: Vector3) -> void:
 	push = Vector3(r.steady("ox", push.x, 5.0), r.steady("oy", push.y, 5.0), r.steady("oz", push.z, 5.0))
 	p.bat_at += push
 	p.hand_r += push
+
+
+var _apart := Vector3()               # how far the bat goes aside so that it doesn't touch him
+var _apart_ms := 0.0
+var _tip_was := Vector3()
+var _leg_apart := Vector3()
+var _leg_side := "foot_l"
+
+
+## Movements are made so that the bat never goes through him. Between two of them, and with a ball no movement was made for, it could still
+## happen: then the blade goes round him, softly, and comes back softly. True if the pose has changed.
+func _keep_apart(r: Rig, p: Pose) -> bool:
+	var now := Clock.ms()
+	var dt := (now - _apart_ms) / 1000.0
+	_apart_ms = now
+	var new_ := dt < 0.0 or dt > 0.3 or Engine.get_process_frames() <= Rig.hard_until
+	var tip := p.bat_at + p.bat_down.normalized() * 0.6
+	var quick := 3.0 if new_ else maxf(6.0, 0.45 * tip.distance_to(_tip_was) / maxf(dt, 0.004))      # a bat that flies may also turn aside fast
+	_tip_was = tip
+	var balls := Solid.body(r)
+	var was := Vector3() if new_ else _apart * exp(-dt * 6.0)
+	var far := 0.55
+	var at := p.bat_at
+	var sum := was
+	var own := false
+	for again in 9:
+		var d := Solid.deepest(balls, Solid.frame(at + sum, p.bat_down, p.bat_face), 0.004)
+		if d[0] <= 0.0005:
+			break
+		sum += (d[1] as Vector3) * float(d[0]) * (1.0 if again < 3 else 1.25)
+		far = d[2]
+		own = int(Solid.BALLS[d[3]][5]) == 2
+	if not new_:
+		sum = was + (sum - was).limit_length(quick * dt)
+	_apart = sum.limit_length(0.26)
+	# A leg that is still on its way gives way itself: it lands on the side of the bat where it is.
+	var left := Solid.deepest(balls, Solid.frame(at + _apart, p.bat_down, p.bat_face), 0.004, 1)
+	_leg_apart = Vector3() if new_ else _leg_apart * exp(-dt * 5.0)
+	if left[0] > 0.004:
+		_leg_side = "foot_l" if int(Solid.BALLS[left[3]][0]) in [11, 12, 13] else "foot_r"
+		_leg_apart = (_leg_apart - (left[1] as Vector3) * Vector3(1, 0, 1) * float(left[0]) * 1.2).limit_length(0.12)
+	var moved := _leg_apart.length() > 0.002
+	if moved:
+		p.set(_leg_side, (p.get(_leg_side) as Vector3) + _leg_apart)
+		p.hips += _leg_apart * 0.5
+	if _apart.length() < 0.0008:
+		_apart = Vector3()
+		return moved
+	Solid.aside(p, _apart, maxf(far, 0.3), 0.45 if not own else 1.0)       # his own arm goes along with the hand: only the wrist helps
+	return true
 
 
 var spin := 0.0                       # turns a metre, plus to the off side

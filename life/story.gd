@@ -519,7 +519,8 @@ func _finish() -> void:
 	if _skipping or Clock.fixed or DisplayServer.get_name() == "headless":
 		done.emit()
 		return
-	# The place goes on for a breath after the last word.
+	# The place goes on for a breath after the last word, and it gets dark.
+	_black_to = 1.0
 	var which := _scene
 	get_tree().create_timer(0.6).timeout.connect(func() -> void:
 		if _ended and _scene == which:

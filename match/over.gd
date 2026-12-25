@@ -53,7 +53,6 @@ var _walks := -1                          # the friend who has been sent to anot
 var _back := -1.0                         # the ball comes back to the bowler through the air
 var log_: Array = []                     # the last 60 balls, for the test page
 var frames := PackedFloat32Array()
-var mine: MyOver                          # you bowl, somebody else bats
 var driver: Callable                      # a computer player, for pictures and walks
 
 var _ball := {}
@@ -151,9 +150,6 @@ func _take_places() -> void:
 
 func start_over(seed_value: int) -> void:
 	field = Career.field_of(plan) if not plan.is_empty() and not opening else BallRule.FIELD_STREET.duplicate(true)
-	if mine != null:
-		field = BallRule.FIELD_SEVEN.duplicate(true)
-		mine.balls.clear()
 	field = field.slice(0, view.fielders.size())
 	wides = 0
 	_hits = []
@@ -177,8 +173,6 @@ func start_over(seed_value: int) -> void:
 	heat = 0.0
 	hud.board(self)
 	next_ball(true)
-	if mine != null:
-		_settle_camera()
 
 
 ## After a break the ball that was in the air is bowled again. Nothing is counted twice.
@@ -253,8 +247,6 @@ func _learns() -> void:
 
 
 func _score() -> void:
-	if mine != null:
-		return
 	if drill.kind == "lesson":
 		_learns()
 		return
@@ -342,8 +334,6 @@ func outs() -> int:
 
 ## A match ends early when the runs are there or nobody is left to bat.
 func finished() -> bool:
-	if mine != null and outs() >= MyOver.OUTS:
-		return true
 	if results.size() >= needed():
 		return true
 	return not plan.is_empty() and not opening and (total() >= int(plan.need) or outs() >= int(plan.outs))
@@ -385,10 +375,7 @@ func next_ball(first := false) -> void:
 		g.soft *= 1.08
 		g.soft_big *= 1.08
 	_ground = g
-	if mine != null:
-		_ground = mine.ground()
-		_ball = mine.plan(Dice.mix(_seed, n + 100 * wides))
-	elif opening:
+	if opening:
 		g.flight_ms = 1450.0
 		g.ease = 1.9
 		_ball = BallRule.make(g, BallRule.Kind.STRAIGHT, BallRule.Length.FULL, 0.35, false, Dice.mix(_seed, n))
@@ -533,12 +520,6 @@ func _t(now: float) -> float:
 func touch(kind: int, at_ms: float, p: Vector2) -> void:
 	if paused or (kind == 0 and hud.is_button(p * hud.size.x / maxf(1.0, DisplayServer.window_get_size().x))):
 		return
-	if mine != null and state in [State.WAIT, State.RUN_UP, State.FLIGHT]:
-		mine.touch(kind, at_ms, p)
-		return
-	if mine != null and state == State.AFTER and kind == 0 and mine.catch_in() < 9.0:
-		mine.tap_catch(at_ms)
-		return
 	if state == State.CUT:
 		return
 	if state == State.REPLAY and not look.is_empty():
@@ -649,7 +630,7 @@ func _rel(at_ms: float) -> float:
 ## The very first ball waits in the air until you flick. The next three only slow down before the bat. After that you know how it goes.
 func _teach(now: float, dt: float) -> void:
 	waits = false
-	if _swing or mine != null or driver.is_valid() or not aid or not (opening or balls_ever < 4):
+	if _swing or driver.is_valid() or not aid or not (opening or balls_ever < 4):
 		return
 	var over_: float = _t(now) * 1000.0 - (_ball["flight"] * 1000.0 - BallRule.LEAD_MS + fit.used())
 	if opening:
@@ -868,9 +849,7 @@ func _process(real_dt: float) -> void:
 				_punch(dt)
 				return
 			hud.count_in = ceili((_ready_in - _since()) / 0.7) if _ready_in > 0.0 else 0
-			if mine != null:
-				mine.by_itself()
-			if (mine == null or mine.goes) and _since() > maxf(0.30 if _first_look or _early_was else TURNS + 0.06, maxf(_ready_in, maxf(_hears, 1.0 if _back >= 0.0 else 0.0))):
+			if _since() > maxf(0.30 if _first_look or _early_was else TURNS + 0.06, maxf(_ready_in, maxf(_hears, 1.0 if _back >= 0.0 else 0.0))):
 				hud.count_in = 0
 				_hears = 0.0
 				view.bowler.hushes()
@@ -887,14 +866,7 @@ func _process(real_dt: float) -> void:
 			_ball_in_hand()
 			_clap_along(t)
 			_go_home(dt)
-			if t >= 0.0 and not (mine != null and mine.still(t)):
-				if mine != null:
-					_ball = mine.lets_go()
-					view.spin = float(_ball.get("turn", 0.0)) * view.hand
-					_late_name = ""
-					_late_a = 0.0
-					_late_b = 0.0
-					_waits_for(_asks_for(), _ball["bounce_at"], float(_ball["flight"]) - 0.05)
+			if t >= 0.0:
 				# From here on the thumb belongs to the shot.
 				thumb.down_pos = thumb.pos
 				thumb.begin()
@@ -921,8 +893,6 @@ func _process(real_dt: float) -> void:
 			_held += dt * 1000.0 * _slow_down(_t(now))
 			if state == State.FLIGHT:
 				_teach(now, dt)
-				if mine != null:
-					mine.batter(now)
 			_play(_t(now), now, dt)
 		State.DONE:
 			_idle_people(dt)
@@ -1232,8 +1202,6 @@ func _past_the_bat(t: float) -> void:
 
 func _after_bat(t: float, dt: float) -> void:
 	var s := t - _contact
-	if mine != null:
-		mine.judge_catch(s)
 	view.show_mark(Vector3(), 0, 0)
 	if _result.out == BallRule.Out.CAUGHT_BEHIND:
 		_behind_the_stumps(s, dt)
@@ -1465,11 +1433,6 @@ func _event(e: Array, p: Vector3) -> void:
 			elif _heard.size() < 14:
 				sounds.play_at("ground", p, -6.0)
 				view.puff(Vector3(p.x, 0.06, p.z), 0.6)
-		"four" when mine != null:
-			sounds.play("ground", -6.0)
-		"six" when mine != null:
-			sounds.play("whistle", -9.0)
-			_lands_on()
 		"four":
 			sounds.play("drum_four", -4.0)
 			sounds.play("cheer", -4.0)
@@ -1509,10 +1472,10 @@ func _say_result() -> void:
 	hud.offer_run(-1.0)
 	_warm_up()
 	hud.result(self, _result)
-	if mine == null and _result.out == BallRule.Out.NO and (_result.four or _result.six):
+	if _result.out == BallRule.Out.NO and (_result.four or _result.six):
 		_roofs_until = _seen_ms + 2600.0
 	var good: bool = _result.contact in [BallRule.Contact.PERFECT, BallRule.Contact.GOOD] and _result.suit > 0.40
-	if mine == null and _result.out == BallRule.Out.NO and (good and _result.runs > 0 or _result.contact == BallRule.Contact.BLOCKED):
+	if _result.out == BallRule.Out.NO and (good and _result.runs > 0 or _result.contact == BallRule.Contact.BLOCKED):
 		shot_played.emit(_result.shot)
 	if _result.out == BallRule.Out.RUN_OUT:
 		sounds.play("stumps", -3.0)
@@ -1528,15 +1491,6 @@ func _say_result() -> void:
 		_tell("run")
 	if _result.contact == BallRule.Contact.PERFECT and _result.out == BallRule.Out.NO:
 		_tell("perfect")
-	if mine != null:
-		if _result.out != BallRule.Out.NO:
-			sounds.play("big_cheer", -3.0)
-			sounds.play("clap_big", -3.0)
-		elif _result.four or _result.six:
-			sounds.play("aww", -4.0)
-		elif _result.runs == 0:
-			sounds.play("clap", -8.0)
-		return
 	if _result.out != BallRule.Out.NO:
 		sounds.play("aww", -3.0)
 	elif _result.runs > 0 and not _result.four and not _result.six:
@@ -1545,8 +1499,6 @@ func _say_result() -> void:
 
 ## Good balls bring the street behind you. It claps along, and when it is all yours, everything is a little easier.
 func _warm_up() -> void:
-	if mine != null:
-		return
 	var was := heat
 	if _result.out != BallRule.Out.NO:
 		heat = 0.0
@@ -1593,7 +1545,7 @@ var _heart_no := -1
 
 ## A soft drum in the last six balls, faster from ball to ball.
 func _drum() -> void:
-	if plan.is_empty() or opening or paused or mine != null:
+	if plan.is_empty() or opening or paused:
 		return
 	var left := needed() - results.size()
 	if left > 6 or finished():
@@ -1623,7 +1575,7 @@ func _clap_along(t: float) -> void:
 func _finish_ball() -> void:
 	var r := _result
 	var n := _path.size()
-	if r.get("wide", false) and (mine != null or not plan.is_empty()) and not opening:
+	if r.get("wide", false) and not plan.is_empty() and not opening:
 		# One run, and the ball does not count.
 		wides += 1
 		balls_ever += 1
@@ -1651,13 +1603,6 @@ func _finish_ball() -> void:
 			var stood := view.fielders[_walks].position
 			_take_places()
 			_walk_from = stood
-	if mine != null:
-		hud.board(self)
-		_wants_replay = _film_this
-		hud.offer_run(-1.0)
-		_cut = 0.0
-		_go(State.CUT)
-		return
 	view.batter.dirty(0.0, minf(0.55, results.size() * 0.035), minf(0.5, maxf(0.0, results.size() - 6) * 0.045))
 	# Where he stood, the sand shows it.
 	var shown := view.batter.shown()
@@ -2140,7 +2085,37 @@ func _lets_go(s: float, joy := true) -> void:
 		var back := r.to_local(Vector3(0.1, 0.35, BallRule.STUMPS_Z))
 		var down := Vector3(0, -0.4, 2.0).rotated(Vector3.UP, a)
 		p.look = back.lerp(down, smoothstep(0.75, 1.25, u))
+	bow(p, a, u, _result.get("shot", ""), view.hand)
 	view.pose_runner(r, view.bat, p)
+
+
+const EASE_BOW := 0.62
+## Which way the bat takes down from the end of a shot, so that it doesn't go through him: [right, up, ahead] for a right-hander and for a
+## left-hander. Tried out for every shot with look/make/bow.gd.
+const BOWS := {
+	"glance": [Vector3(-1, 0, 0), Vector3(0, 0, 0.01)],
+	"straight_drive": [Vector3(0.7, 0, 0.7), Vector3(0.7, 0, -0.7)],
+	"cover_drive": [Vector3(0.7, 0, 0.7), Vector3(1, 0, 0)],
+	"square_drive": [Vector3(1, 0, 0), Vector3(0.7, 0, 0.7)],
+	"pull": [Vector3(0.7, 0, -0.7), Vector3(-1.4, 0, 1.4)],
+	"lofted_straight": [Vector3(0, 0, 1), Vector3(0.7, 0, -0.7)],
+	"lofted_on": [Vector3(0.7, 0, 0.7), Vector3(0, 0, 1)],
+	"inside_out": [Vector3(0.7, 0, 0.7), Vector3(1, 0, 0)],
+	"hook": [Vector3(1.5, 1, -1), Vector3(1.5, 1, -1)],
+}
+
+
+## The bat comes down round him, in a bow. `a` is where he turns to, `u` the time since the shot was over.
+static func bow(p: Pose, a: float, u: float, shot: String, hand: float, way := Vector3()) -> void:
+	var k := pow(sin(PI * clampf(u / EASE_BOW, 0.0, 1.0)), 2.0)
+	if k <= 0.001:
+		return
+	var w: Vector3 = way if way != Vector3() else BOWS.get(shot, [Vector3(0, 0, 1), Vector3(0, 0, 1)])[0 if hand > 0.0 else 1]
+	w = Basis(Vector3.UP, a) * Vector3(-w.x, w.y, w.z)
+	var by := (w * 0.20 + Vector3(0, 0.04, 0)) * k
+	p.bat_at += by
+	p.hand_r += by
+	p.bat_down = (p.bat_down.normalized() + w * 1.5 * k).normalized()
 
 
 var _ease_at := 0.0
@@ -2150,7 +2125,7 @@ var _let_from := Vector3()
 
 ## After a six, or a four that was hit perfectly, one looks at him and no longer at the ball. For a second it is about the boy.
 func _his_moment(t: float) -> bool:
-	return mine == null and state == State.AFTER and _said and not calm and not _early_tap and not _film_this and (_result.six or (_result.four and _last_perfect) or _result.out in [BallRule.Out.CAUGHT, BallRule.Out.BOWLED, BallRule.Out.LEG, BallRule.Out.RUN_OUT, BallRule.Out.OVER_ROOF]) and not opening and t - _said_at > 0.62
+	return state == State.AFTER and _said and not calm and not _early_tap and not _film_this and (_result.six or (_result.four and _last_perfect) or _result.out in [BallRule.Out.CAUGHT, BallRule.Out.BOWLED, BallRule.Out.LEG, BallRule.Out.RUN_OUT, BallRule.Out.OVER_ROOF]) and not opening and t - _said_at > 0.62
 
 
 func _show_him(u: float, dt: float) -> void:
@@ -2200,7 +2175,7 @@ func _idle_people(_dt: float) -> void:
 				continue
 		r.position = _fielder_at[i]
 		# While the bowler runs he walks in, two steps. When the ball leaves the hand he is light on his feet.
-		if mine == null and not opening and state in [State.WAIT, State.RUN_UP]:
+		if not opening and state in [State.WAIT, State.RUN_UP]:
 			var tt := _t(_seen_ms) if state == State.RUN_UP else -9.0
 			var comes := smoothstep(-1.25, -0.25, tt)
 			var in_ := -_fielder_at[i].normalized()
@@ -2598,8 +2573,6 @@ func _last_ball() -> bool:
 
 
 func _home_eye() -> Array:
-	if mine != null and not mine._turned:
-		return mine.eye(_t(_seen_ms) if state in [State.RUN_UP, State.FLIGHT, State.AFTER] else -9.0)
 	var near := 1.0 if not _last_ball() else 0.92          # the last ball: a little nearer
 	return [Vector3(0.24 * view.hand, 2.02, 6.95), Vector3(-0.32 * view.hand, 0.52, -5.2), 30.4 * near]
 
@@ -2648,8 +2621,6 @@ func _glide(at: Vector3, look: Vector3, fov: float, time: float, look_time: floa
 
 ## No cut while the ball is alive: the eye rises, turns with the ball and comes back for the end of a run.
 func _follow(ball: Vector3, s: float, dt: float) -> void:
-	if mine != null and mine.follows(ball, s, dt):
-		return
 	var loose: bool = _result.gather_at < 0.0 or s < float(_result.gather_at) + 0.05
 	_keep_in(ball, loose and s > 0.02 and not _heard.has("gone"), dt)
 	var home := _home_eye()
@@ -2997,8 +2968,6 @@ func _slow_down(t: float) -> float:
 
 ## While the ball is still out there, one more can be tried. The button shows how likely it is, and that changes every moment.
 func _offer_run(t: float) -> void:
-	if mine != null:
-		return
 	var s := t - _contact
 	var c := -1.0
 	if _called and not can_call_back() and _called_at > 0.0:

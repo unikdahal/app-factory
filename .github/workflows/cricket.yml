@@ -46,7 +46,7 @@ jobs:
           for o in 0 1 "1 rough"; do timeout 600 godot --headless --fixed-fps 30 --path . -s tests/story.gd -- what=life option=$o > story.log 2>&1 || { tail -40 story.log; echo "::error title=Story::$(grep -m3 -E 'NEVER|STUCK|ERRORS|NOBODY|  ' story.log | tr '\n' ' ' | head -c 600)"; exit 1; }; grep -E '^(MATCHES|BALLS|ROUGH|STORY)' story.log; done
 
   people:
-    name: People, bowling, sound
+    name: People and sound
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -57,8 +57,6 @@ jobs:
           key: engine-ubuntu-latest-${{ hashFiles('tools/versions.txt') }}
       - run: tools/ci_godot.sh
       - run: godot --headless --path . --import > /dev/null 2>&1 || true
-      - name: You bowl and catch, whole overs with a real thumb
-        run: timeout 600 godot --headless --fixed-fps 60 --path . -s tests/mine.gd -- overs=8 2>&1 | grep -E 'MINE|::error|SCRIPT' ; exit ${PIPESTATUS[0]}
       - name: Whoever calls something in a match is there, and moves
         run: timeout 600 godot --headless --fixed-fps 30 --path . -s tests/beats.gd 2>&1 | grep -E 'WRONG|BEATS|::error|SCRIPT' ; exit ${PIPESTATUS[0]}
       - name: Nobody speaks like a photo

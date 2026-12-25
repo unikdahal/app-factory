@@ -66,11 +66,7 @@ func _ready() -> void:
 	home.try_bat.connect(func(b: Dictionary) -> void: through(func() -> void:
 		_trying = b
 		practice()))
-	hud.skip_bowling.connect(func() -> void: through(_bablu_bowls))
 	home.drill.connect(func(kind: String) -> void: through(func() -> void:
-		if kind == "mine":
-			bowl(["neel", "small"] as Array[String], 0.45, Callable())
-			return
 		over.start_drill(kind)
 		practice()))
 	home.try_shot.connect(func(name_: String) -> void: through(func() -> void:
@@ -99,7 +95,7 @@ func _ready() -> void:
 	_layer.add_child(sheet)
 	hud.skip_lesson.connect(_lesson_done)
 	hud.leave_drill.connect(func() -> void: through(func() -> void:
-		var train: bool = not over.drill.is_empty() or over.mine != null
+		var train: bool = not over.drill.is_empty()
 		leave_pitch()
 		if train:
 			home._side_train = 0
@@ -384,13 +380,7 @@ func play_match(i: int, again := false) -> void:
 		was = {}
 	Store.data.erase("live")
 	Store.data.erase("owed")
-	_gave = -1
 	var start := func() -> void:
-		if was.is_empty() and _gave < 0 and Career.bowls_first(i) and not Clock.fixed and walker == null and not _direct():
-			_bowl_first(i, again)
-			return
-		if over.mine != null:
-			over.mine.end()
 		if i == 0 and was.is_empty() and not Store.fetch("lesson", false) and not Clock.fixed and walker == null and not _direct():
 			_lesson(play_match.bind(i, true))
 			return
@@ -406,9 +396,7 @@ func play_match(i: int, again := false) -> void:
 		over.plan.hard = Career.stars(m.id) == 3
 		if m.get("guest", "") in ["father", "all"] and Career.trusts("father"):
 			over.plan.outs = int(m.outs) + 1
-		if _gave >= 0:
-			over.plan.need = BowlRule.new_need(int(m.need), _gave)
-		elif was.has("need"):
+		if was.has("need"):
 			over.plan.need = int(was.need)
 		over.plan.beats = m.beats.filter(func(b: Dictionary) -> bool: return Career.holds(b.get("if", "")))
 		_take_player()
@@ -420,85 +408,11 @@ func play_match(i: int, again := false) -> void:
 			if over.finished():
 				_match_over()
 		_show_hint()
-	_starts = start
 	if was.is_empty() and not again and not Career.seen(m.id):
 		# The last question of the street stands over its last part.
 		tell(m.id, start, {"small": Words.say("episode") % (i + 1), "big": m.name, "line": m.tease if i == Career.matches().size() - 1 else ""})
 	else:
 		start.call()
-
-
-# ---- you bowl: in front of a match from part 6 on, and as a small game of its own
-
-var _gave := -1                           # what the others made in your over, -1: you haven't bowled
-var _starts := Callable()                 # the match that waits for it
-var _bowls_for := -1
-
-
-func bowl(bats: Array[String], skill: float, _then: Callable) -> void:
-	stage.leave()
-	home.close()
-	sounds.song("")
-	if over.mine != null:
-		over.mine.end()
-	over.driver = Callable()
-	over.opening = false
-	over.plan = {}
-	_match = -1
-	if _bowls_for < 0:
-		Hours.set_to(Hours.now if Hours.now != "night" else "gold")
-	var m := MyOver.new(over, bats, skill)
-	m.begin()
-	hud.visible = true
-	hud.can_leave = _bowls_for >= 0
-	over.start_over(_new_seed())
-	_show_hint()
-
-
-func _bowl_first(i: int, _again: bool) -> void:
-	var m: Dictionary = Career.matches()[i]
-	_bowls_for = i
-	Hours.set_to(m.hour)
-	var other: String = m.get("then", {}).get("who", "small")
-	if other == m.vs or other == "":
-		other = "small" if m.vs != "small" else "neel"
-	bowl([m.vs, other] as Array[String], lerpf(0.35, 0.60, i / 11.0), Callable())
-	over._tell_once("bowl_first", over.view.fielders[0], 1)
-
-
-## Bablu takes the ball: nothing changes, and the chase begins.
-func _bablu_bowls() -> void:
-	if over.mine == null or _bowls_for < 0:
-		return
-	_gave = BowlRule.PAR
-	_now_bat()
-
-
-func _now_bat() -> void:
-	_match = _bowls_for
-	_bowls_for = -1
-	hud.can_leave = false
-	over.mine.end()
-	hud.leave_summary()
-	_starts.call()
-
-
-func _bowl_done() -> void:
-	var n := over.total()
-	var best := int(Store.fetch("bowl_best", 99))
-	var outs := over.outs()
-	Career.count("bowled_out", outs)
-	if n < best:
-		Store.put("bowl_best", n)
-		if n <= 6 and best > 6:
-			Career.earn(40, Words.say("drill_mine"))
-	Store.save()
-	if _bowls_for >= 0:
-		_gave = n
-		var by := BowlRule.new_need(0, n)
-		hud.summary({"title": Words.say("mine_gave") % n, "line": Words.say("mine_same") if by == 0 else Words.say("mine_more" if by > 0 else "mine_less") % absi(by), "button": Words.say("mine_go")})
-	else:
-		hud.summary({"title": Words.say("mine_gave") % n, "line": Words.say("mine_new") if n < best else Words.say("mine_best") % best, "button": Words.say("drill_again"), "back": Words.say("tab_train")})
 
 
 ## Before the first match of all: four balls from Bablu, four touches.
@@ -694,10 +608,6 @@ func leave_pitch() -> void:
 		_after_match()
 		return
 	_keep_match()
-	if over.mine != null:
-		over.mine.end()
-	_bowls_for = -1
-	hud.can_leave = false
 	over.plan = {}
 	over.end_drill()
 	hud.show_skip(false)
@@ -725,10 +635,7 @@ func take_settings() -> void:
 func _show_hint() -> void:
 	var text := ""
 	var n := over.balls_ever
-	if over.mine != null:
-		var had := over.results.size()
-		text = Words.say(["how_bowl", "how_bowl_2", "how_bowl_3"][mini(had, 2)]) if had < 4 else ""
-	elif over.drill.get("kind", "") == "lesson":
+	if over.drill.get("kind", "") == "lesson":
 		text = ["how_block", "how_short", "how_flick", "how_move"][mini(int(over.drill.step), 3)]
 		text = Words.say(text)
 	elif over.drill.get("kind", "") == "shot":
@@ -769,11 +676,6 @@ func _ball_done(r: Dictionary) -> void:
 		return
 	if OS.is_debug_build():
 		print("CC: ball %d stroke %d t %.0f contact %d runs %d out %d" % [over.balls_ever, r.touch.stroke, r.t, r.contact, r.runs, r.out])
-	if over.mine != null:
-		_show_hint()
-		if over.finished():
-			_bowl_done()
-		return
 	if walker != null and over.balls_ever in [1, 3, 5]:
 		_look_at_myself()
 	if over.plan.get("bablu", false):
@@ -884,12 +786,7 @@ func _end_of_over() -> void:
 
 
 func _next_over() -> void:
-	if over.mine != null:
-		if _bowls_for >= 0:
-			through(_now_bat)
-			return
-		over.mine.balls.clear()
-	elif over.opening:
+	if over.opening:
 		over.opening = false
 	elif not over.drill.is_empty():
 		over.start_drill(over.drill.kind)

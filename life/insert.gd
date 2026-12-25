@@ -140,9 +140,19 @@ func _window(to: Node3D) -> void:
 		Things._box(Vector3(x - 0.020, -0.40, -0.04), Vector3(x + 0.020, 0.40, 0.03), wood, wood.lightened(0.1), v, n, c)
 	for y: float in [-0.40, -0.133, 0.133, 0.40]:
 		Things._box(Vector3(-0.30, y - 0.018, -0.045), Vector3(0.30, y + 0.018, 0.026), wood.darkened(0.08), wood, v, n, c)
+	Things._box(Vector3(-0.36, 0.40, -0.05), Vector3(0.36, 0.47, 0.055), wood.lightened(0.06), wood.lightened(0.16), v, n, c)   # lintel and sill
+	Things._box(Vector3(-0.38, -0.47, -0.05), Vector3(0.38, -0.405, 0.085), wood, wood.lightened(0.14), v, n, c)
+	var clay := Color("#B98A5E")
+	Things._box(Vector3(-1.3, -1.6, -0.12), Vector3(-0.30, 1.6, -0.035), clay, clay, v, n, c)
+	Things._box(Vector3(0.30, -1.6, -0.12), Vector3(1.3, 1.6, -0.035), clay, clay, v, n, c)
+	Things._box(Vector3(-0.30, 0.42, -0.12), Vector3(0.30, 1.6, -0.035), clay, clay, v, n, c)
+	Things._box(Vector3(-0.30, -1.6, -0.12), Vector3(0.30, -0.42, -0.035), clay, clay, v, n, c)
 	var gv := PackedVector3Array()                 # the glass is a thing of its own: no grain, and light on it
 	var gn := PackedVector3Array()
 	var gc := PackedColorArray()
+	var hv := PackedVector3Array()
+	var hn := PackedVector3Array()
+	var hc := PackedColorArray()
 	var cols := [Color("#C2412E"), Color("#E0A72E"), Color("#2F7D78"), Color("#34538F"), Color("#D9774A"), Color("#5E8C4A")]
 	for x in 2:
 		for y in 3:
@@ -153,26 +163,26 @@ func _window(to: Node3D) -> void:
 				# The hole: a dark room behind it, and glass that points to the middle.
 				Things._box(Vector3(r.position.x - 0.03, r.position.y - 0.03, -0.12), Vector3(r.end.x + 0.03, r.end.y + 0.03, -0.11), Color("#0B0E16"), Color("#0B0E16"), v, n, c)
 				var o := r.get_center() + Vector2(0.02, 0.01)
-				for i in 9:
-					var u := TAU * i / 9.0 + 0.2
-					var w := u + 0.55 + 0.12 * sin(i * 3.0)
+				for i in 13:
+					var u := TAU * i / 13.0 + 0.2 + 0.10 * sin(i * 5.3)
+					var w := u + 0.46 + 0.10 * sin(i * 3.0)
 					var one := o + Vector2(cos(u), sin(u)) * 0.30
 					var two := o + Vector2(cos(w), sin(w)) * 0.30
 					one = one.clamp(r.position, r.end)
 					two = two.clamp(r.position, r.end)
 					var tip := o + Vector2(cos((u + w) * 0.5), sin((u + w) * 0.5)) * (0.040 + 0.035 * absf(sin(i * 2.7)))
 					for p: Vector2 in [one, two, tip, one, tip, two]:
-						gv.append(Vector3(p.x, p.y, 0.002 + 0.006 * sin(i * 1.9)))
-						gn.append(Vector3(0.25 * sin(i * 1.3), 0.25 * cos(i * 2.1), 1.0).normalized())
-						gc.append(col.lightened(0.10 + 0.25 * absf(sin(i * 4.1))))
+						hv.append(Vector3(p.x, p.y, 0.002 + 0.006 * sin(i * 1.9)))
+						hn.append(Vector3(0.25 * sin(i * 1.3), 0.25 * cos(i * 2.1), 1.0).normalized())
+						hc.append(col.lightened(0.10 + 0.25 * absf(sin(i * 4.1))))
 				continue
 			Things._box(Vector3(r.position.x, r.position.y, -0.006), Vector3(r.end.x, r.end.y, 0.0), col, col.lightened(0.3), gv, gn, gc)
 	_put(to, Things._mesh(v, n, c), Things.material())
-	var glass := Things.material()
-	glass.set_shader_parameter("gloss", 0.9)
-	glass.set_shader_parameter("layer", 4.0)
-	glass.set_shader_parameter("grain_size", Vector2(2.0, 2.0))
-	_put(to, Things._mesh(gv, gn, gc), glass)
+	for part: Array in [[gv, gn, gc, 0.0], [hv, hn, hc, 1.0]]:
+		var glass := ShaderMaterial.new()
+		glass.shader = load("res://look/shaders/glass.gdshader")
+		glass.set_shader_parameter("broken", part[3])
+		_put(to, Things._mesh(part[0], part[1], part[2]), glass)
 
 
 func _process(dt: float) -> void:

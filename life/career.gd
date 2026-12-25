@@ -645,11 +645,6 @@ static func clean_rule(m: Dictionary) -> String:
 	return "star_clean" if matches().find(m) < 3 else "star_calm"
 
 
-## From part 6 on he bowls one over himself before the chase.
-static func bowls_first(i: int) -> bool:
-	return i >= 5
-
-
 static func judge(m: Dictionary, results: Array, extras := 0) -> Dictionary:
 	var d := measure(results)
 	d.runs += extras

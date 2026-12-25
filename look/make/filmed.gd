@@ -10,7 +10,7 @@ extends SceneTree
 const FROM := {
 	"cover_drive": {"film": "cover_drive", "front": Vector3(-0.07, 0.00, 0.00), "still": 0.72, "eyes": 48.0, "deep": 0.03},
 	"straight_drive": {"film": "cover_drive", "front": Vector3(-0.10, 0.00, 0.00), "way": 0.0, "turn": 0.72, "high": 0.10, "still": 0.74, "eyes": 0.0, "deep": 0.05},
-	"on_drive": {"film": "cover_drive", "way": -28.0, "turn": 0.66, "high": -0.12, "still": 0.72, "eyes": -32.0, "deep": 0.075, "toe": 30.0, "open": [22.0, 0.0, 0.30]},
+	"on_drive": {"film": "cover_drive", "yorker": Vector3(-0.16, 0, 0), "way": -28.0, "turn": 0.66, "high": -0.12, "still": 0.72, "eyes": -32.0, "deep": 0.075, "toe": 30.0, "open": [22.0, 0.0, 0.30]},
 	"square_drive": {"film": "cover_drive", "way": 74.0, "turn": 0.8, "low": 0.55, "still": 0.72, "eyes": 74.0, "deep": 0.10, "roll": [-18.0, 0.02, 0.20]},
 	"push": {"film": "cover_drive", "front": Vector3(-0.26, 0.00, 0.00), "tall": 0.05, "up": 1, "way": 30.0, "turn": 0.75, "after": [0.045, 0.10], "soft": 0.62, "relax": 0.16, "eyes": 30.0, "still": 0.5},
 	"block": {"film": "cover_drive", "up": 1, "way": 8.0, "turn": 0.7, "after": [0.012, 0.05], "soft": 0.40, "close": 0.04, "relax": 0.18, "press": 4.0, "front": Vector3(-0.11, 0.00, 0.00)},
@@ -19,7 +19,7 @@ const FROM := {
 	"inside_out": {"film": "cover_drive", "way": 40.0, "turn": 0.7, "lean": 0.16, "quick": 1.20, "room": 0.16, "still": 0.75, "eyes": 40.0, "front": Vector3(-0.08, 0.00, -0.24), "back": Vector3(0, 0, -0.12)},
 	"flick": {"film": "cover_drive", "way": -60.0, "turn": 0.68, "after": [0.20, 0.16], "short": 0.8, "tall": 0.03, "still": 0.55, "eyes": -66.0, "roll": [34.0, -0.03, 0.12], "front": Vector3(-0.10, 0.00, 0.05), "finish": [[0.23, Vector3(0.44, -0.10, -0.22), Vector3(0.40, 0.20, -0.90), Vector3(-0.50, -0.60, -0.40)], [0.44, Vector3(0.20, -0.26, -0.44), Vector3(-0.30, 0.30, -0.90), Vector3(-0.35, -0.90, -0.18)]]},
 	"pick_up": {"film": "cover_drive", "way": -62.0, "turn": 0.68, "lean": 0.16, "quick": 1.2, "short": 0.8, "tall": 0.03, "still": 0.65, "eyes": -66.0, "open": [40.0, -0.04, 0.28], "front": Vector3(0, 0, -0.10)},
-	"glance": {"film": "cover_drive", "still": 0.55, "up": 2, "enter": [-0.55, -0.19], "steps": [Vector2(-0.46, -0.12), Vector2(-0.54, -0.18)], "way": -74.0, "turn": 0.60, "after": [0.050, 0.10], "soft": 0.62, "short": 0.6, "tall": 0.05, "relax": 0.16, "eyes": -112.0, "roll": [18.0, -0.08, 0.10], "open": [22.0, 0.0, 0.25]},
+	"glance": {"film": "cover_drive", "yorker": Vector3(-0.20, 0, 0), "still": 0.55, "up": 2, "enter": [-0.55, -0.19], "steps": [Vector2(-0.46, -0.12), Vector2(-0.54, -0.18)], "way": -74.0, "turn": 0.60, "after": [0.050, 0.10], "soft": 0.62, "short": 0.6, "tall": 0.05, "relax": 0.16, "eyes": -112.0, "roll": [18.0, -0.08, 0.10], "open": [22.0, 0.0, 0.25]},
 	"back_punch": {"film": "cover_drive", "up": 1, "way": 20.0, "turn": 0.75, "after": [0.060, 0.11], "soft": 0.85, "short": 0.42, "tall": 0.10, "lean": 0.16, "stay": -0.26, "back": Vector3(-0.14, 0, 0), "relax": 0.10, "eyes": 20.0},
 	"helicopter": {"film": "cover_drive", "still": 0.6, "way": -38.0, "turn": 0.68, "lean": 0.14, "quick": 1.30, "spin": 1.0, "tall": 0.05, "front": Vector3(0, 0, -0.22)},
 	"slog_sweep": {"film": "slog_sweep", "stand": 0.0, "still": 0.95, "end": 0.24, "relax": 0.06},
@@ -113,6 +113,12 @@ func go() -> void:
 				# A ball above the shoe is still played from a bent front knee.
 				how = FROM[name_].duplicate()
 				how.tall = float(how.get("tall", 0.0)) - float(how.deep) * [0.0, 1.0, 1.15, 1.3][j.h]
+				_rows = _first.duplicate()
+				_recut()
+			if FROM[name_].has("yorker"):
+				# A ball at the shoe: the front foot stays out of its way.
+				how = how.duplicate()
+				how.front = (FROM[name_].get("front", Vector3()) as Vector3) + (FROM[name_].yorker as Vector3 if j.h == 0 else Vector3())
 				_rows = _first.duplicate()
 				_recut()
 			var ball := Vector3(0, Workshop.HEIGHTS[j.h], Workshop.LINES[j.z])
@@ -758,6 +764,14 @@ func make(old: Clip, ball: Vector3) -> Array[Pose]:
 		_clear(out, times)
 		_free_ribs(out, times)
 	_past_the_face(out, times)
+	for again in 2:
+		_beside_the_leg(out, times)
+	for again in 5:
+		if not _round_him(out, times):
+			break
+		_free_ribs(out, times)
+	_past_the_face(out, times)
+	_round_him(out, times)
 	_free_ribs(out, times)
 	for again in 3:
 		_own_wrists(out, times)
@@ -888,6 +902,155 @@ func _past_the_face(all: Array[Pose], times: PackedFloat32Array) -> void:
 					all[i].set(q, (all[i].get(q) as Vector3) + to * k)
 	Rig.hard_until = -1
 	b.on_bat = false
+
+
+## Where the bat meets the ball it has its place. A leg that stands there has stepped wrong: it lands a little beside the line.
+func _beside_the_leg(all: Array[Pose], times: PackedFloat32Array) -> void:
+	var b: Rig = view.batter
+	Rig.hard_until = 1 << 60
+	b.careful = true
+	b.on_bat = true
+	var need := [Vector3(), Vector3()]
+	var seen: Array[Array] = []
+	for i in all.size():
+		if times[i] < -0.12 or times[i] > 0.10:
+			continue
+		b.apply_now(all[i])
+		seen.append([Solid.body(b), Solid.frame(all[i].bat_at, all[i].bat_down, all[i].bat_face)])
+	Rig.hard_until = -1
+	b.on_bat = false
+	for side in 2:
+		# Eight ways to step aside. The shortest one that is free all the time.
+		var best := 1e9
+		for w in 8:
+			var way := Vector3(cos(w * PI / 4.0), 0, sin(w * PI / 4.0))
+			var e := 0.0
+			for again in 12:
+				var most := 0.0
+				for o: Array in seen:
+					var t: Transform3D = o[1]
+					t.origin -= way * e
+					most = maxf(most, Solid.deepest(o[0], t, 0.008, 16 << side)[0])
+				if most <= 0.001:
+					break
+				e += maxf(0.008, most * 0.7)
+			if OS.has_environment("SAY"): print("  way ", way.snapped(Vector3.ONE*0.1), " ", snappedf(e, 0.01))
+			if e < best:
+				best = e
+				need[side] = way * minf(e, 0.12)
+		if OS.has_environment("SAY"): print("LEG ", side, " ", best, " ", need[side])
+	for side in 2:
+		var v: Vector3 = need[side]
+		if v == Vector3():
+			continue
+		for i in all.size():
+			var k := smoothstep(-0.42, -0.16, times[i])
+			var f := "foot_l" if side == 0 else "foot_r"
+			all[i].set(f, (all[i].get(f) as Vector3) + v * k)
+			all[i].hips += v * 0.35 * k
+
+
+## The bat goes round him. For every time it would touch him one side is chosen, the nearest that is free the whole time, and the way of
+## the bat is bent to that side, softly, before he feels it and after. True if there was something to do.
+func _round_him(all: Array[Pose], times: PackedFloat32Array) -> bool:
+	const ROOM := 0.010
+	var b: Rig = view.batter
+	Rig.hard_until = 1 << 60
+	b.careful = true
+	b.on_bat = true
+	var balls: Array[PackedVector3Array] = []
+	var bats: Array[Transform3D] = []
+	var deep: Array[Array] = []
+	var fore: Array[Basis] = []
+	for p in all:
+		b.apply_now(p)
+		balls.append(Solid.body(b))
+		bats.append(Solid.frame(p.bat_at, p.bat_down, p.bat_face))
+		deep.append(Solid.deepest(balls[-1], bats[-1], ROOM))
+		fore.append(b.skeleton.get_bone_global_pose(2).basis)
+	Rig.hard_until = -1
+	b.on_bat = false
+	var found := false
+	var i := 0
+	while i < all.size():
+		if times[i] < -0.62 or deep[i][0] <= 0.004:
+			i += 1
+			continue
+		var from := i
+		var last := i
+		while i < all.size() and times[i] - times[last] < 0.030:
+			if deep[i][0] > 0.004:
+				last = i
+			i += 1
+		found = true
+		var ways: Array[Vector3] = []
+		var sum := Vector3()
+		var worst := from
+		for k in range(from, last + 1):
+			sum += (deep[k][1] as Vector3) * float(deep[k][0])
+			if float(deep[k][0]) > float(deep[worst][0]):
+				worst = k
+		var c := fore[worst]
+		var y := bats[worst].basis.y
+		for w: Vector3 in [sum, deep[worst][1], c.z, -c.z, c.x, -c.x, c.y, bats[worst].basis.z, -bats[worst].basis.z, bats[worst].basis.x, -bats[worst].basis.x, c.z + c.y, c.y - c.z]:
+			w -= y * w.dot(y)
+			if w.length() > 0.02:
+				ways.append(w.normalized())
+		var best := 1e9
+		var way := Vector3()
+		var outs := PackedFloat32Array()
+		for w in ways:
+			var most := 0.0
+			var all_ := 0.0
+			var these := PackedFloat32Array()
+			for k in range(from, last + 1):
+				var e := 0.0
+				var d: Array = deep[k]
+				var t := bats[k]
+				for tries in 7:
+					if d[0] <= 0.001:
+						break
+					e += maxf(0.006, float(d[0]) / maxf(0.35, w.dot(d[1])) * 0.9)
+					t.origin = bats[k].origin + w * e
+					d = Solid.deepest(balls[k], t, ROOM)
+				if d[0] > 0.003:
+					e += 0.10
+				these.append(e)
+				most = maxf(most, e)
+				all_ += e
+				if most > best:
+					break
+			var cost := most + 0.3 * all_ / maxf(1.0, last - from + 1) + 0.02 * (1.0 - w.dot((deep[worst][1] as Vector3))) + 0.07 * maxf(0.0, w.y)      # over the head only if nothing else is free
+			if cost < best and these.size() == last - from + 1:
+				best = cost
+				way = w
+				outs = these
+		if way == Vector3():
+			continue
+		# Softly: as far as the widest place near to it asks for.
+		var far := maxf(0.30, float(deep[worst][2]))
+		var need := PackedFloat32Array()
+		for k in all.size():
+			var m := 0.0
+			for o in outs.size():
+				var u := absf(times[k] - times[from + o]) / 0.13
+				if u < 1.0:
+					m = maxf(m, minf(outs[o], 0.16) * (1.0 - u * u) * (1.0 - u * u))
+			need.append(m)
+		for k in all.size():
+			if need[k] <= 0.0005:
+				continue
+			var v := 0.0
+			var n := 0.0
+			for o in range(maxi(0, k - 9), mini(all.size(), k + 10)):
+				var g := exp(-0.5 * pow((times[o] - times[k]) / 0.018, 2.0))
+				v += need[o] * g
+				n += g
+			var hit := smoothstep(-0.09, -0.015, times[k]) * (1.0 - smoothstep(0.0, 0.080, times[k]))
+			var by := way * v / n * smoothstep(-0.62, -0.52, times[k])
+			Solid.aside(all[k], by * (1.0 - hit), far)
+			all[k].hips -= by * hit * 0.6 * Vector3(1, 0, 1)
+	return found
 
 
 ## A foot on its way is off the ground, from the first centimetre to the last.
