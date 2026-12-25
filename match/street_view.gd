@@ -263,6 +263,31 @@ func cast_match(vs: String, runs: String, guest: String, second := "", count := 
 		w.visible = not _elsewhere(w.who)
 
 
+## You bowl: your friends stand in the field, and two of the others have the bats.
+func cast_mine(bats: Array[String]) -> void:
+	cast_match("bablu", bats[1], "", "", 7)
+	bowler.visible = false
+	who_bats(bats[0])
+	bowler = _you
+	_you.visible = true
+	_you.plants = true
+	if umpire != null:
+		umpire.visible = false                 # he would stand in the picture
+		umpire = null
+	fielders.clear()
+	for who: String in ["bablu", "sunny", "girl", "boy", "rafi", "gopi", "mina", "small", "neel"]:
+		if not bats.has(who) and fielders.size() < 7:
+			var r := _from_pool(who, false)
+			r.visible = true
+			r.plants = true
+			fielders.append(r)
+	for r: Rig in _pool.values():
+		if r != batter and r != partner and r != bowler and r != keeper and not fielders.has(r):
+			r.visible = false
+	for w in watchers:
+		w.visible = not _elsewhere(w.who)
+
+
 var _ball_mat: ShaderMaterial
 var _you: Rig
 
@@ -323,7 +348,8 @@ func who_bats(who: String) -> void:
 	var to := _you if who == "you" else _from_pool(who, true)
 	if to == null or to == batter:
 		return
-	batter.visible = false
+	if batter != bowler:
+		batter.visible = false
 	batter.remove_child(bat)
 	batter = to
 	batter.visible = true

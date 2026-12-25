@@ -78,6 +78,23 @@ func run() -> void:
 			await poses(o)
 		"hits":
 			await hits(o)
+		"mine":
+			# You bowl: one picture every `gap` pictures, kind = how many balls
+			var m := MyOver.new(o, ["neel", "small"] as Array[String])
+			m.auto = true
+			Clock.fixed = true
+			Clock.now = 1000.0
+			Clock.step = 1.0 / 30.0
+			m.begin()
+			main.hud.visible = true
+			o.start_over(int(a.seed) if a.get("seed", "") != "" else 7)
+			var n := 0
+			while o.results.size() < maxi(1, int(a.kind)) and n < 3000:
+				Clock.now += 1000.0 / 30.0
+				await process_frame
+				n += 1
+				if n % 8 == 0:
+					await grab("%04d_%s" % [n, OverPlay.State.keys()[o.state]])
 		"each":
 			await each(o)
 		"ends":

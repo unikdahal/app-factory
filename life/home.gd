@@ -705,7 +705,7 @@ func _talk_row(t: Dictionary) -> Control:
 
 func _train() -> void:
 	var v := _column(Words.say("tab_train"), Words.say("train_games"))
-	for d: Array in [["timing", "ball", Ui.TEAL], ["power", "wall", Ui.RED], ["placing", "tin", Ui.GOLD]]:
+	for d: Array in [["mine", "ball", Color("#8E7BE0")], ["timing", "ball", Ui.TEAL], ["power", "wall", Ui.RED], ["placing", "tin", Ui.GOLD]]:
 		var c := _card(Ui.PANEL2)
 		c[1].add_child(_disc(d[1], d[2]))
 		var t := VBoxContainer.new()
@@ -714,6 +714,8 @@ func _train() -> void:
 		t.add_child(Ui.label(Words.say("drill_" + d[0]), 20, true, Color.WHITE))
 		t.add_child(Ui.label(Words.say("drill_%s_line" % d[0]), 16, false, Color("#D3DDF2")))
 		var best := int(Store.fetch("drills", {}).get(d[0], 0))
+		if d[0] == "mine" and int(Store.fetch("bowl_best", 99)) < 99:
+			t.add_child(Ui.label(Words.say("mine_best") % int(Store.fetch("bowl_best", 99)), 16, true, Ui.GOLD))
 		if best > 0:
 			t.add_child(Ui.label(Words.say("best") % best, 16, true, Ui.GOLD))
 		c[1].add_child(t)
