@@ -8,12 +8,11 @@ func _init() -> void:
 			var who: Dictionary = Hands.KINDS["First over ever, in the street"].duplicate()
 			who.spread = h[1]; who.eye = h[2]
 			var g := Career.ground_of(m)
-			var kinds: Array = m.kinds.map(func(k: float) -> int: return int(k))
 			var d := Dice.new(9)
 			var c := {}
 			var more := 0
 			for i in 4000:
-				var b := BallRule.bowl(g, g.level, kinds, Dice.mix(3, i))
+				var b := BallRule.bowl(g, g.level, Career.bowls(m, i).kinds, Dice.mix(3, i))
 				var r := BallRule.play(b, Hands.touch(who, b, d), {"timing": 0.0, "power": 0.0, "placing": 0.0}, g, BallRule.FIELD_STREET)
 				var k := "out" if r.out != 0 else str(r.runs)
 				c[k] = int(c.get(k, 0)) + 1

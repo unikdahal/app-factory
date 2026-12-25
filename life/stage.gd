@@ -7,7 +7,7 @@ extends Node3D
 ## A phone is a narrow window, so people stand close together and half turned to the eye, as on a theatre stage.
 const PLACES := {
 	"pitch": {"at": Vector3(3.0, 0, -6.0), "yaw": 0.0, "eye": Vector3(0, 0, -1),
-		"stand": [[-0.60, 0.0], [0.62, 0.10], [0.02, 0.92], [-1.12, 0.86], [1.18, 0.98]], "middle": [0.0, 0.32],
+		"stand": [[-0.60, 0.0], [0.66, 0.10], [0.10, 1.12], [-1.12, 0.86], [1.18, 0.98]], "middle": [0.0, 0.32],
 		"sit": [], "seat": 0.0, "wide": [Vector3(-0.9, 1.50, -4.3), Vector3(0, 0.98, 0.3), 42.0], "lamp": Vector3(-1.2, 2.6, -1.6)},
 	"roof": {"at": Vector3(-8.6, 6.3, -37.5), "yaw": 0.18, "eye": Vector3(0, 0, 1),
 		"stand": [[0.22, -1.80], [1.24, -1.90], [-0.48, -2.45], [1.95, -2.45], [-1.05, -1.75]], "middle": [0.75, -2.1],
@@ -48,13 +48,8 @@ var _bat: MeshInstance3D
 var _poses := {}
 var _props := {}            # who -> the thing in his hands
 var _is_home := false
-var _says := 0              # the gesture of the one who speaks, and when it began
 var _says_at := 0.0
-var _loud_at := -1.0        # seconds after the first word
-var _no := false
-var _yes := false
-var _mood := 0
-var _long := 1.0            # how long the line takes
+var _speech := Speech.new()
 var _framed := ""           # who was in the last picture, and how near
 var _after := []            # the picture that follows after a moment with the listener
 
@@ -302,7 +297,7 @@ func speak(who: String, mood: int, act := "", text := "") -> void:
 	_shot += 1
 	_says_at = _t
 	_after = []
-	_reads(mood, text)
+	_speech.reads(mood, text, _shot)
 	_same = _same + 1 if before == who else 0
 	if _shot == 1:
 		wide()
@@ -369,9 +364,9 @@ func speak(who: String, mood: int, act := "", text := "") -> void:
 				best = free
 				side = to
 				near = from_near * shorter
-			if best >= 0.34:
+			if best >= 0.37:
 				break
-		if best >= 0.34:
+		if best >= 0.37:
 			break
 	_cut(head + side * near + Vector3(0, 0.02 if head.y < 1.3 else -0.02, 0), head + Vector3(0, -0.14 if near > 1.2 else -0.08, 0), 40.0 if near > 1.6 else 36.0 if near > 1.2 else 33.0, -side * 0.09)
 	_follow(who, 0.30 if near > 1.6 else 0.14 if near > 1.3 else 0.09)
@@ -391,82 +386,6 @@ func _listener_first(other: String, inv: Basis) -> void:
 	_after = [_pos, _look, _fov, _push, _aim, _aim_down]
 	_cut(head + side * 1.3 + Vector3(0, 0.01, 0), head + Vector3(0, -0.12, 0), 36.0, -side * 0.05)
 	_follow(other, 0.12)
-
-
-## Reads a line like an actor: where is the loud word, is it a question, does he say no, is it about himself?
-func _reads(mood: int, text: String) -> void:
-	_loud_at = -1.0
-	_no = false
-	_yes = false
-	_mood = mood
-	_long = maxf(1.0, text.length() / 40.0)
-	var number := false
-	var words := text.replace("...", " ").split(" ", false)
-	for w in words:
-		var bare := w.lstrip("\"(").rstrip(".,!?\"):;")
-		if bare.length() > 2 and bare == bare.to_upper() and bare != bare.to_lower() and _loud_at < 0.0:
-			_loud_at = maxf(0.25, text.find(w) / 40.0)
-		number = number or bare.to_lower() in NUMBERS or bare.is_valid_int()
-	if _loud_at < 0.0 and mood == 4:
-		_loud_at = 0.30
-	var low := " " + text.to_lower().replace(",", " ").replace(".", " ").replace("!", " ").replace("?", " ") + " "
-	var start := low.left(26)
-	for w: String in [" no ", " don't ", " not ", " never ", " nobody ", " nothing ", " can't ", " won't ", " nowhere "]:
-		_no = _no or start.contains(w)
-	for w: String in [" yes ", " good ", " okay ", " all right ", " you did ", " of course ", " thanks "]:
-		_yes = _yes or start.contains(w)
-	var last := _says
-	_says = 1
-	if _loud_at >= 0.0:
-		_says = 9
-	elif _no:
-		_says = 8
-	elif number:
-		_says = 6
-	elif text.strip_edges().ends_with("?"):
-		_says = 4 if _shot % 2 == 0 else 2
-	elif low.contains(" i ") or low.contains(" my ") or low.contains(" i'm ") or low.contains(" i've "):
-		_says = 3 if _shot % 2 == 0 or mood == 2 else 5
-	elif low.contains(" there ") or low.contains(" school") or low.contains(" home ") or low.contains(" behind "):
-		_says = 7
-	elif mood == 1 or mood == 3:
-		_says = 2
-	if _says == last and _says < 8:
-		_says = 1 if last != 1 else 2
-
-
-const NUMBERS := ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fifteen", "nineteen", "twenty", "forty", "fifty", "seventy-one", "fifty-two", "first", "second", "third"]
-
-
-## What the body says besides the hands. It also works for somebody who sits, drinks tea or holds a book.
-func _accent(p: Pose) -> void:
-	var u := _t - _says_at
-	var far := p.look.length()
-	if _loud_at >= 0.0:
-		var k := smoothstep(_loud_at - 0.15, _loud_at + 0.08, u) * (1.0 - smoothstep(_loud_at + 0.45, _loud_at + 1.1, u))
-		p.chest_turn.x += 0.115 * k
-		p.hips.z += 0.02 * k
-	if _no:
-		p.look.x += 0.24 * far * sin((u - 0.1) * 9.0) * smoothstep(0.05, 0.25, u) * (1.0 - smoothstep(0.75, 1.15, u))
-	elif _yes:
-		p.look.y -= 0.15 * far * absf(sin(u * 5.0)) * (1.0 - smoothstep(0.9, 1.25, u))
-	match _mood:
-		1, 4:
-			p.look.y += 0.10 * far * smoothstep(0.0, 0.2, u) * (1.0 - smoothstep(0.7, 1.3, u))
-		2:
-			# He looks away in the middle of it.
-			var away := smoothstep(0.30 * _long, 0.30 * _long + 0.35, u) * (1.0 - smoothstep(0.75 * _long, 0.75 * _long + 0.45, u))
-			p.look += Vector3(0.55, -0.35, 0.0) * far * 0.5 * away
-			p.chest_turn.x += 0.05
-		3:
-			p.chest_turn.x -= 0.07 * smoothstep(0.0, 0.18, u) * (1.0 - smoothstep(0.6, 1.4, u))
-			p.look.y += 0.06 * far * (1.0 - smoothstep(0.5, 1.2, u))
-		5:
-			p.chest_turn.x += 0.075 * smoothstep(0.05, 0.35, u) * (1.0 - smoothstep(1.6, 2.4, u))
-			p.look.y -= 0.10 * far * sin(clampf((u - 0.5) / 0.4, 0.0, 1.0) * PI)
-		_:
-			p.look.y -= 0.11 * far * sin(clampf((u - _long * 0.4) / 0.45, 0.0, 1.0) * PI)
-			p.head_tilt += 0.07 * smoothstep(0.1, 0.4, u) * (1.0 - smoothstep(1.2, 1.8, u))
 
 
 ## Nobody else stands between the eye and the face.
@@ -595,12 +514,8 @@ func _pose_of(a: String, r: Rig) -> Pose:
 		"letters": p = Moves.offer(sway)
 		"away": p.chest_turn.y += 0.55
 		_:
-			if a == talker and _says > 0:
-				# The hand comes up with the first words, keeps time with them, and goes down again.
-				var u := _t - _says_at
-				var beat := sin(u * 5.3) * (0.6 + 0.4 * sin(u * 1.9))
-				var from := maxf(0.0, _loud_at - 0.35)
-				p = Moves.say(_says, clampf((u - from) / 0.40, 0.0, 1.0) * (1.0 - clampf((u - from - minf(2.6, _long)) / 0.6, 0.0, 1.0)), beat, sway)
+			if a == talker and _speech.says > 0:
+				p = _speech.pose(_t - _says_at, sway)
 			if a == talker:
 				p.chest_turn.y += 0.05 * sin(_t * 1.3)
 				p.chest_turn.x += 0.02 * sin(_t * 2.7)
@@ -610,7 +525,7 @@ func _pose_of(a: String, r: Rig) -> Pose:
 				p.hips.x += 0.030 * w
 				p.chest_turn.z += 0.030 * w
 	if act != "sit":
-		_fit(p, r)
+		r.fit(p)
 	if act == "away":
 		p.look = Vector3(2.4, 1.1, 1.2)
 	elif act != "cheer":
@@ -620,16 +535,8 @@ func _pose_of(a: String, r: Rig) -> Pose:
 			if nod > 0.0 and nod < 0.8 and (_shot + a.length()) % 2 == 0:
 				p.look.y -= 0.16 * p.look.length() * absf(sin(nod / 0.8 * TAU))
 	if a == talker:
-		_accent(p)
+		_speech.accent(p, _t - _says_at)
 	return p
-
-
-## The poses are made for somebody of the hero's size. Small and tall people reach as far as their own arms go.
-func _fit(p: Pose, r: Rig) -> void:
-	var k := (r.upper + r.fore) / 0.4967
-	for f in ["hand_l", "hand_r", "bat_at"]:
-		var v: Vector3 = p.get(f)
-		p.set(f, Vector3(v.x * k, r.rest[5].y + (v.y - 1.347) * k, v.z * k))
 
 
 ## Listeners look at the one who speaks, the speaker at the others.

@@ -15,7 +15,6 @@ func _init() -> void:
 			var g := Career.ground_of(plan)
 			if g.rule == "roof":
 				who.big = 0.05
-			var kinds: Array = m.kinds.map(func(k: float) -> int: return int(k))
 			var p := {"timing": kind[2], "power": kind[2], "placing": kind[2]}
 			var d := Dice.new(9)
 			var won := 0
@@ -23,7 +22,7 @@ func _init() -> void:
 				var runs := 0
 				var outs := 0
 				for i in int(m.balls):
-					var b := BallRule.bowl(g, g.level, kinds, Dice.mix(o, i))
+					var b := BallRule.bowl(g, g.level, Career.bowls(m, i).kinds, Dice.mix(o, i))
 					var r := BallRule.play(b, Hands.touch(who, b, d), p, g, BallRule.FIELD_STREET)
 					if BallRule.chance_of_one_more(r, g) >= BallRule.SURE:
 						BallRule.one_more(b, r, g)

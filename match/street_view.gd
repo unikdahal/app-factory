@@ -96,6 +96,7 @@ func build() -> void:
 	bm.set_shader_parameter("grain_size", Vector2(30, 30))
 	bm.set_shader_parameter("gloss", 0.03)
 	ball = _still(round_, bm)
+	_ball_mat = bm
 	var disc := CylinderMesh.new()
 	disc.top_radius = 0.062
 	disc.bottom_radius = 0.062
@@ -168,7 +169,7 @@ const GUEST_AT := {"coach": Vector3(-10.4, 0, -32.4), "father": Vector3(7.4, 0, 
 
 
 ## Who bowls, who runs with you, and who has come to watch.
-func cast_match(vs: String, runs: String, guest: String) -> void:
+func cast_match(vs: String, runs: String, guest: String, second := "") -> void:
 	for r: Rig in _pool.values():
 		r.visible = false
 	bowler = _from_pool(vs, true)
@@ -187,10 +188,14 @@ func cast_match(vs: String, runs: String, guest: String) -> void:
 			var g := _from_pool(who, false)
 			g.position = GUEST_AT[who]
 			guests.append(g)
+	# Everybody who may bowl is made now, never during a match.
+	if second != "":
+		_from_pool(second, true).visible = false
+		_from_pool(vs, false).visible = false
 	# The one who stands far behind the eye whenever it looks back at the stumps.
-	var last := fielders[0].who + "#"
+	var last := (fielders[0].who if fielders[0].who != second else fielders[1].who) + "#"
 	if not _pool.has(last):
-		_pool[last] = _person(fielders[0].who, true)
+		_pool[last] = _person(last.trim_suffix("#"), true)
 	keeper = _pool[last]
 	keeper.position = KEEPER_AT
 	keeper.rotation.y = PI
@@ -200,6 +205,45 @@ func cast_match(vs: String, runs: String, guest: String) -> void:
 	# Nobody stands twice on the street.
 	for w in watchers:
 		w.visible = not (w.who == vs or w.who == runs)
+
+
+var _ball_mat: ShaderMaterial
+
+
+## 0 is the street's old tennis ball, 1 the same with white tape around it: the second bowler brings his own.
+func ball_is(which: int) -> void:
+	_ball_mat.set_shader_parameter("colour", Vector3(0.93, 0.92, 0.88) if which == 1 else Vector3(0.90, 0.95, 0.30))
+	_ball_mat.set_shader_parameter("gloss", 0.22 if which == 1 else 0.03)
+
+
+## The one on the ground who has this name: who plays, who is a guest, who watches. Null: not here.
+func somebody(who: String) -> Rig:
+	for r: Rig in [bowler, partner] + guests + fielders + watchers:
+		if r != null and r.who == who and r.visible:
+			return r
+	return null
+
+
+## Another one bowls now. Whoever bowled goes to the place in the field where the new one stood.
+func change_bowler(who: String) -> void:
+	if bowler.who == who:
+		return
+	var old := bowler
+	bowler = _from_pool(who, true)
+	bowler.visible = true
+	bowler.plants = true
+	old.visible = false
+	for i in fielders.size():
+		if fielders[i].who == who:
+			var there := fielders[i]
+			there.visible = false
+			var r := _from_pool(old.who, false)
+			r.transform = there.transform
+			r.visible = true
+			r.plants = true
+			fielders[i] = r
+	for w in watchers:
+		w.visible = not (w.who == who or w.who == partner.who)
 
 
 func _person(who: String, near := false) -> Rig:
@@ -607,6 +651,8 @@ func pose_runner(r: Rig, stick: MeshInstance3D, p: Pose) -> void:
 	r.careful = true
 	p = r.soften(p).copy()
 	var down := p.bat_down.normalized()
+	if r.speech != null:
+		r._speaks(p, false)               # he has a bat in his hands: only the head and the back say it
 	r.plant(p)
 	_carry(r, p, down)
 	r.apply_now(p)

@@ -4842,8 +4842,22 @@
      "who": "bablu",
      "face": 3,
      "text": "Last ball! I can't look! Tell me what happens!"
+    },
+    {
+     "when": "ball4",
+     "who": "bablu",
+     "face": 3,
+     "text": "Golu bowls now! His come in SLOW. Wait for it!"
     }
-   ]
+   ],
+   "then": {
+    "who": "sunny",
+    "from": 4,
+    "to": 6,
+    "kinds": [
+     3
+    ]
+   }
   },
   {
    "id": "e2",
@@ -4875,7 +4889,7 @@
      "text": "Good night, Tuesday. Sleep well."
     },
     {
-     "when": "ball4",
+     "when": "ball3",
      "who": "uncle",
      "face": 3,
      "text": "Mind my window!"
@@ -4897,8 +4911,23 @@
      "who": "bablu",
      "face": 3,
      "text": "Six more. I'm not nervous. Are you nervous?"
+    },
+    {
+     "when": "ball5",
+     "who": "bablu",
+     "face": 3,
+     "text": "Chotu's turn. Some of his are slow. Watch his hand!"
     }
-   ]
+   ],
+   "then": {
+    "who": "small",
+    "from": 5,
+    "to": 10,
+    "kinds": [
+     3,
+     0
+    ]
+   }
   },
   {
    "id": "e3",
@@ -4954,8 +4983,24 @@
      "who": "sister",
      "face": 0,
      "text": "Can you all play slower? I have to write."
+    },
+    {
+     "when": "ball7",
+     "who": "bablu",
+     "face": 0,
+     "text": "Chotu's bowling. With the taped ball. His ball, he says."
     }
-   ]
+   ],
+   "then": {
+    "who": "small",
+    "from": 7,
+    "to": 12,
+    "kinds": [
+     3,
+     0
+    ]
+   },
+   "guest": "sister"
   },
   {
    "id": "e4",
@@ -5012,8 +5057,23 @@
      "who": "bablu",
      "face": 4,
      "text": "The door is winning! Come on, door!"
+    },
+    {
+     "when": "ball7",
+     "who": "bablu",
+     "face": 5,
+     "text": "Imran now. One comes in, the next one doesn't."
     }
-   ]
+   ],
+   "then": {
+    "who": "boy",
+    "from": 7,
+    "to": 12,
+    "kinds": [
+     0,
+     1
+    ]
+   }
   },
   {
    "id": "e5",
@@ -5069,8 +5129,23 @@
      "who": "coach",
      "face": 0,
      "text": "Who's the loud one? He runs well."
+    },
+    {
+     "when": "ball7",
+     "who": "bablu",
+     "face": 2,
+     "text": "New bowler! It's Imran! Is he writing THAT down?"
     }
-   ]
+   ],
+   "then": {
+    "who": "boy",
+    "from": 7,
+    "to": 12,
+    "kinds": [
+     0,
+     1
+    ]
+   }
   },
   {
    "id": "e6",
@@ -5125,8 +5200,23 @@
      "who": "rafi",
      "face": 5,
      "text": "Come on, new kid. Not in front of HIM."
+    },
+    {
+     "when": "ball7",
+     "who": "bablu",
+     "face": 1,
+     "text": "Golu's turn. You know Golu. Fast, slow, tea."
     }
-   ]
+   ],
+   "then": {
+    "who": "sunny",
+    "from": 7,
+    "to": 12,
+    "kinds": [
+     0,
+     3
+    ]
+   }
   },
   {
    "id": "e7",
@@ -5184,11 +5274,26 @@
      "who": "girl",
      "face": 0,
      "text": "Is your friend always this loud?"
+    },
+    {
+     "when": "ball9",
+     "who": "bablu",
+     "face": 3,
+     "text": "Chotu has the taped ball! Watch out for the slow one!"
     }
    ],
    "mid": {
     "ball": 8,
     "scene": "e7_mid"
+   },
+   "then": {
+    "who": "small",
+    "from": 9,
+    "to": 14,
+    "kinds": [
+     3,
+     0
+    ]
    }
   },
   {
@@ -5245,8 +5350,23 @@
      "who": "uncle",
      "face": 0,
      "text": "I'm putting the kettle on. Don't make me wait."
+    },
+    {
+     "when": "ball7",
+     "who": "bablu",
+     "face": 3,
+     "text": "Tara bowls! In, out, splat. Watch her wrist!"
     }
-   ]
+   ],
+   "then": {
+    "who": "girl",
+    "from": 7,
+    "to": 12,
+    "kinds": [
+     1,
+     2
+    ]
+   }
   },
   {
    "id": "e9",
@@ -5303,8 +5423,23 @@
      "who": "bablu",
      "face": 3,
      "text": "Six! Come on, Tues... I mean, whoever you are!"
+    },
+    {
+     "when": "ball7",
+     "who": "bablu",
+     "face": 2,
+     "text": "I'm not telling you that Tara bowls now. I'm not talking."
     }
-   ]
+   ],
+   "then": {
+    "who": "girl",
+    "from": 7,
+    "to": 12,
+    "kinds": [
+     1,
+     2
+    ]
+   }
   },
   {
    "id": "e10",
@@ -5361,8 +5496,23 @@
      "who": "father",
      "face": 3,
      "text": "Come on. Come ON!"
+    },
+    {
+     "when": "ball7",
+     "who": "bablu",
+     "face": 0,
+     "text": "Golu has the ball. He looks at your father. He's nervous."
     }
-   ]
+   ],
+   "then": {
+    "who": "sunny",
+    "from": 7,
+    "to": 12,
+    "kinds": [
+     0,
+     3
+    ]
+   }
   },
   {
    "id": "e11",
@@ -5420,11 +5570,26 @@
      "who": "neel",
      "face": 0,
      "text": "My father's going to ask about that one."
+    },
+    {
+     "when": "ball10",
+     "who": "bablu",
+     "face": 3,
+     "text": "Imran bowls. Neel needs water. Neel needs a LAKE!"
     }
    ],
    "mid": {
     "ball": 9,
     "scene": "e11_mid"
+   },
+   "then": {
+    "who": "boy",
+    "from": 10,
+    "to": 15,
+    "kinds": [
+     0,
+     1
+    ]
    }
   },
   {
@@ -5496,11 +5661,27 @@
      "who": "rafi",
      "face": 5,
      "text": "So. This is it, Tuesday."
+    },
+    {
+     "when": "ball10",
+     "who": "bablu",
+     "face": 3,
+     "text": "Neel's bowling! White shoes on OUR street, on OUR side!"
     }
    ],
    "mid": {
     "ball": 9,
     "scene": "e12_mid"
+   },
+   "then": {
+    "who": "neel",
+    "from": 10,
+    "to": 15,
+    "kinds": [
+     0,
+     1,
+     4
+    ]
    }
   }
  ],

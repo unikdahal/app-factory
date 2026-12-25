@@ -62,6 +62,9 @@ func test_every_match_can_be_told_and_played() -> void:
 		for s: String in [m.id, m.id + "_won", m.id + "_lost"]:
 			t.ok(scenes.has(s), "a scene " + s)
 		t.ok(known.has(m.vs), "a name for " + m.vs)
+		var h: Dictionary = m.then
+		t.ok(known.has(h.who) and h.who != m.vs and h.who != "bablu" and int(h.to) <= int(m.balls) and int(h.to) - int(h.from) <= 5, "a second bowler with one over in " + m.id)
+		t.ok(m.beats.any(func(b: Dictionary) -> bool: return b.when == "ball%d" % int(h.from) and b.who == "bablu"), "Bablu says who bowls now in " + m.id)
 		t.ok(HOURS.has(m.hour) and m.tease != "", "an hour and an open question for " + m.id)
 		t.ok(int(m.need) > 0 and int(m.balls) >= 6 and int(m.need) <= int(m.balls) * 3, "a fair target in " + m.id)
 		t.ok(m.goal[0] in ["clean", "fours", "sixes", "perfect", "runs"], "a known goal in " + m.id)

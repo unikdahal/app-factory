@@ -1,9 +1,19 @@
 class_name Sounds
 extends Node
-## Plays the sounds. All of them are loaded at the start, none during a ball.
+## Plays the sounds. All of them are loaded at the start, none during a ball. Every short sound lies in four versions, and the same one
+## never comes twice in a row. All files reach the same peak: how loud a thing is in this world stands here, and only here.
 
-const NAMES := ["bat_perfect", "bat_good_1", "bat_good_2", "bat_edge", "bat_block", "air", "gloves", "ground_0", "ground_1", "ground_2",
-	"stumps", "roof", "cheer", "big_cheer", "ooh", "aww", "hey", "breath", "chalk", "tap", "lift", "step", "drum_four", "drum_six", "clap", "clap_big", "whistle", "beat", "glass", "page"]
+const LEVEL := {
+	"bat_perfect": 1.0, "bat_good": -1.2, "bat_edge": -5.0, "bat_block": -4.2, "air": -6.5, "gloves": -1.9, "ground": -5.0, "stumps": 0.6, "roof": -3.4,
+	"cheer": -0.9, "big_cheer": 0.6, "ooh": -4.2, "aww": -3.4, "hey": -4.2, "breath": -9.5, "chalk": -10.7, "tap": -8.9, "lift": -14.9, "step": -12.2,
+	"drum_four": -3.2, "drum_six": -1.9, "clap": -3.2, "clap_big": -0.4, "whistle": -8.4, "beat": -2.1, "glass": -1.9, "page": -9.5,
+}
+const VOICES := ["bablu", "rafi", "small", "sunny", "girl", "boy", "neel", "sister", "mother", "father", "coach", "uncle", "you"]
+const VERSIONS := 4
+## Which long things sound from both sides and are stored as ogg is the workshop's business: whatever lies there is loaded.
+const AIR := -13.0
+## Seconds in one bar of each piece: a song may end at every bar, with its own last chord.
+const BAR := {"warm": 1.84, "soft": 2.64, "tense": 2.08, "sad": 2.96, "hope": 2.0, "final": 2.4}
 
 var on := true:
 	set(v):
@@ -12,31 +22,42 @@ var on := true:
 			_air.stream_paused = not v
 			_song.stream_paused = not v
 var _streams := {}
+var _last := {}
 var _players: Array[AudioStreamPlayer] = []
 var _next := 0
 var _air: AudioStreamPlayer
 var _quiet := 0.0
 var _song: AudioStreamPlayer
+var _end: AudioStreamPlayer
 var _song_name := ""
 var _song_fade: Tween
+var _talk := 0
 
 
 func _ready() -> void:
-	for n: String in NAMES:
-		_streams[n] = load("res://sound/made/%s.wav" % n)
-	for i in 14:
+	var names: Array = LEVEL.keys()
+	for v: String in VOICES:
+		names.append("voice_" + v)
+	for n: String in names:
+		var all: Array[AudioStream] = []
+		for i in range(1, VERSIONS + 1):
+			var path := "res://sound/made/%s_%d" % [n, i]
+			all.append(load(path + (".wav" if ResourceLoader.exists(path + ".wav") else ".ogg")))
+		_streams[n] = all
+	for i in 16:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_players.append(p)
 	_air = AudioStreamPlayer.new()
-	var loop: AudioStreamWAV = load("res://sound/made/evening.wav")
-	loop.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	loop.loop_end = int(loop.get_length() * loop.mix_rate)
+	var loop: AudioStreamOggVorbis = load("res://sound/made/evening.ogg")
+	loop.loop = true
 	_air.stream = loop
-	_air.volume_db = -13.0
+	_air.volume_db = AIR
 	add_child(_air)
 	_song = AudioStreamPlayer.new()
 	add_child(_song)
+	_end = AudioStreamPlayer.new()
+	add_child(_end)
 	if on:
 		_air.play()
 
@@ -44,26 +65,55 @@ func _ready() -> void:
 func play(name: String, db := 0.0, pitch := 1.0) -> void:
 	if not on:
 		return
+	_start(name, db + LEVEL[name], pitch)
+
+
+func _start(name: String, db: float, pitch: float) -> void:
+	var v := randi() % VERSIONS
+	if v == _last.get(name, -1):
+		v = (v + 1 + randi() % (VERSIONS - 1)) % VERSIONS
+	_last[name] = v
 	var p := _players[_next]
 	_next = (_next + 1) % _players.size()
-	p.stream = _streams[name]
+	p.stream = _streams[name][v]
 	p.volume_db = db
 	p.pitch_scale = pitch
 	p.play()
 
 
+## Somebody talks: his own voice, without words, as long as the line is. A question goes up at the end, a loud word is louder.
+func speak(who: String, text: String, db := -13.0) -> void:
+	_talk += 1
+	if not on or not VOICES.has(who):
+		return
+	var mine := _talk
+	var count := clampi(roundi(text.split(" ").size() * 0.8), 2, 9)
+	var asks := text.ends_with("?")
+	var loud := text.ends_with("!")
+	for i in count:
+		if mine != _talk or not is_inside_tree():
+			return                              # somebody else has begun
+		var along := float(i) / count
+		var tone := 1.06 - 0.12 * along + randf_range(-0.05, 0.05)
+		if asks and i >= count - 2:
+			tone += 0.12 * (i - count + 3)
+		_start("voice_" + who, db + (4.0 if loud else 0.0) - 3.0 * along + randf_range(-1.5, 1.0), tone)
+		await get_tree().create_timer(randf_range(0.115, 0.165) + (0.16 if i % 4 == 3 else 0.0)).timeout
+
+
 ## The street holds its breath: 1 is silence.
 func hush(amount: float) -> void:
 	_quiet = move_toward(_quiet, amount, 0.05)
-	_air.volume_db = -13.0 - 26.0 * _quiet
+	_air.volume_db = AIR - 26.0 * _quiet
 	if on and not _air.playing:
 		_air.play()
 
 
-## Music of a scene. An empty name lets it fade away.
+## Music of a scene. An empty name lets it end: with the last chord of the piece at the next bar when that is near, or else it fades.
 func song(name_: String, db := -9.0) -> void:
 	if name_ == _song_name:
 		return
+	var was := _song_name
 	_song_name = name_
 	if name_ != "" and Phone.other_music():
 		name_ = ""                             # somebody listens to his own music: ours stays silent
@@ -71,14 +121,25 @@ func song(name_: String, db := -9.0) -> void:
 		_song_fade.kill()
 	_song_fade = create_tween()
 	if _song.playing:
+		var wait := 0.0
+		if BAR.has(was) and on:
+			var bar: float = BAR[was]
+			wait = bar - fmod(_song.get_playback_position(), bar)
+			if name_ == "" and wait < 1.6:
+				_end.stream = load("res://sound/made/end_%s.ogg" % was)
+				_end.volume_db = _song.volume_db - 1.0
+				_song_fade.tween_interval(wait)
+				_song_fade.tween_callback(_end.play)
+				_song_fade.tween_property(_song, "volume_db", -50.0, 0.25)
+				_song_fade.tween_callback(_song.stop)
+				return
 		_song_fade.tween_property(_song, "volume_db", -50.0, 0.5)
 	if name_ == "":
 		_song_fade.tween_callback(_song.stop)
 		return
 	_song_fade.tween_callback(func() -> void:
-		var s: AudioStreamWAV = load("res://sound/made/music_%s.wav" % name_)
-		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		s.loop_end = int(s.get_length() * s.mix_rate)
+		var s: AudioStreamOggVorbis = load("res://sound/made/music_%s.ogg" % name_)
+		s.loop = true
 		_song.stream = s
 		_song.volume_db = -30.0
 		if on:

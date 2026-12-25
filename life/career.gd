@@ -53,6 +53,14 @@ static func pages() -> Array:
 	return out
 
 
+## Who bowls the ball number `n` of a match (the first one is 0), and which kinds he knows. In the middle somebody else has an over.
+static func bowls(m: Dictionary, n: int) -> Dictionary:
+	var h: Dictionary = m.get("then", {})
+	var second := not h.is_empty() and n + 1 >= int(h.from) and n + 1 <= int(h.to)
+	var kinds: Array = h.kinds if second else m.kinds
+	return {"who": h.who if second else m.vs, "second": second, "kinds": kinds.map(func(k: float) -> int: return int(k))}
+
+
 ## The street as it is in this match. It gets harder in small steps from the first part to the last.
 static func ground_of(plan: Dictionary) -> Dictionary:
 	var g: Dictionary = BallRule.GROUNDS.street.duplicate()

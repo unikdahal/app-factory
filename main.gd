@@ -71,7 +71,7 @@ func _ready() -> void:
 	done.go_on.connect(func() -> void: through(_after_match))
 	over.said.connect(func(b: Dictionary) -> void:
 		hud.talk(b)
-		sounds.play("hey", -17.0, 1.05))
+		sounds.speak(b.who, b.text, -12.0))
 	over.shot_played.connect(_shot_played)
 	if not _direct():
 		Career.renew()
@@ -263,7 +263,7 @@ func play_match(i: int, again := false) -> void:
 	Store.data.erase("live")
 	Store.data.erase("owed")
 	var start := func() -> void:
-		over.view.cast_match(m.vs, "bablu", m.get("guest", ""))
+		over.view.cast_match(m.vs, "bablu", m.get("guest", ""), m.get("then", {}).get("who", ""))
 		stage.leave()
 		home.close()
 		sounds.song("")

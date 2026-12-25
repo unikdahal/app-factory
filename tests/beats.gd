@@ -1,0 +1,109 @@
+extends SceneTree
+## Everybody who calls something during a match says it with his body and moves his mouth. And the second bowler bowls his over.
+## godot --headless --fixed-fps 60 --path . -s tests/beats.gd
+
+var bad := 0
+var over: OverPlay
+
+
+func _init() -> void:
+	go()
+
+
+func wrong(text: String) -> void:
+	bad += 1
+	print("  WRONG  ", text)
+
+
+func go() -> void:
+	Store.folder = "user://beats_"
+	for i in 2:
+		DirAccess.remove_absolute(Store.folder + "career_%d.json" % i)
+	Clock.fixed = true
+	Clock.now = 1000.0
+	Clock.step = 1.0 / 60.0
+	var main: Node = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	main.story.visible = false
+	main.practice()
+	for i in 90:
+		await tick()
+	var o: OverPlay = main.over
+	over = o
+	var lines := 0
+	for m: Dictionary in Career.matches():
+		o.view.cast_match(m.vs, "bablu", m.get("guest", ""), m.then.who)
+		o.opening = false
+		o.plan = m.duplicate()
+		o.plan.lost = 0
+		o.plan.beats = []
+		o.start_over(5)
+		for i in 20:
+			await tick()
+		for b: Dictionary in m.beats:
+			var n := int(String(b.when).trim_prefix("ball")) - 1 if String(b.when).begins_with("ball") else 0
+			o.view.change_bowler(Career.bowls(m, n).who)
+			o._ready_in = 99.0
+			for i in 30:
+				await tick()
+			var r := o.view.somebody(b.who)
+			lines += 1
+			if r == null:
+				wrong("%s: %s says \"%s\" but isn't here" % [m.id, b.who, b.text])
+				continue
+			o.plan.beats = [b]
+			o._told.clear()
+			o._ready_in = 99.0
+			o._tell(b.when)
+			var from := _marks(r)
+			var far := [0.0, 0.0, 0.0]
+			var fast := 0.0
+			var mouth := 0.0
+			var was := from
+			for i in 150:
+				await tick()
+				var now := _marks(r)
+				for k in 3:
+					far[k] = maxf(far[k], (now[k] as Vector3).distance_to(from[k]))
+					if k > 0:
+						fast = maxf(fast, (now[k] as Vector3).distance_to(was[k]) * 60.0)
+				mouth = maxf(mouth, 1.0 if r.talk else 0.0)
+				was = now
+			if r != o.view.partner and maxf(far[1], far[2]) < 0.12:
+				wrong("%s: %s says \"%s\" and no hand goes up (%.2f m)" % [m.id, b.who, b.text, maxf(far[1], far[2])])
+			if far[0] < 0.012:
+				wrong("%s: %s says \"%s\" with a still head (%.3f)" % [m.id, b.who, b.text, far[0]])
+			if fast > 6.5:
+				wrong("%s: %s throws his hand with %.1f m/s at \"%s\"" % [m.id, b.who, fast, b.text])
+			if mouth < 1.0:
+				wrong("%s: %s says \"%s\" with a shut mouth" % [m.id, b.who, b.text])
+			for i in 90:
+				await tick()
+			if r.speech != null or r.talk:
+				wrong("%s: %s never stops talking" % [m.id, b.who])
+		# The second bowler: nobody is on the ground twice.
+		for n in int(m.balls):
+			var w := Career.bowls(m, n)
+			o.view.change_bowler(w.who)
+			if o.view.bowler.who != w.who or not o.view.bowler.visible:
+				wrong("%s ball %d: %s doesn't bowl" % [m.id, n + 1, w.who])
+			var here := {}
+			for r: Rig in o.view.fielders + [o.view.bowler, o.view.partner]:
+				if here.has(r.who) or not r.visible:
+					wrong("%s ball %d: %s is there twice, or not at all" % [m.id, n + 1, r.who])
+				here[r.who] = true
+	print("BEATS  %d lines, %d wrong" % [lines, bad])
+	quit(1 if bad > 0 else 0)
+
+
+func tick() -> void:
+	if over != null:
+		over._ready_in = 99.0
+	Clock.now += 1000.0 / 60.0
+	await process_frame
+
+
+func _marks(r: Rig) -> Array:
+	var t := r.global_transform
+	return [t * (r.head_at + r._g[4].z * 0.12), t * r.hand_l.origin, t * r.hand_r.origin]

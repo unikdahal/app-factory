@@ -1,12 +1,17 @@
 """Makes every sound of the street. python3 sound/make.py
-Nothing is recorded: wood, leather, dust, eight children without words, an evening."""
+Nothing is recorded: wood, leather, dust, children without words, an evening.
+Every short sound exists in four versions, every crowd stands around the listener (two channels), and all of them reach the same peak:
+how loud each one is played stands in one table in services/sounds.gd."""
 import pathlib
+import subprocess
+import sys
 import wave
 
 import numpy as np
+from numba import njit
 from scipy.signal import butter, lfilter, sosfilt, resample_poly
 
-SR = 32000
+SR = 44100
 OUT = pathlib.Path(__file__).resolve().parent / "made"
 r = np.random.default_rng(8)
 
@@ -47,13 +52,62 @@ def room(x, amount=.18, size=.045):
     return y
 
 
-def save(name, x, level=.9, soft=1.2):
-    x = np.tanh(soft * x / np.abs(x).max()) / np.tanh(soft) * level
+VERSION = 1
+PEAK = 10 ** (-1 / 20)
+
+
+def write(path, x, rate):
+    x = np.atleast_2d(x.T).T if x.ndim == 2 else x[:, None]
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(x.shape[1]); w.setsampwidth(2); w.setframerate(rate)
+        w.writeframes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
+
+
+def ogg(name, x, rate, quality=4):
+    """Long things are stored small."""
+    tmp = OUT / f"_{name}.wav"
+    write(tmp, x, rate)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp), "-c:a", "libvorbis", "-q:a", str(quality), "-map_metadata", "-1", str(OUT / f"{name}.ogg")], check=True)
+    tmp.unlink()
+
+
+def save(name, x, level=.9, soft=1.2, long_=False):
+    """`level` is no longer in the file: all peaks are at -1 dB. Another version is a little higher or lower and starts a little sharper or softer."""
+    if VERSION > 1 and x.ndim == 1:
+        k = {2: 1.045, 3: .955, 4: 1.02}[VERSION]
+        x = np.interp(np.arange(0, len(x) - 1, k), np.arange(len(x)), x)
+        n = int(SR * {2: .0004, 3: .0020, 4: .0010}[VERSION])
+        x[:n] *= np.linspace(.35, 1, n)
+    x = np.tanh(soft * x / np.abs(x).max())
     n = min(len(x), int(.012 * SR))
-    x[-n:] *= np.linspace(1, 0, n)
-    with wave.open(str(OUT / f"{name}.wav"), "wb") as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
-        w.writeframes((x * 32767).astype("<i2").tobytes())
+    x[-n:] *= np.linspace(1, 0, n) if x.ndim == 1 else np.linspace(1, 0, n)[:, None]
+    x = x / np.abs(x).max() * PEAK
+    full = f"{name}_{VERSION}"
+    if long_ or len(x) > .75 * SR:
+        ogg(full, x, SR)
+    else:
+        write(OUT / f"{full}.wav", x, SR)
+
+
+def around(voices, sec, spread=1.0):
+    """[(sound, seconds, -1 left to 1 right)]: each one from his own place, the far ear hears him later and duller."""
+    out = np.zeros((int(SR * (sec + .8)), 2))
+    for x, at, side in voices:
+        side *= spread
+        a = (side + 1) * np.pi / 4
+        late = int(abs(side) * .00055 * SR)
+        for ch, g in ((0, np.cos(a)), (1, np.sin(a))):
+            far = (ch == 0) == (side > 0)
+            y = band(x, 0, 6500 - 3200 * abs(side), 1) if far else x
+            i = int(at * SR) + (late if far else 0)
+            n = min(len(y), len(out) - i)
+            out[i:i + n, ch] += y[:n] * g
+    for ch in (0, 1):                                                       # the walls left and right are not equally far away
+        dry = out[:, ch].copy()
+        for k, d in enumerate([(.055, .094, .160, .226), (.063, .108, .151, .241)][ch]):
+            n = int(d * SR)
+            out[n:, ch] += .22 * .64 ** k * band(dry, 0, 2600 - 400 * k)[:-n]
+    return out
 
 
 # ---- bat and ball: five contacts that can be told apart with closed eyes
@@ -68,11 +122,11 @@ def bat_perfect():
     save("bat_perfect", room(crack * 1.35 + wood * 1.15 * hit(.30, .0005, .2) + thump, .20), 1.0, 2.2)
 
 
-def bat_good(i):
-    k = 1 + (i - 1) * .05
+def bat_good():
+    k = 1 + (VERSION - 1) * .02
     crack = band(noise(.22), 1100, 5200) * hit(.22, .0006, .008) * 1.7
     wood = ring(.22, [(520 * k, 1, .026), (1110 * k, .8, .018), (1820 * k, .5, .010), (2700 * k, .25, .006)])
-    save(f"bat_good_{i}", room(crack + wood, .13), .78, 1.4)
+    save("bat_good", room(crack + wood, .13), .78, 1.4)
 
 
 def bat_edge():
@@ -94,11 +148,11 @@ def gloves():
     save("gloves", room(x, .10), .72)
 
 
-def ground(i):
-    f = [150, 172, 138][i]
+def ground():
+    f = [150, 172, 138, 161][VERSION - 1]
     x = ring(.16, [(f, 1, .018), (f * 2.1, .4, .010)]) + band(noise(.16), 400, 3000) * hit(.16, .0008, .009) * .5
     x += band(noise(.16), 3000, 9000) * hit(.16, .004, .030) * .06                    # dust settles
-    save(f"ground_{i}", x, .5)
+    save("ground", x, .5)
 
 
 def stumps():
@@ -148,14 +202,13 @@ def voice(path, f0, sec, breath=.10, seed=0):
 
 
 def crowd(name, count, sec, make, level, seed):
-    q = np.random.default_rng(seed)
-    out = np.zeros(int(SR * (sec + .5)))
+    q = np.random.default_rng(seed + 1000 * VERSION)
+    all_ = []
     for i in range(count):
-        x = make(q, i)
-        at = int(q.uniform(0, .16) * SR)
-        x = band(x, 180, q.uniform(3800, 7500)) * q.uniform(.55, 1)
-        out[at:at + len(x)] += x[: len(out) - at]
-    save(name, room(out, .24, .055), level, 1.3)
+        x = make(q, i + 300 * VERSION)
+        x = band(x, 180, q.uniform(3800, 9000)) * q.uniform(.55, 1)
+        all_.append((x, q.uniform(0, .16), -1 + 2 * (i + q.uniform(.2, .8)) / count))
+    save(name, around(all_, sec + .3), level, 1.3, sec > 1.2)
 
 
 def crowds():
@@ -169,18 +222,55 @@ def crowds():
     save("breath", band(noise(.55), 700, 4200) * np.clip(x / .40, 0, 1) ** 1.6 * np.clip((.55 - x) / .07, 0, 1), .30)
 
 
+# ---- a voice for everybody: no words, only the melody of talking. One vowel after the other, each with a soft consonant before it.
+
+PEOPLE = {"bablu": (232, 1.10), "rafi": (178, 1.0), "small": (318, 1.24), "sunny": (150, .95), "girl": (246, 1.13), "boy": (205, 1.06), "neel": (190, 1.03),
+          "sister": (300, 1.20), "mother": (214, 1.08), "father": (122, .90), "coach": (104, .86), "uncle": (114, .88), "you": (196, 1.04)}
+
+
+def syllable(f0, size, vowel, sec, rise, q):
+    n = int(sec * SR)
+    u = np.linspace(0, 1, n)
+    f = f0 * (1 + rise * (u - .3)) * (1 + .010 * np.sin(2 * np.pi * 5.5 * u * sec + q.uniform(0, 6)))
+    ph = np.cumsum(f) / SR
+    # The vocal folds open softly and close at once.
+    p = ph % 1.0
+    src = np.where(p < .62, np.sin(np.pi * p / .62) ** 2, 0.0)
+    src = np.diff(src, prepend=0) * SR / f0 / 9 + .035 * q.normal(size=n)
+    x = np.zeros(n)
+    for ff, bw, g in zip(VOWEL[vowel], (95, 130, 210), (1, .55, .22)):
+        ff = ff * size * .80
+        rr = np.exp(-np.pi * bw / SR)
+        x += g * lfilter([1 - rr], [1, -2 * rr * np.cos(2 * np.pi * ff / SR), rr * rr], src) * 6
+    env = np.minimum(1, u * sec / .022) * np.minimum(1, (1 - u) * sec / .050)
+    out = x * env
+    c = int(.024 * SR)                                                       # lips or tongue
+    out[:c] += band(q.normal(size=c), 900, 4200) * np.hanning(c) * .10 * np.abs(x).max()
+    return out
+
+
+def voices():
+    q = np.random.default_rng(77 + VERSION)
+    for who, (f0, size) in PEOPLE.items():
+        v = "aeiou"[(VERSION * 2 + len(who)) % 5]
+        x = band(syllable(f0 * q.uniform(.94, 1.10), size, v, q.uniform(.085, .125), [.10, -.12, .20, -.05][VERSION - 1], q), 130, 5200)
+        save("voice_" + who, x, .5, 1.0)
+
+
 def clapping(name, people, sec, level, seed):
-    """Hands of many people. Each has an own size of hand, an own pace, and gets tired."""
-    q = np.random.default_rng(seed)
-    out = np.zeros(int(SR * (sec + .4)))
+    """Hands of many people. Each has an own size of hand, an own pace, an own place, and gets tired."""
+    q = np.random.default_rng(seed + 1000 * VERSION)
+    all_ = []
     for i in range(people):
         f = q.uniform(850, 1900); far = q.uniform(.35, 1); pace = q.uniform(3.4, 5.6); at = q.uniform(.02, .45); stop = sec * q.uniform(.62, 1)
+        one = np.zeros(int(SR * (sec + .2)))
         while at < stop:
             n = int(.05 * SR); k = np.arange(n) / SR
             c = band(q.normal(size=n), f * .62, min(f * 2.1, 7000)) * np.exp(-k / q.uniform(.005, .010)) + .5 * band(q.normal(size=n), 300, 900) * np.exp(-k / .012)
-            j = int(at * SR); g = far * q.uniform(.7, 1) * min(1, (stop - at) / (sec * .35) + .15); out[j:j + n] += (c * g)[: len(out) - j]
+            j = int(at * SR); g = far * q.uniform(.7, 1) * min(1, (stop - at) / (sec * .35) + .15); one[j:j + n] += (c * g)[: len(one) - j]
             at += q.normal(1, .09) / pace
-    save(name, room(out, .30, .06), level, 1.5)
+        all_.append((one, 0, -1 + 2 * (i + .5) / people))
+    save(name, around(all_, sec), level, 1.5, True)
 
 
 def whistle(name, notes, sec, level):
@@ -188,7 +278,8 @@ def whistle(name, notes, sec, level):
     k = t(sec); u = k / sec
     f = np.interp(u, [a for a, _ in notes], [b for _, b in notes]) * (1 + .008 * np.sin(2 * np.pi * 23 * k))
     x = np.sin(2 * np.pi * np.cumsum(f) / SR) + .22 * np.sin(4 * np.pi * np.cumsum(f) / SR) + .10 * band(noise(sec), 1800, 5200)
-    save(name, room(x * np.minimum(1, k / .03) * np.minimum(1, (sec - k) / .09) * (1 - .97 * np.exp(-((u - .46) / .035) ** 2)), .34, .07), level, 1.1)
+    x = x * np.minimum(1, k / .03) * np.minimum(1, (sec - k) / .09) * (1 - .97 * np.exp(-((u - .46) / .035) ** 2))
+    save(name, around([(x, 0, [.7, -.6, .35, -.85][VERSION - 1])], sec), level, 1.1)
 
 
 def praise():
@@ -199,7 +290,7 @@ def praise():
 
 # ---- music of the story: a bamboo flute, plucked strings, a low drone. Every note is worked out here.
 
-MR = 22050
+MR = 44100
 SCALES = {"major": [0, 2, 4, 5, 7, 9, 11], "minor": [0, 2, 3, 5, 7, 8, 10], "open": [0, 2, 4, 7, 9]}
 
 
@@ -208,18 +299,30 @@ def hz(scale, step, root):
     return root * 2 ** ((s[step % len(s)] + 12 * (step // len(s))) / 12)
 
 
+@njit
+def _run(b, k, keep):
+    out = np.empty(k)
+    n = len(b)
+    j = 0
+    last = b[n - 1]
+    for i in range(k):
+        v = b[j]
+        out[i] = v
+        b[j] = keep * (v + last)
+        last = v
+        j = j + 1 if j + 1 < n else 0
+    return out
+
+
 def string(f, sec, bright, q):
     """A plucked string: a burst that runs round and loses its high tones."""
     n = int(MR / f)
     k = int(sec * MR)
     b = q.uniform(-1, 1, n)
-    b = np.convolve(np.concatenate([b, b]), np.ones(3) / 3, "same")[:n] * bright + np.convolve(np.concatenate([b, b]), np.ones(9) / 9, "same")[:n] * (1 - bright)
-    out = np.empty(k)
-    keep = .4985 if f > 200 else .4992
-    for i in range(0, k, n):
-        m = min(n, k - i)
-        out[i:i + m] = b[:m]
-        b = keep * (b + np.roll(b, 1))
+    w = np.concatenate([b, b])
+    b = np.convolve(w, np.ones(6) / 6, "same")[:n] * bright + np.convolve(w, np.ones(18) / 18, "same")[:n] * (1 - bright)
+    # In the higher rate the string has twice as many steps, so each one may lose only half as much.
+    out = _run(b, k, .49925 if f > 200 else .4996)
     x = np.arange(k) / MR
     return out * np.exp(-x / (sec * .45)) * np.minimum(1, (sec - x) / .05) * np.minimum(1, x / .0015)
 
@@ -244,41 +347,83 @@ def flute(notes, q):
     return out
 
 
+def second(tune, scale):
+    """The answer to the first part: the same thought two steps higher, with longer rests, and at the end it comes home."""
+    out, n = [], len(SCALES[scale])
+    for i, (st, ln, v) in enumerate(tune):
+        if st is None:
+            out.append((st, ln, v))
+        elif i % 7 == 5:
+            out.append((None, ln, 0))
+        else:
+            up = [2, 2, 4, 2, 1, 3, 2][i % 7] if i < len(tune) * .7 else [1, 0, 0][i % 3]
+            out.append((min(st + up, n * 2 + 1), ln, v * .92))
+    return out
+
+
 def theme(name, beat, bars, root, scale, tune, chords, pluck, drum=None, level=.62, fl=.30, seed=1):
-    """tune: (step, beats, loudness), None is a rest. chords: one lowest step for each bar of four."""
+    """tune: (step, beats, loudness), None is a rest. chords: one lowest step for each bar of four. After the first part comes a second one
+    in which the strings answer the flute, and a short end that fits to every bar."""
     q = np.random.default_rng(seed)
-    L = int(bars * 4 * beat * MR)
-    out = np.zeros(L * 2 + MR * 6)
-    def add(x, sec, v):
-        for z in (0, L):
+    one = int(bars * 4 * beat * MR)
+    L = one * 2
+    out = np.zeros((L * 2 + MR * 6, 2))
+    tail = np.zeros((int(5.5 * MR), 2))
+    def add(x, sec, v, side=0.0, to=None):
+        a = (side + 1) * np.pi / 4
+        for z in ((0, L) if to is None else (0,)):
             i = max(0, int(sec * MR)) + z
-            out[i:i + len(x)] += x * v
-    for i in range(int(bars * 4 * beat / 2.6) + 1):                              # the drone breathes
+            y = out if to is None else to
+            n = min(len(x), len(y) - i)
+            y[i:i + n, 0] += x[:n] * v * np.cos(a)
+            y[i:i + n, 1] += x[:n] * v * np.sin(a)
+    long_ = 2 * bars * 4 * beat
+    count = int(long_ / 2.6) + 1
+    for i in range(count):                                                       # the drone breathes
         for u, m in enumerate((1, 1.5, 2, 2)):
-            add(string(root / 2 * m * (1 + q.normal(0, .0008)), 4.2, .25, q), i * bars * 4 * beat / (int(bars * 4 * beat / 2.6) + 1) + u * .32, .16)
-    for b in range(bars):
-        c = chords[b % len(chords)]
+            add(string(root / 2 * m * (1 + q.normal(0, .0008)), 4.2, .25, q), i * long_ / count + u * .32, .16, [-.55, .5, -.2, .25][u])
+    other = chords[len(chords) // 2:] + chords[: len(chords) // 2]
+    for b in range(bars * 2):
+        c = (chords if b < bars else other)[b % len(chords)]
         for u, (st, at, v) in enumerate(pluck):
-            add(string(hz(scale, c + st, root), 2.6, .7, q), (b * 4 + at) * beat + q.normal(0, .006), .30 * v)
-        if drum:
+            add(string(hz(scale, c + st, root), 2.6, .7, q), (b * 4 + at) * beat + q.normal(0, .006), .30 * v, .45 if u % 2 else .15)
+            if b >= bars and u % 3 == 1:                                          # a second player answers from the other side
+                add(string(hz(scale, c + st + 4, root * 2), 2.2, .85, q), (b * 4 + at + .5) * beat + q.normal(0, .008), .17 * v, -.6)
+        if drum and not (b >= bars and (b - bars) % 8 < 2):
             for at, v in drum:
                 x = np.arange(int(.5 * MR)) / MR
-                add((np.sin(2 * np.pi * (62 * x + 9 * np.exp(-x / .03) * -.03)) * np.exp(-x / .14) * np.minimum(1, x / .005) + .10 * q.normal(size=len(x)) * np.exp(-x / .012)), (b * 4 + at) * beat, .5 * v)
-    notes, at = [], 0
-    for st, ln, v in tune:
-        if st is not None:
-            notes.append((hz(scale, st, root * 2), at * beat, ln * beat * .97, v))
-        at += ln
-    add(flute(notes, q), 0, fl)
-    wet = out.copy()
-    for k, d in enumerate((.061, .097, .149, .211, .307, .421)):                 # a large soft room
-        n = int(d * MR)
-        wet[n:] += .34 * .72 ** k * sosfilt(butter(1, 2600 - 280 * k, "low", fs=MR, output="sos"), out)[:-n]
-    x = wet[L:2 * L]
-    x = np.tanh(1.1 * x / np.abs(x).max()) / np.tanh(1.1) * level
-    with wave.open(str(OUT / f"music_{name}.wav"), "wb") as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(MR)
-        w.writeframes((x * 32767).astype("<i2").tobytes())
+                add((np.sin(2 * np.pi * (62 * x + 9 * np.exp(-x / .03) * -.03)) * np.exp(-x / .14) * np.minimum(1, x / .005) + .10 * band_m(q.normal(size=len(x))) * np.exp(-x / .012)), (b * 4 + at) * beat, .5 * v, -.1)
+    for part, t_ in enumerate((tune, second(tune, scale))):
+        notes, at = [], part * bars * 4
+        for st, ln, v in t_:
+            if st is not None:
+                notes.append((hz(scale, st, root * 2), at * beat, ln * beat * .97, v))
+            at += ln
+        add(flute(notes, q), 0, fl, -.12)
+    for u, st in enumerate((0, 2, 4, 7)):                                         # the end: one chord, one long tone
+        add(string(hz(scale, st, root), 4.8, .55, q), .05 + u * .09, .34, -.4 + .27 * u, tail)
+    add(flute([(hz(scale, 7, root), .02, 2.6, .7)], q), 0, fl * .8, -.12, tail)
+    def rooms(y):
+        wet = y.copy()
+        for k, d in enumerate((.061, .097, .149, .211, .307, .421)):             # a large soft room
+            for ch in (0, 1):
+                n = int((d + .006 * (k + 1) * ch) * MR)
+                wet[n:, ch] += .34 * .72 ** k * sosfilt(butter(1, 2600 - 280 * k, "low", fs=MR, output="sos"), y[:, ch])[:-n]
+        return wet
+    x = rooms(out)[L:2 * L]
+    top = np.abs(x).max()
+    x = np.tanh(1.1 * x / top) / np.tanh(1.1) * level
+    ogg("music_" + name, x, MR, 2)
+    e = rooms(tail)
+    e = np.tanh(1.1 * e / top) / np.tanh(1.1) * level
+    n = int(1.2 * MR)
+    e[-n:] *= np.linspace(1, 0, n)[:, None] ** 1.5
+    ogg("end_" + name, e, MR, 2)
+    print("music", name, round(L / MR, 1), "s, a bar has", round(4 * beat, 3), "s, seam", np.round(np.abs(x[0] - x[-1]).max(), 3))
+
+
+def band_m(x):
+    return sosfilt(butter(1, 9000, "low", fs=MR, output="sos"), x)
 
 
 def music():
@@ -332,9 +477,14 @@ def evening():
     m = int(.25 * SR)
     out[:m] = out[:m] * np.linspace(0, 1, m) + out[-m:] * np.linspace(1, 0, m)
     out = out[:-m]
-    with wave.open(str(OUT / "evening.wav"), "wb") as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
-        w.writeframes((np.clip(out * 3.2, -1, 1) * 32767).astype("<i2").tobytes())
+    # Two ears: the same evening, but each place in it lies somewhere else, and the air itself is wide.
+    f = np.fft.rfftfreq(len(out), 1 / SR)
+    turn = np.exp(1j * 1.25 * np.sin(2 * np.pi * f / 173.0) * (f > 150))
+    left = np.fft.irfft(np.fft.rfft(out) * turn, len(out)); right = np.fft.irfft(np.fft.rfft(out) * np.conj(turn), len(out))
+    x = np.arange(len(out)) / len(out)
+    side = .30 * np.sin(2 * np.pi * x) + .18 * np.sin(2 * np.pi * 3 * x + 1)
+    two = np.stack([left * (1 - side), right * (1 + side)], 1)
+    ogg("evening", two / np.abs(two).max() * PEAK, SR, 3)
 
 
 def small():
@@ -343,32 +493,34 @@ def small():
     save("lift", band(noise(.09), 300, 1500) * np.hanning(int(.09 * SR)), .16)
     save("step", band(noise(.09), 200, 1400) * hit(.09, .003, .015), .22)
     # The rope: a short rush, and a soft hand drum with two strokes.
-    d = lambda f, a: a * ring(.4, [(f, 1, .10), (f * 1.52, .5, .06), (f * 2.3, .25, .03)]) + a * .4 * band(noise(.4), 700, 3500) * hit(.4, .0008, .006)
+    tune = [1, 1.03, .97, 1.015][VERSION - 1]                                   # each time the skin is a little warmer, the hand a little later
+    d = lambda f, a: a * r.uniform(.8, 1.1) * ring(.4, [(f * tune, 1, .10), (f * 1.52 * tune, .5, .06), (f * 2.3 * tune, .25, .03)]) + a * .4 * band(noise(.4), 700, 3500) * hit(.4, .0008, .006)
     x = np.zeros(int(.9 * SR))
     for at, f, a in [(0, 146, 1), (.13, 196, .7), (.26, 146, .9), (.33, 220, .6), (.40, 262, .9)]:
-        q = d(f, a); i = int(at * SR); x[i:i + len(q)] += q
-    save("drum_four", room(x, .15), .62)
+        q = d(f, a); i = int((at + (r.uniform(0, .010) if at else 0)) * SR); x[i:i + len(q)] += q[: len(x) - i]
+    save("drum_four", around([(x, 0, -.12), (band(noise(len(x) / SR), 200, 900)[: len(x)] * 0, 0, 0)], .9), .62)
     x = np.zeros(int(1.5 * SR))
     for at, f, a in [(0, 146, 1), (.11, 196, .7), (.22, 146, .8), (.30, 220, .7), (.37, 262, .8), (.48, 146, 1), (.59, 262, .8), (.66, 294, .8), (.74, 392, 1.0)]:
-        q = d(f, a); i = int(at * SR); x[i:i + len(q)] += q
-    save("drum_six", room(x, .18), .72)
+        q = d(f, a); i = int((at + (r.uniform(0, .010) if at else 0)) * SR); x[i:i + len(q)] += q[: len(x) - i]
+    save("drum_six", around([(x, 0, .12)], 1.5), .72)
 
 
 def beat():
     """Nine people clap once, together, but nobody quite at the same time."""
-    q = np.random.default_rng(31)
+    q = np.random.default_rng(31 + VERSION)
     out = np.zeros(int(SR * .16))
     for i in range(9):
         f = q.uniform(850, 1800); n = int(.06 * SR); k = np.arange(n) / SR; j = int(q.uniform(0, .022) * SR)
         out[j:j + n] += q.uniform(.4, 1) * (band(q.normal(size=n), f * .62, min(f * 2.1, 7000)) * np.exp(-k / q.uniform(.006, .011)) + .7 * band(q.normal(size=n), 250, 800) * np.exp(-k / .014))
-    save("beat", room(out, .26, .06), .7, 1.5)
+    save("beat", around([(out, 0, -.7), (np.roll(out[::1], int(.006 * SR)) * .9, 0, .7)], .2), .7, 1.5)
 
 
 OUT.mkdir(exist_ok=True)
-bat_perfect(); [bat_good(i) for i in (1, 2)]; bat_edge(); bat_block(); miss(); gloves(); [ground(i) for i in range(3)]; stumps(); tin(); crowds(); evening(); small()
-praise()
-things_of_the_story()
-music()
-beat()
-for f in sorted(OUT.glob("*.wav")):
+if "music" not in sys.argv:
+    for VERSION in (1, 2, 3, 4):
+        bat_perfect(); bat_good(); bat_edge(); bat_block(); miss(); gloves(); ground(); stumps(); tin(); crowds(); small(); praise(); things_of_the_story(); beat(); voices()
+    evening()
+if "short" not in sys.argv:
+    music()
+for f in sorted(list(OUT.glob("*.wav")) + list(OUT.glob("*.ogg"))):
     print(f.name, f.stat().st_size // 1024, "KB")

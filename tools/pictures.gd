@@ -84,6 +84,45 @@ func run() -> void:
 			await shots_(o)
 		"photo":
 			await photo()
+		"call":
+			# line = match and beat, like e2/3: the picture 1.0 and 1.5 s after the first word
+			for one in String(a.line).split(","):
+				var k := one.split("/")
+				var m: Dictionary = Career.matches().filter(func(x: Dictionary) -> bool: return x.id == k[0])[0]
+				o.view.cast_match(m.vs, "bablu", m.get("guest", ""), m.then.who)
+				Hours.set_to(m.hour)
+				o.opening = false
+				o.plan = m.duplicate()
+				o.plan.lost = 0
+				o.plan.beats = [m.beats[int(k[1])]]
+				var b: Dictionary = o.plan.beats[0]
+				var n := int(String(b.when).trim_prefix("ball")) - 1 if String(b.when).begins_with("ball") else 0
+				o.start_over(5)
+				o._told.clear()
+				o.view.change_bowler(Career.bowls(m, n).who)
+				o.view.ball_is(int(Career.bowls(m, n).second))
+				o._ready_in = 0.0
+				main.hud.count_in = 0
+				o._hears = 99.0
+				o._tell(b.when)
+				for i in 100:
+					o._hears = 99.0
+					await process_frame
+					if i in [40, 70]:
+						await grab("%s_%s_%d" % [k[0], k[1], i])
+						if a.kind == "near":
+							var r := o.view.somebody(b.who)
+							var was := o.cam.global_transform
+							var fov := o.cam.fov
+							var c := r.global_position + Vector3(0, 1.0, 0)
+							o.set_process(false)
+							o.cam.global_position = c + (Vector3(0, 0.25, 0) - c.direction_to(c * Vector3(1, 1, 1) + (Vector3(0, 0, 0) - r.global_position)) * -2.6)
+							o.cam.look_at(c)
+							o.cam.fov = 38.0
+							await grab("%s_%s_%dn" % [k[0], k[1], i])
+							o.cam.global_transform = was
+							o.cam.fov = fov
+							o.set_process(true)
 		"scale":
 			# Does the sky survive when the picture gets lighter?
 			for i in 30:

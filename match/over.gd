@@ -160,6 +160,7 @@ func again() -> void:
 
 
 var _ready_in := 0.0
+var _hears := 0.0                         # the bowler still talks. A tap, and he runs
 
 
 ## A ball that has been hit counts, also when the game is left while it still rolls. Nobody gets it back by closing the game.
@@ -220,8 +221,12 @@ func next_ball(first := false) -> void:
 		g.level = 0.20 * known
 		g.flight_ms = lerpf(1300.0, 1050.0, known)
 		g.ease = lerpf(1.6, 1.2, known)
+		view.ball_is(0)
 	else:
-		kinds = plan.kinds.map(func(k: float) -> int: return int(k))
+		var b := Career.bowls(plan, n)
+		kinds = b.kinds
+		view.change_bowler(b.who)
+		view.ball_is(1 if b.second else 0)
 	if tune.flight_ms > 0.0:
 		g.flight_ms = tune.flight_ms
 	if heat >= 1.0:
@@ -285,6 +290,7 @@ func next_ball(first := false) -> void:
 	_throw_v = BallRule.THROW_SPEED
 	_breath_run = 0.0
 	hud.offer_run(-1.0)
+	_hears = 0.0
 	if not plan.is_empty() and not opening:
 		if n == 0:
 			_tell("start")
@@ -331,6 +337,8 @@ func touch(kind: int, at_ms: float, p: Vector2) -> void:
 		return
 	if kind == 0:
 		_move_base = _move_to
+		if state == State.WAIT and _since() > 0.4:
+			_hears = 0.0
 	var what := thumb.feed(kind, at_ms, p)
 	if kind == 2 and thumb.down and state in [State.WAIT, State.RUN_UP] and thumb.mode != Thumb.Mode.EASY and not opening:
 		var far := (p.x - thumb.down_pos.x) / thumb.dp
@@ -601,8 +609,10 @@ func _process(real_dt: float) -> void:
 			_bowler_waits()
 			_batter_waits(dt)
 			hud.count_in = ceili((_ready_in - _since()) / 0.7) if _ready_in > 0.0 else 0
-			if _since() > 0.30 + _ready_in:
+			if _since() > 0.30 + maxf(_ready_in, _hears):
 				hud.count_in = 0
+				_hears = 0.0
+				view.bowler.hushes()
 				_release = Phone.now_ms() + _run_up * 1000.0
 				_go(State.RUN_UP)
 			_go_home(dt)
@@ -824,7 +834,7 @@ func _before_bat(t: float, dt: float) -> void:
 	view.show_mark(view.world(b[0], 0, b[2]), clampf((t - from) / 0.32, 0.0, 1.0), clear *
 		clampf((t - from) / 0.09, 0.0, 1.0) * clampf((at + 0.13 - t) / 0.13, 0.0, 1.0))
 	if t >= at and _once("bounce"):
-		sounds.play("ground_%d" % (_ball["seed"] % 3), -5.0)
+		sounds.play("ground", -5.0)
 		view.puff(view.world(b[0], 0.06, b[2]), 0.55)
 	if t > 0.0 and _once("release"):
 		view.bowler.face(4)
@@ -856,7 +866,7 @@ func _bat_meets_ball(t: float) -> void:
 			_buzz(2)
 			_freeze(70.0, t)
 		BallRule.Contact.GOOD:
-			sounds.play("bat_good_%d" % (1 + _ball["seed"] % 2), -2.0, 0.94 + 0.10 * _result.quality)
+			sounds.play("bat_good", -2.0, 0.94 + 0.10 * _result.quality)
 			_buzz(0)
 			_freeze(30.0, t)
 		BallRule.Contact.EDGE:
@@ -1046,7 +1056,7 @@ func _event(e: Array, p: Vector3) -> void:
 	match e[1]:
 		"bounce":
 			if _heard.size() < 14:
-				sounds.play("ground_%d" % (_heard.size() % 3), -9.0)
+				sounds.play("ground", -9.0)
 				view.puff(Vector3(p.x, 0.06, p.z), 0.6)
 		"four":
 			sounds.play("drum_four", -4.0)
@@ -1531,7 +1541,7 @@ func _idle_people(_dt: float) -> void:
 					2: goal = Moves.stand(w, 2)
 					3: goal = Moves.stand(w, 1)
 					_: goal = Moves.stand(w)
-			r.apply(goal)
+			r.apply(r.fit(goal) if state == State.WAIT or state == State.DONE else goal)
 			r.face(0)
 	_idle_watchers()
 
@@ -1552,19 +1562,57 @@ func _dismay(i: int) -> Pose:
 
 
 func _idle_watchers() -> void:
-	for i in view.watchers.size():
+	var here: Array = view.watchers + view.guests
+	for i in here.size():
 		if (Engine.get_process_frames() + i) % 2 == 0 or Engine.get_process_frames() <= Rig.hard_until:
-			var r := view.watchers[i]
+			var r: Rig = here[i]
+			var guest := i >= view.watchers.size()
 			var joy: bool = state == State.AFTER and _decided and (_result.get("four", false) or _result.get("six", false))
 			# One sees it first, the others follow.
 			joy = joy and _t(_seen_ms) - _contact > 0.55 + 0.6 * fmod(i * 0.618, 1.0)
 			StreetView.turn_to(r, Vector3(0, 0, -6) - r.position)
-			if joy:
+			if guest:
+				# Who came because of you has his own way to watch.
+				_guest(r, joy)
+			elif joy:
 				r.apply(Moves.clap(_breath * 0.8 + i * 0.3) if i % 3 == 2 and not _result.six else Moves.cheer(fmod(_breath * (0.80 + 0.05 * (i % 4)) + i * 0.37, 1.0)))
 				r.face(4 if i % 3 != 2 else 1)
 			else:
-				r.apply(Moves.clap(_breath * 0.5 + i * 0.3) if i == 1 else Moves.stand(sin(_breath + i), (i * 3 + 2) % 4))
+				r.apply(r.fit(Moves.clap(_breath * 0.5 + i * 0.3) if i == 1 else Moves.stand(sin(_breath + i), (i * 3 + 2) % 4)))
 				r.face(0)
+
+
+func _guest(r: Rig, joy: bool) -> void:
+	var w := sin(_breath * 0.8 + r.who.length())
+	if r.who in ["coach", "sister"]:
+		var m: MeshInstance3D = r.get_node_or_null("book")
+		if m == null:
+			m = MeshInstance3D.new()
+			m.name = "book"
+			m.mesh = Things.book()
+			m.material_override = Things.material()
+			r.add_child(m)
+		m.transform = Transform3D(Basis(Vector3.RIGHT, -0.42), r.holds(0) + Vector3(-0.02, 0.040, 0.02))
+	match r.who:
+		"coach":
+			# He writes. Whatever happens, he writes.
+			var p := Moves.book(w)
+			if fmod(_breath, 9.0) > 6.0 and not joy:
+				p.look = r.to_local(Vector3(0, 1.0, 0))                    # he looks up from it, at you
+			r.apply(r.fit(p))
+			r.face(3 if joy else 0)
+		"sister":
+			r.apply(r.fit(Moves.cheer(fmod(_breath * 0.85, 1.0)) if joy and _result.six else Moves.book(w)))
+			r.face(4 if joy else 0)
+		"father":
+			r.apply(r.fit(Moves.clap(_breath * 0.75) if joy else Moves.crossed(w) if fmod(_breath, 14.0) < 8.0 else Moves.stand(w, 2)))
+			r.face(1 if joy else 0)
+		"mother":
+			r.apply(r.fit(Moves.clap(_breath * 0.85) if joy else Moves.stand(w, 1)))
+			r.face(4 if joy else 0)
+		_:
+			r.apply(r.fit(Moves.crossed(w) if joy else Moves.on_hips(w)))
+			r.face(1 if joy else 0)
 
 
 func _chase(s: float, ball: Vector3, dt: float) -> void:
@@ -1573,6 +1621,8 @@ func _chase(s: float, ball: Vector3, dt: float) -> void:
 	var meet := Vector3()
 	var runner := _who(who)
 	if runner != null and _result.gather_at >= 0.0:
+		if runner.speech != null:
+			runner.hushes()                      # now he has something else to do
 		if runner == view.bowler:
 			if _once("after_ball"):
 				runner.node_moved(Vector3(0, 0, BOWLER_Z + 1.9 - runner.position.z))
@@ -1833,6 +1883,13 @@ func _tell(when: String) -> void:
 		var b: Dictionary = plan.beats[i]
 		if b.when == when and not _told.has(i):
 			_told[i] = true
+			var r := view.somebody(b.who)
+			if r != null and r != view.batter:
+				r.says(b.text, int(b.get("face", 0)), view.batter.global_position + Vector3(0, 1.5, 0))
+				if r == view.bowler:
+					if r.speech.says in [1, 2, 3, 5, 6, 8]:
+						r.speech.says = 7 if b.text.length() % 2 == 0 else 9    # his hands are already up at the ball: only a wide gesture is seen
+					_hears = minf(r.speech.over_at() - 0.6, 2.4)       # first he says it, then he runs
 			said.emit(b)
 			return
 

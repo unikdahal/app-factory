@@ -217,6 +217,8 @@ func _part(name_: String, mesh: Mesh, mat: Material) -> MeshInstance3D:
 
 ## 0 calm, 1 happy, 2 sad, 3 wide eyes, 4 shout, 5 effort
 func face(which: int) -> void:
+	if speech != null and which == 0:
+		which = speech.mood                   # he is still saying it
 	const FACES := [{"smile": 0.12}, {"smile": 0.85, "up": 0.25}, {"sad": 0.55, "up": 0.10}, {"up": 0.9, "open": 0.35}, {"open": 1.0, "smile": 0.5}, {"down": 0.8}]
 	_face = FACES[which]
 
@@ -320,7 +322,7 @@ var _goal := Pose.new()
 var _calm := 1.0
 var careful := false                      # a batter
 const WATCHED := ["hips", "chest_turn", "hips_turn", "foot_l", "foot_r", "hand_l", "hand_r"]
-const STEPS := [0.045, 0.11, 0.13, 0.13, 0.13, 0.30, 0.30]
+const STEPS := [0.045, 0.11, 0.13, 0.13, 0.13, 0.095, 0.095]
 var _speed: Array[Vector3] = [Vector3(), Vector3(), Vector3(), Vector3(), Vector3(), Vector3(), Vector3()]
 
 
@@ -372,10 +374,56 @@ var _turn_ms := -1.0
 func apply(p: Pose) -> void:
 	careful = false
 	var q := soften(p)
-	if plants:
+	if plants or speech != null:
 		q = q.copy()
+	if speech != null:
+		_speaks(q)
+	if plants:
 		plant(q)
 	apply_now(q)
+
+
+## The poses are made for somebody of the hero's size. Small and tall people reach as far as their own arms go.
+func fit(p: Pose) -> Pose:
+	var k := (upper + fore) / 0.4967
+	for f in ["hand_l", "hand_r", "bat_at"]:
+		var v: Vector3 = p.get(f)
+		p.set(f, Vector3(v.x * k, rest[5].y + (v.y - 1.347) * k, v.z * k))
+	return p
+
+
+## Somebody on the ground says a line. His hands, his head and his back say it, too, over whatever he is doing.
+var speech: Speech = null
+
+
+func says(line: String, how: int, to: Vector3) -> void:
+	speech = Speech.new()
+	speech.reads(how, line, line.length())
+	speech.since = Clock.ms()
+	speech.at = to
+	face(how)
+
+
+## At once, but not with a jump: the hand goes down in a quarter of a second.
+func hushes() -> void:
+	if speech != null and speech.ends < 0.0:
+		speech.ends = Clock.ms()
+		talk = false
+
+
+func _speaks(q: Pose, hands := true) -> void:
+	var u := (Clock.ms() - speech.since) / 1000.0
+	var left := 1.0 if speech.ends < 0.0 else 1.0 - (Clock.ms() - speech.ends) / 250.0
+	if u > speech.over_at() or u < 0.0 or left <= 0.0:
+		speech = null
+		talk = false
+		return
+	talk = u < speech.over_at() - 0.9 and speech.ends < 0.0
+	left = left * left * (3.0 - 2.0 * left)
+	if hands:
+		speech.lay_over(q, u, (upper + fore) / 0.4967, to_local(speech.at), left)
+	else:
+		speech.head_over(q, u, to_local(speech.at), left)
 
 
 # ---------------------------------------------------------------- feet
