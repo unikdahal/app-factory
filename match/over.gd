@@ -2093,15 +2093,15 @@ const EASE_BOW := 0.62
 ## Which way the bat takes down from the end of a shot, so that it doesn't go through him: [right, up, ahead] for a right-hander and for a
 ## left-hander. Tried out for every shot with look/make/bow.gd.
 const BOWS := {
-	"glance": [Vector3(-1, 0, 0), Vector3(0, 0, 0.01)],
-	"straight_drive": [Vector3(0.7, 0, 0.7), Vector3(0.7, 0, -0.7)],
+	"glance": [Vector3(0.7, 0, 0.7), Vector3(0, 0, 1)],
+	"straight_drive": [Vector3(0.7, 0, 0.7), Vector3(0.7, 0, 0.7)],
 	"cover_drive": [Vector3(0.7, 0, 0.7), Vector3(1, 0, 0)],
-	"square_drive": [Vector3(1, 0, 0), Vector3(0.7, 0, 0.7)],
-	"pull": [Vector3(0.7, 0, -0.7), Vector3(-1.4, 0, 1.4)],
-	"lofted_straight": [Vector3(0, 0, 1), Vector3(0.7, 0, -0.7)],
+	"square_drive": [Vector3(0.7, 0, 0.7), Vector3(0.7, 0, 0.7)],
+	"pull": [Vector3(0.7, 0, 0.7), Vector3(1, 0, 0)],
+	"lofted_straight": [Vector3(0, 0, 1), Vector3(0.7, 0, 0.7)],
 	"lofted_on": [Vector3(0.7, 0, 0.7), Vector3(0, 0, 1)],
 	"inside_out": [Vector3(0.7, 0, 0.7), Vector3(1, 0, 0)],
-	"hook": [Vector3(1.5, 1, -1), Vector3(1.5, 1, -1)],
+	"hook": [Vector3(0.7, 0, 0.7), Vector3(2, 0, 0)],
 }
 
 
@@ -2938,7 +2938,7 @@ func _run_between(s: float, dt: float) -> void:
 		if diving and u > time - 0.10 and _once("dive%d" % leg):
 			sounds.play("chalk", -5.0, 0.9)
 			view.puff(Vector3(r.position.x, 0.1, r.position.z + 0.3 * ahead), 1.3)
-		view.pose_runner(r, stick, p)
+		view.pose_runner(r, stick, p, true)
 	var steps := int(float(_phase.get(view.batter, 0.0)) * 2.0)
 	if steps != _step_no:
 		_step_no = steps

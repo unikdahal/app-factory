@@ -872,14 +872,15 @@ func _carry(r: Rig, q: Pose, down: Vector3) -> void:
 
 
 ## A batter between the wickets: a runner with the bat in one hand. `side` 0 is you, 1 the partner.
-func pose_runner(r: Rig, stick: MeshInstance3D, p: Pose) -> void:
+func pose_runner(r: Rig, stick: MeshInstance3D, p: Pose, runs := false) -> void:
 	r.careful = true
 	p = r.soften(p).copy()
 	var down := p.bat_down.normalized()
 	if r.speech != null:
 		r._speaks(p, false)               # he has a bat in his hands: only the head and the back say it
 	r.plant(p)
-	_past_trunk(r, p, down)
+	if r != batter or runs:
+		_past_trunk(r, p, down)               # after a shot the whole body is looked at below, see _keep_apart
 	# The bat may touch the ground, but it doesn't go in: then it lies flatter.
 	var steep := (0.03 - p.bat_at.y / r.scale.y) / 0.90
 	if down.y < steep and steep > -1.0:
