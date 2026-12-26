@@ -32,7 +32,7 @@ void fragment() {
 	vec3 c = linear(COLOR.rgb);
 	vec3 n = normalize(facing);
 	if (kind == 9) {
-		ALBEDO = to_screen(mix(vec3(dot(c, vec3(0.33))) * hour_side * vec3(0.62, 0.74, 0.86), HAZE, smoothstep(22.0, -2.0, world.y) * 0.45 + 0.42));
+		ALBEDO = to_screen(mix(vec3(dot(c, vec3(0.33))) * hour_side * vec3(0.62, 0.74, 0.86), HAZE, smoothstep(22.0, -2.0, world.y) * 0.30 + 0.62));
 	} else {
 		vec4 light_here = baked;
 		if (place.x > 0.0) {

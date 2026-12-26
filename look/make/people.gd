@@ -104,9 +104,11 @@ func _one(path: String, who: String) -> void:
 			_bones = m
 		ResourceSaver.save(m, "res://look/people/%s_%s.res" % [who, part.name], ResourceSaver.FLAG_COMPRESS)
 		a[Mesh.ARRAY_CUSTOM0] = null
+		if part.name == "hair" and lods.is_empty():
+			lods = {1.0: a[Mesh.ARRAY_INDEX]}
 		if not lods.is_empty() and part.name != "eyes":
 			whole[Mesh.ARRAY_CUSTOM0] = null
-			_far(whole, lods.values()[{"skin": 0, "cloth": 0, "hair": 1}[part.name]], who, part.name)
+			_far(whole, lods.values()[mini({"skin": 0, "cloth": 0, "hair": 1}[part.name], lods.size() - 1)], who, part.name)
 	print("%s: %d parts, %d bytes left" % [who, head.parts.size(), b.size() - at[0]])
 
 

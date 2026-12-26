@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b2og83a0vn48k"
-path.s3tc="res://.godot/imported/sister_skin_c.png-d50a80724b8aef20df4d7eab2a2f4fce.s3tc.ctex"
-path.etc2="res://.godot/imported/sister_skin_c.png-d50a80724b8aef20df4d7eab2a2f4fce.etc2.ctex"
+path.bptc="res://.godot/imported/sister_skin_c.png-d50a80724b8aef20df4d7eab2a2f4fce.bptc.ctex"
+path.astc="res://.godot/imported/sister_skin_c.png-d50a80724b8aef20df4d7eab2a2f4fce.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://look/people/sister_skin_c.png"
-dest_files=["res://.godot/imported/sister_skin_c.png-d50a80724b8aef20df4d7eab2a2f4fce.s3tc.ctex", "res://.godot/imported/sister_skin_c.png-d50a80724b8aef20df4d7eab2a2f4fce.etc2.ctex"]
+dest_files=["res://.godot/imported/sister_skin_c.png-d50a80724b8aef20df4d7eab2a2f4fce.bptc.ctex", "res://.godot/imported/sister_skin_c.png-d50a80724b8aef20df4d7eab2a2f4fce.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

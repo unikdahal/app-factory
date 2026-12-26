@@ -87,7 +87,7 @@ void fragment() {
 	float sand_ = dusty.x * smoothstep(0.0, 0.09, lies.z) * (0.35 + 0.65 * spots) + dusty.y * (1.0 - smoothstep(0.05, 0.42, lies.y)) * spots;
 	c = mix(c, vec3(0.46, 0.31, 0.17), clamp(sand_, 0.0, 0.62));
 	vec2 s = texture(bumps, UV).rg;
-	vec3 n = bumped(vec3(s, sqrt(max(1.0 - dot(s * 2.0 - 1.0, s * 2.0 - 1.0), 0.0)) * 0.5 + 0.5), 1.0, FRONT_FACING);
+	vec3 n = bumped(vec3(s, sqrt(max(1.0 - dot(s * 2.0 - 1.0, s * 2.0 - 1.0), 0.0)) * 0.5 + 0.5), 1.15, FRONT_FACING);
 	float deep = 0.0;
 	if (trunk.w > 0.0 && lies.y > 0.0) {
 		vec2 h = folds(lies);
@@ -95,6 +95,18 @@ void fragment() {
 		deep = h.y;
 	}
 	vec3 v = normalize(CAMERA_POSITION_WORLD - world);
+	// Real woven cotton, seen from near: single threads, and cloth that is never one colour all over.
+	float near = 1.0 - smoothstep(1.2, 6.0, length(VERTEX));
+	vec2 on = abs(n.x) > 0.75 ? lies.zy : lies.xy;
+	float wide = texture(relief, vec3(on * 1.9 + own, 7.0)).b;
+	float mid = texture(relief, vec3(on.yx * 5.3 + own * 0.7, 10.0)).b;
+	c *= 0.86 + 0.20 * wide + 0.10 * mid;
+	c = mix(vec3(dot(c, vec3(0.30, 0.59, 0.11))), c, 0.88);
+	if (near > 0.0) {
+		vec3 thread = texture(relief, vec3(on * 7.0, 4.0)).rgb;
+		c *= mix(1.0, 0.80 + 0.40 * thread.b, near);
+		n = normalize(n + (along * (thread.r - 0.5) + across * (thread.g - 0.5)) * 0.9 * near);
+	}
 	float open_ = FRONT_FACING ? t.a : 0.25;
 	// Between two folds it is darker.
 	open_ *= 1.0 - 0.55 * min(deep, 1.0);

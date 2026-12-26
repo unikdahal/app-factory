@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b336jc4c171if"
-path.s3tc="res://.godot/imported/gopi_skin_c.png-43ec083d0f43c82997efa4f038e5c9fb.s3tc.ctex"
-path.etc2="res://.godot/imported/gopi_skin_c.png-43ec083d0f43c82997efa4f038e5c9fb.etc2.ctex"
+path.bptc="res://.godot/imported/gopi_skin_c.png-43ec083d0f43c82997efa4f038e5c9fb.bptc.ctex"
+path.astc="res://.godot/imported/gopi_skin_c.png-43ec083d0f43c82997efa4f038e5c9fb.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://look/people/gopi_skin_c.png"
-dest_files=["res://.godot/imported/gopi_skin_c.png-43ec083d0f43c82997efa4f038e5c9fb.s3tc.ctex", "res://.godot/imported/gopi_skin_c.png-43ec083d0f43c82997efa4f038e5c9fb.etc2.ctex"]
+dest_files=["res://.godot/imported/gopi_skin_c.png-43ec083d0f43c82997efa4f038e5c9fb.bptc.ctex", "res://.godot/imported/gopi_skin_c.png-43ec083d0f43c82997efa4f038e5c9fb.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

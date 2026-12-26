@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://con7a8pgbj3vo"
-path.s3tc="res://.godot/imported/tailor_skin_c.png-9c0781e3062a0c11a9593b765cd2df87.s3tc.ctex"
-path.etc2="res://.godot/imported/tailor_skin_c.png-9c0781e3062a0c11a9593b765cd2df87.etc2.ctex"
+path.bptc="res://.godot/imported/tailor_skin_c.png-9c0781e3062a0c11a9593b765cd2df87.bptc.ctex"
+path.astc="res://.godot/imported/tailor_skin_c.png-9c0781e3062a0c11a9593b765cd2df87.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://look/people/tailor_skin_c.png"
-dest_files=["res://.godot/imported/tailor_skin_c.png-9c0781e3062a0c11a9593b765cd2df87.s3tc.ctex", "res://.godot/imported/tailor_skin_c.png-9c0781e3062a0c11a9593b765cd2df87.etc2.ctex"]
+dest_files=["res://.godot/imported/tailor_skin_c.png-9c0781e3062a0c11a9593b765cd2df87.bptc.ctex", "res://.godot/imported/tailor_skin_c.png-9c0781e3062a0c11a9593b765cd2df87.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

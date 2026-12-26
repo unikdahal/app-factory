@@ -15,10 +15,10 @@ const FINGERS := ["thumb", "index", "middle", "ring", "pinky"]
 ## All people are made at their natural size, then drawn a little larger, so that legs and poses fit.
 const GROW := 1.03
 ## Hair that is not black, in linear light.
-const HAIR := {"bablu": Vector3(0.020, 0.012, 0.008), "neel": Vector3(0.026, 0.015, 0.009), "girl": Vector3(0.022, 0.013, 0.009), "sister": Vector3(0.020, 0.012, 0.008), "sunny": Vector3(0.017, 0.011, 0.008), "grandpa": Vector3(0.42, 0.41, 0.40), "tailor": Vector3(0.070, 0.066, 0.062), "coach": Vector3(0.150, 0.145, 0.140), "father": Vector3(0.030, 0.027, 0.025), "mother": Vector3(0.022, 0.016, 0.014), "uncle": Vector3(0.024, 0.021, 0.019)}
+const HAIR := {"bablu": Vector3(0.0125, 0.0095, 0.0080), "neel": Vector3(0.0150, 0.0105, 0.0080), "girl": Vector3(0.0140, 0.0100, 0.0082), "sister": Vector3(0.0130, 0.0095, 0.0080), "sunny": Vector3(0.0115, 0.0090, 0.0078), "grandpa": Vector3(0.42, 0.41, 0.40), "tailor": Vector3(0.070, 0.066, 0.062), "coach": Vector3(0.150, 0.145, 0.140), "father": Vector3(0.030, 0.027, 0.025), "mother": Vector3(0.022, 0.016, 0.014), "uncle": Vector3(0.0165, 0.0150, 0.0142)}
 ## His own look: how light his skin is, and which colour his hair has. Only "you" may choose it.
 const TONES := [Vector3(1.22, 1.20, 1.18), Vector3(1.0, 1.0, 1.0), Vector3(0.80, 0.78, 0.77), Vector3(0.60, 0.57, 0.56), Vector3(0.42, 0.39, 0.38)]
-const HAIRS := [Vector3(0.016, 0.011, 0.009), Vector3(0.045, 0.024, 0.013), Vector3(0.085, 0.040, 0.018), Vector3(0.012, 0.012, 0.016)]
+const HAIRS := [Vector3(0.0110, 0.0088, 0.0080), Vector3(0.045, 0.024, 0.013), Vector3(0.085, 0.040, 0.018), Vector3(0.012, 0.012, 0.016)]
 
 
 func own_look(tone: int, hair_: int) -> void:
@@ -146,7 +146,7 @@ func setup(name_: String, with_shadow := true, near := true) -> Rig:
 	_eye = eye
 	var hair := Looks.shader("hair")
 	hair.set_shader_parameter("strands", load("res://look/people/hair_c.png"))
-	hair.set_shader_parameter("colour", HAIR.get(who, Vector3(0.016, 0.011, 0.009)))
+	hair.set_shader_parameter("colour", HAIR.get(who, Vector3(0.0110, 0.0088, 0.0080)))
 	_part("hair", load(far + "hair.res"), hair)
 	_has_face = near
 	for i in 2 if near else 1:

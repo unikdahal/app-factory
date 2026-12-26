@@ -242,11 +242,20 @@ static func _smooth(rings: Array, count: int) -> ArrayMesh:
 			n.append(nn)
 			c.append(rings[r][2][i])
 	var index := PackedInt32Array()
+	# Which way round do the points go? The skin has to look out: stumps once showed their inner side, always in the shade.
+	var area := 0.0
+	var ring: PackedVector2Array = rings[rings.size() / 2][1]
+	for i in count:
+		area += ring[i].cross(ring[(i + 1) % count])
+	var out: bool = (area > 0.0) != (rings[0][0] > rings[rings.size() - 1][0])
 	for r in rings.size() - 1:
 		for i in count:
 			var j := (i + 1) % count
 			var o := r * count
-			index.append_array([o + i, o + j, o + count + i, o + j, o + count + j, o + count + i])
+			if out:
+				index.append_array([o + i, o + j, o + count + i, o + j, o + count + j, o + count + i])
+			else:
+				index.append_array([o + i, o + count + i, o + j, o + j, o + count + i, o + count + j])
 	for end in 2:
 		var r := 0 if end == 0 else rings.size() - 1
 		var first := v.size()
@@ -262,7 +271,7 @@ static func _smooth(rings: Array, count: int) -> ArrayMesh:
 			c.append(rings[r][2][i])
 		for i in count:
 			var j := (i + 1) % count
-			index.append_array([first, first + 1 + j, first + 1 + i] if end == 0 else [first, first + 1 + i, first + 1 + j])
+			index.append_array([first, first + 1 + j, first + 1 + i] if (end == 0) == out else [first, first + 1 + i, first + 1 + j])
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = v
@@ -304,7 +313,7 @@ static func tennis_ball(r: float) -> ArrayMesh:
 	for i in A:
 		for j in B:
 			var q: Array = [g[i * W + j], g[(i + 1) * W + j], g[(i + 1) * W + j + 1], g[i * W + j + 1]]
-			for k: int in [0, 1, 2, 0, 2, 3]:
+			for k: int in [0, 2, 1, 0, 3, 2]:
 				v.append(q[k][0] * r)
 				n.append(q[k][0])
 				c.append(q[k][1])
@@ -313,7 +322,7 @@ static func tennis_ball(r: float) -> ArrayMesh:
 
 static func stump() -> ArrayMesh:
 	var rings: Array = []
-	var wood := Color("#A8743F")
+	var wood := Color("#C79A62")
 	for r: Array in [[0.740, 0.006, 1], [0.737, 0.0125, 1], [0.728, 0.0165, 1], [0.716, 0.0168, 1], [0.712, 0.0145, 1], [0.704, 0.0145, 1], [0.700, 0.0170, 1], [0.590, 0.0175, 1], [0.586, 0.0175, 0], [0.300, 0.0182, 0], [0.030, 0.0182, 2], [0.0, 0.0176, 2]]:
 		var c: Color = [wood, Color("#EFE5D0"), wood * 0.74][r[2]]
 		var ring := _grip_ring(r[0], r[1], 16, Color(c.r, c.g, c.b))

@@ -804,7 +804,7 @@ TREE = np.load(pathlib.Path(__file__).resolve().parent / "tree.npz")          # 
 def tree(m, x, z, s, seed, leaf=LEAF):
     """Trunk and branches of the real tree. Each of its 150 bunches of leaves becomes two crossed pictures of real bunches."""
     r = np.random.default_rng(seed)
-    far = np.hypot(x, z) > 40
+    far = np.hypot(x, z) > 40 and not (abs(x) < 8 and z < 0)                   # the one at the end of the street is always seen
     k, a = s * .41, r.uniform(0, 6.28)
     turn = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]) @ np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]])
     put = lambda p: p.astype(float) @ turn.T * k + [x, 0, z]

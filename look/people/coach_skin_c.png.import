@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://7xlvwd3cw602"
-path.s3tc="res://.godot/imported/coach_skin_c.png-a5a2e9021af85d621948f7b8ca88864d.s3tc.ctex"
-path.etc2="res://.godot/imported/coach_skin_c.png-a5a2e9021af85d621948f7b8ca88864d.etc2.ctex"
+path.bptc="res://.godot/imported/coach_skin_c.png-a5a2e9021af85d621948f7b8ca88864d.bptc.ctex"
+path.astc="res://.godot/imported/coach_skin_c.png-a5a2e9021af85d621948f7b8ca88864d.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://look/people/coach_skin_c.png"
-dest_files=["res://.godot/imported/coach_skin_c.png-a5a2e9021af85d621948f7b8ca88864d.s3tc.ctex", "res://.godot/imported/coach_skin_c.png-a5a2e9021af85d621948f7b8ca88864d.etc2.ctex"]
+dest_files=["res://.godot/imported/coach_skin_c.png-a5a2e9021af85d621948f7b8ca88864d.bptc.ctex", "res://.godot/imported/coach_skin_c.png-a5a2e9021af85d621948f7b8ca88864d.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
