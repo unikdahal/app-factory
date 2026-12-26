@@ -16,7 +16,7 @@ class Clay:
 		c.append_array([col, col, col])
 
 	## An egg: `r` its three half sizes.
-	func egg(at: Vector3, r: Vector3, col: Color, turn := Basis(), low := Color(0, 0, 0, 0), fine := 12) -> void:
+	func egg(at: Vector3, r: Vector3, col: Color, turn := Basis(), low := Color(0, 0, 0, 0), fine := 20) -> void:
 		var under := col if low.a == 0.0 else low
 		for i in fine / 2:
 			for j in fine:
@@ -32,7 +32,7 @@ class Clay:
 				tri(p[0], p[3], p[2], m[0], m[3], m[2], co)
 
 	## A round stick from a to b, r0 thick at a and r1 at b.
-	func rod(a: Vector3, b: Vector3, r0: float, r1: float, col: Color, round_ := 10, ends := true) -> void:
+	func rod(a: Vector3, b: Vector3, r0: float, r1: float, col: Color, round_ := 16, ends := true) -> void:
 		var y := (b - a).normalized()
 		var x := (Vector3.RIGHT if absf(y.x) < 0.9 else Vector3.UP).cross(y).normalized()
 		var z := x.cross(y)
@@ -63,13 +63,42 @@ static func thing(kind: String) -> ArrayMesh:
 	return _made[kind]
 
 
+## What each of them is made of: which photograph lies on it, how large, how much of it one sees, how much it shines.
+const OF_WOOD := ["door", "broom", "bat", "sewing"]
+const OF_CLOTH := ["bag", "sheet_blue", "cap", "shirt_arm", "mat", "onions", "onion_bag"]
+const OF_CARD := ["box", "boxes", "book", "letters", "open_letters", "sheet", "paper", "ticket"]
+const OF_GLASS := ["empty_glass", "tea", "biscuit_tea", "spoon_tea", "wiped_glass", "water"]
+const SHINES := ["bowl", "bowls", "pan", "lens", "stove"]
+
+
+static func material(kind: String) -> ShaderMaterial:
+	if kind in OF_GLASS:
+		return Looks.shader("tumbler")
+	var m := Looks.shader("plain")
+	if kind in OF_WOOD:
+		return m
+	if kind in OF_CLOTH:
+		m.set_shader_parameter("layer", 4.0)
+		m.set_shader_parameter("grain_size", Vector2(6.0, 6.0))
+		m.set_shader_parameter("grain", 0.9)
+		m.set_shader_parameter("gloss", 0.02)
+	elif kind in OF_CARD:
+		m.set_shader_parameter("layer", 9.0)
+		m.set_shader_parameter("grain", 0.0)
+		m.set_shader_parameter("gloss", 0.03)
+	else:
+		m.set_shader_parameter("grain", 0.0)
+		m.set_shader_parameter("gloss", 0.55 if kind in SHINES else 0.12)
+	return m
+
+
 static func _make(kind: String) -> ArrayMesh:
 	var m := Clay.new()
 	var wood := Color("#8A5A33")
 	var card := Color("#B98A56")
 	var paper := Color("#F1EAD6")
 	match kind:
-		"tea": return Things.tea()
+		"tea": _glass(m, true)
 		"book": return Things.book()
 		"letters": return Things.letters()
 		"bat": return Things.bat()
@@ -87,8 +116,7 @@ static func _make(kind: String) -> ArrayMesh:
 			m.box(Vector3(-0.030, -0.105, -0.004), Vector3(0.030, 0.0, 0.004), Color("#DCD8CC"), Color("#DCD8CC"), Basis(Vector3(0, 0, 1), 0.25), Vector3(0.040, -0.010, 0.022))
 			m.box(Vector3(-0.030, -0.085, -0.0045), Vector3(0.030, -0.075, 0.0045), Color("#4C7FA8"), Color("#4C7FA8"), Basis(Vector3(0, 0, 1), 0.25), Vector3(0.040, -0.010, 0.022))
 		"water":
-			_glass(m, false)
-			m.rod(Vector3(0, -0.036, 0), Vector3(0, 0.026, 0), 0.0225, 0.0275, Color("#8FC4DA"), 10)
+			_glass(m, true, Color(0.62, 0.78, 0.82, 0.30))
 		"tape":
 			for i in 14:
 				var a := TAU * i / 14.0
@@ -162,12 +190,12 @@ static func _make(kind: String) -> ArrayMesh:
 			_bowl(m, Vector3(-0.092, 0, 0))
 			_bowl(m, Vector3(0.092, 0, 0))
 		"orange":
-			m.egg(Vector3(), Vector3(0.036, 0.034, 0.036), Color("#F0902A"), Basis(), Color("#D97718"))
+			m.egg(Vector3(), Vector3(0.036, 0.034, 0.036), Color("#E8801C"), Basis(), Color("#DB7012"))
 			m.rod(Vector3(0, 0.033, 0), Vector3(0, 0.038, 0), 0.004, 0.003, Color("#5E7A33"), 6)
 			for i in 16:                                                # the peel hangs down in one long piece
 				var a := i * 0.55
 				var b := (i + 1) * 0.55
-				m.rod(Vector3(cos(a) * 0.028 + 0.030, -0.030 - i * 0.008, sin(a) * 0.028), Vector3(cos(b) * 0.028 + 0.030, -0.030 - (i + 1) * 0.008, sin(b) * 0.028), 0.0055, 0.0055, Color("#F2A23C"), 5)
+				m.rod(Vector3(cos(a) * 0.028 + 0.030, -0.030 - i * 0.008, sin(a) * 0.028), Vector3(cos(b) * 0.028 + 0.030, -0.030 - (i + 1) * 0.008, sin(b) * 0.028), 0.0052, 0.0052, Color("#EC8E22"), 8)
 		"ticket":
 			m.box(Vector3(-0.045, -0.0012, -0.024), Vector3(0.045, 0.0012, 0.024), Color("#C9B27E"), Color("#DCC793"))
 			m.box(Vector3(-0.036, 0.0012, -0.014), Vector3(0.010, 0.0016, -0.006), Color("#7A3B30"), Color("#7A3B30"))
@@ -282,11 +310,54 @@ static func _make(kind: String) -> ArrayMesh:
 	return m.done()
 
 
-static func _glass(m: Clay, full: bool) -> void:
-	var glass := Color("#C9D6D8")
-	m.rod(Vector3(0, -0.045, 0), Vector3(0, -0.035, 0), 0.022, 0.023, glass, 12)
-	m.rod(Vector3(0, -0.035, 0), Vector3(0, 0.022, 0), 0.023, 0.028, Color("#B9793F") if full else Color("#B4C6CA"), 12)
-	m.rod(Vector3(0, 0.022, 0), Vector3(0, 0.045, 0), 0.028, 0.030, glass, 12)
+## A tea glass of the street: thick at the bottom, with ribs up to the half, and tea in it. What is inside comes first, or the glass would hide it.
+static func _glass(m: Clay, full: bool, inside := Color("#8E4A1C")) -> void:
+	var N := 48
+	var ring := func(y: float, r: float, rib: float) -> Array:
+		var out := []
+		for i in N:
+			var a := TAU * i / N
+			var q := r * (1.0 + rib * cos(a * 12.0))
+			out.append(Vector3(cos(a) * q, y, sin(a) * q))
+		return out
+	var wall := func(a: Array, b: Array, col: Color, out_ := 1.0) -> void:
+		for i in N:
+			var j := (i + 1) % N
+			var n0 := (Vector3((a[i] as Vector3).x, 0, (a[i] as Vector3).z).normalized() + Vector3(0, -0.10, 0)).normalized() * out_
+			var n1 := (Vector3((a[j] as Vector3).x, 0, (a[j] as Vector3).z).normalized() + Vector3(0, -0.10, 0)).normalized() * out_
+			if out_ > 0.0:
+				m.tri(a[i], b[j], b[i], n0, n1, n0, col)
+				m.tri(a[i], a[j], b[j], n0, n1, n1, col)
+			else:
+				m.tri(a[i], b[i], b[j], n0, n0, n1, col)
+				m.tri(a[i], b[j], a[j], n0, n1, n1, col)
+	var disc := func(a: Array, up: float, col: Color, edge: Color) -> void:
+		var mid := Vector3(0, (a[0] as Vector3).y, 0)
+		for i in N:
+			var j := (i + 1) % N
+			var n0 := Vector3(0, up, 0)
+			if up > 0.0:
+				m.tri(mid, a[j], a[i], n0, n0, n0, col)
+			else:
+				m.tri(mid, a[i], a[j], n0, n0, n0, col)
+			m.c[m.c.size() - 1] = edge
+			m.c[m.c.size() - 2] = edge
+	var pane := Color(0.80, 0.90, 0.88, 0.04)
+	if full:
+		wall.call(ring.call(-0.034, 0.0200, 0.0), ring.call(0.024, 0.0262, 0.0), inside)
+		disc.call(ring.call(0.024, 0.0262, 0.0), 1.0, inside.lightened(0.12), inside.lightened(0.34))      # a pale ring of foam
+		disc.call(ring.call(-0.034, 0.0200, 0.0), -1.0, inside.darkened(0.3), inside.darkened(0.3))
+	# The far wall from inside, the thick foot, then the near wall, and the rim.
+	wall.call(ring.call(-0.036, 0.0205, 0.0), ring.call(0.046, 0.0290, 0.0), pane, -1.0)
+	disc.call(ring.call(-0.036, 0.0205, 0.0), 1.0, Color(0.86, 0.94, 0.92, 0.16), Color(0.86, 0.94, 0.92, 0.30))
+	disc.call(ring.call(-0.046, 0.0215, 0.02), -1.0, Color(0.80, 0.90, 0.88, 0.30), Color(0.80, 0.90, 0.88, 0.45))
+	wall.call(ring.call(-0.046, 0.0215, 0.02), ring.call(0.004, 0.0268, 0.016), Color(0.80, 0.90, 0.88, 0.10))
+	wall.call(ring.call(0.004, 0.0268, 0.016), ring.call(0.014, 0.0278, 0.0), pane)
+	wall.call(ring.call(0.014, 0.0278, 0.0), ring.call(0.046, 0.0310, 0.0), pane)
+	for i in N:                                                     # the rim: a round line of light
+		var a := TAU * i / N
+		var b := TAU * (i + 1) / N
+		m.rod(Vector3(cos(a), 0, sin(a)) * 0.0300 + Vector3(0, 0.046, 0), Vector3(cos(b), 0, sin(b)) * 0.0300 + Vector3(0, 0.046, 0), 0.0010, 0.0010, Color(0.90, 0.97, 0.96, 0.45), 5, false)
 
 
 static func _bowl(m: Clay, at: Vector3) -> void:

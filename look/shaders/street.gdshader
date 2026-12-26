@@ -17,7 +17,7 @@ const int PICTURE[14] = {0, 1, 2, 14, 4, 0, 8, 7, 0, 0, 11, 4, 0, 3};
 
 void vertex() {
 	kind = int(CUSTOM0.a * 16.0 + 0.5);
-	float s = kind == 5 ? 0.35 : kind == 12 ? 0.0 : UV.x;
+	float s = kind == 5 ? 0.35 : kind == 12 || kind == 8 ? 0.0 : UV.x;
 	corner = UV;
 	place = UV2;
 	float a = TIME * 1.9 + VERTEX.x * 0.7 + VERTEX.z * 0.5;
@@ -156,12 +156,45 @@ void fragment() {
 			o += bulb * step(fract(room * 13.7 + floor(TIME / 41.0 + room * 5.0) * 0.31), 0.60) * smoothstep(0.15, 0.75, hour_air.y) * (0.45 + 0.55 * room) * (0.7 + 0.3 * smoothstep(1.0, 2.4, mod(world.y, 3.0)));
 		}
 		if (kind == 8 && COLOR.b > 0.8 && COLOR.r < 0.3) {
-			// The one television of the street: a green field, white people that run, a picture that jumps now and then.
-			vec2 q = vec2(dot(world, t), world.y) * vec2(9.0, 11.0);
-			float cut = floor(TIME * 0.37);
-			float runs = step(0.80, fract(sin(floor(q.x * 2.0 + TIME * 1.7) * 7.3 + cut) * 43.7)) * step(fract(q.y * 0.5 + cut * 0.31), 0.42);
-			o = mix(vec3(0.10, 0.42, 0.16), vec3(0.34, 0.52, 0.80), step(0.62, fract(q.y * 0.21 + cut * 0.17)));
-			o = mix(o, vec3(0.95), runs * 0.8) * (0.85 + 0.15 * sin(world.y * 420.0 - TIME * 9.0)) * (0.9 + 0.1 * sin(TIME * 13.0)) * 0.8;
+			// The one television of the street, an old one with a round glass: now from behind the bowler, now from the side, people that run.
+			vec2 q = corner * 2.0 - 1.0;
+			vec2 bent = q * (1.0 + 0.10 * dot(q, q));
+			float cut = floor(TIME * 0.21);
+			float u = TIME * 0.21 - cut;
+			vec2 s = bent * vec2(1.25, 1.0);
+			s.x += 0.010 * sin(s.y * 40.0 + TIME * 3.0) * step(0.985, fract(TIME * 0.13));
+			vec3 grass = vec3(0.055, 0.19, 0.045);
+			vec3 tv;
+			float back = mod(cut, 2.0);
+			if (back < 0.5) {
+				float deep = 1.0 / max(0.62 - s.y, 0.08);
+				tv = grass * (0.85 + 0.35 * step(0.5, fract(deep * 1.4)));
+				tv = mix(tv, vec3(0.42, 0.34, 0.20), smoothstep(0.02, 0.0, abs(s.x) - 0.46 / deep * 0.62) * step(s.y, 0.42));
+				vec2 a1 = (s - vec2(0.10 + 0.05 * sin(u * 9.0), -0.42 + 0.02 * abs(sin(u * 30.0)))) / vec2(0.085, 0.27);
+				vec2 a2 = (s - vec2(-0.04, 0.22)) / vec2(0.035, 0.12);
+				tv = mix(tv, vec3(0.70, 0.72, 0.78), smoothstep(1.1, 0.8, length(a1)));
+				tv = mix(tv, vec3(0.20, 0.30, 0.62), smoothstep(1.2, 0.8, length(a2)));
+			} else {
+				float pan = u * 1.6;
+				tv = grass * (0.85 + 0.35 * step(0.5, fract((s.x + pan) * 1.7 + s.y * 0.6)));
+				for (int i = 0; i < 4; i++) {
+					float f = float(i);
+					vec2 a = (s - vec2(fract(f * 0.37 + 0.2 - pan * 0.3 + u * (0.1 + 0.1 * f)) * 2.6 - 1.3, -0.45 + 0.21 * f + 0.02 * abs(sin(u * 40.0 + f)))) / (vec2(0.05, 0.13) * (1.2 - 0.18 * f));
+					tv = mix(tv, i == 1 ? vec3(0.70, 0.72, 0.78) : vec3(0.20, 0.30, 0.62), smoothstep(1.2, 0.8, length(a)));
+				}
+			}
+			// Far away many people sit, and below stands the score.
+			float crowd = smoothstep(0.50, 0.54, s.y);
+			vec2 seat = floor(s * vec2(34.0, 26.0));
+			vec3 many = 0.10 + 0.32 * fract(sin(dot(seat, vec2(12.9, 78.2)) + vec3(0.0, 1.3, 2.1) + floor(TIME * 3.0) * step(0.93, fract(dot(seat, vec2(0.37, 0.71))))) * 43758.5);
+			tv = mix(tv, many, crowd);
+			tv = mix(tv, vec3(0.03, 0.06, 0.20), step(s.y, -0.72) * step(abs(s.x), 0.95));
+			tv = mix(tv, vec3(0.75, 0.75, 0.70), step(abs(s.y + 0.82), 0.035) * step(0.35, fract(s.x * 9.0)) * step(abs(s.x), 0.85) * step(0.3, fract(floor(s.x * 9.0) * 0.37)));
+			tv = mix(vec3(dot(tv, vec3(0.33))), tv, 0.75) * vec3(0.92, 1.0, 1.12);
+			tv *= 0.82 + 0.18 * sin(corner.y * 460.0);
+			tv *= 1.0 + 0.10 * smoothstep(0.12, 0.0, abs(fract(corner.y + TIME * 0.17) - 0.5)) + 0.04 * sin(TIME * 47.0);
+			vec2 rim = smoothstep(vec2(1.0), vec2(0.90), abs(bent));
+			o = tv * 1.7 * rim.x * rim.y + vec3(0.010) + light_here.rgb * 0.035 * smoothstep(0.2, 1.6, q.x + q.y);
 		}
 		ALBEDO = to_screen(air(o, far));
 	}

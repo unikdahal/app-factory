@@ -717,7 +717,12 @@ def shop(m):
         h.tube((x, 1.54, .18), (x, 1.80, .18), .115, c, 12, mat=METAL)
         h.tube((x, 1.80, .18), (x, 1.86, .18), .10, BRICK, 12, cast=False, mat=METAL)
     h.box((.15, 1.45, .02), (.95, 2.02, .42), DARK * .8, mat=WOODEN)                                         # the one television of the street
-    h.quad([(.21, 1.52, .425), (.76, 1.52, .425), (.76, 1.96, .425), (.21, 1.96, .425)], np.array([.10, .45, .95]), cast=False, mat=GLASS)
+    h.quad([(.21, 1.52, .425), (.76, 1.52, .425), (.76, 1.96, .425), (.21, 1.96, .425)], np.array([.10, .45, .95]), cast=False, mat=GLASS, uv=[(0, 0), (1, 0), (1, 1), (0, 1)])
+    h.box((.80, 1.52, .42), (.91, 1.96, .428), STONE * .35, cast=False, mat=WOODEN)
+    for y in (1.88, 1.78):
+        h.tube((.855, y, .42), (.855, y, .448), .028, TIN * .5, 12, cast=False, mat=METAL)
+    for y in np.arange(1.56, 1.70, .022):
+        h.box((.82, y, .428), (.89, y + .008, .432), DARK, cast=False, mat=METAL)
     h.box((.05, 1.40, .02), (1.05, 1.45, .46), WOOD, mat=WOODEN)
     bench(h, .75, 2.65, 1.75)
     bench(h, -2.4, -.6, 2.35)
@@ -804,7 +809,10 @@ def tree(m, x, z, s, seed, leaf=LEAF):
     cen, rad, cnt = put(TREE["cen"]), TREE["rad"].astype(float) * k, TREE["cnt"]
     mid = np.array([x, 0, z]) + [0, 9.5 * k, 0]
     tint = np.array([.5, .5, .5]) * r.uniform(.92, 1.08) * [1 + r.uniform(-.06, .06), 1, 1]
+    near_ = (np.linalg.norm(cen[:, None] - cen[None], axis=2) < 3.6 * k).sum(1) - 1
     for i in np.argsort(-cnt.astype(int))[: 95 if far else 150]:
+        if near_[i] < 2:                                                         # a bunch alone in the air
+            continue
         if cen[i][1] < 2.4 or cen[i][1] < 4.1 and np.hypot(cen[i][0] + 14.0, cen[i][2] + 34.9) < 2.0:   # none before the faces of those who sit on the wall
             continue
         d = (cen[i] - mid) * [1, .8, 1]

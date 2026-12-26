@@ -2321,7 +2321,7 @@ func _guest(r: Rig, joy: bool) -> void:
 			m = MeshInstance3D.new()
 			m.name = "book"
 			m.mesh = Things.book()
-			m.material_override = Things.material()
+			m.material_override = Props.material("book")
 			r.add_child(m)
 		m.transform = Transform3D(Basis(Vector3.RIGHT, -0.42), r.holds(0) + Vector3(-0.02, 0.040, 0.02))
 	match r.who:

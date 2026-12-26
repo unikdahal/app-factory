@@ -397,15 +397,6 @@ static func tin() -> ArrayMesh:
 	return _mesh(v, n, c)
 
 
-static func tea() -> ArrayMesh:
-	var v := PackedVector3Array()
-	var n := PackedVector3Array()
-	var c := PackedColorArray()
-	var glass := Color("#C9D6D8")
-	_loft([[-0.045, circle(0.022, 10)], [-0.035, circle(0.023, 10)], [0.022, circle(0.028, 10)], [0.045, circle(0.030, 10)]], [glass, Color("#B9793F"), glass], v, n, c)
-	return _mesh(v, n, c)
-
-
 ## Eleven letters with a string around them.
 static func letters() -> ArrayMesh:
 	var v := PackedVector3Array()

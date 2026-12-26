@@ -424,7 +424,7 @@ func _things(all: Array) -> void:
 		var m := MeshInstance3D.new()
 		m.name = q[0]
 		m.mesh = Props.thing(q[0])
-		m.material_override = Looks.shader("plain")
+		m.material_override = Props.material(q[0])
 		_set.add_child(m)
 		var big: float = q[5] if q.size() > 5 else 1.0
 		m.position = Vector3(q[1], q[3] if q.size() > 3 else 0.0, q[2])
@@ -959,6 +959,7 @@ func _carry(who: String, p: Pose) -> void:
 	if m.get_meta("kind", "") != kind:
 		m.set_meta("kind", kind)
 		m.mesh = Props.thing(kind.trim_suffix("_sheet"))
+		m.material_override = Props.material(kind.trim_suffix("_sheet"))
 		for c in m.get_children():
 			c.queue_free()
 		if kind.begins_with("candle"):
@@ -967,7 +968,7 @@ func _carry(who: String, p: Pose) -> void:
 			var letter := MeshInstance3D.new()
 			letter.name = "letter"
 			letter.mesh = Props.thing("sheet")
-			letter.material_override = Things.material()
+			letter.material_override = Props.material("sheet")
 			m.add_child(letter)
 	m.visible = true
 	var r: Rig = actors[who]
