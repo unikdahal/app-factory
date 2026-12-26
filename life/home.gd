@@ -788,37 +788,22 @@ func _three_stars(m: Dictionary) -> Control:
 ## The gate of the school, still shut.
 func _gate() -> Control:
 	var c := PanelContainer.new()
-	c.add_theme_stylebox_override("panel", Ui.panel(Ui.PANEL, 20, Vector4(0, 0, 0, 0)))
-	var g := Control.new()
-	g.custom_minimum_size = Vector2(0, 150)
-	g.accessibility_name = Words.say("road_2") + ", " + Words.say("road_soon")
-	g.draw.connect(func() -> void:
-		var w := g.size.x
-		g.draw_style_box(Ui.box(Color("#6FA3C8"), 20), Rect2(0, 0, w, 150))
-		g.draw_circle(Vector2(w * 0.8, 34), 16, Color("#FFE9B0", 0.9), true, -1.0, true)
-		g.draw_rect(Rect2(0, 96, w, 40), Color("#5B8F4B"))                          # the green ground behind it
-		g.draw_rect(Rect2(w * 0.10, 40, w * 0.44, 58), Color("#D9B98A"))
-		g.draw_colored_polygon(PackedVector2Array([Vector2(w * 0.07, 42), Vector2(w * 0.32, 18), Vector2(w * 0.57, 42)]), Color("#9A4A34"))
-		for i in 5:
-			g.draw_rect(Rect2(w * 0.13 + i * w * 0.082, 54, w * 0.04, 18), Color("#3C5566"))
-		g.draw_style_box(Ui.box(Color("#3F6B3A"), 0), Rect2(0, 118, w, 18))
-		for x: float in [w * 0.18, w * 0.82]:
-			g.draw_rect(Rect2(x - 13, 52, 26, 84), Color("#B5563C"))
-			g.draw_rect(Rect2(x - 17, 46, 34, 9), Color("#E6D3AE"))
-		for i in 15:
-			var x := lerpf(w * 0.18 + 18, w * 0.82 - 18, i / 14.0)
-			g.draw_line(Vector2(x, 66 - 9.0 * sin(PI * i / 14.0)), Vector2(x, 134), Color("#1E2A35"), 3.0, true)
-		for y: float in [76.0, 122.0]:
-			g.draw_line(Vector2(w * 0.18 + 12, y), Vector2(w * 0.82 - 12, y), Color("#1E2A35"), 3.4, true)
-		g.draw_style_box(Ui.box(Color("#C9A24A"), 4), Rect2(w * 0.5 - 9, 92, 18, 16))
-		g.draw_arc(Vector2(w * 0.5, 92), 6, PI, TAU, 14, Color("#C9A24A"), 3.0, true)
-		g.draw_style_box(Ui.box(Color(Ui.DEEP, 0.82), 0, Vector4()), Rect2(0, 0, 0, 0))
+	c.add_theme_stylebox_override("panel", Ui.box(Ui.PANEL, 20, Vector4()))
+	c.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	c.accessibility_name = Words.say("road_2") + ", " + Words.say("road_soon")
+	var view := TextureRect.new()
+	view.texture = load("res://look/baked/school.webp")
+	view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	view.custom_minimum_size = Vector2(0, 208)
+	view.draw.connect(func() -> void:
+		var w := view.size.x
 		var f := Ui.font(true)
 		var t: String = Words.say("road_2") + "  ·  " + Words.say("road_soon")
 		var tw := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
-		g.draw_style_box(Ui.box(Color(Ui.DEEP, 0.86), 15), Rect2((w - tw) * 0.5 - 14, 8, tw + 28, 32))
-		g.draw_string(f, Vector2((w - tw) * 0.5, 30), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE))
-	c.add_child(g)
+		view.draw_style_box(Ui.box(Color(Ui.DEEP, 0.86), 15), Rect2((w - tw) * 0.5 - 14, 166, tw + 28, 32))
+		view.draw_string(f, Vector2((w - tw) * 0.5, 188), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE))
+	c.add_child(view)
 	return c
 
 

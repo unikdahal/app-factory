@@ -296,7 +296,7 @@ def pot(h, x, y, z, seed, size=1.0, tin=TIN):
 
 def plant(h, x, y, z, r, col, seed, n=26):
     """Leaves that come out of the earth one by one, bend over and end in a point."""
-    q = np.random.default_rng(seed)
+    q = np.random.default_rng(abs(int(seed)))
     for i in range(n):
         a = i * 2.39996 + q.uniform(-.3, .3)
         up = q.uniform(.45, 1.25) if i % 4 else q.uniform(1.25, 1.5)
