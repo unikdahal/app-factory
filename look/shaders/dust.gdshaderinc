@@ -56,7 +56,7 @@ vec3 dust(vec2 p, float body, vec3 v, float far) {
 	c = mix(c, vec3(0.74, 0.72, 0.67), clamp(chalk, 0.0, 1.0) * 0.82);
 	// After rain: dark earth, and the sky lies in the low places.
 	float pool = hour_air.z * smoothstep(0.44, 0.27, tone + (r1.b - 0.5) * 0.10);
-	c *= mix(1.0, 0.46, hour_air.z) * (1.0 - 0.45 * smoothstep(0.0, 0.5, pool));
+	c *= mix(1.0, 0.60, hour_air.z) * (1.0 - 0.45 * smoothstep(0.0, 0.5, pool));
 	float near = 1.0 - smoothstep(9.0, 42.0, far);
 	vec2 s = slope * mix(1.1, 2.3, near);
 	vec3 n = normalize(vec3(s.x, 1.0, -s.y));

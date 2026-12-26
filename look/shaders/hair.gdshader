@@ -26,7 +26,7 @@ void fragment() {
 	n = normalize(n + (across * (strand - 0.42) + along * (0.42 - strand)) * 1.1);
 	float sun = open_sky(world);
 	float d = dot(n, SUN);
-	vec3 o = c * (SUN_LIGHT * clamp(d * 0.7 + 0.3, 0.0, 1.0) * sun + around(n) + lamp(world, n, 0.5) * 0.8 + film(n, INV_VIEW_MATRIX, 0.5) * 1.4) * root;
+	vec3 o = c * (SUN_LIGHT * clamp(d * 0.7 + 0.3, 0.0, 1.0) * sun + around(n) * 2.0 + lamp(world, n, 0.5) * 0.8 + film(n, INV_VIEW_MATRIX, 0.5) * 2.4) * root;
 	// Two lines of light run across the hair, one white, one in its own colour. On a head with short hair they break into many small ones.
 	vec3 h = normalize(v + SUN);
 	float a = dot(normalize(way + n * (0.10 + 0.55 * (strand - 0.42))), h);
@@ -34,7 +34,8 @@ void fragment() {
 	float shade = smoothstep(-0.15, 0.5, d) * sun * root * relief_;
 	float line = mix(pow(max(1.0 - a * a, 0.0), 60.0) * 0.012, pow(max(dot(n, h), 0.0), 18.0) * 0.011, shell);
 	o += SUN_LIGHT * shade * (line + pow(max(1.0 - b * b, 0.0), 16.0) * c * 0.8);
-	o += around(n) * (pow(1.0 - abs(dot(n, v)), 3.0) * 0.010 + 0.006 * max(n.y, 0.0)) * root * relief_;
+	// Hair is smooth: also in the shade each strand mirrors a little of the sky, so it is never a black hole.
+	o += (around(n) + film(n, INV_VIEW_MATRIX, 0.5)) * (0.020 + 0.050 * pow(1.0 - abs(dot(n, v)), 2.0) + 0.022 * max(n.y, 0.0)) * root * (0.15 + 1.25 * relief_ * relief_);
 	ALBEDO = to_screen(air(o, length(VERTEX)));
 	ALPHA = t.a * mix(1.0, smoothstep(0.0, 0.55, (COLOR.b - 0.25) / 0.75 * 1.5 - 0.35 + (strand - 0.42) * 2.2), shell);
 	ALPHA_SCISSOR_THRESHOLD = min(cut + thin * length(VERTEX), 0.98);

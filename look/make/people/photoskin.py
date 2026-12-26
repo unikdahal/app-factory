@@ -100,6 +100,7 @@ def person(w, spec):
         c = mix(c, c * np.array([.80, .82, .86]), np.clip(stub * 1.3, 0, .8))                        # blue grey under the skin
         c = mix(c, own, np.clip(stub * (.25 + .75 * dot) * .75, 0, .7))
     # brows, scalp and the fine hairs at its edge
+    if women: hair = np.maximum(hair, scr(np.array([.0262, .0212, .0190], np.float32)))      # as light as the photographed hair above it
     amount = spec.get('hair_amount', 1); streak = ss(.40, .62, noise(P * [1, 1, .14], 1000, 2)) * .7 + .3 * ss(.3, .7, noise(P, 500, 2)); hw = hairline(s, P)
     c = mix(c, hair * .85 + c * .15, np.clip(hairline(s, P, 1, .060) * (.12 + .88 * streak) * .72, 0, 1) * amount); c = mix(c, hair, np.clip(hw * 1.25 - .25 * noise(P, 800, 2), 0, 1) * amount)
     a = brows(s, P, mask, women); bc = np.minimum(hair * .75 + np.array([.012, .008, .006]), .075); c = mix(c, bc, a * (1 if spec.get('hair', (0,))[0] < .3 else .85))
@@ -109,7 +110,7 @@ def person(w, spec):
     lum = lambda v: v @ np.array([.30, .59, .11], np.float32); y, x = np.mgrid[0:W, 0:W].astype(np.float32) / W; keep = np.zeros((W, W), np.float32)
     tl = float(np.array(spec.get('skin', (.60, .425, .315))) @ [.30, .59, .11]); ol = lum(obgr)
     lid = (y > .285) & (y < .335) & (np.abs(x - .487) > .02) & (np.abs(x - .487) < .125); keep = np.maximum(keep, lid * ss(.55, .30, ol / tl) * .92)
-    ear = (x > .15) & (x < .82) & (y > .10) & (y < .40) & ((x < .372) | (x > .60)); keep = np.maximum(keep, ear * ss(.60, .32, ol / tl))
+    ear = (x > .15) & (x < .82) & (y > .10) & (y < .40) & ((x < .372) | (x > .60)); keep = np.maximum(keep, ear * ss(.60, .32, ol / tl) * (1 - np.clip(hw * 12, 0, 1) * women) * (1 - women * (P[..., 1] < e[1] + .082)))
     for y0, y1, x0, x1 in ((.940, 1., .63, .87), (.858, 1., .41, .605)): keep[int(y0 * W):int(y1 * W), int(x0 * W):int(x1 * W)] = 1
     keep[int(.535 * W):int(.705 * W), int(.49 * W):int(.99 * W)] = 1                    # the lower neck: another piece of the picture lay on it once
     c = mix(c, obgr, keep)

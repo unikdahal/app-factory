@@ -1555,6 +1555,8 @@ func faces(o: OverPlay) -> void:
 					var g := Color("#3E6FB8").lerp(Color("#152A58"), smoothstep(0.05, 0.62, q.length()))
 					var clean := Color(maxf(0.0, c.r - m), c.g, maxf(0.0, c.b - m))
 					img.set_pixel(x, y, clean.lerp(g, m) if m > 0.98 else Color(clean.r + g.r * m, clean.g + g.g * m, clean.b + g.b * m))
+				else:
+					img.set_pixel(x, y, Color(pow(c.r, 0.74), pow(c.g, 0.74), pow(c.b, 0.74)))          # so small a face has to be bright
 		img.resize(192, 192, Image.INTERPOLATE_LANCZOS)
 		for y in 192:
 			for x in 192:
