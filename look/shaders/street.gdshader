@@ -12,8 +12,8 @@ varying vec2 place;
 uniform sampler2D leaves : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D sunlight : filter_linear, repeat_disable;
 //                           plaster brick wood  tin   cloth leaf dust  concr glass air   bark  flat  streak
-const float SIZE[13] = {0.35, 0.50, 0.62, 0.55, 1.10, 1.0, 0.50, 0.45, 1.0, 1.0, 0.70, 1.0, 0.35};
-const int PICTURE[13] = {0, 1, 2, 3, 4, 0, 8, 7, 0, 0, 11, 4, 0};
+const float SIZE[14] = {0.35, 0.50, 0.62, 0.90, 1.10, 1.0, 0.50, 0.45, 1.0, 1.0, 0.70, 1.0, 0.35, 0.55};
+const int PICTURE[14] = {0, 1, 2, 14, 4, 0, 8, 7, 0, 0, 11, 4, 0, 3};
 
 void vertex() {
 	kind = int(CUSTOM0.a * 16.0 + 0.5);
@@ -105,7 +105,7 @@ void fragment() {
 				if (kind == 7) {
 					c *= mix(vec3(1.0), vec3(dot(texture(photos, vec3(at * 0.23 + 0.4, 10.0)).rgb, vec3(0.33))) * 1.55, 0.35);
 				}
-				gloss = kind == 3 ? 0.10 : gloss;
+				gloss = kind == 3 || kind == 13 ? 0.10 : gloss;
 			}
 			if (kind != 11) {
 				m = lean(n, t, b, r.rg, kind == 10 ? 1.7 : 1.35);

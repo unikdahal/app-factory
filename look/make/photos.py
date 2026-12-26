@@ -60,7 +60,10 @@ def put(i, c, n, h, a, slope=1.0):
 
 c, n, h = load(ac("ambientcg-materials-painted-plaster", "PaintedPlaster015"))                    # a painted wall with a few chips
 lum, sat = c.mean(-1), (c.max(-1) - c.min(-1)) / (c.max(-1) + 1e-4)
-m = step(.13, .22, lum) * (1 - step(.16, .28, sat)); put(0, paint(c, m), n, h, m)
+m = step(.13, .22, lum) * (1 - step(.16, .28, sat)); q = paint(c, m)
+bad = cv2.dilate((m < .9).astype(np.uint8), np.ones((9, 9), np.uint8))                               # the chips repeat like shot holes: here they are painted over, picture 5 has the real damage
+im8 = (screen(q) * 255).astype(np.uint8); fill = linear(cv2.inpaint(im8, bad, 7, cv2.INPAINT_TELEA) / 255.); soft = cv2.GaussianBlur(bad.astype(np.float32), (0, 0), 2)[..., None]
+q = q * (1 - soft) + fill * (.93 + .07 * h[..., None]) * soft; put(0, q, .5 + (n - .5) * (1 - .8 * soft), h, full)
 c, n, h = load(ph("brick-and-block", "brick_wall_006")); put(1, even(c) * [.86, .90, .95], n, h, full * 0)
 c, n, h = load(ph("wood-3", "weathered_planks")); put(2, paint(c, full, .5), n, h, full)
 c, n, h = load(ph("metal", "worn_corrugated_iron"))
@@ -78,7 +81,7 @@ c, n, h = load(ph("wood", "bark_willow_02")); put(11, c, n, h, full * 0)
 c, n, h = load(ph("ground-and-terrain-2", "grass_path_2")); put(12, even(c, 90), n, h, full * 0)
 o = [cv2.resize(cv2.imread(str(SRC / f"{p}/Leaking00{i}/1K-JPG/Leaking00{i}_1K-JPG_Opacity.jpg"), 0), (N, N)) / 255. for i, p in ((1, "ambientcg-decals"), (3, "ambientcg-decals"), (4, "ambientcg-decals"))]
 put(13, np.stack(o, -1) ** 2.2, np.full((N, N, 3), .5), full * .5, full)
-c, n, h = load(ph("ground-and-terrain-2", "gravel_ground_01")); put(14, even(c), n, h, full * 0)
+c, n, h = load(ph("metal", "green_metal_rust")); g_ = c.mean(-1); m = 1 - step(1.0, 1.6, c[..., 0] / (c[..., 1] + 1e-3)); put(14, paint(c, m, .5), n, h, m)      # painted iron with scratches
 c, n, h = load(ph("wood-3", "red_oak_veneer")); put(15, paint(np.rot90(c), full, .7), np.rot90(np.stack([n[..., 1], 1 - n[..., 0], n[..., 2]], -1)), np.rot90(h), full)
 
 if __name__ == "__main__":

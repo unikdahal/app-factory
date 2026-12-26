@@ -87,6 +87,9 @@ void fragment() {
 	float sand_ = dusty.x * smoothstep(0.0, 0.09, lies.z) * (0.35 + 0.65 * spots) + dusty.y * (1.0 - smoothstep(0.05, 0.42, lies.y)) * spots;
 	c = mix(c, vec3(0.46, 0.31, 0.17), clamp(sand_, 0.0, 0.62));
 	vec2 s = texture(bumps, UV).rg;
+	// A pinched place in the cloth is no mirror: no fold is steeper than this.
+	vec2 steep = s * 2.0 - 1.0;
+	s = steep * min(1.0, 0.50 / max(length(steep), 0.01)) * 0.5 + 0.5;
 	vec3 n = bumped(vec3(s, sqrt(max(1.0 - dot(s * 2.0 - 1.0, s * 2.0 - 1.0), 0.0)) * 0.5 + 0.5), 1.15, FRONT_FACING);
 	float deep = 0.0;
 	if (trunk.w > 0.0 && lies.y > 0.0) {

@@ -26,7 +26,7 @@ SHADE = np.array([.60, .47, .66])
 LIFT = np.array([.030, .012, .070])
 
 
-PLASTER, BRICKS, WOODEN, METAL, CLOTH, LEAFY, DUSTY, CONCRETE, GLASS, AIR, BARKY, FLAT, STREAK = range(13)
+PLASTER, BRICKS, WOODEN, METAL, CLOTH, LEAFY, DUSTY, CONCRETE, GLASS, AIR, BARKY, FLAT, STREAK, SHEET = range(14)
 CEMENT = rgb("#A8A196")
 
 
@@ -274,8 +274,8 @@ def details(h, w, d, floors, fh, at, door_i, trim, col, seed):
                 for u in range(7):
                     a, b = q - .85 + u * 1.7 / 7, q - .85 + (u + 1) * 1.7 / 7
                     m0 = (a + b) / 2
-                    h.quad([(a, y + 1.38, .62), (m0, y + 1.42, .62), (m0, y + 1.66, .02), (a, y + 1.62, .02)], c, two=True, mat=METAL)
-                    h.quad([(m0, y + 1.42, .62), (b, y + 1.38, .62), (b, y + 1.62, .02), (m0, y + 1.66, .02)], c * .92, two=True, mat=METAL)
+                    h.quad([(a, y + 1.38, .62), (m0, y + 1.42, .62), (m0, y + 1.66, .02), (a, y + 1.62, .02)], c, two=True, mat=SHEET)
+                    h.quad([(m0, y + 1.42, .62), (b, y + 1.38, .62), (b, y + 1.62, .02), (m0, y + 1.66, .02)], c * .92, two=True, mat=SHEET)
             elif k < .50 and f > 0:                                                                            # a cooler in the window
                 h.box((q - .36, y - .04, .05), (q + .36, y + .66, .58), WHITE * .85, mat=METAL)
                 for u in range(5):
@@ -315,7 +315,7 @@ def plant(h, x, y, z, r, col, seed, n=26):
 def bulb(h, x, y, z, up=.35):
     h.tube((x, y + .16, z), (x, y + up, z), .008, DARK, 4, cast=False, lit=False)
     h.tube((x, y + .06, z), (x, y + .16, z), (.13, .03), TIN * .6, 10, cast=False, mat=METAL)
-    h.tube((x, y - .02, z), (x, y + .07, z), (.028, .035), np.array([1., .93, .70]), 8, cast=False, lit=False)
+    h.tube((x, y - .02, z), (x, y + .07, z), (.028, .035), np.array([1., .95, .80]), 8, cast=False, lit=True, mat=FLAT)
 
 
 def bench(h, x0, x1, z, y=.45):

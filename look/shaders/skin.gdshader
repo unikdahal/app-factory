@@ -21,7 +21,7 @@ void fragment() {
 	vec3 v = normalize(CAMERA_POSITION_WORLD - world);
 	// A shadow on skin is never black: light from the sunny side comes through under it.
 	float sun = 0.32 + 0.68 * open_sky(world);
-	float open_ = 0.28 + 0.72 * t.a;                  // even under the chin some light comes from the ground
+	float open_ = 0.40 + 0.60 * t.a;                  // even under the chin some light comes from the ground
 	float d = dot(n, SUN);
 	float ds = dot(base, SUN);
 	// Red light travels farthest under the skin.
@@ -29,7 +29,7 @@ void fragment() {
 	vec3 direct = clamp((vec3(mix(ds, d, 0.35), mix(ds, d, 0.75), d) + wrap) / (1.0 + wrap), 0.0, 1.0);
 	direct *= 0.80 + 0.20 * direct;
 	float closed = smoothstep(0.10, 0.62, open_);
-	vec3 soft = around(normalize(mix(n, base, 0.4))) * 1.55;
+	vec3 soft = around(normalize(mix(n, base, 0.4))) * 1.85;
 	// Closed corners are not grey but deep red.
 	vec3 ao = pow(vec3(clamp(open_, 0.02, 1.0)), vec3(0.88, 1.04, 1.12));
 	vec3 o = c * (SUN_LIGHT * direct * sun * mix(vec3(0.42, 0.30, 0.27), vec3(1.0), closed) + soft * ao + (lamp(world, n, 0.25) + film(n, INV_VIEW_MATRIX, 0.35)) * mix(vec3(0.45, 0.32, 0.28), vec3(1.0), closed));
