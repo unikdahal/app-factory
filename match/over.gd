@@ -2696,7 +2696,7 @@ func _follow(ball: Vector3, s: float, dt: float) -> void:
 		# Stay low, let the ball rise out of the picture, then find it again.
 		at2.y = lerpf(2.6, 4.4, smoothstep(0.4, 2.4, s))
 		goal = Vector3(ball.x * 0.9, ball.y * 0.86, ball.z * 0.9)
-	_glide(at2, goal, lerpf(44.0, 30.0 if _result.six else 20.0, smoothstep(7.0, 32.0, far)), lerpf(0.40, 0.62, smoothstep(0.4, 1.4, s)), lerpf(0.22, 0.42, smoothstep(0.2, 1.0, s)), dt)
+	_glide(at2, goal, lerpf(44.0, 30.0 if _result.six else 20.0, smoothstep(7.0, 32.0, far)), lerpf(0.40, 0.62, smoothstep(0.4, 1.4, s)) + 0.10 * smoothstep(0.9, 1.7, absf(a)), lerpf(0.22, 0.42, smoothstep(0.2, 1.0, s)), dt)
 
 
 ## However fast the eye swings, and however far he steps aside for a shot, he never leaves the middle of the picture.

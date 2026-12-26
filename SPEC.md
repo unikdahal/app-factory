@@ -278,7 +278,7 @@ The owner sent four pictures from his phone: a wrong left hand, one dark finger,
 | Hole, frayed hem, dirty panels | The simulated folds were in the shape itself, and the shirt was cut into many crumbs for its picture | A smooth, even net. Folds only in the normal picture. Pieces as a tailor cuts them. Panels and lines are drawn by measure, not by triangle |
 | One dark finger | Two pieces of the skin picture lay over each other | They lie apart |
 | White spots in the bowler's face | The lighter version of a near face pushed the eyes through the lids | Near people keep one whole face, far people have a body of their own |
-| Hatched leaves, cornered flame, hard gold edge | Drawn by formula with sharp steps | A painted leaf picture with soft edges (`look/make/leaves.py`), a round flame, a soft glow |
+| Hatched leaves, cornered flame, hard gold edge | Drawn by formula with sharp steps | A leaf picture with soft edges (since 26 December real leaves, `look/make/treework`), a round flame, a soft glow |
 | Words over his face and his raised arm | They stood at one place | In his moment all words stand below his chest |
 
 How to look: `tools/pic.sh what=close line=stance,ready,cover_drive@0.0,salute1 angle=0,90,180,270 kind=hands|up|body`. After `@` stands the time in seconds after bat and ball meet, for any of the 25 shots. Small contact sheets hide these faults. Look at the size of a phone.
@@ -339,3 +339,20 @@ What is still weak: the app is large (the size was put aside for now), all texts
 - **Running** (`Moves.run_with_bat`, `reach_in`, `touch_in`, `ran_in`): he shoots out low and comes up, the knees high, the bat goes with the arm. Before the line he gets long and the toe of the bat runs along the ground, the legs never stop, and behind the line he needs three and a half metres to come to a stand. Between two runs he turns side on, low, on wide feet. Before, he stood still on one leg as soon as he was in. `tools/pic.sh what=runs line=2 times=0.2,4,0.1 near=you,90,4.6` films it.
 - **Arms** (`look/make/people/wrists.gd`): where the lower arm turns with the hand the skin fell in to 1.7 cm in the middle. A third bone there, and one in the upper arm, keep it at 6.9 cm, and wrists are a fifth thicker.
 - **Five scenes rewritten** by the owner (parts 1, 5, 8, 10, 11). `content/make/lines.py` reads scenes from plain text.
+
+## 26 December 2026: real surfaces, real light
+
+The game looked like a cartoon because every colour was made up. Now what one sees comes from photographs that anybody may use (CC0); `look/make/PHOTOS.md` says which and from where, `tools/versions.txt` pins them.
+
+| Part | How it is made | Files |
+|---|---|---|
+| Walls, wood, iron, cloth, earth, bark | 16 photographs in one array; its alpha says where paint gives the colour. A second array holds the slopes | `look/make/photos.py`, `photos.webp`, `relief.webp`, `light.gdshaderinc` |
+| Light of the street | Worked out with real rays into one picture (sky and bounce in rgb, sun in alpha). The sun stands behind the left shoulder of the batter | `street.py` `lightmap`, `street_light.webp` |
+| Sky, trees | A photographed sky for day, evening and rain; a real tree with photographed bunches of leaves | `sky.py`, `look/make/treework` |
+| Skin, hair, teeth, cloth | Photographed skin in the tone of each person, hair from real strands, teeth, threads in the cloth | `look/make/people/` |
+| Goat, dogs, cow | One soft shape each, painted by points, with a coat of short hair. The goat has knees and looks round | `animals.py`, `animals.gd`, `fur.gdshader` |
+| Tea glass, television, school gate | A glass one looks through; a match runs on the old television; the gate is a picture of a built place | `tumbler.gdshader`, `street.gdshader`, `school_gate.py`, `views/school.gd` |
+
+After the hit the eye swings round the batter (`OverPlay._follow`): first he stays in the picture (`_keep_him`), then it goes after the ball and draws near, so that the man who runs after it is as large as a thumb. Words of people stand below after a ball, never over a face.
+
+Order after a change of the street: `street.py`, `bake.gd`, import. `tests/sight.gd` finds a leaf before a face.
