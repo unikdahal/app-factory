@@ -1013,7 +1013,7 @@ func _play(t: float, now: float, dt: float) -> void:
 				view.place_ball(_hit_from)
 				return
 		_after_bat(t, dt)
-	if _runs_now(t - _contact):
+	if _runs_now(t - _contact) and not _his_moment(t):        # when the eye goes to him, he stands before it and does not run on
 		_run_between(t - _contact, dt)
 	else:
 		_show_batter(t)
@@ -2620,13 +2620,16 @@ func _glide(at: Vector3, look: Vector3, fov: float, time: float, look_time: floa
 
 
 ## No cut while the ball is alive: the eye rises, turns with the ball and comes back for the end of a run.
+const HOLD_ON_HIM := 0.14                 # seconds after the hit in which the eye does not move at all
+
+
 func _follow(ball: Vector3, s: float, dt: float) -> void:
 	var loose: bool = _result.gather_at < 0.0 or s < float(_result.gather_at) + 0.05
-	_keep_in(ball, loose and s > 0.02 and not _heard.has("gone"), dt)
+	_keep_in(ball, loose and s > (0.62 if s < 2.0 else 0.0) and not _heard.has("gone"), dt)
 	var home := _home_eye()
 	# First the man who hit it: one sees how his bat comes round. Then the eye goes after the ball.
-	if s < (0.36 if _result.four or _result.six else 0.17):
-		_glide(home[0], home[1].lerp(ball, 0.10), home[2], 0.5, 0.5, dt)
+	if s < HOLD_ON_HIM:
+		_glide(home[0] + Vector3(0, 0.25, 0.35) * smoothstep(0.0, HOLD_ON_HIM, s), home[1].lerp(ball, 0.04), home[2] + 2.0 * smoothstep(0.0, HOLD_ON_HIM, s), 0.5, 0.5, dt)
 		return
 	var a := deg_to_rad(_result.angle * view.hand)
 	var in_field: bool = _result.gather_at >= 0.0 and _result.out in [BallRule.Out.NO, BallRule.Out.RUN_OUT]
@@ -2656,12 +2659,18 @@ func _follow(ball: Vector3, s: float, dt: float) -> void:
 			soft = 0.30
 		_glide(at, look, fov, soft + 0.12, soft, dt)
 		return
-	var turn2 := a * 0.42
-	var up: float = 0.8 + 1.2 * absf(sin(a * 0.5))             # low enough to see houses and people, not only sand
-	var at2 := Vector3(home[0].x * cos(turn2) - 6.4 * sin(turn2), 2.05 + up, 6.4 * cos(turn2))
+	# High behind him, on the line of the ball: he stands in front, the ball runs away from him, and one sees the whole street,
+	# who runs, where the gap is and how far it is to the line.
 	var far := Vector2(ball.x, ball.z).length()
-	at2 += Vector3(ball.x, 0, ball.z) * 0.24
-	var goal := Vector3(ball.x, maxf(0.4, ball.y * 0.86) + far * 0.085, ball.z)          # the ball stands under the middle, not half a picture of sand
+	var line := Vector3(sin(a), 0, -cos(a)) if far < 3.0 or s < 0.5 else Vector3(ball.x, 0, ball.z) / maxf(far, 0.01)
+	var chase := smoothstep(9.0, 34.0, far)
+	var beside := Vector3(-line.z, 0, line.x) * (1.0 if a >= 0.0 else -1.0)
+	# Hit behind him, the eye would have to look through him: it stands a little to the side.
+	var at2 := Vector3(0, 0, -0.6) - line * lerpf(8.8, 5.8, chase) + beside * lerpf(0.9, 0.3, chase) + Vector3(0, lerpf(3.6, 5.2, chase), 0)
+	var goal := Vector3(ball.x, 0, ball.z) * lerpf(0.42, 0.80, chase) + Vector3(0, minf(ball.y, 9.0) * 0.55 + 0.3, 0)
+	# The eye swings round him, not round itself: he stays in the middle while his bat comes over the shoulder, then it looks up after the ball.
+	var with_him := 1.0 - smoothstep(0.30, 0.95, s)
+	goal = goal.lerp(view.batter.position + Vector3(0, 0.95, 0) + line * 1.2, with_him)
 	if _result.out == BallRule.Out.CAUGHT and _path.size() > 1 and s > _result.gather_at - 1.8:
 		# Will he get there? The eye runs along behind the ball, down to the height of a man.
 		var place := _path[_path.size() - 1] * Vector3(1, 0, 1)
@@ -2680,12 +2689,12 @@ func _follow(ball: Vector3, s: float, dt: float) -> void:
 		var him := runs_after.position + Vector3(0, 1.0, 0)
 		var off := him - at2
 		var apart := (goal - at2).angle_to(off)
-		goal = goal.lerp(him, 0.42 * smoothstep(0.62, 0.22, apart) * smoothstep(0.15, 0.6, s))
+		goal = goal.lerp(him, 0.30 * smoothstep(0.62, 0.22, apart) * smoothstep(0.45, 0.9, s))
 	if _result.six:
 		# Stay low, let the ball rise out of the picture, then find it again.
-		at2.y = 1.7 + s * 0.7
-		goal = home[1].lerp(goal, 0.35 + 0.65 * smoothstep(0.25, 1.0, s))
-	_glide(at2, goal, lerpf(42.0, 31.0, clampf(far / 38.0, 0.0, 1.0)), soft + 0.30, soft * 0.62, dt)
+		at2.y = lerpf(2.6, 4.4, smoothstep(0.4, 2.4, s))
+		goal = Vector3(ball.x * 0.9, ball.y * 0.86, ball.z * 0.9)
+	_glide(at2, goal, lerpf(44.0, 30.0, clampf((far - 8.0) / 34.0, 0.0, 1.0)), lerpf(0.40, 0.62, smoothstep(0.4, 1.4, s)), lerpf(0.22, 0.42, smoothstep(0.2, 1.0, s)), dt)
 
 
 ## Whatever the eye does, a ball that is still loose never leaves the picture: the eye turns after it and opens a little.
