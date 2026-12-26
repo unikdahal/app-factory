@@ -438,12 +438,19 @@ func _things(all: Array) -> void:
 			"goat":
 				_goat = m
 				m.visible = false
+				m.material_override = Looks.shader("fur")
+				var part := func(of: String, at: Vector3, to: Node3D, called: String) -> Node3D:
+					var x := MeshInstance3D.new()
+					x.mesh = Props.thing(of)
+					x.name = called
+					x.material_override = m.material_override
+					x.position = at
+					to.add_child(x)
+					return x
+				part.call("goat_head", Vector3(0, 0.66, 0.30), m, "head")
 				for i in 4:
-					var leg := MeshInstance3D.new()
-					leg.mesh = Props.thing("goat_leg")
-					leg.material_override = m.material_override
-					leg.position = Vector3(0.070 if i % 2 == 0 else -0.070, 0.43, 0.19 if i < 2 else -0.21)
-					m.add_child(leg)
+					var leg: Node3D = part.call("goat_leg", Vector3(0.066 if i % 2 == 0 else -0.066, 0.425, 0.185 if i < 2 else -0.262), m, "leg%d" % i)
+					part.call("goat_shin", Vector3(0, -0.205, 0.008), leg, "shin")
 
 
 ## A small light that never stands still.
@@ -1107,10 +1114,22 @@ func _things_live(dt: float) -> void:
 	# 2.4 m in, 2 s of looking, and on.
 	var way := 0.9 * minf(u, 2.6) + 0.9 * maxf(0.0, u - 4.8)
 	var goes := u < 2.6 or u > 4.8
-	_goat.position = home + _goat.basis.z.normalized() * way + Vector3(0, 0.008 * absf(sin(u * 7.0)) if goes else 0.0, 0)
-	for i in _goat.get_child_count():
-		var leg := _goat.get_child(i) as Node3D
-		leg.rotation.x = lerpf(leg.rotation.x, 0.42 * sin(u * 7.0 + PI * float(i in [1, 2])) if goes else 0.0, 1.0 - exp(-dt * 14.0))
+	# One step is 0.44 m long, so the feet do not slide. Front left goes with back right.
+	var turn := way / 0.44 * TAU
+	var soft := 1.0 - exp(-dt * 12.0)
+	_goat.position = home + _goat.basis.z.normalized() * way + Vector3(0, 0.006 * absf(sin(turn)) if goes else 0.0, 0)
+	for i in 4:
+		var leg := _goat.get_node("leg%d" % i) as Node3D
+		var a := turn + PI * float(i in [1, 2])
+		var shin := leg.get_node("shin") as Node3D
+		leg.rotation.x = lerpf(leg.rotation.x, -0.30 * sin(a) if goes else 0.0, soft)
+		shin.rotation.x = lerpf(shin.rotation.x, 0.75 * maxf(0.0, cos(a)) if goes else 0.0, soft)
+	# The head nods with the steps. When it stands it chews, and looks at one and then at the other.
+	var head := _goat.get_node("head") as Node3D
+	var look := 0.0 if goes else (0.75 if fmod(u, 2.4) < 1.2 else -0.35)
+	head.rotation.y = lerpf(head.rotation.y, look, 1.0 - exp(-dt * 7.0))
+	head.rotation.x = lerpf(head.rotation.x, 0.10 + (0.05 * sin(turn * 2.0) if goes else 0.02 * sin(_t * 9.0)), soft)
+	head.rotation.z = lerpf(head.rotation.z, 0.0 if goes else 0.05 * sin(_t * 4.5), soft)
 	if way > 7.5:
 		_goat.visible = false
 

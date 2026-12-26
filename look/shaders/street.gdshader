@@ -67,6 +67,15 @@ void fragment() {
 			}
 			vec4 p = texture(photos, vec3(uv, float(PICTURE[kind])));
 			vec3 r = texture(relief, vec3(uv, float(PICTURE[kind]))).rgb;
+			if (kind == 10) {
+				// Round things turn, so their picture is laid on from two sides and mixed, or it would smear to one tone.
+				float side = smoothstep(0.35, 0.65, abs(n.x) / (abs(n.x) + abs(n.z) + 0.001));
+				vec2 lean_in = world.y * vec2(0.13, 0.09);
+				vec3 one = vec3(vec2(world.x + lean_in.x, world.y) * SIZE[10], 11.0);
+				vec3 two = vec3(vec2(world.z + lean_in.y + 0.4, world.y) * SIZE[10], 11.0);
+				p = mix(texture(photos, one), texture(photos, two), side);
+				r = mix(texture(relief, one).rgb, texture(relief, two).rgb, side);
+			}
 			if (kind == 0 || kind == 12) {
 				// A painted wall. Here and there the plaster has come off and the bricks look out, most near the ground.
 				vec2 wide = at * 0.055 + dot(floor(n * 3.0), vec3(3.1, 7.7, 5.3)) * 0.37;
@@ -97,7 +106,7 @@ void fragment() {
 			} else if (kind == 6) {
 				c = c * (0.55 + 1.6 * dot(linear(p.rgb), vec3(0.8)));
 			} else if (kind == 10) {
-				c = linear(p.rgb) * vec3(0.95, 0.92, 0.88);
+				c = linear(p.rgb) * vec3(1.02, 0.95, 0.88);
 			} else if (kind == 11) {
 				gloss = 0.03;
 			} else {

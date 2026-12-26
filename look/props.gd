@@ -278,29 +278,7 @@ static func _make(kind: String) -> ArrayMesh:
 			for i in 14:
 				var at := Vector3(-0.11 + 0.017 * i, -0.600 + 0.004 * (i % 3), 0.05 + 0.045 * sin(i * 2.3))
 				m.box(Vector3(-0.011, -0.007, -0.009), Vector3(0.011, 0.007, 0.009), Color("#B9623F"), Color("#D27C58"), Basis(Vector3.UP, i * 1.1), at)
-		"goat":
-			var coat := Color("#E9E1D0")
-			var spot := Color("#7A5134")
-			m.egg(Vector3(0, 0.50, 0), Vector3(0.125, 0.145, 0.30), coat, Basis(), Color("#D8CDB6"), 16)
-			m.egg(Vector3(0.035, 0.545, -0.12), Vector3(0.110, 0.115, 0.15), spot, Basis(), Color("#6A4530"), 14)
-			m.egg(Vector3(0, 0.62, 0.27), Vector3(0.062, 0.150, 0.080), coat, Basis(Vector3.RIGHT, 0.55), Color("#D8CDB6"), 14)
-			m.egg(Vector3(0, 0.765, 0.385), Vector3(0.050, 0.055, 0.105), spot, Basis(Vector3.RIGHT, 0.42), Color("#6A4530"), 14)
-			m.egg(Vector3(0, 0.725, 0.470), Vector3(0.033, 0.032, 0.036), Color("#E0D2BC"), Basis(), Color("#C9A999"), 10)
-			for s: float in [-1.0, 1.0]:
-				m.egg(Vector3(0.045 * s, 0.785, 0.395), Vector3(0.007, 0.010, 0.011), Color("#1C1512"), Basis(), Color(0, 0, 0, 0), 8)
-				m.egg(Vector3(0.080 * s, 0.775, 0.325), Vector3(0.046, 0.012, 0.022), coat, Basis(Vector3(0, 0, 1), -0.45 * s), Color("#D9B7A6"), 8)
-				var was := Vector3(0.022 * s, 0.815, 0.350)
-				for i in 5:
-					var to := was + Vector3(0.006 * s, 0.026 - 0.005 * i, -0.012 - 0.006 * i)
-					m.rod(was, to, 0.0105 - 0.0016 * i, 0.0090 - 0.0016 * i, Color("#8D8069"), 8)
-					was = to
-			m.rod(Vector3(0, 0.700, 0.440), Vector3(0, 0.620, 0.425), 0.016, 0.003, Color("#EDE6D6"), 8)
-			m.rod(Vector3(0, 0.575, -0.285), Vector3(0, 0.625, -0.345), 0.022, 0.008, coat, 8)
-			m.egg(Vector3(0, 0.60, 0.215), Vector3(0.075, 0.022, 0.085), Color("#B5382E"), Basis(Vector3.RIGHT, 0.55), Color(0, 0, 0, 0), 12)
-		"goat_leg":
-			m.rod(Vector3(0, 0.02, 0), Vector3(0.0, -0.20, 0.006), 0.040, 0.022, Color("#DDD2BC"), 9)
-			m.rod(Vector3(0, -0.20, 0.006), Vector3(0, -0.385, -0.004), 0.021, 0.015, Color("#CFC3AB"), 8)
-			m.rod(Vector3(0, -0.385, -0.004), Vector3(0, -0.425, 0.006), 0.018, 0.022, Color("#3B2F27"), 8)
+		"goat", "goat_head", "goat_leg", "goat_shin": return load("res://look/baked/%s.res" % kind)
 	return m.done()
 
 

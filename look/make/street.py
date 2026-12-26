@@ -456,7 +456,7 @@ def dog(m, x, z, yaw, col):
             return np.array([.08, .06, .06])
         belly = np.clip((.10 - c[1]) * 9, 0, 1) if c[2] < .25 else 0
         return (col * (1 - .35 * belly) + WHITE * .30 * belly) * (.78 if c[1] > .555 else 1)
-    _solid(m, h, f, (-.35, -.02, -.62), (.40, .66, .60), .017, 700, paint)
+    _solid(m, h, f, (-.35, -.02, -.62), (.40, .66, .60), .013, 1500, paint)
     for s_ in (-1, 1):
         h.tube((s_ * .050, .487, .432), (s_ * .056, .488, .440), (.011, .007), np.array([.05, .04, .04]), 7, cast=False, mat=METAL)
 
@@ -816,7 +816,7 @@ def tree(m, x, z, s, seed, leaf=LEAF):
     mid = np.array([x, 0, z]) + [0, 9.5 * k, 0]
     tint = np.array([.5, .5, .5]) * r.uniform(.92, 1.08) * [1 + r.uniform(-.06, .06), 1, 1]
     for i in np.argsort(-cnt.astype(int))[: 95 if far else 150]:
-        if cen[i][1] < 2.4:
+        if cen[i][1] < 2.4 or cen[i][1] < 4.1 and np.hypot(cen[i][0] + 14.0, cen[i][2] + 34.9) < 2.0:   # none before the faces of those who sit on the wall
             continue
         d = (cen[i] - mid) * [1, .8, 1]
         d /= np.linalg.norm(d) + 1e-9
@@ -1121,12 +1121,12 @@ def build():
             for i in np.arange(x0, x1, .46):
                 if c == 5 and q.random() < .12:
                     continue
-                k, w_ = tones[q.integers(0, 5)] * q.uniform(.9, 1.08), .43 if q.random() > .10 else q.uniform(.22, .36)      # some are broken
+                k, w_ = (lambda u: u * .72 + u.mean() * .28)(tones[q.integers(0, 5)]) * q.uniform(.9, 1.08), .43 if q.random() > .10 else q.uniform(.22, .36)      # some are broken
                 if c < 2 and q.random() < .3:
                     k = k * .55 + MOSS * .45
                 j = q.uniform(-.012, .012)
                 h.box((i + off, c * .2, -.16 + j), (i + off + w_, c * .2 + .185, .16 + j), k, cast=c in (0, 5), mat=CONCRETE)
-    tree(m, -14.8, -31.5, 1.15, 2)
+    tree(m, -16.6, -30.4, 1.15, 2)
     tree(m, 22, -26, 1.0, 5, LEAF2)
     tree(m, -29, 13, 1.2, 6)
     tree(m, 9, 31.5, 1.1, 7, LEAF2)
@@ -1172,7 +1172,7 @@ def build():
         tree(m, x, z, k, 60 + i, LEAF * .92 if i % 2 else LEAF2)
     bunting(s, (-5.2, 5.9, -34.0), (6.2, 5.4, -36.0), .85, 1)
     bunting(s, (-4.4, 6.4, -41.0), (6.0, 6.2, -42.5), .9, 4)
-    bunting(s, (-26.0, 6.2, -21.5), (-14.8, 5.0, -31.5), .8, 2)
+    bunting(s, (-26.0, 6.2, -21.5), (-16.6, 5.0, -30.4), .8, 2)
     bunting(s, (30.5, 6.4, -9), (32.0, 5.6, 6), .9, 3)
     # Grass and stones, where no feet go.
     for i in range(420):
