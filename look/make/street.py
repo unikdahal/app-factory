@@ -809,9 +809,11 @@ def tree(m, x, z, s, seed, leaf=LEAF):
     cen, rad, cnt = put(TREE["cen"]), TREE["rad"].astype(float) * k, TREE["cnt"]
     mid = np.array([x, 0, z]) + [0, 9.5 * k, 0]
     tint = np.array([.5, .5, .5]) * r.uniform(.92, 1.08) * [1 + r.uniform(-.06, .06), 1, 1]
-    near_ = (np.linalg.norm(cen[:, None] - cen[None], axis=2) < 3.6 * k).sum(1) - 1
+    raw, rr = TREE["cen"].astype(float), TREE["rad"].astype(float)
+    dd = np.linalg.norm(raw[:, None] - raw[None], axis=2) + np.eye(len(raw)) * 99
+    alone = (dd - (rr[:, None] + rr[None]) * .8).min(1)                          # how much air is between a bunch and the next one
     for i in np.argsort(-cnt.astype(int))[: 95 if far else 150]:
-        if near_[i] < 2:                                                         # a bunch alone in the air
+        if alone[i] > .42 or raw[i][2] < 6.2 and alone[i] > -.1:                 # one alone in the air looks like a mistake
             continue
         if cen[i][1] < 2.4 or cen[i][1] < 4.1 and np.hypot(cen[i][0] + 14.0, cen[i][2] + 34.9) < 2.0:   # none before the faces of those who sit on the wall
             continue

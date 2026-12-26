@@ -56,7 +56,7 @@ void fragment() {
 			}
 			vec3 leaf = linear(l.rgb);
 			float grey = dot(leaf, vec3(0.30, 0.59, 0.11));
-			c = c.r > c.g * 1.3 ? c * grey * 7.5 : leaf * c * 4.6;
+			c = c.r > c.g * 1.3 ? c * grey * 7.5 : mix(vec3(grey), leaf, 0.80) * c * 4.3;
 			through = c * vec3(1.05, 1.25, 0.35);
 		} else if (kind == 8) {
 			deep = 1.0;
