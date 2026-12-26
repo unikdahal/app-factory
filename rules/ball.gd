@@ -64,7 +64,7 @@ const TUNING := {
 }
 
 const GROUNDS := {
-	"street": {"rope": 32.0, "pitch": 15.0, "flight_ms": 1200.0, "run_s": 1.60, "level": 0.0, "strict": 0.85, "rough": 6.2, "soft": 0.90, "soft_big": 0.72, "fade": 0.50, "ease": 1.45, "hands": 0.60, "nasty": 0.50},
+	"street": {"rope": 32.0, "pitch": 15.0, "flight_ms": 1200.0, "run_s": 2.10, "slow": 1.36, "throw": 18.0, "level": 0.0, "strict": 0.85, "rough": 6.2, "soft": 0.90, "soft_big": 0.72, "fade": 0.50, "ease": 1.45, "hands": 0.60, "nasty": 0.50},
 	"school": {"rope": 48.0, "pitch": 16.5, "flight_ms": 950.0, "run_s": 2.8, "level": 0.12, "strict": 0.8},
 	"club": {"rope": 62.0, "pitch": 17.7, "flight_ms": 880.0, "run_s": 2.75, "level": 0.35, "strict": 1.0},
 	"league": {"rope": 62.0, "pitch": 17.7, "flight_ms": 760.0, "run_s": 2.75, "level": 0.6, "strict": 1.0},
@@ -546,6 +546,8 @@ static func flight(b: Dictionary, r: Dictionary, field: Array, ground: Dictionar
 	# The batter's own runs: go as long as it is safe, never more than three.
 	if res.out == Out.NO and not res.four and not res.six:
 		var back := t + 0.55 + sqrt(x * x + (z - STUMPS_Z) * (z - STUMPS_Z)) / THROW_SPEED
+		# Children on a street run and throw slower than men. Both by the same share, so that a hit is worth as many runs.
+		back = GO + SPARE + (back - GO - SPARE) * float(ground.get("slow", 1.0))
 		res.runs = clampi(int(floorf((back - GO - SPARE) / ground.run_s)), 0, 3)
 		res.back_at = back
 		res.fumble = FUMBLE * Dice.new(Dice.mix(b["seed"], 41)).unit()

@@ -99,7 +99,7 @@ static func ground_of(plan: Dictionary) -> Dictionary:
 	g.soft_big = lerpf(0.70, 0.62, far)
 	g.soft = lerpf(0.86, 0.80, far)
 	if trusts("bablu"):
-		g.run_s = float(g.get("run_s", 1.6)) * 0.95
+		g.run_s = float(g.get("run_s", 2.1)) * 0.95
 	if plan.get("hard", false):
 		# All stars are won. Now he means it.
 		g.level += 0.07

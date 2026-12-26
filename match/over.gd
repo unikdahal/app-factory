@@ -2851,7 +2851,7 @@ func _plan_throw() -> void:
 		_arrive = end + clampf(_result.spare, 0.07, 0.60)
 	else:
 		_arrive = maxf(_result.back_at, end + 0.20)
-	_thrown = _arrive - far / BallRule.THROW_SPEED
+	_thrown = _arrive - far / float(_ground.get("throw", BallRule.THROW_SPEED))
 	var soonest: float = _result.gather_at + 0.22
 	if _thrown < soonest:
 		_thrown = soonest

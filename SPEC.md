@@ -356,3 +356,5 @@ The game looked like a cartoon because every colour was made up. Now what one se
 After the hit the eye swings round the batter (`OverPlay._follow`): first he stays in the picture (`_keep_him`), then it goes after the ball and draws near, so that the man who runs after it is as large as a thumb. Words of people stand below after a ball, never over a face.
 
 Order after a change of the street: `street.py`, `bake.gd`, import. `tests/sight.gd` finds a leaf before a face.
+
+A run on the street takes 2.1 seconds now, not 1.6: nobody runs twelve metres in a second. The other side got slower by the same share (`slow`, `throw` in `BallRule.GROUNDS`), so each part is won as often as before (`tests/matches.gd`).
