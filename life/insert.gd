@@ -87,7 +87,27 @@ func _show() -> void:
 			"window": _window(n)
 			"trunk", "trunk_open":
 				var m := Looks.shader("street")
-				_put(n, load("res://look/baked/%s_0.res" % what), m)
+				var box := _put(n, load("res://look/baked/%s_0.res" % what), m)
+				if what == "trunk_open":
+					# He sits on the last step beside it, with his arms on his knees, and does not look up.
+					box.position = Vector3(-0.42, 0, 0.16)
+					var v := PackedVector3Array()
+					var no := PackedVector3Array()
+					var c := PackedColorArray()
+					for i in 5:
+						Things._box(Vector3(-1.5, -0.02, -0.92 - 0.30 * i), Vector3(1.6, 0.20 + 0.20 * i, -0.60 - 0.30 * i), Color("#4A4642"), Color("#5A5550"), v, no, c)
+					Things._box(Vector3(-2.6, -0.05, -2.6), Vector3(2.6, -0.02, 2.2), Color("#3E3934"), Color("#45403A"), v, no, c)
+					Things._box(Vector3(-2.6, -0.02, -2.5), Vector3(2.6, 3.0, -2.12), Color("#4C4F4E"), Color("#4C4F4E"), v, no, c)
+					var stone := Things.material()
+					stone.set_shader_parameter("layer", 7.0)
+					stone.set_shader_parameter("grain_size", Vector2(0.9, 0.9))
+					stone.set_shader_parameter("gloss", 0.0)
+					_put(n, Things._mesh(v, no, c), stone)
+					var papa := Cast.make("father", false, true)
+					n.add_child(papa)
+					papa.position = Vector3(0.40, 0.17, -0.62)
+					papa.rotation.y = -0.30
+					n.set_meta("papa", papa)
 	_thing = _parts[what]
 	_thing.visible = true
 	_me.visible = not what in ["window", "trunk", "trunk_open"]
@@ -228,6 +248,17 @@ func _hold(_dt: float) -> void:
 		_cam.fov = 46.0
 		_cam.position = Vector3(0, 1.25 - _tilt * 0.6, 2.35 - 0.06 * minf(_t, 5.0))
 		_cam.look_at(Vector3(0, -0.20 if what == "trunk" else -0.02, 0))
+		if what == "trunk_open":
+			_thing.rotation.y = _yaw + 0.03 * sin(_t * 0.4)
+			_cam.position = Vector3(-0.15, 1.42 - _tilt * 0.6, 2.75 - 0.07 * minf(_t, 5.0))
+			_cam.look_at(Vector3(0.14, 0.34, -0.35))
+			var papa: Rig = _thing.get_meta("papa")
+			var q := Moves.sit(0.10 * sin(_t * 0.5))
+			q.chest_turn = Vector3(0.52 + 0.015 * sin(_t * 1.3), 0.06, 0.02)
+			q.look = Vector3(-0.9, -2.2, 1.4)
+			q.hand_l = Vector3(0.10, 0.17, 0.46)
+			q.hand_r = Vector3(-0.09, 0.15, 0.47)
+			papa.apply(q)
 		return
 	var at: Vector3 = WHERE[what] + sway + Vector3(0, -0.22 * (1.0 - up), 0)
 	var eye := Vector3(0, 1.640, 0.165)

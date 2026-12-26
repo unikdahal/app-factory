@@ -56,8 +56,8 @@ func _ticket(i: int) -> void:
 	draw_string(Ui.font(true), Vector2(66, -22), "SEAT", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, ink)
 	draw_string(Ui.font(true), Vector2(66, 26), str(14 + i), HORIZONTAL_ALIGNMENT_LEFT, -1, 48, ink)
 	if i == 1:
-		draw_arc(Vector2(30, 28), 8, 0, TAU, 20, Color(0.3, 0.18, 0.08), 3.0, true)
-		draw_circle(Vector2(30, 28), 7, Color(0.10, 0.07, 0.05), true, -1.0, true)
+		draw_arc(Vector2(28, -2), 8, 0, TAU, 20, Color(0.3, 0.18, 0.08), 3.0, true)
+		draw_circle(Vector2(28, -2), 7, Color(0.10, 0.07, 0.05), true, -1.0, true)
 
 
 ## The uppermost of eleven: written to Rana, and sent back.

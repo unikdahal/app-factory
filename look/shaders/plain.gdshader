@@ -22,7 +22,7 @@ void vertex() {
 void fragment() {
 	vec3 n = normalize(facing);
 	vec3 v = normalize(CAMERA_POSITION_WORLD - world);
-	vec2 uv = vec2(abs(own_n.z) > 0.6 ? own.x : own.z, own.y) * grain_size;
+	vec2 uv = (abs(own_n.y) > 0.75 ? own.xz : vec2(abs(own_n.z) > 0.6 ? own.x : own.z, own.y)) * grain_size;
 	vec4 s = texture(photos, vec3(uv, layer));
 	vec3 c = mix(linear(colour * COLOR.rgb), painted(s, linear(colour * COLOR.rgb)), grain);
 	float sun = open_sky(world);
