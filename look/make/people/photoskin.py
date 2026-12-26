@@ -113,6 +113,11 @@ def person(w, spec):
     for y0, y1, x0, x1 in ((.940, 1., .63, .87), (.858, 1., .41, .605)): keep[int(y0 * W):int(y1 * W), int(x0 * W):int(x1 * W)] = 1
     keep[int(.535 * W):int(.705 * W), int(.49 * W):int(.99 * W)] = 1                    # the lower neck: another piece of the picture lay on it once
     c = mix(c, obgr, keep)
+    # that lower neck gets the tone of the skin beside it, and no shade of a mouth that once lay there
+    ys, xs = slice(int(.535 * W), int(.715 * W)), slice(int(.49 * W), int(.99 * W)); neck = (mask > 0) & (rel > -.30) & (rel < .02) & (X < .06) & (P[..., 1] < s.neck[1] - .01) & (np.arange(W)[:, None] < W * .53)
+    if neck.sum() > 200:
+        tn = np.median(c[neck], 0) * 1.05; piece = obgr[ys, xs]; soft = cv2.GaussianBlur(piece, (0, 0), 25); ok = lum(piece) > .30 * tl
+        c[ys, xs] = np.where(ok[..., None], np.clip(tn * (piece / np.maximum(soft, .05)) ** .6, 0, 1), piece); alpha[ys, xs] = np.where(ok, np.maximum(alpha[ys, xs], np.median(alpha[neck])), alpha[ys, xs])
     # teeth: ivory, a fine line between two, and only a narrow edge of gum, or a smile shows a red bar
     y0, y1, x0, x1 = int(W * .945), int(W * .997), int(W * .645), int(W * .855); u_ = (np.arange(x0, x1) / W - .66) / .18 * 10; gap = np.abs(u_ - np.round(u_)); line_ = ss(.0, .10, gap)[None, :, None] * .22 + .78
     gum = ss(W * .946, W * .951, np.arange(y0, y1))[:, None, None]; low = 1 - .10 * ss(W * .985, W * .997, np.arange(y0, y1))[:, None, None]

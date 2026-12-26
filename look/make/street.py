@@ -994,6 +994,21 @@ def block(m, x, z, yaw, w, d, H, col, seed):
                 q, y = -w / 2 + w * (i + .5) / n, f * 3 + 1.0
                 h.box((q - .62, y - .1, 0), (q + .62, y + 1.4, .06), WHITE * .85, cast=False)
                 h.quad([(q - .5, y, .065), (q + .5, y, .065), (q + .5, y + 1.3, .065), (q - .5, y + 1.3, .065)], DARK, lit=False, cast=False)
+    # Its sides were bare and looked like pillars in the haze. A side has fewer windows, a pipe, and years of rain.
+    for e in (-1, 1):
+        g = Place(m, *(h.w((e * w / 2, 0, -d / 2))[[0, 2]]), yaw - e * np.pi / 2 if e > 0 else yaw + np.pi / 2)
+        if ((g.w((0, 0, 1)) - g.o) @ (h.w((e, 0, 0)) - h.o)) < 0:
+            g = Place(m, *(h.w((e * w / 2, 0, -d / 2))[[0, 2]]), yaw + e * np.pi / 2)
+        for f in range(int(H / 3)):
+            for q in (-d * .25, d * .22):
+                if r.random() < .7:
+                    y = f * 3 + 1.1
+                    g.box((q - .55, y - .1, 0), (q + .55, y + 1.2, .06), CEMENT, cast=False, mat=CONCRETE)
+                    g.quad([(q - .44, y, .065), (q + .44, y, .065), (q + .44, y + 1.1, .065), (q - .44, y + 1.1, .065)], DARK, lit=False, cast=False)
+        g.tube((d * .02, 0, .10), (d * .02, H, .10), .07, TIN * .6, 5, cast=False, mat=METAL)
+        g.col, g.wall = col, PLASTER
+        for i in range(2):
+            stain(g, -d / 4 + i * d / 2, H - .2, d / 2, min(3.0, H * .4), col, seed * 13 + i + e)
     if seed % 3 == 0 and H > 8:                                                  # every third one has balconies and stairs up to the roof
         for f in range(1, int(H / 3)):
             q = -w / 2 + w * ((f * 2 + seed) % n + .5) / n
