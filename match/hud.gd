@@ -295,13 +295,15 @@ func result(_g: OverPlay, r: Dictionary) -> void:
 	if text != "":
 		_big = {"text": text, "age": 0.0, "strong": strong, "bad": r.out != BallRule.Out.NO and game.drill.is_empty(), "loud": strong or r.out != BallRule.Out.NO and game.drill.is_empty() or r.get("called", false), "colour": colour}
 	if r.runs > 0 and r.out == BallRule.Out.NO:
-		_fly = {"n": int(r.runs), "age": -0.06, "from": Vector2(size.x * 0.5, top + WALL + 122.0)}
+		_fly = {"n": int(r.runs), "age": -0.06, "from": Vector2(size.x * 0.13, top + WALL + 96.0)}
 
 
 ## A line from somebody on the street, with his face.
 func talk(b: Dictionary) -> void:
-	_beat = b
+	_beat = b.duplicate()
 	_beat_t = 0.0
+	# After a ball somebody may stand large in the picture: then the words come below, not over his face. They stay where they came.
+	_beat.low = game != null and game.state == OverPlay.State.AFTER
 
 
 ## The name of the shot. `coins` above zero: it is a new one in the shot book.
@@ -442,7 +444,7 @@ func _draw_story() -> void:
 		var said := Ui.lines(f, _beat.text, wide - 76, 19)
 		var tall := maxf(58.0, 35.0 + 23.0 * said.size())
 		var y := top + WALL + (112.0 if not _big.is_empty() else 26.0)
-		if game != null and (game.on_him or int(game._result.get("out", 0)) == BallRule.Out.BOWLED and game.state != OverPlay.State.WAIT):
+		if _beat.get("low", false) or game != null and (game.on_him or int(game._result.get("out", 0)) == BallRule.Out.BOWLED and game.state != OverPlay.State.WAIT):
 			y = size.y * 0.80                # his face and his raised arm stay free
 		var x := 12.0 - (1.0 - k) * 40.0
 		_over.draw_style_box(Ui.box(Color(Ui.DEEP, 0.84 * a), 26), Rect2(x, y, wide, tall))
@@ -743,7 +745,7 @@ func _draw_board() -> void:
 	var k_ := _map_k * _map_k * (3.0 - 2.0 * _map_k)
 	var big_ := lerpf(32.0, 55.0, k_)
 	var o := Vector2(w - 8.0 - big_, 52.0 + big_)
-	if game.state in [OverPlay.State.FLIGHT, OverPlay.State.AFTER] and not game._ball.is_empty() and not game.opening:
+	if game.state in [OverPlay.State.FLIGHT, OverPlay.State.AFTER] and not game._ball.is_empty() and not game.opening and _big.is_empty():
 		var kmh: String = Words.say("kmh") % game.speed_kmh()
 		var kp := 16
 		var kw := f.get_string_size(kmh, HORIZONTAL_ALIGNMENT_LEFT, -1, kp).x
@@ -1064,9 +1066,10 @@ func _free_place() -> float:
 	var high := 1e9
 	for p: Vector3 in [r.head_at + Vector3(0, 0.16, 0), r.hand_l.origin, r.hand_r.origin]:
 		high = minf(high, game.cam.unproject_position(r.global_transform * p).y)
-	if high - 86.0 > top + 60.0:
-		return maxf(top + 74.0, high - 90.0)
-	return size.y * 0.74
+	var under_board := top + WALL + 50.0
+	if high - 50.0 > under_board:
+		return maxf(under_board, high - 90.0)
+	return size.y * 0.63
 
 
 func _draw_rays(at: Vector2, k: float) -> void:

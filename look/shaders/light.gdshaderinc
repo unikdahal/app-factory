@@ -40,7 +40,9 @@ vec3 to_screen(vec3 c) {
 	c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);
 	c = pow(clamp(c, 0.0, 1.0), vec3(0.4545));
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
-	c = mix(vec3(l), c, 0.97);
+	// A little more black and a little more colour, the way a good lens gives it.
+	c = mix(vec3(l), c, 1.07);
+	c = mix(c, c * c * (3.0 - 2.0 * c), 0.30);
 	return c + mix(vec3(-0.004, 0.000, 0.010), vec3(0.008, 0.003, -0.008), l) * (1.0 - hour_air.z);
 }
 

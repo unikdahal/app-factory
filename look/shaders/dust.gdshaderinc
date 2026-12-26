@@ -50,6 +50,8 @@ vec3 dust(vec2 p, float body, vec3 v, float far) {
 		c = mix(c, fine, strip * 0.72);
 		slope = mix(slope, r3.rg - 0.502, strip * 0.55);
 	}
+	// Real earth takes in more light than one thinks: people, ball and chalk stand out from it.
+	c = mix(vec3(dot(c, vec3(0.30, 0.59, 0.11))), c, 0.88) * 0.80;
 	float chalk = smoothstep(0.30, 0.66, f.b * (0.35 + 1.25 * mix(r2.b, r1.b, pick))) * (0.78 + 0.4 * (r1.b - 0.5));
 	c = mix(c, vec3(0.74, 0.72, 0.67), clamp(chalk, 0.0, 1.0) * 0.82);
 	// After rain: dark earth, and the sky lies in the low places.

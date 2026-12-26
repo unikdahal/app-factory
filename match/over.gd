@@ -2629,6 +2629,7 @@ func _follow(ball: Vector3, s: float, dt: float) -> void:
 	var home := _home_eye()
 	# First the man who hit it: one sees how his bat comes round. Then the eye goes after the ball.
 	if s < HOLD_ON_HIM:
+		_keep_him(1.0, dt)
 		_glide(home[0] + Vector3(0, 0.25, 0.35) * smoothstep(0.0, HOLD_ON_HIM, s), home[1].lerp(ball, 0.04), home[2] + 2.0 * smoothstep(0.0, HOLD_ON_HIM, s), 0.5, 0.5, dt)
 		return
 	var a := deg_to_rad(_result.angle * view.hand)
@@ -2667,10 +2668,11 @@ func _follow(ball: Vector3, s: float, dt: float) -> void:
 	var beside := Vector3(-line.z, 0, line.x) * (1.0 if a >= 0.0 else -1.0)
 	# Hit behind him, the eye would have to look through him: it stands a little to the side.
 	var at2 := Vector3(0, 0, -0.6) - line * lerpf(8.8, 5.8, chase) + beside * lerpf(0.9, 0.3, chase) + Vector3(0, lerpf(3.6, 5.2, chase), 0)
-	var goal := Vector3(ball.x, 0, ball.z) * lerpf(0.42, 0.80, chase) + Vector3(0, minf(ball.y, 9.0) * 0.55 + 0.3, 0)
+	var goal := Vector3(ball.x, 0, ball.z) * lerpf(0.42, 0.90, chase) + Vector3(0, minf(ball.y, 9.0) * 0.55 + 0.3, 0)
 	# The eye swings round him, not round itself: he stays in the middle while his bat comes over the shoulder, then it looks up after the ball.
 	var with_him := 1.0 - smoothstep(0.30, 0.95, s)
 	goal = goal.lerp(view.batter.position + Vector3(0, 0.95, 0) + line * 1.2, with_him)
+	_keep_him(with_him, dt)
 	if _result.out == BallRule.Out.CAUGHT and _path.size() > 1 and s > _result.gather_at - 1.8:
 		# Will he get there? The eye runs along behind the ball, down to the height of a man.
 		var place := _path[_path.size() - 1] * Vector3(1, 0, 1)
@@ -2694,7 +2696,21 @@ func _follow(ball: Vector3, s: float, dt: float) -> void:
 		# Stay low, let the ball rise out of the picture, then find it again.
 		at2.y = lerpf(2.6, 4.4, smoothstep(0.4, 2.4, s))
 		goal = Vector3(ball.x * 0.9, ball.y * 0.86, ball.z * 0.9)
-	_glide(at2, goal, lerpf(44.0, 30.0, clampf((far - 8.0) / 34.0, 0.0, 1.0)), lerpf(0.40, 0.62, smoothstep(0.4, 1.4, s)), lerpf(0.22, 0.42, smoothstep(0.2, 1.0, s)), dt)
+	_glide(at2, goal, lerpf(44.0, 30.0 if _result.six else 20.0, smoothstep(7.0, 32.0, far)), lerpf(0.40, 0.62, smoothstep(0.4, 1.4, s)), lerpf(0.22, 0.42, smoothstep(0.2, 1.0, s)), dt)
+
+
+## However fast the eye swings, and however far he steps aside for a shot, he never leaves the middle of the picture.
+func _keep_him(much: float, dt: float) -> void:
+	if much <= 0.0 or dt <= 0.0 or _cam_pos.distance_to(_cam_look) < 0.1:
+		return
+	var him := view.batter.global_transform * view.batter.head_at
+	him.y = 0.95
+	var l := Basis.looking_at(_cam_look - _cam_pos, Vector3.UP).inverse() * (him - _cam_pos)
+	var aside := atan2(l.x, -l.z)
+	var half := atan(tan(deg_to_rad(_cam_fov * 0.5)) * hud.size.x / maxf(1.0, hud.size.y))
+	var over_ := maxf(0.0, absf(aside) - half * 0.52) * much
+	if over_ > 0.0:
+		_cam_look = _cam_pos + (_cam_look - _cam_pos).rotated(Vector3.UP, -signf(aside) * over_ * (1.0 - exp(-dt / 0.05)))
 
 
 ## Whatever the eye does, a ball that is still loose never leaves the picture: the eye turns after it and opens a little.
