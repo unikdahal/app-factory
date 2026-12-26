@@ -86,6 +86,10 @@ static func material(kind: String) -> ShaderMaterial:
 		m.set_shader_parameter("layer", 9.0)
 		m.set_shader_parameter("grain", 0.0)
 		m.set_shader_parameter("gloss", 0.03)
+	elif kind in ["hole", "stone", "chalk"]:
+		m.set_shader_parameter("layer", 7.0)
+		m.set_shader_parameter("grain_size", Vector2(4.0, 4.0))
+		m.set_shader_parameter("gloss", 0.0)
 	else:
 		m.set_shader_parameter("grain", 0.0)
 		m.set_shader_parameter("gloss", 0.55 if kind in SHINES else 0.12)
@@ -297,15 +301,37 @@ static func _make(kind: String) -> ArrayMesh:
 			m.egg(Vector3(0.0, 0.004, 0.0), Vector3(0.021, 0.014, 0.017), Color("#9A8F84"), Basis(Vector3.UP, 0.4), Color("#7E746B"), 8)
 			m.egg(Vector3(0.022, -0.002, 0.012), Vector3(0.013, 0.010, 0.012), Color("#8A7F75"), Basis(), Color("#6E655D"), 8)
 		"hole":
-			# Two bricks are gone and a third is broken: deep and dark inside, light red where it is freshly broken, crumbs below.
-			for b: Array in [[-0.125, -0.052, 0.120, 0.046], [-0.055, 0.046, 0.150, 0.118], [-0.160, -0.030, -0.110, 0.030]]:
-				m.box(Vector3(b[0], b[1], -0.004), Vector3(b[2], b[3], 0.003), Color("#180C0A"), Color("#180C0A"))
-			var shards := [[-0.135, -0.056, 0.35], [-0.080, -0.062, -0.2], [-0.015, -0.058, 0.1], [0.055, -0.064, -0.35], [0.112, -0.050, 0.5], [0.132, 0.000, 1.2], [0.150, 0.060, 1.6], [0.120, 0.122, 0.2], [0.040, 0.126, -0.1], [-0.040, 0.112, 0.4], [-0.072, 0.066, 1.3], [-0.118, 0.052, 0.1], [-0.166, 0.022, 1.1]]
-			for q: Array in shards:
-				m.box(Vector3(-0.034, -0.013, -0.010), Vector3(0.034, 0.013, 0.012), Color("#C96F4C"), Color("#E09470"), Basis(Vector3(0, 0, 1), float(q[2])) * Basis(Vector3.RIGHT, 0.35 + 0.5 * float(q[2])), Vector3(q[0], q[1], 0.002))
+			# Two bricks are gone and a third is broken. The wall is solid, so the depth is painted: light lies on the lower edge
+			# inside, the upper edge throws its shade, and in the middle it is dark.
+			var rim: Array[Vector2] = []
+			for q: Vector2 in [Vector2(-0.150, -0.030), Vector2(-0.128, -0.052), Vector2(-0.082, -0.060), Vector2(-0.030, -0.054), Vector2(0.022, -0.064), Vector2(0.070, -0.050), Vector2(0.112, -0.058), Vector2(0.126, -0.020), Vector2(0.116, 0.022), Vector2(0.146, 0.052), Vector2(0.152, 0.092), Vector2(0.118, 0.116), Vector2(0.062, 0.110), Vector2(0.020, 0.120), Vector2(-0.034, 0.112), Vector2(-0.062, 0.084), Vector2(-0.056, 0.048), Vector2(-0.094, 0.040), Vector2(-0.142, 0.044), Vector2(-0.166, 0.010)]:
+				if not rim.is_empty():
+					var was: Vector2 = rim[rim.size() - 1]
+					var k := rim.size()
+					rim.append(was.lerp(q, 0.36) + Vector2(sin(k * 7.3), cos(k * 5.1)) * 0.0050)
+					rim.append(was.lerp(q, 0.70) + Vector2(cos(k * 3.7), sin(k * 8.9)) * 0.0045)
+				rim.append(q)
+			var o := Vector2(-0.004, 0.028)
+			var n := Vector3(0, 0, 1)
+			for i in rim.size():
+				var a := rim[i]
+				var b := rim[(i + 1) % rim.size()]
+				var down := clampf((o.y - (a.y + b.y) * 0.5) / 0.07, -1.0, 1.0)
+				var light := lerpf(0.18, 1.0, smoothstep(-0.4, 0.9, down))
+				var fresh := Color("#8E4C38").darkened(0.25 + 0.20 * absf(sin(i * 4.7)))
+				var deep := Color("#5A2C20").darkened(1.0 - 0.75 * light)
+				var ring := func(k0: float, k1: float, c0: Color, c1: Color, z0: float, z1: float) -> void:
+					var p := [Vector3(o.x + (a.x - o.x) * k0, o.y + (a.y - o.y) * k0, z0), Vector3(o.x + (b.x - o.x) * k0, o.y + (b.y - o.y) * k0, z0), Vector3(o.x + (b.x - o.x) * k1, o.y + (b.y - o.y) * k1, z1), Vector3(o.x + (a.x - o.x) * k1, o.y + (a.y - o.y) * k1, z1)]
+					for t: Array in [[0, 2, 1], [0, 3, 2]]:
+						m.tri(p[t[0]], p[t[1]], p[t[2]], n, n, n, c0)
+						for e in 3:
+							m.c[m.c.size() - 3 + e] = c0 if int(t[e]) < 2 else c1
+				ring.call(1.10 + 0.05 * sin(i * 2.9), 1.0, fresh.darkened(0.1), fresh, 0.0015, 0.0060)        # where the face of the brick has broken off
+				ring.call(1.0, 0.66, deep, deep.darkened(0.70), 0.0055, 0.0050)
+				ring.call(0.66, 0.0, deep.darkened(0.70), Color("#070303"), 0.0050, 0.0050)
 			for i in 14:
 				var at := Vector3(-0.11 + 0.017 * i, -0.600 + 0.004 * (i % 3), 0.05 + 0.045 * sin(i * 2.3))
-				m.box(Vector3(-0.011, -0.007, -0.009), Vector3(0.011, 0.007, 0.009), Color("#B9623F"), Color("#D27C58"), Basis(Vector3.UP, i * 1.1), at)
+				m.box(Vector3(-0.011, -0.007, -0.009), Vector3(0.011, 0.007, 0.009), Color("#6A3224"), Color("#844331"), Basis(Vector3.UP, i * 1.1), at)
 		"goat", "goat_head", "goat_leg", "goat_shin": return load("res://look/baked/%s.res" % kind)
 	return m.done()
 
