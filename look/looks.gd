@@ -18,7 +18,8 @@ static var _shadow: ShaderMaterial
 static func dress(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("ground_far", load("res://look/baked/ground_far.png"))
 	m.set_shader_parameter("ground_near", load("res://look/baked/ground_near.png"))
-	m.set_shader_parameter("surfaces", load("res://look/baked/surfaces.png"))
+	m.set_shader_parameter("photos", load("res://look/baked/photos.webp"))
+	m.set_shader_parameter("relief", load("res://look/baked/relief.webp"))
 
 
 static func shader(name: String) -> ShaderMaterial:
@@ -26,7 +27,8 @@ static func shader(name: String) -> ShaderMaterial:
 	m.shader = load("res://look/shaders/%s.gdshader" % name)
 	dress(m)
 	if name == "street":
-		m.set_shader_parameter("leaves", load("res://look/baked/leaves.png"))
+		m.set_shader_parameter("leaves", load("res://look/baked/leaves.webp"))
+		m.set_shader_parameter("sunlight", load("res://look/baked/street_light.webp"))
 	return m
 
 

@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "baked"
-SUN = np.array([-.80, .42, -.50])
+SUN = np.array([-.66, .60, .46])          # behind the batter's left shoulder: what he looks at lies in the light
 SUN /= np.linalg.norm(SUN)
 rng = np.random.default_rng(4)
 
@@ -17,16 +17,17 @@ def rgb(h):
     return np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)]) / 255
 
 
-BRICK, BRICK2, CREAM, ROSE, SAND, OCHRE = map(rgb, ("#B5563C", "#A24A35", "#F0D6A8", "#DE9A78", "#E3B98C", "#E0A04E"))
-WOOD, DARK, TIN, TANK, LEAF, LEAF2 = map(rgb, ("#76503A", "#2F2B33", "#C9B4A6", "#2D2D31", "#5C7538", "#6A7E3C"))
-WHITE, SLATE, PLUM, STONE = map(rgb, ("#F6F0E2", "#8C93AD", "#7B4A62", "#CDA887"))
-BARK, MORTAR, RUBBER, MOSS = map(rgb, ("#6F6152", "#A79C8E", "#232124", "#5F6A40"))
+BRICK, BRICK2, CREAM, ROSE, SAND, OCHRE = map(rgb, ("#9C5E48", "#8C4F3C", "#D6C9AE", "#B98F7C", "#C2AE8E", "#B8925A"))
+WOOD, DARK, TIN, TANK, LEAF, LEAF2 = map(rgb, ("#6B4E3A", "#2C2B2E", "#B4B2AC", "#2B2C2E", "#5C6E3C", "#66743F"))
+WHITE, SLATE, PLUM, STONE = map(rgb, ("#E4DFD3", "#87909C", "#6B4A58", "#A79F92"))
+BARK, MORTAR, RUBBER, MOSS = map(rgb, ("#6F6152", "#9A948A", "#232124", "#5F6A40"))
 LIT = np.array([1.06, .985, .88])
 SHADE = np.array([.60, .47, .66])
 LIFT = np.array([.030, .012, .070])
 
 
-PLASTER, BRICKS, WOODEN, METAL, CLOTH, LEAFY, DUSTY, CONCRETE, GLASS, AIR = range(10)
+PLASTER, BRICKS, WOODEN, METAL, CLOTH, LEAFY, DUSTY, CONCRETE, GLASS, AIR, BARKY, FLAT, STREAK = range(13)
+CEMENT = rgb("#A8A196")
 
 
 class Mesh:
@@ -35,7 +36,7 @@ class Mesh:
     def __init__(self):
         self.f = []
 
-    def poly(self, pts, col, sway=None, lit=None, cast=True, two=False, low=None, mat=None, nrm=None, keep=False):
+    def poly(self, pts, col, sway=None, lit=None, cast=True, two=False, low=None, mat=None, nrm=None, keep=False, uv=None):
         pts = np.asarray(pts, float)
         n = np.cross(pts[1] - pts[0], pts[2] - pts[0])
         if np.linalg.norm(n) < 1e-9:
@@ -45,9 +46,10 @@ class Mesh:
             mat = GLASS if lit is False and np.allclose(col, DARK) else CLOTH if sway is not None else PLASTER
         N = np.tile(n, (len(pts), 1)) if nrm is None else np.asarray(nrm, float)
         S = np.zeros(len(pts)) if sway is None else np.asarray(sway, float)
-        self.f.append((pts, np.clip(np.asarray(col, float), 0, 1), mat, S, cast, N, n, keep))
+        U = np.stack([S, S * 0], 1) if uv is None else np.asarray(uv, float)
+        self.f.append((pts, np.clip(np.asarray(col, float), 0, 1), mat, S, cast, N, n, keep, U))
         if two:
-            self.f.append((pts[::-1], np.clip(np.asarray(col, float), 0, 1), mat, S[::-1], cast, -N[::-1], -n, keep))
+            self.f.append((pts[::-1], np.clip(np.asarray(col, float), 0, 1), mat, S[::-1], False, -N[::-1], -n, keep, U[::-1]))
 
 
 class Place:
@@ -94,18 +96,20 @@ class Place:
         self.m.poly(A[::-1], col, **k)
 
 
-PINK, PINK2, SKYBLUE, MINT = map(rgb, ("#D8447E", "#B93A8C", "#7FB4C8", "#9CC4A4"))
+PINK, PINK2, SKYBLUE, MINT = map(rgb, ("#C23C74", "#A63580", "#88A6B2", "#97AA98"))
 
 
 def window(h, x, y, z, w, t, col, shut, r=None):
     """A frame that stands out, glass that lies deep, a cross in it, sometimes a curtain."""
     r = r or np.random.default_rng(int(abs(x * 97 + y * 31)))
-    f, g = WHITE * .92, .11
+    f, g = getattr(h, 'frame', WHITE * .8), .07
+    if getattr(h, 'slab', True):                                                 # a slab of concrete against sun and rain
+        h.box((x - w / 2 - .24, y + t + .15, 0), (x + w / 2 + .24, y + t + .225, .50), getattr(h, 'cement', CEMENT), mat=CONCRETE)
     for lo, hi in (((x - w / 2 - g, y - g), (x - w / 2, y + t + g)), ((x + w / 2, y - g), (x + w / 2 + g, y + t + g)), ((x - w / 2, y + t), (x + w / 2, y + t + g)), ((x - w / 2, y - g), (x + w / 2, y))):
-        h.box((*lo, z), (*hi, z + .15), f)
+        h.box((*lo, z), (*hi, z + .10), f, mat=WOODEN)
     h.quad([(x - w / 2, y, z + .012), (x + w / 2, y, z + .012), (x + w / 2, y + t, z + .012), (x - w / 2, y + t, z + .012)], DARK, lit=False, cast=False)
-    h.box((x - w / 2 - .16, y - .17, z), (x + w / 2 + .16, y - .085, z + .26), f)
-    h.box((x - w / 2 - .14, y + t + g, z), (x + w / 2 + .14, y + t + g + .07, z + .22), f)
+    h.box((x - w / 2 - .12, y - .13, z), (x + w / 2 + .12, y - .07, z + .17), CEMENT, mat=CONCRETE)
+    stain(h, x + r.uniform(-.2, .2), y - .13, w * r.uniform(1.0, 1.5), r.uniform(.5, .85), getattr(h, 'col', CEMENT), int(abs(x * 31 + y * 77)))
     if shut:
         for s in (-1, 1):                                                       # shutters stand open, each at its own angle
             a, k = x + s * (w / 2 + .02), r.uniform(.02, .34)
@@ -140,24 +144,21 @@ def house(m, x, z, yaw, w, d, floors, col, trim, door=True, tank=True, awning=Fa
     h = Place(m, x, z, yaw)
     fh = 3.0
     H = floors * fh + .3
-    wall = BRICKS if col[2] < .3 and col[1] < .4 else PLASTER
-    h.box((-w / 2, 0, -d), (w / 2, H, 0), col, top=SAND, low=.22, mat=wall)
+    wall = BRICKS if col[2] < .34 and col[1] < .42 else PLASTER
+    trim = trim * .30 + CEMENT * r.uniform(.62, .74)
+    h.col, h.wall = col, wall
+    h.frame = [np.array([.40, .32, .25]), np.array([.66, .66, .61]), np.array([.33, .42, .40]), np.array([.47, .39, .32])][seed % 4]
+    h.slab = seed % 5 != 0
+    h.box((-w / 2, 0, -d), (w / 2, H, 0), col, top=CEMENT, low=.22, mat=wall)
     h.box((-w / 2 - .06, 0, -d - .06), (w / 2 + .06, .55, .06), trim * .85, low=.25, cast=False, mat=CONCRETE)     # foot of the wall
     for f in range(1, floors):
         h.box((-w / 2 - .10, f * fh, -d), (w / 2 + .10, f * fh + .22, .14), trim)
     h.box((-w / 2 - .16, H - .16, -d - .16), (w / 2 + .16, H + .02, .24), trim * 1.04)                      # the ledge under the roof
-    for k in np.arange(-w / 2 + .1, w / 2, .62):
-        h.box((k, H - .30, .0), (k + .16, H - .16, .20), trim * .96, cast=False)
-    if wall == PLASTER and r.random() < .75:                                    # the lower wall has its own paint, as every street has it
-        c = [np.array([.34, .52, .56]), np.array([.62, .27, .20]), np.array([.40, .50, .36]), np.array([.72, .50, .26])][seed % 4]
+    if wall == PLASTER and r.random() < .45:                                    # the lower wall has its own paint, as every street has it
+        c = [np.array([.42, .50, .52]), np.array([.50, .33, .28]), np.array([.43, .48, .41]), np.array([.55, .47, .36])][seed % 4]
         for lo, hi in (((-w / 2, 1.0), (w / 2, 1.0)),):
             h.quad([(-w / 2, .55, .013), (w / 2, .55, .013), (w / 2, .98, .013), (-w / 2, .98, .013)], c, cast=False)
-            h.quad([(-w / 2, .98, .016), (w / 2, .98, .016), (w / 2, 1.03, .016), (-w / 2, 1.03, .016)], WHITE * .9, cast=False)
-    if r.random() < .7:                                                          # corners of dressed stone
-        for x0 in (-w / 2 - .05, w / 2 - .33):
-            for y in np.arange(.6, H - .3, .62):
-                k = .10 if int(y / .62) % 2 else 0
-                h.box((x0 + (k if x0 > 0 else 0), y, 0), (x0 + .38 - (0 if x0 > 0 else k), y + .54, .055), trim * 1.02, cast=False)
+    r.random()
     if d > 6 and floors < 3 and r.random() < .7:                                 # the hut over the stairs
         q = r.uniform(-w / 2 + 1.6, w / 2 - 1.6)
         h.box((q - 1.2, H, -d + .6), (q + 1.2, H + 2.3, -d + 3.0), col * .97, top=SAND)
@@ -210,20 +211,15 @@ def house(m, x, z, yaw, w, d, floors, col, trim, door=True, tank=True, awning=Fa
     if seed % 3 != 2 and seed not in (3, 5):
         q = at[door_i] if door_i >= 0 else at[0]
         sign(h, q, 2.62, min(2.2, w / n * .9), .52, [np.array([.10, .34, .42]), OCHRE, BRICK * .9, MINT * .7][seed % 4], [WHITE, DARK, CREAM, WHITE][seed % 4], seed)
-    for i in range(3):
-        stain(h, r.uniform(-w / 2 + .8, w / 2 - .8), H - .32, r.uniform(.5, 1.4), r.uniform(.8, 2.2), col * r.uniform(.78, .88), seed * 31 + i)
+    if wall == PLASTER:
+        for i in range(int(w / 2.2)):
+            stain(h, -w / 2 + 1.1 + i * 2.2, H - .17, 2.2, min(r.uniform(1.4, 2.9), H - 1.2), col, seed * 31 + i)
     if awning:
         for i in range(8):
             a, b = -w / 2 + .3 + i * (w - .6) / 8, -w / 2 + .3 + (i + 1) * (w - .6) / 8
             c = [OCHRE, WHITE][i % 2]
             h.quad([(a, 2.35, 1.5), (b, 2.35, 1.5), (b, 2.95, .02), (a, 2.95, .02)], c, two=True, mat=CLOTH)
             h.quad([(a, 2.10, 1.5), (b, 2.10, 1.5), (b, 2.36, 1.5), (a, 2.36, 1.5)], c, cast=False, two=True, mat=CLOTH)
-    if bare:                                                                     # plaster gone, brick shows
-        for _ in range(3):
-            q, y, k = r.uniform(-w / 2 + .9, w / 2 - .9), r.uniform(.7, H - .9), r.uniform(.45, .95)
-            n = 11
-            ring = [(q + k * (1 + .28 * np.sin(3.1 * i + y)) * np.cos(2 * np.pi * i / n), y + .7 * k * (1 + .25 * np.sin(2.3 * i)) * np.sin(2 * np.pi * i / n), .012) for i in range(n)]
-            h.quad(ring, BRICK * 1.05, cast=False, mat=BRICKS)
     if tank:
         q, e = r.uniform(-w / 2 + 1.2, w / 2 - 1.2), -d * .55
         for s in (-.5, .5):
@@ -273,7 +269,7 @@ def details(h, w, d, floors, fh, at, door_i, trim, col, seed):
                 continue
             y = f * fh + 1.05
             k = r.random()
-            if k < .34:                                                                                        # a tin sheet against sun and rain
+            if k < .34 and not h.slab:                                                                                        # a tin sheet against sun and rain
                 c = [TIN, ROSE * .8, SLATE, OCHRE * .85][r.integers(0, 4)]
                 for u in range(7):
                     a, b = q - .85 + u * 1.7 / 7, q - .85 + (u + 1) * 1.7 / 7
@@ -290,7 +286,7 @@ def details(h, w, d, floors, fh, at, door_i, trim, col, seed):
                     plant(h, q + u, y + .12, .17, .20, LEAF if u else LEAF2, seed * 7 + int(q * 10) + f, 12)
     if r.random() < .55:                                                                                       # a strip of older paint
         a = r.uniform(-w / 2 + .3, w / 2 - 2.6)
-        h.quad([(a, .56, .012), (a + 2.2, .56, .012), (a + 2.2, 1.0 + r.uniform(0, .7), .012), (a, .95 + r.uniform(0, .7), .012)], col * .84, cast=False)
+        h.quad([(a, .56, .012), (a + 2.2, .56, .012), (a + 2.2, 1.0 + r.uniform(0, .7), .012), (a, .95 + r.uniform(0, .7), .012)], col * .93, cast=False)
 
 
 def pot(h, x, y, z, seed, size=1.0, tin=TIN):
@@ -313,7 +309,7 @@ def plant(h, x, y, z, r, col, seed, n=26):
         p3 = o + d * k * (1.15 * np.cos(up) + .10) + np.array([0, k * (.92 * np.sin(up) - .10), 0])
         c = col * q.uniform(.75, 1.25)
         for pts in ([o, p1 - s, p2 - s * .8], [o, p2 - s * .8, p2 + s * .8], [o, p2 + s * .8, p1 + s], [p2 - s * .8, p3, p2 + s * .8]):
-            h.m.poly(h.w(pts), c, sway=[.02] * 3, two=True, mat=PLASTER)
+            h.m.poly(h.w(pts), c, sway=[.02] * 3, two=True, mat=FLAT)
 
 
 def bulb(h, x, y, z, up=.35):
@@ -350,13 +346,12 @@ def sign(h, x, y, w, t, col, ink, seed):
 
 
 def stain(h, x, y, w, t, col, seed):
-    """Where the rain runs down for years."""
-    r = np.random.default_rng(seed)
-    n = 9
-    top = [(x - w / 2 + w * i / n, y, .012) for i in range(n + 1)]
-    low = [(x - w / 2 + w * i / n, y - t * r.uniform(.35, 1.0), .012) for i in range(n + 1)]
-    for i in range(n):
-        h.quad([low[i], low[i + 1], top[i + 1], top[i]], col, cast=False)
+    """Where the rain runs down for years: the same wall once more, with a photograph of real streaks on it."""
+    if getattr(h, "wall", PLASTER) != PLASTER:
+        return
+    u = (seed * .377) % 1
+    h.quad([(x - w / 2, y - t, .010), (x + w / 2, y - t, .010), (x + w / 2, y, .010), (x - w / 2, y, .010)], col, cast=False, mat=STREAK,
+           uv=[(u, 1), (u + w / 2.6, 1), (u + w / 2.6, 0), (u, 0)])
 
 
 def trunk(h, x, y, z, open_=False):
@@ -409,7 +404,7 @@ def cart(m, x, z, yaw):
         a, b = r.uniform(-.92, .92), r.uniform(-.42, .42)
         c = OCHRE * 1.1 if a < -.3 else (np.array([.72, .20, .14]) if a < .35 else LEAF2 * 1.1)
         k = .055 * r.uniform(.85, 1.15)
-        h.tube((a, .72, b), (a, .72 + k * 1.7, b), (k, k * .5), c, 7, cast=False, mat=PLASTER)
+        h.tube((a, .72, b), (a, .72 + k * 1.7, b), (k, k * .5), c, 7, cast=False, mat=FLAT)
     for a in (-1.0, 1.0):
         for b in (-.5, .5):
             h.tube((a, .72, b), (a, 1.95, b), .022, WOOD, 5, mat=WOODEN)
@@ -776,6 +771,13 @@ def doorstep(m):
     bulb(h, 0, 2.48, .34, .24)
 
 
+def cell(i):
+    """The four corners of one of the eight bunches of leaves in leaves.webp."""
+    a, b = (i % 4) / 4, (i // 4) / 2
+    e = .004
+    return [(a + e, b + .5 - e), (a + .25 - e, b + .5 - e), (a + .25 - e, b + e), (a + e, b + e)]
+
+
 def blob(m, c, r, col, seed, flat=.8, sway=0.0, n=2, dark=None):
     """A crown of leaves: cards that lie around a lump, lit as if the lump were round."""
     q = np.random.default_rng(seed)
@@ -793,27 +795,44 @@ def blob(m, c, r, col, seed, flat=.8, sway=0.0, n=2, dark=None):
         pts = [p - u * k - v * k, p + u * k - v * k, p + u * k + v * k, p - u * k + v * k]
         out = [(x - c) / np.linalg.norm(x - c) * .75 + d * .5 for x in pts]
         out = [o / np.linalg.norm(o) for o in out]
-        m.poly(pts, col * q.uniform(.80, 1.18), sway=[sway] * 4, mat=LEAFY, nrm=out, keep=True)
+        m.poly(pts, col * q.uniform(.80, 1.18), sway=[sway] * 4, mat=LEAFY, nrm=out, keep=True, uv=cell(q.integers(0, 8)))
+
+
+TREE = np.load(pathlib.Path(__file__).resolve().parent / "tree.npz")          # a real tree, measured (Poly Haven, CC0): see PHOTOS.md
 
 
 def tree(m, x, z, s, seed, leaf=LEAF):
+    """Trunk and branches of the real tree. Each of its 150 bunches of leaves becomes two crossed pictures of real bunches."""
     r = np.random.default_rng(seed)
-    h = Place(m, x, z, 0)
-    c = BARK * r.uniform(.9, 1.1)
-    for (y0, r0), (y1, r1) in (((0, .46), (.22, .33)), ((.22, .33), (.8, .27)), ((.8, .27), (1.6, .235)), ((1.6, .235), (2.35, .20))):
-        lean_ = lambda y: (.1 * s * (y / 2.3) + .05 * s * np.sin(y * 2.1 + seed), y * s, .05 * s * np.sin(y * 1.7))
-        h.tube(lean_(y0), lean_(y1), (r0 * s, r1 * s), c, 11, mat=WOODEN)
-    for a in r.uniform(0, 6.28) + np.array([0, 2.3, 4.0]):                       # roots
-        h.tube((.24 * s * np.cos(a), .20 * s, .24 * s * np.sin(a)), (.85 * s * np.cos(a + .2), -.03, .85 * s * np.sin(a + .2)), (.13 * s, .035 * s), c * .95, 7, mat=WOODEN)
-    for a in r.uniform(0, 6.28, 4):
-        end = np.array([1.3 * s * np.cos(a), 3.6 * s, 1.3 * s * np.sin(a)])
-        h.tube((.1 * s, 2.1 * s, 0), end, (.15 * s, .05 * s), c, 7, mat=WOODEN)
-        blob(m, np.array([x, 0, z]) + end, .55 * s, leaf, seed * 7 + int(a * 10), .8, sway=.2)          # no branch ends in a cut
-    for i in range(7):
-        a = i * 2.4 + r.uniform(0, .5)
-        q = (0 if i == 0 else r.uniform(1.1, 1.8)) * s
-        blob(m, np.array([x + q * np.cos(a), (4.6 if i == 0 else r.uniform(3.6, 4.7)) * s, z + q * np.sin(a)]),
-             r.uniform(1.15, 1.55) * s, leaf if i % 2 else leaf * 1.08, seed * 10 + i, .78, sway=.35, n=2 if i < 1 else 1)
+    far = np.hypot(x, z) > 40
+    k, a = s * .41, r.uniform(0, 6.28)
+    turn = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]) @ np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]])
+    put = lambda p: p.astype(float) @ turn.T * k + [x, 0, z]
+    for v, n, f in ((TREE["tv"], TREE["tn"], TREE["tf"]), (TREE["bv"], TREE["bn"], TREE["bf"]))[: 1 if far else 2]:
+        P, N = put(v), n.astype(float) @ turn.T
+        for t in f:
+            m.poly(P[t], BARK, mat=BARKY, nrm=N[t], keep=True)
+    cen, rad, cnt = put(TREE["cen"]), TREE["rad"].astype(float) * k, TREE["cnt"]
+    mid = np.array([x, 0, z]) + [0, 9.5 * k, 0]
+    tint = np.array([.5, .5, .5]) * r.uniform(.92, 1.08) * [1 + r.uniform(-.06, .06), 1, 1]
+    for i in np.argsort(-cnt.astype(int))[: 95 if far else 150]:
+        if cen[i][1] < 2.4:
+            continue
+        d = (cen[i] - mid) * [1, .8, 1]
+        d /= np.linalg.norm(d) + 1e-9
+        e = max(rad[i] * 1.32, .42 * k * 2.4) * (1.25 if far else 1.12)
+        base = r.uniform(0, 3.14)
+        for w in (0, 1.45):
+            f = np.array([np.cos(base + w), r.uniform(-.1, .35), np.sin(base + w)]) * .8 + d * .5
+            f /= np.linalg.norm(f)
+            u = np.cross([0, 1, 0], f); u /= np.linalg.norm(u)
+            v = np.cross(f, u)
+            pts = [cen[i] - u * e - v * e, cen[i] + u * e - v * e, cen[i] + u * e + v * e, cen[i] - u * e + v * e]
+            out = [(p - mid) / np.linalg.norm(p - mid) * .6 + d * .4 + [0, .25, 0] for p in pts]
+            q = cell(r.integers(0, 8))
+            if r.random() < .5:
+                q = [q[1], q[0], q[3], q[2]]
+            m.poly(pts, tint, sway=[.25] * 4, mat=LEAFY, nrm=[o / np.linalg.norm(o) for o in out], keep=True, two=True, uv=q)
 
 
 def wire(m, a, b, sag, th=.011, col=SLATE * .62):
@@ -894,7 +913,7 @@ def tuft(m, x, z, size, col, seed, y=0.0, n=9):
         o = np.array([x, y, z]) + d * size * q.uniform(0, .35)
         s_ = np.array([-d[2], 0, d[0]]) * k * .07
         top = o + d * k * np.cos(up) + np.array([0, k * np.sin(up), 0])
-        m.poly([o - s_, o + s_, top], col * q.uniform(.7, 1.25), two=True, cast=False, mat=PLASTER, nrm=[(d * .4 + [0, .9, 0])] * 3)
+        m.poly([o - s_, o + s_, top], col * q.uniform(.7, 1.25), two=True, cast=False, mat=FLAT, nrm=[(d * .4 + [0, .9, 0])] * 3)
 
 
 def stone(m, x, z, r_, seed):
@@ -1160,9 +1179,9 @@ def build():
         a, R = q.uniform(0, 2 * np.pi), q.uniform(9, 30)
         stone(m, R * np.sin(a), -R * np.cos(a), q.uniform(.012, .035), 2200 + i)
     # Hills far away, one behind the other, already the colour of the air.
-    for R, hgt, col, f in [(150, 15, rgb("#D98F6E"), 1.0), (125, 8.5, rgb("#A96A60"), 2.1)]:
-        n = 90
-        ring = [(R * np.sin(t), hgt * (.75 + .42 * np.sin(3 * t * f + 1) + .24 * np.sin(7 * t * f + 2) + .10 * np.sin(17 * t + 1) + .05 * np.sin(29 * t)), -R * np.cos(t)) for t in np.linspace(0, 2 * np.pi, n + 1)]
+    for R, hgt, col, f in [(150, 13, rgb("#8F9CAB"), 1.0), (125, 6.5, rgb("#7F8C93"), 2.1)]:
+        n = 260
+        ring = [(R * np.sin(t), hgt * (.75 + .42 * np.sin(3 * t * f + 1) + .24 * np.sin(7 * t * f + 2) + .10 * np.sin(17 * t + 1) + .05 * np.sin(29 * t) + .03 * np.sin(61 * t + 2) + .022 * np.sin(113 * t) + .015 * np.sin(197 * t + 1)), -R * np.cos(t)) for t in np.linspace(0, 2 * np.pi, n + 1)]
         for a, b in zip(ring[:-1], ring[1:]):
             m.poly([(a[0], -1, a[2]), (b[0], -1, b[2]), b, a], col, mat=AIR, cast=False, keep=True)
     # A water tower and a chimney stand before them.
@@ -1178,9 +1197,9 @@ def build():
     return m, s
 
 
-SUN_LIGHT = np.array([3.10, 2.02, 1.10])
-SKY_UP, SKY_SIDE = np.array([.40, .42, .66]), np.array([.92, .62, .44])
-GROUND = np.array([.62, .40, .235])
+SUN_LIGHT = np.array([3.10, 2.86, 2.44])
+SKY_UP, SKY_SIDE = np.array([.34, .47, .78]), np.array([.66, .74, .86])
+GROUND = np.array([.36, .27, .185])
 
 
 def linear(c):
@@ -1192,7 +1211,7 @@ def sky(d):
     """How bright the sky is in a direction."""
     k = np.clip(d[:, 1], 0, 1)[:, None] ** .6
     glow = np.clip(d @ (SUN * [1, .3, 1] / np.linalg.norm(SUN * [1, .3, 1])), 0, 1)[:, None] ** 3
-    return SKY_SIDE * (1 - k) + SKY_UP * k + glow * np.array([1.1, .66, .30])
+    return SKY_SIDE * (1 - k) + SKY_UP * k + glow * np.array([.9, .82, .66])
 
 
 class Light:
@@ -1203,12 +1222,24 @@ class Light:
         from trimesh.ray.ray_pyembree import RayMeshIntersector
         v, t, col, nor = [np.array([(-95, 0, -95), (95, 0, -95), (95, 0, 95), (-95, 0, 95)], float)], [(0, 2, 1), (0, 3, 2)], [GROUND] * 2, [(0, 1, 0)] * 2
         k = 4
+        hole = np.random.default_rng(8)
         for m in meshes:
-            for pts, c, mat, S, cast, N, n, keep in m.f:
+            for pts, c, mat, S, cast, N, n, keep, U in m.f:
                 if not cast or mat == AIR:
                     continue
-                if mat == LEAFY:                                   # half of a leaf card is holes
-                    pts = pts.mean(0) + (pts - pts.mean(0)) * .72
+                if mat == LEAFY:                                   # most of a leaf card is holes: the sun falls through in spots
+                    o, a, b = pts[0], pts[1] - pts[0], pts[3] - pts[0]
+                    big = np.linalg.norm(a) > .9
+                    for _ in range(16 if big else 3):
+                        q, w = (hole.uniform(.14, .80, 2) + hole.uniform(-.05, .05, 2)), hole.uniform(.05, .11) if big else hole.uniform(.16, .30)
+                        t0 = hole.uniform(0, 6.3)
+                        e0, e1 = (a * np.cos(t0) + b * np.sin(t0)) * w, (b * np.cos(t0) - a * np.sin(t0)) * w * hole.uniform(.4, 1)
+                        z = o + a * q[0] + b * q[1]
+                        v.append(np.array([z - e0 - e1, z + e0 - e1, z + e0 + e1, z - e0 + e1]))
+                        for i in (1, 2):
+                            t.append((k, k + i, k + i + 1)); col.append(np.array([.10, .16, .05])); nor.append(n)
+                        k += 4
+                    continue
                 v.append(pts)
                 for i in range(1, len(pts) - 1):
                     t.append((k, k + i, k + i + 1)); col.append(linear(c)); nor.append(n)
@@ -1255,16 +1286,19 @@ class Light:
         return total / count
 
 
-def fine(m, step=1.05):
+def fine(m, step=1.05, atlas=None):
     """Cuts large pieces into small ones, so that soft light has points to live on. Drops what nobody can see."""
-    P, N, C, M, S, T = [], [], [], [], [], []
+    P, N, C, M, S, T, W = [], [], [], [], [], [], []
     k = 0
     # Seen from the pitch, and from the places where scenes play.
     ring = np.array([(14 * np.cos(a), y, 14 * np.sin(a)) for a in np.linspace(0, 6.28, 9) for y in (0, 9)] + [(-8, 8.2, -34), (-11, 8.0, -41), (-5, 8.6, -43), (-8, 9.5, -45)])
-    for pts, c, mat, sw, cast, nn, n, keep in m.f:
+    for number, (pts, c, mat, sw, cast, nn, n, keep, uv) in enumerate(m.f):
         if not keep and ((ring - pts[0]) @ n).max() < 0:
             continue
-        if len(pts) == 4 and mat != AIR and mat != LEAFY:
+        own = None if atlas is None else atlas.get(number)
+        if own is not None:
+            nu = nv = 0
+        elif len(pts) == 4 and mat != AIR and mat != LEAFY:
             far = np.linalg.norm(pts.mean(0)[[0, 2]])
             s = step * (1 if far < 46 else 2.2) * (1 if abs(n[1]) < .5 else 1.6)
             nu = max(1, int(np.ceil(max(np.linalg.norm(pts[1] - pts[0]), np.linalg.norm(pts[2] - pts[3])) / s)))
@@ -1279,19 +1313,91 @@ def fine(m, step=1.05):
                 for i in range(nu):
                     a = j * (nu + 1) + i
                     tri += [(a, a + 1, a + nu + 2), (a, a + nu + 2, a + nu + 1)]
-            q, qn, qs = w @ pts, w @ nn, w @ sw
+            q, qn, qs = w @ pts, w @ nn, w @ uv
         else:
-            q, qn, qs = pts, nn, sw
+            q, qn, qs = pts, nn, uv
             tri = [(0, i, i + 1) for i in range(1, len(pts) - 1)]
-        P.append(q); N.append(qn); S.append(qs)
+        P.append(q); N.append(qn); S.append(qs); W.append(np.full((len(q), 2), -1.) if own is None else own)
         C.append(np.tile(c, (len(q), 1))); M.append(np.full(len(q), mat)); T.append(np.array(tri) + k)
         k += len(q)
-    return [np.concatenate(x) for x in (P, N, C, M, S, T)]
+    return [np.concatenate(x) for x in (P, N, C, M, S, T, W)]
 
 
-def save(m, name, light, sectors=1):
-    P, N, C, M, S, T = fine(m)
-    ok = M != AIR
+MAP_W, MAP_H = 4096, 2048
+
+
+def lightmap(m, light, name):
+    """Every flat piece one can come near to gets its own place in one picture: how much sky and bounced light (rgb), how much sun (alpha).
+    So the shade of a balcony or of a tree on a wall has a real edge."""
+    todo = []
+    for i, (pts, c, mat, sw, cast, nn, n, keep, uv) in enumerate(m.f):
+        if len(pts) != 4 or mat in (AIR, LEAFY, BARKY, FLAT, GLASS) or sw.any():
+            continue
+        ring = np.array([(14 * np.cos(a), y, 14 * np.sin(a)) for a in np.linspace(0, 6.28, 9) for y in (0, 9)] + [(-8, 8.2, -34), (-11, 8.0, -41), (-5, 8.6, -43), (-8, 9.5, -45)])
+        if not keep and ((ring - pts[0]) @ n).max() < 0:
+            continue
+        a, b = max(np.linalg.norm(pts[1] - pts[0]), np.linalg.norm(pts[2] - pts[3])), max(np.linalg.norm(pts[3] - pts[0]), np.linalg.norm(pts[2] - pts[1]))
+        far = np.linalg.norm(pts.mean(0)[[0, 2]])
+        if far > 62 or min(a, b) < .13 or a * b < .06:
+            continue
+        t = .055 if far < 47 else .16
+        todo.append((i, max(2, int(np.ceil(a / t))) + 1, max(2, int(np.ceil(b / t))) + 1))
+    todo.sort(key=lambda q: -q[2])                                               # shelves, the high ones first
+    x = y = h = 0
+    at, atlas = [], {}
+    for i, w_, h_ in todo:
+        w_ = min(w_, MAP_W - 4)
+        if x + w_ + 3 > MAP_W:
+            x, y, h = 0, y + h, 0
+        if y + h_ + 3 > MAP_H:
+            print("no room left for", len(todo) - len(at), "pieces"); break
+        at.append((i, x + 1, y + 1, w_, h_))
+        x0, y0, x1, y1 = (x + 1.5) / MAP_W, (y + 1.5) / MAP_H, (x + .5 + w_) / MAP_W, (y + .5 + h_) / MAP_H
+        atlas[i] = np.array([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+        x, h = x + w_ + 3, max(h, h_ + 3)
+    print(name, "light picture:", len(at), "pieces, filled to line", y + h)
+    P, N, X, Y = [], [], [], []
+    for i, x, y, w_, h_ in at:
+        pts, n = m.f[i][0], m.f[i][6]
+        u, v = np.meshgrid(np.clip(np.linspace(0, 1, w_), .004, .996), np.clip(np.linspace(0, 1, h_), .004, .996))
+        w = np.stack([(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v], -1).reshape(-1, 4)
+        P.append(w @ pts); N.append(np.tile(n, (len(w), 1)))
+        gx, gy = np.meshgrid(np.arange(x, x + w_), np.arange(y, y + h_)); X.append(gx.ravel()); Y.append(gy.ravel())
+    P, N, X, Y = map(np.concatenate, (P, N, X, Y))
+    P[:, 1] = np.maximum(P[:, 1], .012)
+    img = np.zeros((MAP_H, MAP_W, 4), np.float32); full = np.zeros((MAP_H, MAP_W), np.float32)
+    full[Y, X] = 1
+    some = np.where((X % 2 == 0) & (Y % 2 == 0))[0]                             # soft light is worked out at every second place
+    edge = np.zeros(len(P), bool)
+    for i in range(0, len(P), 400000):
+        q = slice(i, i + 400000)
+        img[Y[q], X[q], 3] = light.sun(P[q], N[q], 12)
+    for i in range(0, len(some), 300000):
+        q = some[i: i + 300000]
+        img[Y[q], X[q], :3] = np.clip(light.around(P[q] + N[q] * .01, N[q], 48), 0, 2)
+    # Fill between the places, and smooth, but never from one piece into another.
+    soft, have = img[::2, ::2, :3].copy(), np.zeros((MAP_H // 2, MAP_W // 2), np.float32)
+    have[Y[some] // 2, X[some] // 2] = 1
+    label = np.zeros((MAP_H, MAP_W), np.int32)
+    for k, (i, x, y, w_, h_) in enumerate(at):
+        x2, y2 = (x + 1) // 2, (y + 1) // 2
+        a = soft[y2: (y + h_ + 1) // 2, x2: (x + w_ + 1) // 2]
+        if a.shape[0] < 1 or a.shape[1] < 1:
+            img[y - 1: y + h_ + 1, x - 1: x + w_ + 1, :3] = light.around(m.f[i][0].mean(0)[None] + m.f[i][6] * .01, m.f[i][6][None], 60)
+        else:
+            a = cv2.GaussianBlur(a, (0, 0), 1.0, borderType=cv2.BORDER_REPLICATE)
+            img[y: y + h_, x: x + w_, :3] = cv2.resize(a, (w_, h_), interpolation=cv2.INTER_LINEAR).reshape(h_, w_, 3)
+        b = img[y: y + h_, x: x + w_].copy()
+        img[y - 1: y + h_ + 1, x - 1: x + w_ + 1] = cv2.copyMakeBorder(b, 1, 1, 1, 1, cv2.BORDER_REPLICATE)
+    out = np.concatenate([np.sqrt(np.clip(img[..., :3] / 2, 0, 1)), np.clip(img[..., 3:], 0, 1)], -1)
+    out = (out * 255).round().astype(np.uint8); out[..., 3] = np.maximum(out[..., 3], 1)
+    cv2.imwrite(str(OUT / f"{name}_light.webp"), out[..., [2, 1, 0, 3]], [cv2.IMWRITE_WEBP_QUALITY, 90])
+    return atlas
+
+
+def save(m, name, light, sectors=1, picture=False):
+    P, N, C, M, S, T, W = fine(m, atlas=lightmap(m, light, name) if picture else None)
+    ok = (M != AIR) & (W[:, 0] < 0)
     sun, amb = np.ones(len(P)), np.ones((len(P), 3))
     # A point on an edge would look into the wall beside it: step a little towards the middle of its piece.
     mid = np.zeros_like(P); cnt = np.zeros(len(P))
@@ -1311,13 +1417,13 @@ def save(m, name, light, sectors=1):
         if len(used):
             data.append((used, inv.reshape(-1, 3)))
     with open(OUT / f"{name}.msh", "wb") as f:
-        f.write(struct.pack("<4sI", b"MSH2", len(data)))
+        f.write(struct.pack("<4sI", b"MSH3", len(data)))
         for used, t in data:
             f.write(struct.pack("<II", len(used), len(t)))
             f.write(P[used].astype("<f4").tobytes()); f.write(N[used].astype("<f4").tobytes())
             f.write(np.concatenate([C[used], sun[used, None]], 1).astype("<f4").tobytes())
             f.write(np.concatenate([np.clip(amb[used] / 2, 0, 1), M[used, None] / 16], 1).astype("<f4").tobytes())
-            f.write(S[used].astype("<f4").tobytes()); f.write(t[:, ::-1].astype("<i4").tobytes())
+            f.write(S[used].astype("<f4").tobytes()); f.write(W[used].astype("<f4").tobytes()); f.write(t[:, ::-1].astype("<i4").tobytes())
     print(name, len(P), "points", len(T), "triangles in", len(data), "parts")
 
 
@@ -1334,7 +1440,7 @@ def ground(light, name, x0, x1, z0, z1, w, h, near):
     W, H = w * S, h * S
     kx, kz = W / (x1 - x0), H / (z1 - z0)
     px = lambda x, z: np.stack([(np.asarray(x) - x0) * kx, (np.asarray(z) - z0) * kz], -1)
-    gw, gh = (256, 896) if near else (640, 640)
+    gw, gh = (256, 896) if near else (1400, 1400)
     gx, gz = np.meshgrid(x0 + (np.arange(gw) + .5) / gw * (x1 - x0), z0 + (np.arange(gh) + .5) / gh * (z1 - z0))
     at = np.stack([gx.ravel(), np.full(gx.size, .004), gz.ravel()], 1)
     up = np.tile([0., 1, 0], (len(at), 1))
@@ -1515,7 +1621,7 @@ if __name__ == "__main__":
     m, s = build()
     save_beside(beside())
     light = Light(m, s)
-    save(m, "street", light, 8)
+    save(m, "street", light, 8, True)
     save(s, "street_sway", light)
     ground(light, "ground_far", -48, 48, -48, 48, 2048, 2048, False)
     ground(light, "ground_near", -4, 4, -20, 8, 768, 2688, True)

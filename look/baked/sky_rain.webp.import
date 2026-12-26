@@ -2,29 +2,29 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bed43uqt07okx"
-path="res://.godot/imported/leaves.png-e7e0e59c95f5296f61835e2849f804ce.ctex"
+uid="uid://b5nemf7fdocyu"
+path="res://.godot/imported/sky_rain.webp-fd2b7e300d28a2d929b1725c8e9984e7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://look/baked/leaves.png"
-dest_files=["res://.godot/imported/leaves.png-e7e0e59c95f5296f61835e2849f804ce.ctex"]
+source_file="res://look/baked/sky_rain.webp"
+dest_files=["res://.godot/imported/sky_rain.webp-fd2b7e300d28a2d929b1725c8e9984e7.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.92
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

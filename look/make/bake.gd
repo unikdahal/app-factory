@@ -67,23 +67,20 @@ func shape(file: String) -> void:
 		a[Mesh.ARRAY_NORMAL] = _v3(f.get_buffer(nv * 12).to_float32_array())
 		var c := f.get_buffer(nv * 16).to_float32_array()
 		var l := f.get_buffer(nv * 16).to_float32_array()
-		var s := f.get_buffer(nv * 4).to_float32_array()
+		var uv := f.get_buffer(nv * 8).to_float32_array()
+		var lit := f.get_buffer(nv * 8).to_float32_array()
 		var cs := PackedColorArray()
-		var us := PackedVector2Array()
 		var bytes := PackedByteArray()
-		var leaf := 0
+		var picture := false
 		for i in nv:
 			cs.append(Color(c[i * 4], c[i * 4 + 1], c[i * 4 + 2], c[i * 4 + 3]))
-			var leafy := int(l[i * 4 + 3] * 16.0 + 0.5) == 5
-			if leafy:                                # a card with leaves: its four corners
-				us.append([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)][leaf % 4])
-				leaf += 1
-			else:
-				us.append(Vector2(s[i], 0))
+			picture = picture or lit[i * 2] >= 0.0
 			for k in 4:
 				bytes.append(int(clampf(l[i * 4 + k], 0.0, 1.0) * 255.0 + 0.5))
 		a[Mesh.ARRAY_COLOR] = cs
-		a[Mesh.ARRAY_TEX_UV] = us
+		a[Mesh.ARRAY_TEX_UV] = _v2(uv)
+		if picture:
+			a[Mesh.ARRAY_TEX_UV2] = _v2(lit)
 		a[Mesh.ARRAY_CUSTOM0] = bytes
 		a[Mesh.ARRAY_INDEX] = f.get_buffer(nt * 12).to_int32_array()
 		var mesh := ArrayMesh.new()

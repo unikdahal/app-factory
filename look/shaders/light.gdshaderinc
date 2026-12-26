@@ -1,6 +1,6 @@
 // The sun always stands at the same place, so shade can be worked out once. Its colour and strength, the sky,
 // the air and the lamps change with the hour (see look/hours.gd). All sums are done in linear light.
-const vec3 SUN = vec3(-0.7747, 0.4067, -0.4842);
+const vec3 SUN = vec3(-0.6576, 0.5979, 0.4583);
 global uniform vec3 hour_sun;
 global uniform vec3 hour_up;
 global uniform vec3 hour_side;
@@ -19,22 +19,29 @@ global uniform vec3 film_light;    // a soft light next to the eye, for people i
 #define CLEAR hour_clear
 
 uniform highp sampler2D ground_far : hint_default_black, filter_linear, repeat_disable;
-uniform mediump sampler2DArray surfaces : filter_linear_mipmap, repeat_enable;
+// Real surfaces: 16 photographs. Colour, and in alpha how much of the paint of a thing goes on it. See look/make/photos.py.
+uniform mediump sampler2DArray photos : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform mediump sampler2DArray relief : filter_linear_mipmap, repeat_enable;      // the slope of the surface and how high it stands
 
 vec3 linear(vec3 c) {
 	return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
 }
 
-// From light to the colours of a screen: soft shoulder, deep but open shadows.
+// A photograph with paint on it: where the paint has come off, what lies under it shows its own colour.
+vec3 painted(vec4 t, vec3 paint) {
+	return linear(t.rgb) * mix(vec3(1.0), paint * 2.5, t.a);
+}
+
+// From light to the colours of a screen, the way film does it: soft shoulder, open shadows, and bright places lose their colour.
 vec3 to_screen(vec3 c) {
-	c = max(c, 0.0) * 0.70 * hour_air.w;
+	c = max(c, 0.0) * 0.56 * hour_air.w;
+	float top = max(max(c.r, c.g), c.b);
+	c = mix(c, vec3(top), 0.30 * smoothstep(0.7, 2.6, top));
 	c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);
 	c = pow(clamp(c, 0.0, 1.0), vec3(0.4545));
-	// The last hand of a film: a little more depth, fuller colours, shadows toward blue, light toward gold.
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
-	c = mix(vec3(l), c, 1.12);
-	c = mix(c, c * c * (3.0 - 2.0 * c), 0.24);
-	return c + mix(vec3(-0.010, 0.000, 0.018), vec3(0.014, 0.004, -0.014), l) * (1.0 - hour_air.z);
+	c = mix(vec3(l), c, 0.97);
+	return c + mix(vec3(-0.004, 0.000, 0.010), vec3(0.008, 0.003, -0.008), l) * (1.0 - hour_air.z);
 }
 
 vec3 air(vec3 c, float distance_m) {
@@ -45,7 +52,7 @@ vec3 air(vec3 c, float distance_m) {
 // Soft light for people and things that move.
 vec3 around(vec3 n) {
 	// The bright walls and the sunny sand throw light back at the side that looks away from the sun.
-	vec3 side = SKY_SIDE * (0.86 + 0.40 * dot(n, vec3(-0.848, 0.0, -0.530))) + GROUND_BACK * 0.16;
+	vec3 side = SKY_SIDE * (0.86 + 0.40 * dot(n, vec3(-0.820, 0.0, 0.572))) + GROUND_BACK * 0.16;
 	return mix(mix(GROUND_BACK * 1.25, side, smoothstep(-0.9, 0.25, n.y)), SKY_UP * 1.15, smoothstep(0.0, 1.1, n.y)) * 0.74;
 }
 

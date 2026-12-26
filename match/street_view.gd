@@ -43,7 +43,8 @@ func build() -> void:
 	var sky := Sky.new()
 	var sm := ShaderMaterial.new()
 	sm.shader = load("res://look/shaders/sky.gdshader")
-	sm.set_shader_parameter("dome", load("res://look/baked/sky.png"))
+	Hours.dome = sm
+	sm.set_shader_parameter("dome", load("res://look/baked/sky_%s.webp" % Hours.SKIES.get(Hours.now, "day")))
 	sky.sky_material = sm
 	sky.radiance_size = Sky.RADIANCE_SIZE_32
 	sky.process_mode = Sky.PROCESS_MODE_QUALITY

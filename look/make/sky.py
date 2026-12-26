@@ -1,60 +1,45 @@
-"""The afternoon sky as one wide picture: the way around is x, the height is y. python3 look/make/sky.py"""
+"""The skies: real photographs of the whole sky (Poly Haven, CC0), turned so that their sun stands where ours stands.
+The way around is x, the height is y. PHOTO_SRC=<folder> python3 look/make/sky.py"""
+import os
 import pathlib
+
 import cv2
 import numpy as np
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "baked"
+SRC = pathlib.Path(os.environ.get("PHOTO_SRC", "/home/claude/src")) / "polyhaven-hdris-pure-skies"
 W, H = 2048, 768
-az, up = np.meshgrid((np.arange(W) + .5) / W * 2 * np.pi - np.pi, 1 - (np.arange(H) + .5) / H)
-flat = np.sqrt(1 - up ** 2)
-D = np.stack([np.sin(az) * flat, up, -np.cos(az) * flat], -1)
-SUN = np.array([-.7747, .4067, -.4842])
-r = np.random.default_rng(5)
+SUN = np.array([-.6576, .5979, .4583])
+up = 1 - (np.arange(H) + .5) / H
 
 
-def lump(p, seed):
-    """Smooth noise in space, so the sky has no seam."""
-    g = np.random.default_rng(seed).random((32, 32, 32)).astype(np.float32)
-    i = np.floor(p).astype(int); f = p - i; f = f * f * (3 - 2 * f)
-    out = 0
-    for x in (0, 1):
-        for y in (0, 1):
-            for z in (0, 1):
-                w = (f[..., 0] if x else 1 - f[..., 0]) * (f[..., 1] if y else 1 - f[..., 1]) * (f[..., 2] if z else 1 - f[..., 2])
-                out = out + w * g[(i[..., 0] + x) % 32, (i[..., 1] + y) % 32, (i[..., 2] + z) % 32]
-    return out
+def film(c):
+    c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14)
+    return np.clip(c, 0, 1) ** (1 / 2.2)
 
 
-def fbm(p, seed, n=6):
-    return sum(lump(p * 2.03 ** k + 7.1 * k, seed + k) * .5 ** (k + 1) for k in range(n)) / (1 - .5 ** n)
+def make(name, out, light, full, turn=None, lift=0.0):
+    im = cv2.imread(str(SRC / f"{name}/{name}_2k.hdr"), -1)[..., ::-1].astype(np.float32)
+    h, w = im.shape[:2]
+    lum = im.mean(-1)
+    lum[h // 2:] = 0
+    y, x = np.unravel_index(np.argmax(cv2.GaussianBlur(lum, (0, 0), 3)), lum.shape)
+    at = (x + .5) / w                                                 # where its sun is, 0..1 around
+    ours = np.arctan2(SUN[0], -SUN[2]) / (2 * np.pi) + .5
+    u = ((np.arange(W) + .5) / W - ours + at + (turn or 0)) % 1.0
+    v = .5 - np.arcsin(np.clip(up + lift, 0, 1)) / np.pi
+    mx, my = np.meshgrid(u * w - .5, v * h - .5)
+    a = cv2.remap(cv2.copyMakeBorder(im, 0, 0, 2, 2, cv2.BORDER_WRAP), (mx + 2).astype(np.float32), my.astype(np.float32), cv2.INTER_LINEAR)
+    a = a / np.median(a[H // 4: H // 2].mean(-1)) * light
+    g = a.mean(-1, keepdims=True)
+    a = np.maximum(g + (a - g) * full, 0)
+    p = film(a)
+    cv2.imwrite(str(OUT / f"sky_{out}.webp"), (p[..., ::-1] * 255).round().astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 92])
+    print(name, "sun at", round(at, 3), "horizon", p[int(H * .97)].mean(0).round(2), "top", p[20].mean(0).round(2))
+    return p
 
 
-def ramp(x, stops):
-    return np.stack([np.interp(x, [s[0] for s in stops], [s[1][i] for s in stops]) for i in range(3)], -1)
-
-
-base = ramp(up, [(0, (.86, .82, .76)), (.07, (.80, .82, .82)), (.20, (.60, .72, .83)), (.42, (.39, .57, .77)), (.70, (.25, .43, .67)), (1, (.18, .34, .58))])
-s = np.clip(D @ SUN, 0, 1)
-base += (s ** 6)[..., None] * [.20, .13, .02] + (s ** 60)[..., None] * [.35, .30, .20]
-# Clouds lie on a flat layer above, so they get smaller towards the horizon.
-q = D / (up[..., None] + .16)
-P = np.stack([q[..., 0] * 1.25, q[..., 2] * 1.7, up * 0], -1) + 40
-way = fbm(P * .9, 60, 4)[..., None]
-d0 = fbm(P + way * 1.1, 1)
-toward = np.array([SUN[0], SUN[2], 0]) * .16
-d1 = fbm(P + way * 1.1 + toward, 1)
-cover = np.clip((d0 - .50) / .17, 0, 1) * np.clip(up / .05, 0, 1)
-cover = cover * cover * (3 - 2 * cover)
-light = np.clip(.52 + (d0 - d1) * 5.2, 0, 1)
-body = ramp(up, [(0, (.74, .70, .68)), (.3, (.60, .62, .68)), (1, (.48, .53, .62))])
-lit = ramp(up, [(0, (1.0, .93, .80)), (.3, (1.0, .96, .88)), (1, (.97, .95, .92))])
-cloud = body * (1 - light[..., None]) + lit * light[..., None] + (s ** 5)[..., None] * .18
-thin = np.clip((fbm(np.stack([q[..., 0] * .6 + q[..., 2] * .3, q[..., 2] * 3.4, up * 0], -1) + 11, 30) - .50) / .3, 0, 1) * .42
-img = base * (1 - thin[..., None]) + (base * .55 + np.array([.55, .56, .56]) * .80) * thin[..., None]
-a = (cover * .86)[..., None]
-img = img * (1 - a) + cloud * a
-disc = np.clip((D @ SUN - .99935) / .0002, 0, 1)[..., None]
-img = img * (1 - disc) + np.array([1, .97, .86]) * disc
-img = np.clip(img + r.normal(0, .003, img.shape), 0, 1)
-cv2.imwrite(str(OUT / "sky.png"), (img[..., ::-1] * 255).astype(np.uint8))
-cv2.imwrite("/tmp/sky.jpg", cv2.resize((img[..., ::-1] * 255).astype(np.uint8), (1400, 525)))
+if __name__ == "__main__":
+    rows = [make("kloofendal_48d_partly_cloudy_puresky", "day", .42, .92), make("belfast_sunset_puresky", "evening", .40, .95),
+            make("kloofendal_overcast_puresky", "rain", .50, .6)]
+    cv2.imwrite("/tmp/sky.jpg", cv2.resize(np.vstack(rows)[..., ::-1] * 255, (1300, 1950), interpolation=cv2.INTER_AREA))

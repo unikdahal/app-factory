@@ -1,24 +1,30 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, shadows_disabled;
 #include "res://look/shaders/light.gdshaderinc"
-// Houses and things that stand still. How much sun and sky each place gets was worked out with real rays.
+// Houses and things that stand still. Their surfaces are photographs. How much sun and sky each place gets was worked out
+// with real rays: for walls in a picture of its own (UV2), for small and round things at their corners.
 varying highp vec3 world;
 varying vec3 facing;
 varying vec4 baked;
 varying flat int kind;
 varying vec2 corner;
+varying vec2 place;
 uniform sampler2D leaves : filter_linear_mipmap_anisotropic, repeat_disable;
-const vec2 SIZE[10] = {vec2(0.31), vec2(0.694, 0.781), vec2(1.3, 0.55), vec2(0.9), vec2(0.8), vec2(0.95), vec2(0.6), vec2(0.42), vec2(1.0), vec2(1.0)};
+uniform sampler2D sunlight : filter_linear, repeat_disable;
+//                           plaster brick wood  tin   cloth leaf dust  concr glass air   bark  flat  streak
+const float SIZE[13] = {0.35, 0.50, 0.62, 0.55, 1.10, 1.0, 0.50, 0.45, 1.0, 1.0, 0.70, 1.0, 0.35};
+const int PICTURE[13] = {0, 1, 2, 3, 4, 0, 8, 7, 0, 0, 11, 4, 0};
 
 void vertex() {
 	kind = int(CUSTOM0.a * 16.0 + 0.5);
-	float s = kind == 5 ? 0.35 : UV.x;
+	float s = kind == 5 ? 0.35 : kind == 12 ? 0.0 : UV.x;
 	corner = UV;
+	place = UV2;
 	float a = TIME * 1.9 + VERTEX.x * 0.7 + VERTEX.z * 0.5;
 	VERTEX += vec3(sin(a) * 0.10, sin(a * 1.3) * 0.02, cos(a * 0.8) * 0.13) * s;
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	facing = mat3(MODEL_MATRIX) * NORMAL;
-	baked = vec4(CUSTOM0.rgb * 2.0 * CLEAR, COLOR.a);
+	baked = vec4(CUSTOM0.rgb * 2.0, COLOR.a);
 }
 
 void fragment() {
@@ -26,57 +32,112 @@ void fragment() {
 	vec3 c = linear(COLOR.rgb);
 	vec3 n = normalize(facing);
 	if (kind == 9) {
-		ALBEDO = to_screen(mix(vec3(dot(c, vec3(0.33))) * hour_side * vec3(1.45, 1.55, 1.70), HAZE, smoothstep(14.0, -4.0, world.y) * 0.65));
+		ALBEDO = to_screen(mix(vec3(dot(c, vec3(0.33))) * hour_side * vec3(0.62, 0.74, 0.86), HAZE, smoothstep(22.0, -2.0, world.y) * 0.45 + 0.42));
 	} else {
+		vec4 light_here = baked;
+		if (place.x > 0.0) {
+			light_here = texture(sunlight, place);
+			light_here.rgb *= light_here.rgb * 2.0;
+		}
+		light_here.rgb *= CLEAR;
 		vec3 t = abs(n.y) > 0.95 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), n));
 		vec3 b = cross(n, t);
-		vec2 uv = vec2(dot(world, t), dot(world, b)) * SIZE[kind];
-		vec4 s = texture(surfaces, vec3(uv, float(kind == 8 ? 0 : kind)));
+		vec2 at = vec2(dot(world, t), dot(world, b));
 		vec3 v = normalize(CAMERA_POSITION_WORLD - world);
-		vec3 m = lean(n, t, b, s.rg, kind == 1 ? 1.5 : 1.1);
-		float gloss = 0.02;
+		vec3 m = n;
+		float gloss = 0.012;
+		float deep = 1.0;
+		vec3 through = vec3(0.0);
 		if (kind == 5) {
-			// A bunch of real leaves on each card. Green says how far it is to the edge, so the edge is sharp at any size.
-			vec4 l = texture(leaves, corner, -0.6);
-			if (l.g < 0.5) {
+			// Bunches of real leaves. The edge is cut later the farther away it is, so a tree does not get thin.
+			vec4 l = texture(leaves, corner, -0.7);
+			if (l.a < mix(0.46, 0.20, smoothstep(10.0, 60.0, far))) {
 				discard;
 			}
-			float side = l.b * 2.0 - 1.0;
-			m = normalize(n + t * side * 0.7 + b * (l.r - 0.5) * 0.5);
-			c *= 0.18 + 1.15 * l.r;
-		} else if (kind == 1) {
-			// No two bricks have the same fire in them, and years of sun have taken the red out.
-			vec2 cell = uv * vec2(8.0, 16.0);
-			cell.x += 0.5 * mod(floor(cell.y), 2.0);
-			float one = fract(sin(dot(floor(cell), vec2(12.9898, 78.233))) * 43758.5);
-			c = mix(c, vec3(dot(c, vec3(0.36, 0.42, 0.22))), 0.22) * (0.72 + 0.42 * one);
-			c = mix(c * (0.10 + 1.9 * s.b), vec3(0.42, 0.33, 0.26) * (0.4 + s.b), smoothstep(0.84, 0.89, s.a));
-		} else if (kind == 3) {
-			c = mix(c, vec3(0.30, 0.12, 0.05), 0.55 * smoothstep(0.70, 0.90, s.a)) * (0.2 + 1.6 * s.b);
-			gloss = 0.16;
+			vec3 leaf = linear(l.rgb);
+			float grey = dot(leaf, vec3(0.30, 0.59, 0.11));
+			c = c.r > c.g * 1.3 ? c * grey * 7.5 : leaf * c * 4.6;
+			through = c * vec3(1.05, 1.25, 0.35);
+		} else if (kind == 8) {
+			deep = 1.0;
 		} else {
-			c *= 0.10 + 1.80 * s.b;
+			vec2 uv = at * SIZE[kind];
+			if (kind == 4 && COLOR.a >= 0.0) {
+				uv *= 1.7;
+			}
+			vec4 p = texture(photos, vec3(uv, float(PICTURE[kind])));
+			vec3 r = texture(relief, vec3(uv, float(PICTURE[kind]))).rgb;
+			if (kind == 0 || kind == 12) {
+				// A painted wall. Here and there the plaster has come off and the bricks look out, most near the ground.
+				vec2 wide = at * 0.055 + dot(floor(n * 3.0), vec3(3.1, 7.7, 5.3)) * 0.37;
+				float worn = texture(relief, vec3(wide, 10.0)).b + 0.35 * (texture(relief, vec3(wide * 3.7, 7.0)).b - 0.5);
+				float gone = smoothstep(0.60, 0.70, worn + 0.16 * smoothstep(2.4, 0.2, world.y)) * step(abs(n.y), 0.5);
+				if (gone > 0.0) {
+					vec2 uv2 = at * 0.40 + 0.31;
+					p = mix(p, texture(photos, vec3(uv2, 5.0)), gone);
+					r = mix(r, texture(relief, vec3(uv2, 5.0)).rgb, gone);
+				}
+				c = painted(p, c);
+				// Years of rain and dust: dark growth in broad patches, earth thrown up at the foot.
+				vec3 grime = linear(texture(photos, vec3(at * 0.21 + 0.13, 10.0)).rgb) * 2.5;
+				grime = mix(vec3(dot(grime, vec3(0.33))) * vec3(1.02, 1.0, 0.95), grime, 0.35);
+				// Clean in one place, black with old rain in another: high up under the roof, and in patches.
+				float old = smoothstep(0.42, 0.72, texture(relief, vec3(at * 0.047 + 0.61, 7.0)).b);
+				c *= mix(vec3(1.0), min(grime, vec3(1.25)), 0.16 + 0.42 * old);
+				float low = smoothstep(1.1, 0.0, world.y + (p.g - 0.6) * 0.8) * step(abs(n.y), 0.5);
+				c = mix(c, vec3(0.30, 0.215, 0.14) * (0.5 + p.g * 0.7), low * 0.62);
+				if (kind == 12) {
+					vec3 run = texture(photos, vec3(corner, 13.0)).rgb;
+					c *= 1.0 - 0.78 * clamp(run.g * 0.8 + run.r * 0.35, 0.0, 1.0);
+				}
+			} else if (kind == 1) {
+				float tone = texture(relief, vec3(at * 0.06, 7.0)).b;
+				c = linear(p.rgb) * (0.62 + 0.62 * tone);
+				c *= mix(vec3(1.0), vec3(dot(texture(photos, vec3(at * 0.19, 10.0)).rgb, vec3(0.33))) * 1.55, 0.40);
+			} else if (kind == 6) {
+				c = c * (0.55 + 1.6 * dot(linear(p.rgb), vec3(0.8)));
+			} else if (kind == 10) {
+				c = linear(p.rgb) * vec3(0.95, 0.92, 0.88);
+			} else if (kind == 11) {
+				gloss = 0.03;
+			} else {
+				c = painted(p, c);
+				if (kind == 7) {
+					c *= mix(vec3(1.0), vec3(dot(texture(photos, vec3(at * 0.23 + 0.4, 10.0)).rgb, vec3(0.33))) * 1.55, 0.35);
+				}
+				gloss = kind == 3 ? 0.10 : gloss;
+			}
+			if (kind != 11) {
+				m = lean(n, t, b, r.rg, kind == 10 ? 1.7 : 1.35);
+				deep = 0.72 + 0.56 * smoothstep(0.1, 0.7, r.b);
+			}
 		}
 		// Wet walls are darker, and shine a little toward the sky.
-		c *= 1.0 - 0.30 * hour_air.z;
+		c *= 1.0 - 0.34 * hour_air.z;
 		gloss += 0.05 * hour_air.z;
 		float d = dot(m, SUN);
 		vec3 light;
 		if (kind == 5) {
-			light = SUN_LIGHT * baked.a * (0.30 + 0.70 * abs(d)) * 0.80 + baked.rgb * 1.15;
+			vec3 soft = light_here.rgb * 1.10 + SKY_UP * 0.10;
+			light = SUN_LIGHT * light_here.a * (0.26 + 0.74 * clamp(d * 0.75 + 0.25, 0.0, 1.0)) * 0.95 + soft;
+			// Leaves that stand before the sun glow.
+			light += SUN_LIGHT * light_here.a * max(-dot(v, SUN), 0.0) * 0.4;
 		} else {
-			light = SUN_LIGHT * max(d, 0.0) * baked.a + baked.rgb * (0.80 + 0.40 * dot(m, n) + 0.30 * (m.y - n.y));
+			light = SUN_LIGHT * max(d, 0.0) * light_here.a + light_here.rgb * deep * (0.86 + 0.34 * dot(m, n) + 0.42 * (m.y - n.y));
 		}
 		light += lamp(world, m, 0.0) * 0.9 + street_lamps(world, m);
 		vec3 o = c * light;
+		if (kind == 5) {
+			o += through * SUN_LIGHT * light_here.a * 0.10 * clamp(0.6 - d, 0.0, 1.0);
+		}
 		vec3 h = normalize(v + SUN);
-		o += SUN_LIGHT * baked.a * pow(max(dot(m, h), 0.0), 18.0) * gloss;
+		o += SUN_LIGHT * light_here.a * pow(max(dot(m, h), 0.0), 24.0) * gloss * step(0.0, d);
 		if (kind == 8) {
 			// Window glass: dark inside, and the sky in it.
 			vec3 r = reflect(-v, normalize(n + vec3(0.02, 0.03, 0.0)));
 			vec3 sky = mix(SKY_SIDE, SKY_UP, smoothstep(0.0, 0.6, r.y));
 			float pane = smoothstep(0.35, 0.75, fract(dot(world, t) * 0.33 + world.y * 0.45 + dot(world, n) * 0.21));
-			o = vec3(0.020, 0.022, 0.034) + sky * (0.022 + 0.055 * pane + 0.75 * pow(1.0 - max(dot(n, v), 0.0), 4.0)) * step(0.0, r.y + 0.2);
+			o = vec3(0.012, 0.013, 0.016) + light_here.rgb * 0.02 + sky * (0.030 + 0.045 * pane + 0.80 * pow(1.0 - max(dot(n, v), 0.0), 4.0)) * step(0.0, r.y + 0.2);
 			// In the evening somebody turns the light on, not in every room.
 			float room = fract(sin(floor(dot(world, t) / 2.1) * 12.9 + floor(world.y / 3.0) * 78.2 + floor(dot(world, n) / 3.0) * 37.7) * 43758.5);
 			// Three kinds of bulbs, a curtain before some, and in one room the blue of a television.
@@ -91,7 +152,7 @@ void fragment() {
 			float cut = floor(TIME * 0.37);
 			float runs = step(0.80, fract(sin(floor(q.x * 2.0 + TIME * 1.7) * 7.3 + cut) * 43.7)) * step(fract(q.y * 0.5 + cut * 0.31), 0.42);
 			o = mix(vec3(0.10, 0.42, 0.16), vec3(0.34, 0.52, 0.80), step(0.62, fract(q.y * 0.21 + cut * 0.17)));
-			o = mix(o, vec3(0.95), runs * 0.8) * (0.85 + 0.15 * sin(world.y * 420.0 - TIME * 9.0)) * (0.9 + 0.1 * sin(TIME * 13.0)) * 1.1;
+			o = mix(o, vec3(0.95), runs * 0.8) * (0.85 + 0.15 * sin(world.y * 420.0 - TIME * 9.0)) * (0.9 + 0.1 * sin(TIME * 13.0)) * 0.8;
 		}
 		ALBEDO = to_screen(air(o, far));
 	}
