@@ -2,6 +2,10 @@ shader_type spatial;
 render_mode unshaded, fog_disabled, shadows_disabled;
 #include "res://look/shaders/light.gdshaderinc"
 // Short hair of an animal: it lies back and down, each hair takes a little light of its own, and at the edge it lets light through.
+uniform vec3 tint = vec3(1.0);
+// How far up the hairs get larger with the animal; how much ears and tail move, from which height and place on.
+uniform float size = 1.0;
+uniform float breath = 0.0;
 varying vec3 facing;
 varying highp vec3 world;
 varying vec3 own;
@@ -25,7 +29,9 @@ float hairs(vec2 at) {
 }
 
 void vertex() {
-	own = VERTEX;
+	own = VERTEX / size;
+	// It breathes: the sides go out and in.
+	VERTEX += NORMAL * breath * (0.5 + 0.5 * sin(TIME * 2.1)) * exp(-VERTEX.z * VERTEX.z * 9.0 / (size * size));
 	own_n = NORMAL;
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	facing = normalize(mat3(MODEL_MATRIX) * NORMAL);
@@ -38,7 +44,7 @@ void fragment() {
 	float t = hairs(a) * w.x + hairs(own.xz) * w.y + hairs(own.xy) * w.z;
 	vec3 n = normalize(normalize(facing) + vec3(t - 0.5, (t - 0.5) * 0.6, 0.5 - t) * 0.55);
 	vec3 v = normalize(CAMERA_POSITION_WORLD - world);
-	vec3 c = linear(COLOR.rgb) * 0.86 * (0.50 + 1.0 * t);
+	vec3 c = linear(COLOR.rgb) * tint * 0.86 * (0.50 + 1.0 * t);
 	float sun = open_sky(world);
 	float d = dot(n, SUN);
 	float edge = pow(1.0 - max(dot(normalize(facing), v), 0.0), 3.0);

@@ -29,6 +29,18 @@ func build(walls: Material) -> void:
 	for n: String in ["set_pitch", "cat"]:
 		_things[n] = _thing(n, walls)
 		_things[n].visible = false
+	# The dogs of the street sleep where they like, and a cow has stood there since the morning.
+	for q: Array in [["dog", -12.0, -32.6, 0.5, Color(0.92, 0.86, 0.80), 1.12], ["dog", 29.8, 9.0, 2.0, Color(0.55, 0.50, 0.48), 1.12], ["dog", 3.0, 33.0, 1.0, Color(1.25, 1.22, 1.15), 1.12], ["cow", -21.5, -27.0, 0.75, Color.WHITE, 1.0]]:
+		var a := MeshInstance3D.new()
+		a.mesh = load("res://look/baked/%s.res" % q[0])
+		var fur := Looks.shader("fur")
+		fur.set_shader_parameter("tint", Vector3(q[4].r, q[4].g, q[4].b))
+		fur.set_shader_parameter("size", 1.0 if q[0] == "dog" else 2.2)
+		fur.set_shader_parameter("breath", 0.007 if q[0] == "dog" else 0.012)
+		a.material_override = fur
+		a.transform = Transform3D(Basis(Vector3.UP, q[3]).scaled(Vector3.ONE * q[5]), Vector3(q[1], 0, q[2]))
+		a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(a)
 	_motes = MultiMeshInstance3D.new()
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D

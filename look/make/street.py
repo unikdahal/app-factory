@@ -26,7 +26,7 @@ SHADE = np.array([.60, .47, .66])
 LIFT = np.array([.030, .012, .070])
 
 
-PLASTER, BRICKS, WOODEN, METAL, CLOTH, LEAFY, DUSTY, CONCRETE, GLASS, AIR, BARKY, FLAT, STREAK, SHEET = range(14)
+PLASTER, BRICKS, WOODEN, METAL, CLOTH, LEAFY, DUSTY, CONCRETE, GLASS, AIR, BARKY, FLAT, STREAK, SHEET, GHOST = range(15)
 CEMENT = rgb("#A8A196")
 
 
@@ -435,30 +435,19 @@ def shoes(h, x, z, col, y=0.0, turn=.1):
 
 
 def dog(m, x, z, yaw, col):
-    """It lies in the shade with its head up: ears, a long nose, the tail round its side."""
-    import solid as F
+    """The shade of the dog. It is made in animals.py."""
+    ghost(m, x, z, yaw, "dog", 500)
+
+
+def ghost(m, x, z, yaw, what, count):
+    import animals as Z
+    lo, hi, cell = {"dog": ((-.24, -.01, -.48), (.34, .58, .50), .017), "cow": ((-.42, -.03, -1.05), (.42, 1.75, 1.40), .04)}[what]
     h = Place(m, x, z, yaw)
-    def f(p):
-        q = F.mir(p)
-        d = F.cone(p, (0, .16, -.26), (0, .19, .20), .125, .13, (1, .95, 1))
-        d = F.su(d, F.ell(q, (.11, .11, -.27), (.09, .11, .15)), .05)
-        d = F.su(d, F.cone(p, (0, .24, .22), (0, .42, .33), .085, .062), .06)
-        d = F.su(d, F.ell(p, (0, .475, .36), (.070, .066, .085)), .03)
-        d = F.su(d, F.cone(p, (0, .458, .40), (0, .435, .525), .043, .026), .025)
-        d = F.su(d, F.cone(q, (.040, .52, .33), (.066, .600, .315), .026, .008, (1, 1, .55)), .012)
-        d = F.su(d, F.cone(q, (.09, .12, .20), (.085, .035, .30), .048, .034), .04)
-        d = F.su(d, F.cone(q, (.085, .034, .30), (.080, .030, .52), .032, .030), .02)
-        d = F.su(d, F.cone(q, (.17, .045, -.24), (.17, .032, -.05), .040, .030), .03)
-        d = F.su(d, F.cone(p, (0, .12, -.38), (.16, .040, -.46), .028, .022), .02)
-        return F.su(d, F.cone(p, (.16, .040, -.46), (.30, .035, -.33), .022, .012), .02)
-    def paint(c):
-        if c[2] > .515 and c[1] > .40:
-            return np.array([.08, .06, .06])
-        belly = np.clip((.10 - c[1]) * 9, 0, 1) if c[2] < .25 else 0
-        return (col * (1 - .35 * belly) + WHITE * .30 * belly) * (.78 if c[1] > .555 else 1)
-    _solid(m, h, f, (-.35, -.02, -.62), (.40, .66, .60), .013, 1500, paint)
-    for s_ in (-1, 1):
-        h.tube((s_ * .050, .487, .432), (s_ * .056, .488, .440), (.011, .007), np.array([.05, .04, .04]), 7, cast=False, mat=METAL)
+    import solid as F
+    v, n, t = F.mesh_of(getattr(Z, what), lo, hi, cell, count)
+    w = h.w(v)
+    for a in t:
+        m.poly(w[a], TIN, nrm=n[a] @ h.r.T, mat=GHOST, keep=True)
 
 
 def low_wall(m, x, z, yaw, w, seed):
@@ -1042,44 +1031,8 @@ def _solid(m, h, f, lo, hi, cell, count, paint, sway=None):
 
 
 def cow(m, x, z, yaw):
-    """Soft grey, a dark face, a bell. Her knees are bent a little, she has been standing here since the morning."""
-    import solid as F
-    def f(p):
-        q = F.mir(p)
-        d = F.cone(p, (0, 1.00, -.62), (0, 1.0, .46), .30, .28, (1, 1.12, 1))
-        d = F.su(d, F.ell(p, (0, .88, -.05), (.27, .24, .42)), .10)                                     # the belly
-        d = F.su(d, F.ell(q, (.13, 1.16, -.72), (.13, .13, .16)), .08)                                  # hips
-        d = F.su(d, F.cone(p, (0, 1.10, .50), (0, 1.36, .96), .175, .125), .12)
-        d = F.su(d, F.cone(p, (0, .95, .62), (0, 1.12, .86), .05, .06), .10)                            # loose skin at the neck
-        d = F.su(d, F.cone(p, (0, 1.42, 1.0), (0, 1.17, 1.32), .118, .078), .05)
-        d = F.su(d, F.cone(q, (.09, 1.47, .98), (.27, 1.42, .93), .028, .050, (1, .6, 1)), .02)
-        d = F.su(d, F.ell(p, (0, 1.29, .26), (.11, .15, .16)), .08)
-        for zz, k in ((.40, .05), (-.62, -.07)):
-            d = F.su(d, F.cone(q, (.17, .84, zz), (.165, .44, zz + k), .105, .058), .07)
-            d = F.su(d, F.cone(q, (.165, .44, zz + k), (.16, .09, zz + .01), .056, .042), .03)
-            d = F.su(d, F.cone(q, (.16, .09, zz + .01), (.16, .02, zz + .03), .052, .062), .02)
-        return F.su(d, F.cone(p, (0, 1.12, -.90), (0, .52, -1.0), .028, .024), .03)
-    h = Place(m, x, z, yaw)
-    base, dark = rgb("#C9C0B4"), rgb("#6E645C")
-    def paint(c):
-        if c[1] < .075:
-            return rgb("#3A322C")                                                                       # hooves
-        k = np.sin(c[0] * 6 + 1) + np.sin(c[1] * 5) + np.sin(c[2] * 5 + 2)
-        k = np.clip((k - .7) / .5, 0, 1)
-        col = base * (1 - k) + dark * k
-        if c[2] > 1.18 and c[1] < 1.34:
-            col = rgb("#4E4440")                                                                        # muzzle
-        return col * (.80 + .20 * np.clip(c[1], 0, 1))
-    def sway(q):
-        return np.clip((-.93 - q[:, 2]) * 6, 0, 1) * np.clip((1.15 - q[:, 1]) * 1.6, 0, 1) * .8 + np.clip((np.abs(q[:, 0]) - .13) * 6, 0, 1) * (q[:, 2] > .85) * .22 + np.clip((q[:, 2] - .95) * 2, 0, 1) * .10
-    _solid(m, h, f, (-.5, -.05, -1.2), (.5, 1.7, 1.55), .030, 1500, paint, sway)
-    for s in (-1, 1):
-        h.tube((s * .07, 1.50, .98), (s * .15, 1.60, .97), (.024, .018), STONE * .8, 7)
-        h.tube((s * .15, 1.60, .97), (s * .13, 1.72, .96), (.018, .005), STONE * .6, 7)
-        h.tube((s * .092, 1.40, 1.05), (s * .108, 1.40, 1.06), (.024, .012), np.array([.06, .05, .05]), 9, cast=False, mat=METAL)
-        h.tube((s * .035, 1.17, 1.385), (s * .037, 1.17, 1.396), (.013, .008), np.array([.10, .07, .07]), 7, cast=False)
-    h.tube((-.02, 1.02, .82), (.02, 1.02, .82), .010, BRICK, 5, cast=False, mat=CLOTH)
-    h.tube((0, .98, .80), (0, .89, .80), (.026, .042), OCHRE * .9, 9, cast=False, mat=METAL)            # the bell
+    """Her shade. She has been standing here since the morning, and is made in animals.py."""
+    ghost(m, x, z, yaw, "cow", 700)
 
 
 def build():
@@ -1123,7 +1076,7 @@ def build():
                     continue
                 k, w_ = (lambda u: u * .72 + u.mean() * .28)(tones[q.integers(0, 5)]) * q.uniform(.9, 1.08), .43 if q.random() > .10 else q.uniform(.22, .36)      # some are broken
                 if c < 2 and q.random() < .3:
-                    k = k * .55 + MOSS * .45
+                    k = k * .74 + MOSS * .26
                 j = q.uniform(-.012, .012)
                 h.box((i + off, c * .2, -.16 + j), (i + off + w_, c * .2 + .185, .16 + j), k, cast=c in (0, 5), mat=CONCRETE)
     tree(m, -16.6, -30.4, 1.15, 2)
@@ -1308,6 +1261,8 @@ def fine(m, step=1.05, atlas=None):
     # Seen from the pitch, and from the places where scenes play.
     ring = np.array([(14 * np.cos(a), y, 14 * np.sin(a)) for a in np.linspace(0, 6.28, 9) for y in (0, 9)] + [(-8, 8.2, -34), (-11, 8.0, -41), (-5, 8.6, -43), (-8, 9.5, -45)])
     for number, (pts, c, mat, sw, cast, nn, n, keep, uv) in enumerate(m.f):
+        if mat == GHOST:                                                         # it only gives shade: street_life.gd puts the animal there
+            continue
         if not keep and ((ring - pts[0]) @ n).max() < 0:
             continue
         own = None if atlas is None else atlas.get(number)

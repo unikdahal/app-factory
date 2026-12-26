@@ -118,21 +118,21 @@ def shin_paint(p, n):
     return np.where((p[:, 1] < -.192)[:, None], HOOF, c)
 
 
-def eyes():
-    """Amber, with the pupil lying down."""
+def eyes(at=(.0415, .132, .118), way=(.90, .18, .40), r=.0115, col="#8F6526", lying=True):
+    """Amber, with the pupil lying down. A dog has a round one."""
     v, n, t, c = [], [], [], []
     for s in (-1, 1):
-        mid = np.array([.0415 * s, .132, .118])
-        out = np.array([.90 * s, .18, .40]); out /= np.linalg.norm(out)
+        mid = np.array([at[0] * s, at[1], at[2]])
+        out = np.array([way[0] * s, way[1], way[2]]); out /= np.linalg.norm(out)
         x = np.cross([0, 1, 0], out); x /= np.linalg.norm(x); y = np.cross(out, x)
         o = len(v)
         for i in range(17):
             for j in range(48):
                 a, b = np.pi / 2 * i / 16, 2 * np.pi * j / 48
                 u = out * np.cos(a) + (x * np.cos(b) + y * np.sin(b)) * np.sin(a)
-                v.append(mid + u * .0115); n.append(u)
+                v.append(mid + u * r); n.append(u)
                 pu, pv = np.sin(a) * np.cos(b), np.sin(a) * np.sin(b)
-                c.append(DARK * .3 if (pv / .16) ** 2 + (pu / .60) ** 2 < 1 or np.sin(a) > .78 else rgb("#8F6526"))
+                c.append(DARK * .3 if (pv / .16) ** 2 + (pu / .60) ** 2 < 1 and lying or np.sin(a) < .5 and not lying or np.sin(a) > (.78 if lying else .84) else rgb(col))
         for i in range(16):
             for j in range(48):
                 a, b, d, e = o + i * 48 + j, o + i * 48 + (j + 1) % 48, o + (i + 1) * 48 + (j + 1) % 48, o + (i + 1) * 48 + j
@@ -182,6 +182,96 @@ def write(name, parts):
     print(name, len(v), "points", len(t), "triangles")
 
 
+TAN, PALE, SMOKE = map(rgb, ("#9A6B40", "#CDB797", "#4A3A2E"))
+
+
+def dog(p):
+    """It lies in the shade with its head up: a lean street dog with standing ears."""
+    q = F.mir(p)
+    d = F.cone(p, (0, .150, -.235), (0, .185, .130), .100, .112, (.92, 1, 1))
+    d = F.su(d, F.ell(p, (0, .165, .150), (.092, .112, .115)), .05)                                  # chest
+    d = F.su(d, F.ell(q, (.088, .118, -.235), (.058, .112, .135)), .045)                             # folded thigh
+    d = F.su(d, F.ell(q, (.078, .160, .150), (.040, .090, .068)), .035)                              # shoulder blade
+    d = F.su(d, F.cone(p, (0, .235, .175), (0, .392, .275), .078, .053, (.88, 1, 1)), .06)           # neck
+    d = F.su(d, F.ell(p, (0, .430, .300), (.057, .054, .068)), .03)                                  # skull
+    d = F.su(d, F.cone(p, (0, .418, .345), (0, .392, .455), .034, .021, (.92, 1, 1)), .025)          # muzzle
+    d = F.su(d, F.cone(p, (0, .398, .330), (0, .374, .430), .026, .014), .014)                       # jaw
+    d = F.su(d, F.ell(p, (0, .402, .472), (.013, .011, .011)), .006)                                 # nose
+    d = F.su(d, F.cone(q, (.080, .112, .165), (.088, .038, .080), .036, .028), .03)                  # upper arm, elbow
+    d = F.su(d, F.cone(q, (.088, .034, .085), (.074, .026, .345), .027, .019), .018)                 # forearm on the ground
+    d = F.su(d, F.ell(q, (.074, .022, .372), (.024, .019, .036)), .010)                              # paw
+    d = F.su(d, F.cone(q, (.128, .070, -.165), (.142, .030, -.285), .038, .021), .03)
+    d = F.su(d, F.cone(q, (.142, .024, -.285), (.150, .020, -.075), .019, .017), .012)               # hind foot
+    d = F.su(d, F.ell(q, (.150, .018, -.060), (.022, .017, .034)), .010)
+    d = F.su(d, F.cone(p, (0, .135, -.325), (.115, .042, -.415), .026, .023), .025)
+    d = F.su(d, F.cone(p, (.115, .042, -.415), (.250, .030, -.330), .025, .021), .02)
+    d = F.su(d, F.cone(p, (.250, .030, -.330), (.285, .026, -.225), .020, .008), .02)
+    ear = F.cone(q, (.034, .462, .292), (.052, .545, .288), .026, .006, (1, 1, .42))
+    ear = F.cut(ear, -F.cone(q, (.036, .470, .306), (.052, .535, .300), .016, .003, (1, 1, .5)), .004)
+    return F.su(d, ear, .012)
+
+
+def dog_paint(p, n):
+    side = np.abs(p[:, 0])
+    c = TAN * (.92 + .13 * noise(p, 16, 4) + .05 * noise(p, 60, 5))[:, None]
+    back = np.clip((n[:, 1] - .35) * 1.6, 0, 1)[:, None] * (p[:, 2] < .30)[:, None]
+    c = c * (1 - .45 * back) + SMOKE * .45 * back
+    k = np.clip((.075 - p[:, 1]) * 22, 0, 1)                                      # pale legs, chest, belly, cheeks
+    k = np.maximum(k, np.clip((n[:, 2] - .25) * 2.5, 0, 1) * (p[:, 1] < .34) * (p[:, 2] > .15) * (side < .075))
+    k = np.maximum(k, np.clip((.402 - p[:, 1]) * 40, 0, 1) * (p[:, 2] > .33))
+    c = c * (1 - .8 * k[:, None]) + PALE * .8 * k[:, None]
+    dark = np.clip((p[:, 2] - .385) * 14, 0, 1)[:, None] * .75
+    c = c * (1 - dark) + SMOKE * .8 * dark
+    c = np.where((np.linalg.norm((p - (0, .403, .474)) / (.017, .014, .014), axis=1) < 1.05)[:, None], DARK * .45, c)
+    mouth = (np.abs(p[:, 1] - .3865 + (p[:, 2] - .40) * .22) < .0026) & (p[:, 2] > .375)
+    c = np.where(mouth[:, None], DARK * .6, c)
+    inside = (p[:, 1] > .475) & (n[:, 2] > .55)
+    c = np.where(inside[:, None], PINK * .62, c)
+    rim = np.linalg.norm((np.stack([side, p[:, 1], p[:, 2]], 1) - (.036, .441, .352)), axis=1) < .0155
+    return np.where(rim[:, None], DARK * .8, c)
+
+
+GREY, MUD = rgb("#BDB4A8"), rgb("#6B6158")
+
+
+def cow(p):
+    q = F.mir(p)
+    d = F.cone(p, (0, 1.00, -.62), (0, 1.0, .46), .29, .27, (.94, 1.12, 1))
+    d = F.su(d, F.ell(p, (0, .88, -.05), (.28, .25, .42)), .10)
+    d = F.su(d, F.ell(q, (.15, 1.17, -.70), (.10, .11, .13)), .07)                                   # hip bones
+    d = F.su(d, F.ell(q, (.15, .95, -.66), (.12, .26, .17)), .08)
+    d = F.su(d, F.ell(q, (.16, .95, .40), (.10, .26, .15)), .08)
+    d = F.su(d, F.ell(p, (0, 1.32, .24), (.095, .15, .16)), .09)                                     # hump
+    d = F.su(d, F.cone(p, (0, 1.10, .50), (0, 1.36, .94), .165, .110, (.8, 1, 1)), .12)
+    d = F.su(d, F.cone(p, (0, .92, .60), (0, 1.12, .88), .045, .045, (.6, 1.6, 1)), .10)             # loose skin
+    d = F.su(d, F.ell(p, (0, 1.43, 1.00), (.095, .10, .12)), .05)
+    d = F.su(d, F.cone(p, (0, 1.40, 1.04), (0, 1.17, 1.27), .080, .058, (.95, 1, 1)), .05)
+    d = F.su(d, F.ell(p, (0, 1.135, 1.29), (.066, .050, .050)), .03)
+    d = F.su(d, F.cone(q, (.08, 1.44, .98), (.255, 1.385, .95), .026, .046, (1, 1, .45)), .02)
+    d = F.su(d, F.cone(q, (.065, 1.51, .985), (.130, 1.60, .985), .024, .018), .012)                 # horns
+    d = F.su(d, F.cone(q, (.130, 1.60, .985), (.120, 1.70, 1.02), .018, .006), .008)
+    for zz, k in ((.40, .05), (-.62, -.09)):
+        d = F.su(d, F.cone(q, (.16, .80, zz), (.155, .45, zz + k), .095, .052), .07)
+        d = F.su(d, F.ell(q, (.155, .44, zz + k), (.055, .065, .058)), .02)
+        d = F.su(d, F.cone(q, (.155, .42, zz + k), (.15, .13, zz + .01), .043, .034), .02)
+        d = F.su(d, F.cone(q, (.15, .12, zz + .01), (.15, .03, zz + .04), .043, .056, (1, 1, 1.15)), .015)
+    d = F.su(d, F.cone(p, (0, 1.12, -.88), (0, .60, -.97), .026, .018), .03)
+    return F.su(d, F.cone(p, (0, .60, -.97), (0, .42, -.97), .030, .022), .02)
+
+
+def cow_paint(p, n):
+    k = np.clip((noise(p, 3.2, 2) + .8 * np.clip((p[:, 2] - .1) * 1.4, 0, .5) - .10) / .30, 0, 1)[:, None] * .75
+    c = GREY * (1 - k) + MUD * k
+    c = c * (.95 + .08 * noise(p, 22, 6))[:, None] * (.74 + .26 * np.clip(p[:, 1:2], 0, 1))
+    m = np.clip((p[:, 2] - 1.20) / .05, 0, 1)[:, None] * (p[:, 1] < 1.3)[:, None]
+    c = c * (1 - m) + rgb("#3A3230") * m
+    c = np.where((p[:, 1] < .075)[:, None], HOOF, c)
+    c = np.where(((p[:, 1] > 1.53) & (p[:, 2] > .9))[:, None], HORN * .8, c)
+    c = np.where(((p[:, 1] < .60) & (p[:, 2] < -.92))[:, None], DARK, c)
+    hole = np.linalg.norm((np.stack([np.abs(p[:, 0]), p[:, 1], p[:, 2]], 1) - (.030, 1.150, 1.335)) / (.013, .010, .02), axis=1) < 1
+    return np.where(hole[:, None], DARK * .3, c)
+
+
 def part(f, lo, hi, cell, count, paint):
     v, n, t = F.mesh_of(f, lo, hi, cell, count)
     return v, n, t, paint(v, n)
@@ -193,3 +283,7 @@ if __name__ == "__main__":
     write("goat_head", [part(head, (-.14, -.16, -.16), (.14, .30, .27), .0045, 6500, head_paint), (e[0], e[1], e[2], e[3])])
     write("goat_leg", [part(upper, (-.06, -.25, -.08), (.06, .10, .08), .006, 500, leg_paint)])
     write("goat_shin", [part(lower, (-.04, -.26, -.05), (.04, .04, .06), .004, 900, shin_paint)])
+    a = part(dog, (-.24, -.01, -.48), (.34, .58, .50), .0062, 5200, dog_paint)
+    write("dog", [a, eyes((.0335, .4405, .347), (.62, .18, .78), .0092, "#5A3516", False)])
+    a = part(cow, (-.42, -.03, -1.05), (.42, 1.75, 1.40), .017, 3600, cow_paint)
+    write("cow", [a, eyes((.083, 1.405, 1.085), (.93, .10, .36), .017, "#2A1A10", False)])
