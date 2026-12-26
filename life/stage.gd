@@ -389,6 +389,7 @@ func set_scene(where: String, hour: String, who: Array, acts := {}, late := [], 
 		_put(who[i], act)
 		# Some people come later. Until they say something, nobody sees them.
 		actors[who[i]].visible = not who[i] in late
+	Rig.cut()                                # nobody gets into his seat while one looks
 	wide()
 
 

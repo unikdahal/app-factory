@@ -123,7 +123,7 @@ func _whole_place(id: String) -> void:
 			if q.distance_to(nose) > 0.2 and Vector2(q.x - f.x, q.z - f.z).length() < 0.15 and absf(q.y - f.y) < 0.17:
 				why = "the head of " + b
 		var p := cam.unproject_position(nose) / screen
-		if why == "" and (p.x < 0.03 or p.x > 0.97 or p.y < 0.06 or p.y > 0.76):
+		if why == "" and (p.x < 0.08 or p.x > 0.92 or p.y < 0.06 or p.y > 0.76):
 			why = "out of the picture %.2f %.2f" % [p.x, p.y]
 		if why != "":
 			bad["%s wide: %s behind %s" % [st.place, a, why]] = "%s, shot %d, eye %s nose %s" % [id, st._shot, from.snapped(Vector3.ONE * 0.01), nose.snapped(Vector3.ONE * 0.01)]
