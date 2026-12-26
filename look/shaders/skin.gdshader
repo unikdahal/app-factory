@@ -40,7 +40,7 @@ void fragment() {
 		float bright = dot(c, EYE);
 		float level = card * mix(0.30, 1.28, smoothstep(0.05, 0.95, dot(mix(n, base, 0.25), from))) * mix(0.55, 1.0, closed) * clamp(bright / 0.16, 0.55, 1.15);
 		float miss = level - dot(o, EYE);
-		o += mix(c / max(bright, 0.02), vec3(1.0), 0.16) * 0.5 * (miss + sqrt(miss * miss + 0.0006)) * smoothstep(0.003, 0.02, bright);
+		o += mix(c / max(bright, 0.02), vec3(1.0), 0.16) * 0.5 * (miss + sqrt(miss * miss + 0.0006)) * smoothstep(0.008, 0.04, bright);
 	}
 	// Under black hair nothing shines.
 	float bare = smoothstep(0.004, 0.035, dot(c, vec3(0.333)));

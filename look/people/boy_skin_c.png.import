@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://62hq6veo14we"
-path.bptc="res://.godot/imported/boy_skin_c.png-f7bee0bf62e8bf1a146fb38b74878dfc.bptc.ctex"
-path.astc="res://.godot/imported/boy_skin_c.png-f7bee0bf62e8bf1a146fb38b74878dfc.astc.ctex"
+path.s3tc="res://.godot/imported/boy_skin_c.png-f7bee0bf62e8bf1a146fb38b74878dfc.s3tc.ctex"
+path.etc2="res://.godot/imported/boy_skin_c.png-f7bee0bf62e8bf1a146fb38b74878dfc.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://look/people/boy_skin_c.png"
-dest_files=["res://.godot/imported/boy_skin_c.png-f7bee0bf62e8bf1a146fb38b74878dfc.bptc.ctex", "res://.godot/imported/boy_skin_c.png-f7bee0bf62e8bf1a146fb38b74878dfc.astc.ctex"]
+dest_files=["res://.godot/imported/boy_skin_c.png-f7bee0bf62e8bf1a146fb38b74878dfc.s3tc.ctex", "res://.godot/imported/boy_skin_c.png-f7bee0bf62e8bf1a146fb38b74878dfc.etc2.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

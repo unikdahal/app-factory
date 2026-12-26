@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://xwdu5porwws3"
-path.bptc="res://.godot/imported/girl_skin_c.png-f1581274216a444538fdf0960f32a321.bptc.ctex"
-path.astc="res://.godot/imported/girl_skin_c.png-f1581274216a444538fdf0960f32a321.astc.ctex"
+path.s3tc="res://.godot/imported/girl_skin_c.png-f1581274216a444538fdf0960f32a321.s3tc.ctex"
+path.etc2="res://.godot/imported/girl_skin_c.png-f1581274216a444538fdf0960f32a321.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://look/people/girl_skin_c.png"
-dest_files=["res://.godot/imported/girl_skin_c.png-f1581274216a444538fdf0960f32a321.bptc.ctex", "res://.godot/imported/girl_skin_c.png-f1581274216a444538fdf0960f32a321.astc.ctex"]
+dest_files=["res://.godot/imported/girl_skin_c.png-f1581274216a444538fdf0960f32a321.s3tc.ctex", "res://.godot/imported/girl_skin_c.png-f1581274216a444538fdf0960f32a321.etc2.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0

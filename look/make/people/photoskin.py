@@ -102,7 +102,7 @@ def person(w, spec):
     # brows, scalp and the fine hairs at its edge
     amount = spec.get('hair_amount', 1); streak = ss(.40, .62, noise(P * [1, 1, .14], 1000, 2)) * .7 + .3 * ss(.3, .7, noise(P, 500, 2)); hw = hairline(s, P)
     c = mix(c, hair * .85 + c * .15, np.clip(hairline(s, P, 1, .060) * (.12 + .88 * streak) * .72, 0, 1) * amount); c = mix(c, hair, np.clip(hw * 1.25 - .25 * noise(P, 800, 2), 0, 1) * amount)
-    a = brows(s, P, mask, women); bc = np.minimum(hair * .75 + np.array([.012, .008, .006]), .15); c = mix(c, bc, a * (1 if spec.get('hair', (0,))[0] < .3 else .85))
+    a = brows(s, P, mask, women); bc = np.minimum(hair * .75 + np.array([.012, .008, .006]), .075); c = mix(c, bc, a * (1 if spec.get('hair', (0,))[0] < .3 else .85))
     arm = np.median(scr(out)[limb], 0) if limb.any() else scr(want); c = np.where(mask[..., None] > 0, np.clip(c, 0, 1), arm).astype(np.float32); done = mask.copy(); c = bleed(c, done, 14); free = cv2.dilate(mask, np.ones((29, 29), np.uint8)) == 0; c[free] = arm
     y_, x_ = int(.5 * W), int(.25 * W); c[y_ - 5:y_ + 6, x_ - 5:x_ + 6] = arm; alpha[y_ - 5:y_ + 6, x_ - 5:x_ + 6] = np.maximum(alpha[y_ - 5:y_ + 6, x_ - 5:x_ + 6], .82)          # a part of one arm has only this one place in the picture
     # what stood in the old picture and is not skin: hair on the ears, the line of the lids, teeth and the inside of the mouth
