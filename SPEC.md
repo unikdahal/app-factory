@@ -357,4 +357,6 @@ After the hit the eye swings round the batter (`OverPlay._follow`): first he sta
 
 Order after a change of the street: `street.py`, `bake.gd`, import. `tests/sight.gd` finds a leaf before a face.
 
+Shoes are painted by `shoepaint.py`, the hair of women and girls comes from the photographed shell too (`newhair.py`), portraits are lifted a little.
+
 A run on the street takes 2.1 seconds now, not 1.6: nobody runs twelve metres in a second. The other side got slower by the same share (`slow`, `throw` in `BallRule.GROUNDS`), so each part is won as often as before (`tests/matches.gd`).
