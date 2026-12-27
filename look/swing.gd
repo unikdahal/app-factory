@@ -14,6 +14,7 @@ var _b: Clip
 var _k := 0.0
 var _by := Vector3()                     # from the ball of the library to this one
 var _reach := Vector3.ZERO             # fine correction at contact, in batting space
+var _arc := 0.0
 var _gap := PackedFloat32Array()         # what he was doing when it began
 var _gap_from := 0.0
 var _gap_time := 0.1
@@ -48,6 +49,11 @@ func aim(name_: String, ball: Vector3, missed := false) -> bool:
 		var local := frame.affine_inverse() * ball
 		var delta := local - local.clamp(Solid.LOW, Solid.HIGH)
 		_reach = frame.basis * (delta - delta.limit_length(BallRule.BALL_R))
+	# With a late pick-up across the body the hands have to clear the front
+	# hip before the wrists turn over. Keep the contact point unchanged.
+	_arc = 0.0
+	if name_ == "pick_up":
+		_arc = 0.21 * smoothstep(0.0, 0.21, ball.z) * smoothstep(-0.04, 0.09, -_by.x)
 	_key = "%s/%d/%s" % [name_, found, missed]
 	return true
 
@@ -101,6 +107,7 @@ func _row(s: float) -> PackedFloat32Array:
 	var body := Vector3(_by.x * 0.55, _by.y * 0.22, _by.z * 0.85) * smoothstep(-0.30, -0.02, u)
 	var w := exp(-pow(u / (0.13 if u < 0.0 else 0.17), 2.0))
 	var bat := body + (_by + _reach - body) * w
+	bat.x += _arc * smoothstep(0.0, 0.034, u) * (1.0 - smoothstep(0.046, 0.15, u))
 	var feet := body * Vector3(1, 0, 1)
 	for c in 3:
 		r[c] += body[c]

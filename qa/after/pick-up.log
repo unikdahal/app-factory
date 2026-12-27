@@ -1,0 +1,2 @@
+pick_up hand=1.0 seed=46 frames=10 deepest_m=0.0
+pick_up hand=-1.0 seed=46 frames=10 deepest_m=0.0

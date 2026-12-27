@@ -19,6 +19,8 @@ godot --headless --path . --import
 godot --headless --path . -s tools/qa_boundaries.gd
 godot --headless --path . -s tools/qa_contact.gd
 godot --headless --fixed-fps 60 --path . -s tools/qa_replay.gd -- what=each
+godot --headless --fixed-fps 60 --path . -s tools/qa_pick_up.gd -- what=each hand=1
+godot --headless --fixed-fps 60 --path . -s tools/qa_pick_up.gd -- what=each hand=-1
 godot --headless --path . -s tools/qa_touch.gd
 godot --headless --path . -s tests/run.gd
 godot --headless --fixed-fps 60 --path . -s tests/glitch.gd -- each=all verbose
