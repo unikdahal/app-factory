@@ -599,7 +599,7 @@ func pose_solved(q: Pose, carry := 1.0, target := Vector3.ZERO) -> void:
 			q.bat_at -= e
 			q.hand_l -= e
 			q.hand_r -= e
-	_present(q, carry)
+	_present(q, carry, target)
 
 
 func _turn_grip(q: Pose, side: int, target: Vector3, weight: float) -> void:
@@ -611,7 +611,10 @@ func _turn_grip(q: Pose, side: int, target: Vector3, weight: float) -> void:
 	var reach := (batter.upper + batter.fore) * 0.98
 	var cosine := (wrist.length_squared() + shoulder.length_squared() - reach * reach) / (2.0 * wrist.length() * shoulder.length())
 	var angle := wrist.angle_to(shoulder) - acos(clampf(cosine, -1.0, 1.0))
-	var turn := Basis(axis.normalized(), clampf(angle, 0.0, 0.65) * weight)
+	_pivot(q, target, Basis(axis.normalized(), clampf(angle, 0.0, 0.65) * weight))
+
+
+func _pivot(q: Pose, target: Vector3, turn: Basis) -> void:
 	for key: String in ["hand_l", "hand_r", "bat_at"]:
 		q.set(key, target + turn * ((q.get(key) as Vector3) - target))
 	for key: String in ["bat_down", "bat_face", "point_l", "point_r", "grip_l", "grip_r"]:
@@ -621,7 +624,7 @@ func _turn_grip(q: Pose, side: int, target: Vector3, weight: float) -> void:
 var batter_solved: Pose                   # what one sees, as for a right-hander
 
 
-func _present(q: Pose, carry := 1.0) -> void:
+func _present(q: Pose, carry := 1.0, target := Vector3.ZERO) -> void:
 	batter_solved = q
 	if hand < 0.0:
 		q = q.mirrored()
@@ -631,7 +634,7 @@ func _present(q: Pose, carry := 1.0) -> void:
 	batter_shown = q
 	batter.on_bat = true
 	batter.apply_now(q)
-	if _keep_apart(batter, q, carry):
+	if _keep_apart(batter, q, carry, target * Vector3(hand, 1, 1)):
 		batter.apply_now(q)
 	batter.on_bat = false
 	var y := -q.bat_down.normalized()
@@ -967,7 +970,7 @@ var _leg_side := "foot_l"
 
 ## Movements are made so that the bat never goes through him. Between two of them, and with a ball no movement was made for, it could still
 ## happen: then the blade goes round him, softly, and comes back softly. True if the pose has changed.
-func _keep_apart(r: Rig, p: Pose, carry := 1.0) -> bool:
+func _keep_apart(r: Rig, p: Pose, carry := 1.0, target := Vector3.ZERO) -> bool:
 	var now := Clock.ms()
 	var dt := (now - _apart_ms) / 1000.0
 	_apart_ms = now
@@ -980,6 +983,25 @@ func _keep_apart(r: Rig, p: Pose, carry := 1.0) -> bool:
 	# the ball. A current collision is still resolved in full.
 	var was := Vector3() if new_ else _apart * exp(-dt * 6.0) * carry
 	var far := 0.55
+	# Rotate about contact before translating the blade away from the body.
+	# Fade out the turn with the swing. The normal separation below handles any remainder.
+	var turned := false
+	if carry < 1.0:
+		var room := 0.35 * (1.0 - carry)
+		for i in 4:
+			var d := Solid.deepest(balls, Solid.frame(p.bat_at, p.bat_down, p.bat_face), 0.004)
+			if d[0] <= 0.0005:
+				break
+			var arm := p.bat_at + p.bat_down * float(d[2]) - target
+			var axis := arm.cross(d[1] as Vector3)
+			if axis.length() < 0.08:
+				break
+			var angle := minf(room, float(d[0]) / axis.length())
+			_pivot(p, target, Basis(axis.normalized(), angle))
+			turned = true
+			room -= angle
+			if room < 0.001:
+				break
 	var at := p.bat_at
 	var sum := was
 	var own := false
@@ -1005,7 +1027,7 @@ func _keep_apart(r: Rig, p: Pose, carry := 1.0) -> bool:
 		p.hips += _leg_apart * 0.5
 	if _apart.length() < 0.0008:
 		_apart = Vector3()
-		return moved
+		return moved or turned
 	Solid.aside(p, _apart, maxf(far, 0.3), 0.45 if not own else 1.0)       # his own arm goes along with the hand: only the wrist helps
 	return true
 

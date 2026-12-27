@@ -11,6 +11,7 @@ var _given := -1
 var _sent := -1.0
 var _angle := 0.0
 var _stroke := 0
+var ball_clock := OS.get_cmdline_user_args().has("ball_clock=1")
 var both := true                          # a long replay, as after a won match, or a short one
 static var _known := {}
 
@@ -66,6 +67,13 @@ func step(over: OverPlay) -> bool:
 		o._bowl = Motion.of("bowl/%d" % o._ball["kind"])
 	if o.state == OverPlay.State.FLIGHT and _sent != o._release:
 		var ideal: float = o._release + o._ball["flight"] * 1000.0 - BallRule.LEAD_MS + float(now_[2])
+		# Supplemental exact timings. Keep the original wall-clock sweep too.
+		if ball_clock:
+			ideal += o._held + o.fit.used()
+			# A block starts on release. A flick starts 10 dp past the first
+			# sample, since the initial 300 ms hold has expired from the trail.
+			var ramp := 7.0 * 9.0
+			ideal -= 2.0 if _stroke == BallRule.Stroke.BLOCK else ramp * Thumb.START_DP / (float(SIZE[_stroke]) - 10.0)
 		if Clock.ms() >= ideal:
 			_sent = o._release
 			o.touch(0, ideal - 300.0, Vector2(300, 900))

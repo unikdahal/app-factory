@@ -1,0 +1,123 @@
+CC: ball 1 stroke 1 t -131 contact 5 runs 1 out 0
+CC: ball 2 stroke 1 t -160 contact 5 runs 0 out 0
+CC: ball 3 stroke 1 t -120 contact 5 runs 1 out 0
+CC: ball 4 stroke 2 t -112 contact 1 runs 0 out 0
+CC: ball 5 stroke 2 t -24 contact 0 runs 1 out 0
+CC: ball 6 stroke 2 t 66 contact 1 runs 1 out 0
+CC: ball 7 stroke 2 t 21 contact 0 runs 1 out 0
+CC: ball 8 stroke 2 t -24 contact 1 runs 0 out 0
+CC: ball 9 stroke 2 t 66 contact 1 runs 0 out 0
+CC: ball 10 stroke 3 t 10 contact 0 runs 4 out 0
+CC: ball 11 stroke 3 t -36 contact 0 runs 1 out 0
+CC: ball 12 stroke 3 t 56 contact 1 runs 4 out 0
+CC: ball 13 stroke 3 t 8 contact 0 runs 4 out 0
+CC: ball 14 stroke 3 t -38 contact 0 runs 4 out 0
+CC: ball 15 stroke 3 t 50 contact 1 runs 0 out 0
+CC: ball 16 stroke 3 t 2 contact 0 runs 4 out 0
+CC: ball 17 stroke 3 t -44 contact 0 runs 4 out 0
+CC: ball 18 stroke 3 t 45 contact 0 runs 4 out 0
+CC: ball 19 stroke 3 t 0 contact 0 runs 4 out 0
+CC: ball 20 stroke 3 t -45 contact 1 runs 1 out 0
+CC: ball 21 stroke 3 t 45 contact 1 runs 1 out 0
+CC: ball 22 stroke 3 t 0 contact 0 runs 1 out 0
+CC: ball 23 stroke 3 t -45 contact 1 runs 0 out 0
+CC: ball 24 stroke 3 t 45 contact 1 runs 1 out 0
+CC: ball 25 stroke 3 t 0 contact 0 runs 4 out 0
+CC: ball 26 stroke 3 t -45 contact 1 runs 1 out 0
+CC: ball 27 stroke 3 t 45 contact 1 runs 1 out 0
+CC: ball 28 stroke 3 t 0 contact 0 runs 4 out 0
+CC: ball 29 stroke 3 t -45 contact 0 runs 4 out 0
+CC: ball 30 stroke 3 t 45 contact 0 runs 1 out 0
+CC: ball 31 stroke 3 t 0 contact 0 runs 2 out 0
+CC: ball 32 stroke 3 t -45 contact 1 runs 1 out 0
+CC: ball 33 stroke 3 t 45 contact 1 runs 2 out 0
+CC: ball 34 stroke 4 t -4 contact 0 runs 1 out 0
+CC: ball 35 stroke 4 t -49 contact 1 runs 1 out 0
+CC: ball 36 stroke 4 t 41 contact 1 runs 1 out 0
+CC: ball 37 stroke 3 t 0 contact 0 runs 4 out 0
+CC: ball 38 stroke 3 t -45 contact 1 runs 4 out 0
+CC: ball 39 stroke 3 t 45 contact 1 runs 4 out 0
+CC: ball 40 stroke 3 t 0 contact 0 runs 1 out 0
+CC: ball 41 stroke 3 t -45 contact 1 runs 1 out 0
+CC: ball 42 stroke 3 t 45 contact 1 runs 1 out 0
+CC: ball 43 stroke 3 t 0 contact 0 runs 0 out 0
+CC: ball 44 stroke 3 t -45 contact 1 runs 1 out 0
+CC: ball 45 stroke 3 t 45 contact 1 runs 1 out 0
+CC: ball 46 stroke 3 t 0 contact 0 runs 0 out 0
+CC: ball 47 stroke 3 t -45 contact 1 runs 0 out 0
+CC: ball 48 stroke 3 t 45 contact 1 runs 0 out 0
+CC: ball 49 stroke 4 t -4 contact 0 runs 6 out 0
+CC: ball 50 stroke 4 t -49 contact 1 runs 6 out 0
+CC: ball 51 stroke 4 t 41 contact 1 runs 6 out 0
+CC: ball 52 stroke 4 t -4 contact 0 runs 6 out 0
+CC: ball 53 stroke 4 t -49 contact 1 runs 6 out 0
+CC: ball 54 stroke 4 t 41 contact 1 runs 6 out 0
+CC: ball 55 stroke 4 t -4 contact 0 runs 6 out 0
+CC: ball 56 stroke 4 t -49 contact 1 runs 6 out 0
+CC: ball 57 stroke 4 t 41 contact 1 runs 6 out 0
+CC: ball 58 stroke 4 t -4 contact 0 runs 6 out 0
+CC: ball 59 stroke 4 t -47 contact 1 runs 1 out 0
+CC: ball 60 stroke 4 t 43 contact 1 runs 1 out 0
+CC: ball 61 stroke 4 t -2 contact 0 runs 6 out 0
+CC: ball 62 stroke 4 t -45 contact 1 runs 6 out 0
+CC: ball 63 stroke 4 t 45 contact 1 runs 6 out 0
+CC: ball 64 stroke 4 t -0 contact 0 runs 1 out 0
+CC: ball 65 stroke 4 t -45 contact 1 runs 1 out 0
+CC: ball 66 stroke 4 t 45 contact 1 runs 1 out 0
+CC: ball 67 stroke 4 t -0 contact 0 runs 6 out 0
+CC: ball 68 stroke 4 t -45 contact 1 runs 1 out 0
+CC: ball 69 stroke 4 t 45 contact 1 runs 1 out 0
+CC: ball 70 stroke 4 t -0 contact 3 runs 0 out 0
+CC: ball 71 stroke 4 t -45 contact 3 runs 0 out 0
+CC: ball 72 stroke 4 t 45 contact 3 runs 0 out 0
+CC: ball 73 stroke 4 t -0 contact 0 runs 6 out 0
+CC: ball 74 stroke 4 t -45 contact 1 runs 6 out 0
+CC: ball 75 stroke 4 t 45 contact 1 runs 0 out 2
+GLITCH    17 x  arm in body   batter   bat swing square_drive  worst 0.118   FLIGHT ball 0 seed 45 s=-0.01 shot=square_drive len=0 to=(0.15 0.38) lead=0.06 out=0 fielder=2 gather=1.51666666666667
+GLITCH    12 x  slide         batter   bat after glance        worst 0.05    AFTER ball 0 seed 42 s=0.60 shot=glance len=0 to=(-0.12 0.38) lead=0.06 out=0 fielder=6 gather=1.43333333333333
+GLITCH    11 x  arm in body   batter   bat swing glance        worst 0.08    AFTER ball 0 seed 42 s=0.05 shot=glance len=0 to=(-0.12 0.38) lead=0.06 out=0 fielder=6 gather=1.43333333333333
+GLITCH     8 x  slide         batter   ease glance             worst 0.055   AFTER ball 0 seed 42 s=0.74 shot=glance len=0 to=(-0.12 0.38) lead=0.06 out=0 fielder=6 gather=1.43333333333333
+GLITCH     7 x  arm in body   batter   bat swing reverse_sweep worst 0.115   FLIGHT ball 0 seed 48 s=-0.03 shot=reverse_sweep len=0 to=(0.42 0.41) lead=0.08 out=0 fielder=2 gather=1.08333333333333
+GLITCH     6 x  arm in body   batter   bat swing slash         worst 0.086   FLIGHT ball 0 seed 45 s=-0.02 shot=slash len=0 to=(0.15 0.38) lead=0.06 out=0 fielder=2 gather=2.46666666666667
+GLITCH     5 x  arm in body   batter   bat swing lofted_straight worst 0.066   AFTER ball 0 seed 42 s=-0.00 shot=lofted_straight len=0 to=(-0.12 0.38) lead=0.06 out=0 fielder=-1 gather=-1.0
+GLITCH     4 x  hand off      batter   bat swing scoop         worst 0.024   FLIGHT ball 0 seed 45 s=-0.06 shot=scoop len=2 to=(0.15 1.14) lead=0.11 out=0 fielder=-1 gather=-1.0
+GLITCH     4 x  hand off      batter   bat swing ramp          worst 0.024   FLIGHT ball 0 seed 45 s=-0.06 shot=ramp len=2 to=(0.15 1.14) lead=0.10 out=0 fielder=6 gather=1.46666666666667
+GLITCH     4 x  arm in body   batter   bat swing straight_drive worst 0.057   AFTER ball 0 seed 42 s=0.01 shot=straight_drive len=0 to=(-0.12 0.38) lead=0.06 out=0 fielder=-1 gather=-1.0
+GLITCH     4 x  arm in body   batter   bat swing cover_drive   worst 0.082   FLIGHT ball 0 seed 45 s=-0.02 shot=cover_drive len=0 to=(0.15 0.38) lead=0.06 out=0 fielder=1 gather=0.86666666666667
+GLITCH     3 x  bat in body   batter leg bat wait back_punch   worst 0.017   RUN_UP ball 0 seed 43 s=-2.95 shot= len=2 to=(-0.03 1.24) lead=0.00 out=<null> fielder=<null> gather=<null>
+GLITCH     2 x  bat in body   batter leg run cut               worst 0.078   AFTER ball 0 seed 42 s=0.52 shot=cut len=2 to=(-0.12 1.12) lead=0.06 out=0 fielder=2 gather=1.75
+GLITCH     2 x  bat in body   batter leg bat wait sweep        worst 0.018   RUN_UP ball 0 seed 43 s=-2.97 shot= len=0 to=(-0.03 0.42) lead=0.00 out=<null> fielder=<null> gather=<null>
+GLITCH     2 x  arm in body   batter   bat swing inside_out    worst 0.077   FLIGHT ball 0 seed 45 s=-0.02 shot=inside_out len=0 to=(0.15 0.38) lead=0.06 out=0 fielder=-1 gather=-1.0
+GLITCH     2 x  bat in body   batter leg bat wait pick_up      worst 0.017   RUN_UP ball 0 seed 43 s=-2.90 shot= len=0 to=(-0.03 0.42) lead=0.00 out=<null> fielder=<null> gather=<null>
+GLITCH     2 x  bat in body   batter leg bat wait slog_sweep   worst 0.017   RUN_UP ball 0 seed 43 s=-2.97 shot= len=0 to=(-0.03 0.42) lead=0.00 out=<null> fielder=<null> gather=<null>
+GLITCH     2 x  slide         field0   busy after              worst 0.102   AFTER ball 0 seed 46 s=3.23 shot=helicopter len=0 to=(0.24 0.16) lead=0.06 out=2 fielder=0 gather=2.26666666666667
+GLITCH     2 x  bat in body   batter leg run block             worst 0.023   AFTER ball 0 seed 42 s=0.51 shot=block len=0 to=(-0.12 0.38) lead=0.16 out=0 fielder=6 gather=1.7
+GLITCH     2 x  bat in body   batter body bat after glance     worst 0.035   AFTER ball 0 seed 42 s=0.14 shot=glance len=0 to=(-0.12 0.38) lead=0.06 out=0 fielder=6 gather=1.43333333333333
+GLITCH     2 x  arm in body   batter   bat after glance        worst 0.07    AFTER ball 0 seed 42 s=0.14 shot=glance len=0 to=(-0.12 0.38) lead=0.06 out=0 fielder=6 gather=1.43333333333333
+GLITCH     2 x  bat in body   batter leg bat after glance      worst 0.074   AFTER ball 0 seed 42 s=0.15 shot=glance len=0 to=(-0.12 0.38) lead=0.06 out=0 fielder=6 gather=1.43333333333333
+GLITCH     2 x  bat in body   batter leg bat wait cover_drive  worst 0.016   RUN_UP ball 0 seed 47 s=-2.93 shot= len=0 to=(0.33 0.39) lead=0.00 out=<null> fielder=<null> gather=<null>
+GLITCH     1 x  wrist         batter   bat swing cutR          worst 0.374   FLIGHT ball 0 seed 42 s=-0.01 shot=cut len=2 to=(-0.12 1.12) lead=0.06 out=0 fielder=2 gather=1.75
+GLITCH     1 x  wrist         batter   bat swing helicopterL   worst 0.782   AFTER ball 0 seed 46 s=0.01 shot=helicopter len=0 to=(0.24 0.16) lead=0.06 out=2 fielder=0 gather=2.26666666666667
+GLITCH     1 x  pop           batter   bat swing glance        worst 13.239  AFTER ball 0 seed 42 s=0.00 shot=glance len=0 to=(-0.12 0.38) lead=0.06 out=0 fielder=6 gather=1.43333333333333
+GLITCH     1 x  wrist         batter   bat swing glanceL       worst 0.351   AFTER ball 0 seed 42 s=0.04 shot=glance len=0 to=(-0.12 0.38) lead=0.06 out=0 fielder=6 gather=1.43333333333333
+GLITCH     1 x  pop           batter   bat swing slog_sweep    worst 19.455  AFTER ball 0 seed 40 s=0.03 shot=slog_sweep len=0 to=(-0.30 0.41) lead=0.09 out=0 fielder=-1 gather=-1.0
+GLITCH     1 x  wrist         batter   bat swing upper_cutR    worst 0.484   FLIGHT ball 0 seed 42 s=-0.01 shot=upper_cut len=2 to=(-0.12 1.12) lead=0.06 out=0 fielder=2 gather=2.13333333333333
+GLITCH     1 x  wrist         batter   bat swing upper_cutL    worst 0.534   FLIGHT ball 0 seed 42 s=-0.01 shot=upper_cut len=2 to=(-0.12 1.12) lead=0.06 out=0 fielder=2 gather=2.13333333333333
+GLITCH     1 x  bat in body   batter arm run pick_up           worst 0.029   AFTER ball 0 seed 46 s=0.67 shot=pick_up len=0 to=(0.24 0.39) lead=0.06 out=0 fielder=3 gather=2.0
+GLITCH     1 x  pop           batter   bat swing pick_up       worst 11.931  AFTER ball 0 seed 43 s=0.01 shot=pick_up len=0 to=(-0.03 0.42) lead=0.11 out=0 fielder=3 gather=1.63333333333333
+GLITCH     1 x  bat in body   batter leg bat swing glance      worst 0.038   AFTER ball 0 seed 42 s=0.09 shot=glance len=0 to=(-0.12 0.38) lead=0.06 out=0 fielder=6 gather=1.43333333333333
+GLITCH     1 x  bat in body   batter arm bat swing cut         worst 0.048   FLIGHT ball 0 seed 42 s=-0.01 shot=cut len=2 to=(-0.12 1.12) lead=0.06 out=0 fielder=2 gather=1.75
+GLITCH     1 x  bat in body   batter leg bat wait inside_out   worst 0.017   RUN_UP ball 0 seed 47 s=-2.90 shot= len=1 to=(0.33 0.68) lead=0.00 out=<null> fielder=<null> gather=<null>
+GLITCH     1 x  arm in body   batter   bat swing lofted_on     worst 0.058   FLIGHT ball 0 seed 40 s=-0.00 shot=lofted_on len=0 to=(-0.30 0.41) lead=0.06 out=0 fielder=-1 gather=-1.0
+GLITCH     1 x  bat in body   partner thigh run                worst 0.027   AFTER ball 0 seed 44 s=2.73 shot=late_cut len=2 to=(0.06 1.22) lead=0.08 out=0 fielder=2 gather=2.43333333333333
+GLITCH     1 x  bat in body   batter arm ease lofted_straight  worst 0.019   AFTER ball 0 seed 44 s=0.98 shot=lofted_straight len=0 to=(0.06 0.41) lead=0.08 out=0 fielder=-1 gather=-1.0
+GLITCH     1 x  bat in body   batter arm bat swing late_cut    worst 0.054   FLIGHT ball 0 seed 41 s=-0.03 shot=late_cut len=2 to=(-0.21 1.12) lead=0.10 out=0 fielder=2 gather=1.55
+GLITCH     1 x  wrist         batter   bat swing reverse_sweepR worst 0.75    FLIGHT ball 0 seed 42 s=-0.02 shot=reverse_sweep len=0 to=(-0.12 0.38) lead=0.06 out=0 fielder=6 gather=1.55
+GLITCH     1 x  bat in body   batter body bat swing reverse_sweep worst 0.076   FLIGHT ball 0 seed 45 s=-0.06 shot=reverse_sweep len=0 to=(0.15 0.38) lead=0.10 out=0 fielder=2 gather=1.48333333333333
+GLITCH     1 x  wrist         batter   bat swing late_cutR     worst 0.43    FLIGHT ball 0 seed 41 s=-0.03 shot=late_cut len=2 to=(-0.21 1.12) lead=0.10 out=0 fielder=2 gather=1.55
+GLITCH     1 x  bat in body   batter leg bat wait square_drive worst 0.016   RUN_UP ball 0 seed 47 s=-2.90 shot= len=1 to=(0.33 0.68) lead=0.00 out=<null> fielder=<null> gather=<null>
+GLITCH     1 x  bat in body   batter leg bat wait flick        worst 0.017   RUN_UP ball 0 seed 43 s=-2.90 shot= len=0 to=(-0.03 0.42) lead=0.00 out=<null> fielder=<null> gather=<null>
+GLITCH     1 x  bat in body   batter leg bat wait slash        worst 0.017   RUN_UP ball 0 seed 47 s=-2.93 shot= len=1 to=(0.33 0.68) lead=0.00 out=<null> fielder=<null> gather=<null>
+GLITCHES 129 in 62583 pictures (0.2 in 100), 0 bad
+WARNING: 1 RID of type "CanvasItem" was leaked.
+WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).

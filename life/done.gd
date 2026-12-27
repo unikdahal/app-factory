@@ -46,9 +46,6 @@ func _ready() -> void:
 	_road.mouse_filter = MOUSE_FILTER_IGNORE
 	_road.draw.connect(_draw_road)
 	add_child(_road)
-	_paint = Control.new()
-	_paint.mouse_filter = MOUSE_FILTER_IGNORE
-	_paint.draw.connect(_draw_stars)
 
 
 func show_result(m: Dictionary, d: Dictionary) -> void:
@@ -66,6 +63,11 @@ func show_result(m: Dictionary, d: Dictionary) -> void:
 		if _paint.get_parent() != null:
 			_paint.get_parent().remove_child(_paint)
 		_card.queue_free()
+	else:
+		# Until the first result there is no card to own the stars.
+		_paint = Control.new()
+		_paint.mouse_filter = MOUSE_FILTER_IGNORE
+		_paint.draw.connect(_draw_stars)
 	_card = PanelContainer.new()
 	_card.add_theme_stylebox_override("panel", Ui.panel(Color(Ui.PANEL, 0.97), 26, Vector4(16, 14, 16, 16)))
 	add_child(_card)

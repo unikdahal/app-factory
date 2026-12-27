@@ -1,0 +1,7 @@
+Stance reference: 67 bones and bat
+WARNING: 1 RID of type "CanvasItem" was leaked.
+WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+XR: Removed interface "Native mobile"
+XR: Removed interface "OpenXR"
+Leaked instance: Control:225754221523 - Node path:
+Leaked instance: Object:225770998740

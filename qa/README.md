@@ -60,3 +60,20 @@ godot --headless --fixed-fps 60 --path . -s tools/qa_impact.gd -- what=each hand
 ```
 
 The probe uses the same three variations per shot as the movement test. Each row gives the input offset and the scored timing separately. A new data directory per hand keeps prior saves out of the comparison.
+
+## Follow-up on live contact
+
+With the original timing driver the new pivot leaves zero measured gaps over 1 mm across 144 live hits and 144 first replays. There were six misses among the 150 deliveries. See [before](before/impact.csv) and [after](after/impact.csv). The tool now returns a failure for a missing sample, a different shot or a measured gap above the limit on a hit. The [late shots](after/late-shots.jpg) compare the square drive and upper cut in pairs, first at d7f27b7 and then with the new pivot. The elbow still cuts into the shirt on the square drive.
+
+The original movement test still runs with its full set of inputs. Its synthetic finger starts on the wall clock. During the tutorial, time spent slowing the ball moves the scoring window later. A separate mode uses the ball clock, accounts for calibration, and compensates for the distance the thumb travels before a flick starts. It also accounts for the 2 ms between pressing and releasing a block. In a fresh start with the correction, the first push scored at 0 ms on both hands instead of 112 ms early. The [timing check](after/ball-clock.log) used the four stroke types on d7f27b7 with the updated driver.
+
+```sh
+godot --headless --fixed-fps 60 --path . -s tests/glitch.gd -- each=block,push,cover_drive,helicopter hand=1 ball_clock=1 verbose
+godot --headless --fixed-fps 60 --path . -s tests/glitch.gd -- each=block,push,cover_drive,helicopter hand=-1 ball_clock=1 verbose
+```
+
+The regular full sweeps had 129 right-handed and 170 left-handed warnings in 62,583 pictures per hand, with zero severe findings. Both are below 0.5 in 100 pictures. The [right](after/right.log) and [left](after/left.log) summaries include the worst observation for each group of warnings.
+
+The simulated win rates for match one and match two stayed at 89% and 88% for the first-time profile. See [before](before/matches.log) and [after](after/matches.log) for all 12 matches and six profiles, 600 attempts each. Match five fell from 72% to 64% for this profile. These are rule simulations and cannot measure enjoyment.
+
+One possible spacing issue for the writer is “Yes. Well. ...Yes.” in e9, line 2369 of content/street.json. The story file is untouched.
