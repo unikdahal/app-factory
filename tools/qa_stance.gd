@@ -13,6 +13,16 @@ func stance_(o: OverPlay) -> void:
 	Hours.set_to("day")
 	Rig.cut()
 	o.view.pose_batter(Moves.stance(), false)
+	var skeleton := o.view.batter.skeleton
+	var transforms := [o.view.bat.global_transform]
+	for i in skeleton.get_bone_count():
+		transforms.append(skeleton.get_bone_global_pose(i))
+	var file := FileAccess.open("res://%s_pose.bin" % a.out, FileAccess.WRITE)
+	file.store_var(transforms)
+	file.close()
+	print("Stance reference: ", skeleton.get_bone_count(), " bones and bat")
+	if DisplayServer.get_name() == "headless":
+		return
 	var mid := Vector3(-0.42 * o.view.hand, 0.88, 0.0)
 	var views := {"front": Vector3.FORWARD, "back": Vector3.BACK, "left": Vector3.LEFT, "right": Vector3.RIGHT}
 	for label: String in views:

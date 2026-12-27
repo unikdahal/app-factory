@@ -38,4 +38,4 @@ func _init() -> void:
 							examples[r.runs] = {"i": i, "n": n, "shot": r.shot, "angle": angle, "stroke": stroke, "error_ms": error, "suit": r.suit, "runs": r.runs}
 		print(m.id, " ", examples)
 	print("samples=", total, " shots=", shots.size(), " wrong=", wrong, " fours=", fours, " sixes=", sixes, " lowest scoring suit=", best)
-	quit()
+	quit(int(total == 0 or wrong == 0 or fours + sixes > 0))

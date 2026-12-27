@@ -15,6 +15,7 @@ func run() -> void:
 	await process_frame
 	var radius := view.ball.mesh.get_aabb().size.x * 0.5
 	print("ball mesh radius ", radius)
+	var failed := false
 	for hand: float in [1.0, -1.0]:
 		view.set_hand(hand)
 		var cases := 0
@@ -46,5 +47,6 @@ func run() -> void:
 						if gap > maximum:
 							maximum = gap
 							worst = "%s %s %s" % [shot, ball, local]
+		failed = failed or cases == 0 or gaps > 0
 		print("hand=", hand, " targets=", cases, " gaps_over_1mm=", gaps, " largest_m=", maximum, " worst=", worst)
-	quit()
+	quit(int(failed))

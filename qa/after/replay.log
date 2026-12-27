@@ -1,0 +1,7 @@
+["block", 0, 0.0] timing=2 live=bat_block replay=bat_block
+["block", 1, -70.0] timing=-68 live=bat_block replay=bat_block
+["block", 2, 70.0] timing=72 live=bat_block replay=bat_block
+["cover_drive", 0, 0.0] timing=9 live=bat_perfect replay=bat_perfect
+["cover_drive", 1, -70.0] timing=-61 live=bat_good replay=bat_good
+["cover_drive", 2, 70.0] timing=79 live=bat_good replay=bat_good
+replays=6 mismatches=0

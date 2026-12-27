@@ -245,7 +245,7 @@ func word(g: OverPlay, r: Dictionary, at: Vector3) -> void:
 		BallRule.Contact.BLOCKED: key = "blocked"
 		BallRule.Contact.EDGE: key = "edge_" + r.edge if r.get("edge", "") != "" else side
 		BallRule.Contact.LEFT: key = "left_well" if g._ball.get("bouncer", false) or r.out == BallRule.Out.NO and absf(float(g._ball["line"])) > 0.55 else "left"
-	if r.stroke > BallRule.Stroke.BLOCK and r.suit < 0.45 and r.contact < BallRule.Contact.EDGE:
+	if r.stroke > BallRule.Stroke.BLOCK and r.suit < BallRule.WRONG_BELOW and r.contact < BallRule.Contact.EDGE:
 		key = "wrong_side_timed" if key == "perfect" else "wrong_side"          # the time was right, the way was not
 	var p := g.cam.unproject_position(at)
 	_word = {"text": Words.say(key), "at": Vector2(clampf(p.x, 90.0, size.x - 90.0), p.y), "t": clampf(r.t / (142.0 * maxf(r.window, 0.2)), -1.0, 1.0),
@@ -844,17 +844,12 @@ func _draw_over() -> void:
 		var goal := Vector2(48, top + 48)
 		var p: Vector2 = _fly.from.lerp(goal, e) + Vector2(0, -36.0 * sin(u * PI))
 		_text("+%d" % _fly.n, p, int(lerpf(44.0, 30.0, e)), Ui.GOLD if _fly.n >= 4 else Color("#7DF0DC"))
-	if _hint_a > 0.01:
-		var hf := Ui.font()
-		var hp := Ui.fit(hf, _hint, size.x - 64.0, 20)
-		var hw := hf.get_string_size(_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hp).x
-		var hy := size.y - 97.0
-		_over.draw_style_box(Ui.box(Color(Ui.DEEP, 0.80 * _hint_a), 14), Rect2((size.x - hw) * 0.5 - 18.0, hy, hw + 36.0, 42.0))
-		_over.draw_string(hf, Vector2((size.x - hw) * 0.5, hy + 28.0), _hint, HORIZONTAL_ALIGNMENT_LEFT, -1, hp, Color(Color.WHITE, _hint_a))
-		if game == null or (not game.aid or not game.state in [OverPlay.State.FLIGHT, OverPlay.State.AFTER]):
+	if game != null and game.waits and not game.paused:
+		_draw_hint(_action_hint(), 1.0, true)
+	elif _hint_a > 0.01 and not (game != null and game.opening and game._swing):
+		_draw_hint(_hint, _hint_a, false)
+		if game == null or not game.aid or game.state not in [OverPlay.State.FLIGHT, OverPlay.State.AFTER]:
 			_draw_thumb(thumb_place(), _hint_a)
-	if game != null and game.waits:
-		_text(Words.say("now"), Vector2(size.x * 0.5, size.y * 0.30), int(54.0 + 6.0 * sin(Time.get_ticks_msec() * 0.012)), GOLD, 0.8)
 	if _say != "" and _say_t < 2.2:
 		_bubble(_say, clampf(_say_t / 0.12, 0.0, 1.0) * clampf((2.2 - _say_t) / 0.25, 0.0, 1.0))
 	if _gain_t < 1.3:
@@ -862,6 +857,27 @@ func _draw_over() -> void:
 		_text(Words.say("drill_points") % _gain if game.drill.get("kind", "") != "placing" else "+%d" % _gain, Vector2(size.x * 0.5, size.y * 0.36 - 40.0 * u), 44, Color(Ui.GOLD if _gain > 0 else CHALK, clampf((1.0 - u) * 4.0, 0.0, 1.0)))
 	if not _summary.is_empty():
 		_draw_summary()
+
+
+## Keep the player's eyes on the same instruction when the first ball stops.
+func _action_hint() -> String:
+	match game.thumb.mode:
+		Thumb.Mode.EASY: return Words.say("tap_now")
+		Thumb.Mode.HOLD:
+			return Words.say("release_now" if game.thumb.down and game.thumb.size >= 12.0 else "aim_now")
+	return Words.say("flick_now")
+
+
+func _draw_hint(text: String, alpha: float, ready: bool) -> void:
+	var font := Ui.font()
+	var px := Ui.fit(font, text, size.x - 64.0, 20)
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var y := _air.position.y - 54.0 if _air.visible else size.y - 97.0
+	var x := (size.x - width) * 0.5
+	var bg := GOLD if ready else Color(Ui.DEEP, 0.80 * alpha)
+	var ink := Ui.DEEP if ready else Color(Color.WHITE, alpha)
+	_over.draw_style_box(Ui.box(bg, 14), Rect2(x - 18.0, y, width + 36.0, 42.0))
+	_over.draw_string(font, Vector2(x, y + 28.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, ink)
 
 
 ## Where this ball likes to go, drawn on the ground, and a ring that closes on the ball. When it is gold: now!
@@ -882,6 +898,8 @@ func _draw_help() -> void:
 	else:
 		show *= clampf(1.0 + (left + 0.16) / 0.10, 0.0, 1.0)
 	show *= clampf((float(g._ball["flight"]) - 0.06 - t) / 0.05, 0.0, 1.0)            # the bat is in front of it now
+	if g.waits:
+		show = 1.0
 	if show <= 0.0:
 		return
 	_over.draw_arc(at, 17.0, 0, TAU, 36, Color(DARK, 0.4 * show), 5.0, true)
@@ -917,7 +935,7 @@ const LIE := Vector2(1.0, 0.86)
 
 ## The middle of the ring for the thumb.
 func thumb_place() -> Vector2:
-	return Vector2(size.x * 0.5, size.y - 165.0)
+	return Vector2(size.x * 0.5, size.y - (196.0 if _air.visible else 165.0))
 
 
 ## How many units of this page one dp of the thumb is. The ring is as large as the flick must be for a hit in the air.

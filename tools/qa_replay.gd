@@ -1,6 +1,6 @@
 extends "res://tools/pictures.gd"
 ## Compare the actual sound events and timing during a live ball and its first replay.
-## Run in a fresh XDG_DATA_HOME with --headless --fixed-fps 60.
+## Run in a fresh XDG_DATA_HOME with --headless --fixed-fps 60 -s tools/qa_replay.gd -- what=each.
 
 class Recorder extends Sounds:
 	var current := ""

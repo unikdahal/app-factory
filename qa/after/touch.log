@@ -1,0 +1,12 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+dp=1.0 move=[] event=/start started=true start_ms=2.5 size=80.0
+dp=1.0 move=[5.0] event=/start started=true start_ms=2.5 size=80.0
+dp=1.0 move=[40.0] event=start/up started=true start_ms=2.5 size=80.0
+dp=2.75 move=[] event=/start started=true start_ms=2.5 size=80.0
+dp=2.75 move=[5.0] event=/start started=true start_ms=2.5 size=80.0
+dp=2.75 move=[40.0] event=start/up started=true start_ms=2.5 size=80.0
+dp=4.0 move=[] event=/start started=true start_ms=2.5 size=80.0
+dp=4.0 move=[5.0] event=/start started=true start_ms=2.5 size=80.0
+dp=4.0 move=[40.0] event=start/up started=true start_ms=2.5 size=80.0
+cancel after 50 dp up: { "stroke": 3, "angle": 0.0, "size": 50.0 }

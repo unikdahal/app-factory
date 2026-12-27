@@ -13,6 +13,7 @@ var _a: Clip
 var _b: Clip
 var _k := 0.0
 var _by := Vector3()                     # from the ball of the library to this one
+var _reach := Vector3.ZERO             # fine correction at contact, in batting space
 var _gap := PackedFloat32Array()         # what he was doing when it began
 var _gap_from := 0.0
 var _gap_time := 0.1
@@ -37,6 +38,16 @@ func aim(name_: String, ball: Vector3, missed := false) -> bool:
 	_b = MoveLibrary.shot(name_, found, i + 1)
 	_k = clampf((ball.z - LINES[i]) / (LINES[i + 1] - LINES[i]), 0.0, 1.0)
 	_by = ball - _a.ball.lerp(_b.ball, _k)
+	# The recorded target is sometimes a few millimetres off the actual face.
+	# Measure against the blended blade, since a blend also changes its angle.
+	# Leave misses alone. Clip.pose derives both grips from the corrected bat.
+	_reach = Vector3.ZERO
+	if not missed:
+		var pose := Clip.pose(Clip.between(_a.at(0.0), _b.at(0.0), _k))
+		var frame := Solid.frame(pose.bat_at + _by, pose.bat_down, pose.bat_face)
+		var local := frame.affine_inverse() * ball
+		var delta := local - local.clamp(Solid.LOW, Solid.HIGH)
+		_reach = frame.basis * (delta - delta.limit_length(BallRule.BALL_R))
 	_key = "%s/%d/%s" % [name_, found, missed]
 	return true
 
@@ -89,7 +100,7 @@ func _row(s: float) -> PackedFloat32Array:
 	# The body goes most of the way to the ball and stays there, the bat does the rest and only around the hit.
 	var body := Vector3(_by.x * 0.55, _by.y * 0.22, _by.z * 0.85) * smoothstep(-0.30, -0.02, u)
 	var w := exp(-pow(u / (0.13 if u < 0.0 else 0.17), 2.0))
-	var bat := body + (_by - body) * w
+	var bat := body + (_by + _reach - body) * w
 	var feet := body * Vector3(1, 0, 1)
 	for c in 3:
 		r[c] += body[c]

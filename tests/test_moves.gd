@@ -64,3 +64,21 @@ func test_bodies_are_there() -> void:
 	for i in MoveLibrary.DIVE.size():
 		t.ok(MoveLibrary.body("dive/%d" % i) != null, "dive %d" % i)
 	t.ok(MoveLibrary.body("throw") != null, "throw")
+
+
+func test_contact_uses_the_blade_and_preserves_misses() -> void:
+	for shot: String in Shots.ALL:
+		for h in Swing.HEIGHTS.size():
+			if MoveLibrary.shot(shot, h, 1) == null:
+				continue
+			for line: float in Swing.LINES:
+				var ball := Vector3(0, Swing.HEIGHTS[h], line)
+				ball.x = Swing.meets(shot, ball)
+				var sw := Swing.new()
+				t.ok(sw.aim(shot, ball), shot)
+				var p := sw.at(0.0)
+				var frame := Solid.frame(p.bat_at, p.bat_down, p.bat_face)
+				var local := frame.affine_inverse() * ball
+				t.ok(local.distance_to(local.clamp(Solid.LOW, Solid.HIGH)) <= BallRule.BALL_R + 0.0001, shot)
+				sw.aim(shot, ball, true)
+				t.same(sw._reach, Vector3.ZERO, "no correction on a miss")
