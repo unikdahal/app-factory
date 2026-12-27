@@ -160,6 +160,7 @@ func _take_places() -> void:
 
 
 func start_over(seed_value: int) -> void:
+	hud.leave_summary()
 	field = Career.field_of(plan) if not plan.is_empty() and not opening else BallRule.FIELD_STREET.duplicate(true)
 	field = field.slice(0, view.fielders.size())
 	wides = 0
@@ -179,6 +180,7 @@ func start_over(seed_value: int) -> void:
 	_replay = -1.0
 	_seed = seed_value
 	results.clear()
+	practice_balls.clear()
 	_told.clear()
 	view.life.broken = false
 	heat = 0.0
@@ -207,6 +209,8 @@ var bat_way := 1.0
 var bat_door := false
 
 var drill := {}                           # {"kind", "balls", "points"}
+# Snapshots belong to this practice over only. Never save them with a career.
+var practice_balls: Array[Dictionary] = []
 var wish := {}                            # {"kind", "length"}, -1 is any
 var _tins: Array[float] = []              # where they stand, in degrees
 const TIN_FAR := 13.0
@@ -218,6 +222,16 @@ func start_drill(kind: String) -> void:
 	if kind == "placing":
 		_tins.append_array([-30.0, 9.0, 48.0])
 	view.show_tins(_tins, TIN_FAR)
+
+
+func repeat_delivery(index: int) -> bool:
+	if state != State.DONE or not plan.is_empty() or opening or not drill.is_empty():
+		return false
+	if index < 0 or index >= practice_balls.size() or index >= results.size():
+		return false
+	drill = {"kind": "repeat", "points": 0, "balls": 3, "delivery": practice_balls[index]}
+	start_over(_seed)
+	return true
 
 
 func end_drill() -> void:
@@ -386,7 +400,12 @@ func next_ball(first := false) -> void:
 		g.soft *= 1.08
 		g.soft_big *= 1.08
 	_ground = g
-	if opening:
+	if plan.is_empty() and not opening and drill.get("kind", "") == "repeat":
+		# Reuse the actual trajectory, including spin, bounce and pace.
+		# Fresh copies keep the three attempts independent.
+		_ground = drill.delivery.ground.duplicate(true)
+		_ball = drill.delivery.ball.duplicate(true)
+	elif opening:
 		g.flight_ms = 1450.0
 		g.ease = 1.9
 		_ball = BallRule.make(g, BallRule.Kind.STRAIGHT, BallRule.Length.FULL, 0.35, false, Dice.mix(_seed, n))
@@ -529,7 +548,8 @@ func _t(now: float) -> float:
 
 ## The time and place of a finger, in pixels of the screen.
 func touch(kind: int, at_ms: float, p: Vector2) -> void:
-	if paused or (kind == 0 and hud.is_button(p * hud.size.x / maxf(1.0, DisplayServer.window_get_size().x))):
+	var screen := p * hud.size.x / maxf(1.0, DisplayServer.window_get_size().x)
+	if paused or (kind == 0 and hud.is_button(screen)):
 		return
 	if state == State.CUT:
 		return
@@ -562,7 +582,9 @@ func touch(kind: int, at_ms: float, p: Vector2) -> void:
 	if kind == 0:
 		if state == State.DONE and (not plan.is_empty() or (opening and told)):
 			return
-		if state == State.DONE and _since() > 0.7 and hud.wants_back(p):
+		if state == State.DONE and _since() > 0.7 and hud.review_tap(screen):
+			return
+		if state == State.DONE and _since() > 0.7 and hud.wants_back(screen):
 			hud.leave_drill.emit()
 			return
 		if state == State.DONE and _since() > 0.7:
@@ -1603,7 +1625,12 @@ func _finish_ball() -> void:
 	results.append({"leg": r.get("leg", false), "runs": r.runs, "out": r.out, "contact": r.contact, "four": r.four, "six": r.six, "shot": r.get("shot", ""),
 		"angle": snappedf(float(r.angle) * view.hand, 0.1), "far": snappedf(Vector2(_path[n - 1].x, _path[n - 1].z).length() if n > 0 else 0.0, 0.1),
 		"t": snappedf(r.t, 0.1), "suit": snappedf(float(r.get("suit", 1.0)), 0.01)})
-	if not drill.is_empty():
+	if plan.is_empty() and not opening and (drill.is_empty() or drill.kind == "repeat"):
+		# Retain the actual timing tolerance on this ball, including ease and shot type.
+		results[-1].window = r.get("window", 1.0)
+	if plan.is_empty() and not opening and drill.is_empty():
+		practice_balls.append({"ball": _ball.duplicate(true), "ground": _ground.duplicate(true)})
+	if not drill.is_empty() and drill.kind != "repeat":
 		_score()
 	if r.four or r.six:
 		_hits.append(float(r.angle))

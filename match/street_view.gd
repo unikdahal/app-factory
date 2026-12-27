@@ -611,7 +611,7 @@ func _turn_grip(q: Pose, side: int, target: Vector3, weight: float) -> void:
 	var reach := (batter.upper + batter.fore) * 0.98
 	var cosine := (wrist.length_squared() + shoulder.length_squared() - reach * reach) / (2.0 * wrist.length() * shoulder.length())
 	var angle := wrist.angle_to(shoulder) - acos(clampf(cosine, -1.0, 1.0))
-	_pivot(q, target, Basis(axis.normalized(), clampf(angle, 0.0, 0.65) * weight))
+	_pivot(q, target, Basis(axis.normalized(), clampf(angle, 0.0, 0.80) * weight))
 
 
 func _pivot(q: Pose, target: Vector3, turn: Basis) -> void:
@@ -635,6 +635,9 @@ func _present(q: Pose, carry := 1.0, target := Vector3.ZERO) -> void:
 	batter.on_bat = true
 	batter.apply_now(q)
 	if _keep_apart(batter, q, carry, target * Vector3(hand, 1, 1)):
+		if carry < 1.0:
+			# Resolve the elbows against the final grip, after clearance.
+			batter.ease_arms(q)
 		batter.apply_now(q)
 	batter.on_bat = false
 	var y := -q.bat_down.normalized()
@@ -997,7 +1000,22 @@ func _keep_apart(r: Rig, p: Pose, carry := 1.0, target := Vector3.ZERO) -> bool:
 			if axis.length() < 0.08:
 				break
 			var angle := minf(room, float(d[0]) / axis.length())
-			_pivot(p, target, Basis(axis.normalized(), angle))
+			# A clearance turn that takes the handle beyond arm's reach
+			# would leave a hand behind. Keep both wrists on the handle.
+			var left_from := r.shoulder(p, 1.0)
+			var right_from := r.shoulder(p, -1.0)
+			var reach := (r.upper + r.fore) * 0.997
+			var turn := Basis(axis.normalized(), angle)
+			while angle > 0.001:
+				var left_hand := target + turn * (p.hand_l - target)
+				var right_hand := target + turn * (p.hand_r - target)
+				if left_from.distance_to(left_hand) <= reach and right_from.distance_to(right_hand) <= reach:
+					break
+				angle *= 0.5
+				turn = Basis(axis.normalized(), angle)
+			if angle <= 0.001:
+				break
+			_pivot(p, target, turn)
 			turned = true
 			room -= angle
 			if room < 0.001:

@@ -95,7 +95,7 @@ func _ready() -> void:
 	_layer.add_child(sheet)
 	hud.skip_lesson.connect(_lesson_done)
 	hud.leave_drill.connect(func() -> void: through(func() -> void:
-		var train: bool = not over.drill.is_empty()
+		var train: bool = not over.drill.is_empty() and over.drill.kind != "repeat"
 		leave_pitch()
 		if train:
 			home._side_train = 0
@@ -747,6 +747,10 @@ func _end_of_over() -> void:
 		_take_player()
 		through(_go_home.bind("train"))
 		return
+	if over.drill.get("kind", "") == "repeat":
+		# A rehearsal has no leaderboard, best-score or reward effects.
+		hud.summary({"title": Words.say("runs_one" if n == 1 else "runs") % n, "line": Words.say("review_attempts"), "review": true, "button": Words.say("new_over"), "back": Words.say("tab_home")})
+		return
 	if over.drill.get("kind", "") == "shot":
 		# Back to the page of the shots, where he left it.
 		over.end_drill()
@@ -782,10 +786,12 @@ func _end_of_over() -> void:
 		line = Words.say("short_of") % (over.best - n)
 	Store.put("overs", over.over_no)
 	over.fit.settle(22.0)
-	hud.summary({"title": Words.say("runs_one" if n == 1 else "runs") % n, "line": line, "button": Words.say("play_again"), "back": Words.say("tab_home")})
+	hud.summary({"review": true, "title": Words.say("runs_one" if n == 1 else "runs") % n, "line": line, "button": Words.say("play_again"), "back": Words.say("tab_home")})
 
 
 func _next_over() -> void:
+	if over.drill.get("kind", "") == "repeat":
+		over.end_drill()
 	if over.opening:
 		over.opening = false
 	elif not over.drill.is_empty():

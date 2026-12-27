@@ -77,3 +77,18 @@ The regular full sweeps had 129 right-handed and 170 left-handed warnings in 62,
 The simulated win rates for match one and match two stayed at 89% and 88% for the first-time profile. See [before](before/matches.log) and [after](after/matches.log) for all 12 matches and six profiles, 600 attempts each. Match five fell from 72% to 64% for this profile. These are rule simulations and cannot measure enjoyment.
 
 One possible spacing issue for the writer is “Yes. Well. ...Yes.” in e9, line 2369 of content/street.json. The story file is untouched.
+
+## Practice a ball from the last over
+
+Finish a regular six-ball practice over. Tap any delivery on the new scorecard to see the shot, outcome, direction and timing. The field diagram marks boundaries on the ring and scales the other shots relative to the longest hit in the over. A miss or leave has no line. The marker and coloured bands use the same timing window as the strike.
+
+Choose **Try this ball 3 times**. The game reuses that delivery and its ground settings, calculates the result from each fresh input and then offers a new over. The three attempts do not award drill points or replace a best score. The snapshots stay in memory for practice only. See the [selection](after/practice-review.png) and [three tries](after/three-tries.png).
+
+The end-to-end check plays six deliveries, selects the second and checks all three new trajectories against the saved delivery before each strike. It also checks the best score and return to a fresh over. Use a fresh game data folder.
+
+```sh
+godot --headless --fixed-fps 60 --path . -s tools/qa_review.gd -- what=each hand=-1
+godot --headless --fixed-fps 60 --path . -s tools/qa_review.gd -- what=each hand=1 mode=2
+```
+
+The dropped-frame test on 0c21bbb found that a pivot could take the bat beyond the reach of the lower hand. Each proposed clearance angle now has to keep both wrists in reach. The 150-input local hitch run after this change measured a maximum gap of 40 mm. Different runs generate different deliveries. The previous impact CSV files describe the original timing sweep. A second sweep with ball_clock=1 exposed a 12.07 mm late back-foot punch gap on 0c21bbb, so the overall contact issue remains under review.

@@ -159,3 +159,43 @@ func test_practice_buttons_share_one_selection() -> void:
 		for k in names.size():
 			t.same(buttons[k].text, ("✓ " if k == i else "") + names[k])
 	group.free()
+
+
+func test_practice_review_targets_and_misses() -> void:
+	var review := preload("res://match/over_review.gd").new()
+	var hit := {"contact": BallRule.Contact.GOOD, "far": 12.0}
+	var miss := {"contact": BallRule.Contact.MISSED, "far": 99.0}
+	review.begin([hit, hit, miss, hit, hit, hit], true)
+	t.same(review.longest, 12.0, "a missed ball has no shot line")
+	t.same(review.selected, 5)
+	for width: float in [320.0, 360.0, 432.0, 540.0]:
+		for i in 6:
+			var box := review.cell(width, i)
+			t.ok(box.size.x >= 44.0 and box.size.y >= 44.0, "finger-sized target")
+			t.ok(review.choose(box.get_center(), width), "every delivery is selectable")
+			t.same(review.selected, i)
+		t.ok(not review.choose(review.retry_button(width).get_center(), width), "retry has its own target")
+		t.ok(review.retry_button(width).end.y < review.height() - 80, "clear of home and next over")
+	review.begin([hit, miss, hit], false)
+	t.same(review.selected, 2)
+	t.ok(not review.can_repeat, "no nested retries")
+
+
+func test_match_cannot_repeat_practice_balls() -> void:
+	var g := OverPlay.new()
+	g.state = OverPlay.State.DONE
+	g.practice_balls.append({"ball": {}, "ground": {}})
+	g.results.append({})
+	g.plan = {"balls": 6}
+	t.ok(not g.repeat_delivery(0), "career balls count once")
+	g.plan = {}
+	g.opening = true
+	t.ok(not g.repeat_delivery(0), "opening has its own retry")
+	g.opening = false
+	g.drill = {"kind": "power"}
+	t.ok(not g.repeat_delivery(0), "points cannot be farmed by selecting a delivery")
+	g.drill = {}
+	t.ok(not g.repeat_delivery(-1) and not g.repeat_delivery(1), "invalid delivery indices")
+	g.state = OverPlay.State.FLIGHT
+	t.ok(not g.repeat_delivery(0), "an over in play cannot restart")
+	g.free()

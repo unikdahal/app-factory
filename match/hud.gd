@@ -26,6 +26,7 @@ var _word := {}
 var _big := {}
 var _hint := ""
 var _hint_a := 0.0
+var review := preload("res://match/over_review.gd").new()
 var _summary := {}
 var _summary_t := 0.0
 var _say := ""
@@ -153,7 +154,7 @@ func show_skip(on: bool) -> void:
 
 
 func show_easy(on: bool) -> void:
-	_air.visible = on
+	_air.visible = on and _summary.is_empty()
 
 
 ## True when a finger there belongs to a button and not to the bat.
@@ -216,11 +217,9 @@ func done_balls() -> int:
 
 ## Early on the left, late on the right, and how much.
 func _timing_bar(y: Vector2, t: float, a: float, ms := 0) -> void:
-	_over.draw_line(y + Vector2(-42, 0), y + Vector2(42, 0), Color(DARK, 0.6 * a), 7.0, true)
-	_over.draw_line(y + Vector2(-40, 0), y + Vector2(40, 0), Color(CHALK, 0.8 * a), 2.6, true)
-	_over.draw_line(y + Vector2(0, -6), y + Vector2(0, 6), Color(CHALK, a), 2.6, true)
-	_over.draw_circle(y + Vector2(t * 40.0, 0), 6.5, Color(DARK, 0.8 * a))
-	_over.draw_circle(y + Vector2(t * 40.0, 0), 5.0, Color(GOLD, a))
+	# The same timing bands as on the practice card. The white marker
+	# is the player's input, with early on the left and late on the right.
+	review.meter(_over, y, 100.0, t, game.tune, a)
 	if ms != 0:
 		var f := Ui.font(true)
 		var text: String = Words.say("ms_early" if ms < 0 else "ms_late") % absi(ms)
@@ -250,8 +249,8 @@ func word(g: OverPlay, r: Dictionary, at: Vector3) -> void:
 	if r.stroke > BallRule.Stroke.BLOCK and r.suit < BallRule.WRONG_BELOW and r.contact < BallRule.Contact.EDGE:
 		key = "wrong_side_timed" if key == "perfect" else "wrong_side"          # the time was right, the way was not
 	var p := g.cam.unproject_position(at)
-	_word = {"text": Words.say(key), "at": Vector2(clampf(p.x, 90.0, size.x - 90.0), p.y), "t": clampf(r.t / (142.0 * maxf(r.window, 0.2)), -1.0, 1.0),
-		"age": -0.05 if g.calm else 0.0, "burst": 1.0 if key == "perfect" else (0.6 if r.contact == BallRule.Contact.GOOD else 0.0), "seen": p, "bar": r.stroke > BallRule.Stroke.BLOCK, "colour": GOLD if key == "perfect" else Looks.CHALK}
+	_word = {"text": Words.say(key), "at": Vector2(clampf(p.x, 90.0, size.x - 90.0), p.y), "t": clampf(r.t / (g.tune.edge * maxf(r.window, 0.001)), -1.0, 1.0),
+		"ms": roundi(r.t) if absi(roundi(r.t)) >= 5 and r.contact != BallRule.Contact.PERFECT else 0, "age": -0.05 if g.calm else 0.0, "burst": 1.0 if key == "perfect" else (0.6 if r.contact == BallRule.Contact.GOOD else 0.0), "seen": p, "bar": r.stroke > BallRule.Stroke.BLOCK, "colour": GOLD if key == "perfect" else Looks.CHALK}
 
 
 func too_late(g: OverPlay, at: Vector3) -> void:
@@ -557,13 +556,33 @@ func say(text: String) -> void:
 ## d: {title, line, button}
 func summary(d: Dictionary) -> void:
 	_summary = d
+	_air.visible = false
+	if d.get("review", false) and game != null and not game.results.is_empty():
+		review.begin(game.results, game.practice_balls.size() == game.results.size())
+	else:
+		_summary.erase("review")
 	_summary_t = 0.0
 	_big = {}
 
 
+# Keep touches on the map or a ball from starting a new over.
+func review_tap(p: Vector2) -> bool:
+	if not _summary.get("review", false):
+		return false
+	var local := p - Vector2(0, size.y - review.height())
+	if review.choose(local, size.x):
+		game.sounds.play("tap", -9.0)
+		return true
+	if review.can_repeat and review.retry_button(size.x).has_point(local):
+		game.repeat_delivery(review.selected)
+		return true
+	var by := review.height() - 80.0
+	return not Rect2(16, by - 4, size.x - 32, 74).has_point(local)
+
+
 ## A tap on the smaller button: away from here.
 func wants_back(p: Vector2) -> bool:
-	return _summary.has("back") and Rect2(20, size.y - _summary_tall() + 110 + _tip_tall(), _back_wide(), 66).grow(4).has_point(p)
+	return _summary.has("back") and Rect2(20, size.y - _summary_tall() + _button_y(), _back_wide(), 66).grow(4).has_point(p)
 
 
 func _back_wide() -> float:
@@ -575,12 +594,18 @@ func _tip_tall() -> float:
 	return 0.0 if t == "" else Ui.font().get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, size.x - 48, 17).y + 6.0
 
 
+func _button_y() -> float:
+	return review.height() - 80.0 if _summary.get("review", false) else 110.0 + _tip_tall()
+
+
 func _summary_tall() -> float:
-	return 226.0 + _tip_tall()
+	return review.height() if _summary.get("review", false) else 226.0 + _tip_tall()
 
 
 func leave_summary() -> void:
 	_summary = {}
+	if game != null and is_instance_valid(_air):
+		show_easy(game.thumb.mode == Thumb.Mode.EASY)
 
 
 func _process(real_dt: float) -> void:
@@ -598,6 +623,8 @@ func _process(real_dt: float) -> void:
 	_hint_t += dt
 	_say_t += dt
 	_summary_t += dt
+	if _summary.get("review", false):
+		review.age += dt
 	_beat_t += dt * (1.0 if game == null or game.state != OverPlay.State.FLIGHT else 6.0)         # nobody talks over a ball that is in the air
 	_shot_t += dt
 	_again_t += dt
@@ -666,6 +693,8 @@ func _draw_board() -> void:
 		line = Words.say("drill_points") % int(game.drill.points)
 		if game.drill.kind == "shot":
 			head = Words.say("shot_" + game.drill.shot)
+			line = Words.say("drill_of") % [mini(game.results.size() + 1, 3), 3]
+		if game.drill.kind == "repeat":
 			line = Words.say("drill_of") % [mini(game.results.size() + 1, 3), 3]
 		if game.drill.kind == "lesson":
 			line = Words.say("lesson_of") % [mini(int(game.drill.step) + 1, 4), 4]
@@ -1155,11 +1184,14 @@ func _draw_summary() -> void:
 	var y := lerpf(size.y, size.y - h, k)
 	_over.draw_style_box(Ui.panel(Color(Ui.PANEL, 0.97), 28), Rect2(0, y, size.x, h + 40))
 	var f := Ui.font(true)
-	_over.draw_string(f, Vector2(24, y + 50), _summary.title, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(f, _summary.title, size.x - 48, 34), Color.WHITE)
-	_over.draw_string(Ui.font(), Vector2(24, y + 80), _summary.line, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(Ui.font(), _summary.line, size.x - 48, 18), Ui.SOFT)
-	if _tip_tall() > 0.0:
-		_over.draw_multiline_string(Ui.font(), Vector2(24, y + 108), _summary.tip, HORIZONTAL_ALIGNMENT_LEFT, size.x - 48, 17, -1, Ui.GOLD)
-	var by := y + 110 + _tip_tall()
+	if _summary.get("review", false):
+		review.draw(_over, size.x, y, _summary, game.calm, game.tune)
+	else:
+		_over.draw_string(f, Vector2(24, y + 50), _summary.title, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(f, _summary.title, size.x - 48, 34), Color.WHITE)
+		_over.draw_string(Ui.font(), Vector2(24, y + 80), _summary.line, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(Ui.font(), _summary.line, size.x - 48, 18), Ui.SOFT)
+		if _tip_tall() > 0.0:
+			_over.draw_multiline_string(Ui.font(), Vector2(24, y + 108), _summary.tip, HORIZONTAL_ALIGNMENT_LEFT, size.x - 48, 17, -1, Ui.GOLD)
+	var by := y + _button_y()
 	var from := 20.0
 	if _summary.has("back"):
 		var bw := _back_wide()
