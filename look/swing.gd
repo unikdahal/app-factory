@@ -70,14 +70,14 @@ func off() -> float:
 
 
 ## He comes from this pose, `s` seconds from the ball (negative), and has `time` to be in the movement.
-## A body is heavier than a bat: `body` is how long hips, chest and feet may take for it, also beyond the hit. The arms make up for the rest.
+## The bat must be ready by contact. Keep the weight transfer slower so the feet stay under the hips.
 func come_from(was: PackedFloat32Array, s: float, time: float, body := 0.0) -> void:
 	_gap = PackedFloat32Array()
 	var to := _row(s)
 	for i in to.size():
 		_gap.append(angle_difference(to[i], was[i]) if i == 4 or i == 7 else was[i] - to[i])
 	_gap_from = s
-	_gap_time = maxf(time, 0.02)
+	_gap_time = maxf(minf(time, -s), 0.02) if s < 0.0 else maxf(time, 0.02)
 	_gap_body = maxf(body, _gap_time)
 
 

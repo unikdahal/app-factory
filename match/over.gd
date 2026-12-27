@@ -2036,7 +2036,8 @@ func _show_batter(t: float) -> void:
 		if s > (0.62 if calm_shot else 0.80):
 			_lets_go(s)
 		else:
-			view.pose_solved(p)
+			var contact: bool = _decided and _result.contact != BallRule.Contact.MISSED
+			view.pose_solved(p, smoothstep(0.0, 0.060, absf(s)) if contact else 1.0, _shot_args[0])
 		return
 	# He let it go, or it went past him: he looks round and stands up. When it hits the sticks, he knows it at once.
 	var left_it: bool = _decided and _result.contact == BallRule.Contact.LEFT and _result.out == BallRule.Out.NO

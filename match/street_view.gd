@@ -572,7 +572,7 @@ func pose_batter(p: Pose, soft := true, fix := Vector3.ZERO) -> void:
 
 ## A finished pose: hands, elbows and bat are already worked out. Only the feet stand on this ground, and what a hand lacks to the
 ## handle comes from the body.
-func pose_solved(q: Pose) -> void:
+func pose_solved(q: Pose, carry := 1.0, target := Vector3.ZERO) -> void:
 	batter.careful = true
 	batter.plant(q, hand)
 	batter.stand(q)
@@ -583,19 +583,45 @@ func pose_solved(q: Pose) -> void:
 			var e := _short(batter, q, side)
 			if e != Vector3():
 				q.hips = was + (q.hips + e * Vector3(1.0, 0.6, 1.0) - was).limit_length(0.085)
+	# A late stroke can find the feet and hips still turning. Let the
+	# wrists change the angle of the bat around the impact point instead
+	# of pulling the entire blade away from the ball.
+	if carry < 1.0:
+		for side in 2:
+			if _short(batter, q, side) != Vector3.ZERO:
+				_turn_grip(q, side, target, 1.0 - carry)
+		# A final small lean accommodates the second hand after rotation.
+		var extra := _short(batter, q, 0) + _short(batter, q, 1)
+		q.hips += extra.limit_length(0.035) * (1.0 - carry)
 	for side in 2:
 		var e := _short(batter, q, side)
 		if e != Vector3():
 			q.bat_at -= e
 			q.hand_l -= e
 			q.hand_r -= e
-	_present(q)
+	_present(q, carry)
+
+
+func _turn_grip(q: Pose, side: int, target: Vector3, weight: float) -> void:
+	var shoulder := batter.shoulder(q, 1.0 if side == 0 else -1.0) - target
+	var wrist := (q.hand_l if side == 0 else q.hand_r) - target
+	var axis := wrist.cross(shoulder)
+	if axis.length_squared() < 0.000001:
+		return
+	var reach := (batter.upper + batter.fore) * 0.98
+	var cosine := (wrist.length_squared() + shoulder.length_squared() - reach * reach) / (2.0 * wrist.length() * shoulder.length())
+	var angle := wrist.angle_to(shoulder) - acos(clampf(cosine, -1.0, 1.0))
+	var turn := Basis(axis.normalized(), clampf(angle, 0.0, 0.65) * weight)
+	for key: String in ["hand_l", "hand_r", "bat_at"]:
+		q.set(key, target + turn * ((q.get(key) as Vector3) - target))
+	for key: String in ["bat_down", "bat_face", "point_l", "point_r", "grip_l", "grip_r"]:
+		q.set(key, turn * (q.get(key) as Vector3))
 
 
 var batter_solved: Pose                   # what one sees, as for a right-hander
 
 
-func _present(q: Pose) -> void:
+func _present(q: Pose, carry := 1.0) -> void:
 	batter_solved = q
 	if hand < 0.0:
 		q = q.mirrored()
@@ -605,7 +631,7 @@ func _present(q: Pose) -> void:
 	batter_shown = q
 	batter.on_bat = true
 	batter.apply_now(q)
-	if _keep_apart(batter, q):
+	if _keep_apart(batter, q, carry):
 		batter.apply_now(q)
 	batter.on_bat = false
 	var y := -q.bat_down.normalized()
@@ -941,7 +967,7 @@ var _leg_side := "foot_l"
 
 ## Movements are made so that the bat never goes through him. Between two of them, and with a ball no movement was made for, it could still
 ## happen: then the blade goes round him, softly, and comes back softly. True if the pose has changed.
-func _keep_apart(r: Rig, p: Pose) -> bool:
+func _keep_apart(r: Rig, p: Pose, carry := 1.0) -> bool:
 	var now := Clock.ms()
 	var dt := (now - _apart_ms) / 1000.0
 	_apart_ms = now
@@ -950,7 +976,9 @@ func _keep_apart(r: Rig, p: Pose) -> bool:
 	var quick := 3.0 if new_ else maxf(6.0, 0.45 * tip.distance_to(_tip_was) / maxf(dt, 0.004))      # a bat that flies may also turn aside fast
 	_tip_was = tip
 	var balls := Solid.body(r)
-	var was := Vector3() if new_ else _apart * exp(-dt * 6.0)
+	# Clear residual clearance from the backlift as the blade reaches
+	# the ball. A current collision is still resolved in full.
+	var was := Vector3() if new_ else _apart * exp(-dt * 6.0) * carry
 	var far := 0.55
 	var at := p.bat_at
 	var sum := was

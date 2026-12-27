@@ -82,3 +82,21 @@ func test_contact_uses_the_blade_and_preserves_misses() -> void:
 				t.ok(local.distance_to(local.clamp(Solid.LOW, Solid.HIGH)) <= BallRule.BALL_R + 0.0001, shot)
 				sw.aim(shot, ball, true)
 				t.same(sw._reach, Vector3.ZERO, "no correction on a miss")
+
+
+func test_late_change_reaches_the_contact_pose() -> void:
+	# A back-foot punch can start with the body still set for another stroke.
+	var target := Vector3(0.060473, 1.156176, 0.24)
+	var swing := Swing.new()
+	t.ok(swing.aim("back_punch", target), "back punch")
+	var intended := swing.at(0.0)
+	var other := Swing.new()
+	t.ok(other.aim("pull", target), "pull")
+	var ready := other.at(-0.205)
+	swing.come_from(Clip.row(ready), -0.041, 0.05, 0.24)
+	var start := swing.at(-0.041)
+	t.near(start.bat_at.distance_to(ready.bat_at), 0.0, 0.0001)
+	var hit := swing.at(0.0)
+	t.near(hit.bat_at.distance_to(intended.bat_at), 0.0, 0.0001)
+	t.near(hit.hand_l.distance_to(intended.hand_l), 0.0, 0.0001)
+	t.near(hit.hand_r.distance_to(intended.hand_r), 0.0, 0.0001)

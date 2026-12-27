@@ -49,3 +49,14 @@ The practice feedback fixture freezes play and supplies the same timing message 
 godot --path . --fixed-fps 60 --audio-driver Dummy --resolution 360x800 -s tools/qa_feedback.gd -- what=each out=out/feedback
 SCREEN=360x800 tools/pic.sh what=scene kind=0 line=intro,e2_won out=out/intro
 ```
+
+## Live impact
+
+The static contact probe misses gaps that open while moving into the shot. The live probe records the closest sample within 40 ms either side of the expected impact. It checks the rendered transforms, including squash, of the ball and blade in the first replay angle and live play. A positive distance above 1 mm shows a gap. Zero or negative distance alone cannot prove perfect contact. Misses and leaves do not count as hits. The baseline for this probe and the late back-foot punch pictures is `a149555`.
+
+```sh
+godot --headless --fixed-fps 60 --path . -s tools/qa_impact.gd -- what=each hand=1
+godot --headless --fixed-fps 60 --path . -s tools/qa_impact.gd -- what=each hand=-1
+```
+
+The probe uses the same three variations per shot as the movement test. Each row gives the input offset and the scored timing separately. A new data directory per hand keeps prior saves out of the comparison.
