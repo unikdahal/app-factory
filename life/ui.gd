@@ -110,12 +110,20 @@ static func button(text: String, strong := false) -> Button:
 	return b
 
 
-## Two or three answers side by side. The chosen one is dark and has a tick, so it does not depend on colour.
-static func choice(names: Array, chosen: int, on_pick: Callable) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+## Mark the selected option with a tick as well as colour.
+static func choice(names: Array, chosen: int, on_pick: Callable) -> VBoxContainer:
+	# Five buttons exceed the available width on a portrait phone. Keep a
+	# single selection across rows, with the same touch targets on each.
+	var group := VBoxContainer.new()
+	group.add_theme_constant_override("separation", 8)
+	var row: HBoxContainer
+	var columns := 3 if names.size() > 4 else 4
 	var all: Array[Button] = []
 	for i in names.size():
+		if i % columns == 0:
+			row = HBoxContainer.new()
+			row.add_theme_constant_override("separation", 8)
+			group.add_child(row)
 		var b := button(names[i])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -136,7 +144,7 @@ static func choice(names: Array, chosen: int, on_pick: Callable) -> HBoxContaine
 		all[i].pressed.connect(func() -> void:
 			paint.call(i)
 			on_pick.call(i))
-	return row
+	return group
 
 
 # ---------------------------------------------------------------- the pages of the career: night blue, gold, real faces

@@ -124,3 +124,38 @@ func test_every_text_exists() -> void:
 			t.ok(one.strip_edges().split(" ", false).size() <= 14, "%s: a sentence is too long" % key)
 		var wide := key.ends_with("_what") or key.ends_with("_line") or key.begins_with("advice_") or key.begins_with("star_rule")
 		t.ok(text.split(" ", false).size() <= (32 if wide else 14), "%s is too long" % key)
+
+
+func test_coaching_stops_when_batting_ends() -> void:
+	var h := Hud.new()
+	var g := OverPlay.new()
+	h.game = g
+	h.hint("Flick")
+	g.state = OverPlay.State.FLIGHT
+	t.ok(h._hint_on(), "help before the shot")
+	g._swing = true
+	t.ok(not h._hint_on(), "no second instruction after a flick")
+	g._swing = false
+	for state: int in [OverPlay.State.AFTER, OverPlay.State.CUT, OverPlay.State.REPLAY, OverPlay.State.DONE]:
+		g.state = state as OverPlay.State
+		t.ok(not h._hint_on(), "even a left ball ends the lesson for this delivery")
+	g.state = OverPlay.State.WAIT
+	t.ok(h._hint_on(), "help can return for the next ball")
+	h.free()
+	g.free()
+
+
+func test_practice_buttons_share_one_selection() -> void:
+	var names := ["Any", "Straight", "In", "Away", "Slow"]
+	var selected := []
+	var group := Ui.choice(names, 0, func(i: int) -> void: selected.append(i))
+	var buttons := []
+	for row in group.get_children():
+		buttons.append_array(row.get_children())
+	t.same(buttons.size(), names.size())
+	for i in [4, 1, 2, 3, 0]:
+		buttons[i].pressed.emit()
+		t.same(selected.back(), i)
+		for k in names.size():
+			t.same(buttons[k].text, ("✓ " if k == i else "") + names[k])
+	group.free()

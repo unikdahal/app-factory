@@ -1365,7 +1365,10 @@ func scene(_o: OverPlay) -> void:
 			if main.story._wait_choice:
 				var l: Dictionary = main.story._lines[main.story._at]
 				main.story._choose(l.options[mini(int(a.kind), l.options.size() - 1)])
-			else:
+			elif not main.story._ended:
+				# A tap during the establishing shot ends its pause. Leaving
+				# the timer running can advance a second time during a choice.
+				main.story._quiet = 0.0
 				main.story._next()
 
 

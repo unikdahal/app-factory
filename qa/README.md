@@ -38,3 +38,14 @@ SCREEN=360x800 tools/pic.sh what=first mode=2 out=out/easy
 ```
 
 The test captures and measurements come from this project. No external art or recordings were added. The QA directory stays out of the game import.
+
+## Follow-up checks
+
+The late pick-up change in `b3a5fec` left 125 right-handed and 174 left-handed warnings in 62,583 frames per hand. Neither run had a severe finding. The separate late pick-up probe measures the first 150 ms after contact. It does not cover the transition into running.
+
+The practice feedback fixture freezes play and supplies the same timing message at the same relative location on each display. It tests layout only. The Android emulator screenshots that prompted these checks came from [the QA run](https://github.com/unikdahal/app-factory/actions/runs/52107515636). Use a fresh game data directory for each capture.
+
+```sh
+godot --path . --fixed-fps 60 --audio-driver Dummy --resolution 360x800 -s tools/qa_feedback.gd -- what=each out=out/feedback
+SCREEN=360x800 tools/pic.sh what=scene kind=0 line=intro,e2_won out=out/intro
+```

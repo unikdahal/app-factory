@@ -184,13 +184,15 @@ var _hint_t := 0.0
 
 
 ## A hint is read once. After that it is in the way, and in a replay it has no business at all.
+func _can_coach() -> bool:
+	return game == null or (not game._swing and game.state in [OverPlay.State.WAIT, OverPlay.State.RUN_UP, OverPlay.State.FLIGHT])
+
+
 func _hint_on() -> bool:
-	if _hint == "" or not _summary.is_empty() or _again != "":
+	if not _can_coach() or _hint == "" or not _summary.is_empty() or _again != "":
 		return false
 	if game == null or game.state == OverPlay.State.WAIT and _hint_t < 3.0:
 		return true
-	if game.state == OverPlay.State.REPLAY:
-		return false
 	return _hint_t < 3.0 or game.waits or game.drill.get("kind", "") in ["lesson", "shot"] and game.state in [OverPlay.State.WAIT, OverPlay.State.RUN_UP] or game.opening
 
 
@@ -820,9 +822,13 @@ func _draw_over() -> void:
 		var late: float = _word.age - 0.22
 		var a: float = clampf(late / 0.08, 0.0, 1.0) * clampf((WORD - late) / 0.3, 0.0, 1.0)
 		var at: Vector2 = _word.at + Vector2(-112.0 if _word.at.x > size.x * 0.5 else 112.0, -64.0 - 10.0 * (1.0 - exp(-maxf(late, 0.0) * 6.0)))
-		at = Vector2(clampf(at.x, 84.0, size.x - 84.0), maxf(at.y, top + WALL + 40))
 		if a > 0.0:
-			_text(_word.text, at, 24, Color(_word.colour, a), 0.92)
+			var font := Ui.font(true)
+			var px := Ui.fit(font, _word.text, size.x - 28.0, 24)
+			var width := font.get_string_size(_word.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+			var margin := minf(size.x * 0.5, maxf(84.0, width * 0.5 + 14.0))
+			at = Vector2(clampf(at.x, margin, size.x - margin), maxf(at.y, top + WALL + 40))
+			_text(_word.text, at, px, Color(_word.colour, a), 0.92)
 			if _word.bar:
 				_timing_bar(at + Vector2(0, 20), _word.t, a, _word.get("ms", 0))
 	if not _big.is_empty():
@@ -844,9 +850,9 @@ func _draw_over() -> void:
 		var goal := Vector2(48, top + 48)
 		var p: Vector2 = _fly.from.lerp(goal, e) + Vector2(0, -36.0 * sin(u * PI))
 		_text("+%d" % _fly.n, p, int(lerpf(44.0, 30.0, e)), Ui.GOLD if _fly.n >= 4 else Color("#7DF0DC"))
-	if game != null and game.waits and not game.paused:
+	if game != null and game.waits and not game.paused and _can_coach():
 		_draw_hint(_action_hint(), 1.0, true)
-	elif _hint_a > 0.01 and not (game != null and game.opening and game._swing):
+	elif _hint_a > 0.01 and _can_coach():
 		_draw_hint(_hint, _hint_a, false)
 		if game == null or not game.aid or game.state not in [OverPlay.State.FLIGHT, OverPlay.State.AFTER]:
 			_draw_thumb(thumb_place(), _hint_a)

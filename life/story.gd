@@ -463,25 +463,38 @@ func _remembers(does: Dictionary) -> void:
 			return
 
 
-## A small line with a face at the top, for a moment.
+var _notice: PanelContainer
+
+## The most recent introduction or choice, above the speaker.
 func _tell(text: String, who: String) -> void:
+	if is_instance_valid(_notice):
+		_notice.hide()
+		_notice.queue_free()
 	var row := PanelContainer.new()
+	_notice = row
 	row.add_theme_stylebox_override("panel", Ui.box(Color(Ui.DEEP, 0.86), 22, Vector4(8, 5, 18, 5)))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
 	h.add_child(Ui.face(who, 34.0, Ui.GOLD))
 	var l := Ui.label(text, 17, true, Color.WHITE)
-	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Give the label its available width before the first container sort.
+	# Otherwise its initial minimum can be a whole line per letter.
+	l.size.x = maxf(size.x - 28 - 26 - 34 - 10, 1.0)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	h.add_child(l)
 	row.add_child(h)
 	row.mouse_filter = MOUSE_FILTER_IGNORE
+	row.minimum_size_changed.connect(func() -> void: row.offset_bottom = row.offset_top + row.get_combined_minimum_size().y)
+	row.anchor_right = 1.0
+	row.offset_left = 14
+	row.offset_right = -14
 	add_child(row)
-	row.position = Vector2(14, Ui.top_notch(self) + 84)
+	row.position.y = Ui.top_notch(self) + 84
 	row.modulate.a = 0.0
-	var t := create_tween()
+	var t := row.create_tween()
 	t.tween_property(row, "modulate:a", 1.0, 0.2)
-	t.tween_interval(2.0)
+	t.tween_interval(clampf(text.length() / 17.0, 2.0, 5.0))
 	t.tween_property(row, "modulate:a", 0.0, 0.3)
 	t.tween_callback(row.queue_free)
 
