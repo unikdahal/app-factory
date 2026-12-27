@@ -72,19 +72,31 @@ func feed(kind: int, at: float, p: Vector2) -> String:
 					return "start"
 			_trail.append([at, p])
 			return ""
-		1, 3:
+		3:
+			# Cancellation coordinates may be unrelated to the last real sample.
 			if not down:
 				return ""
+			down = false
+			_trail.clear()
+			return "up"
+		1:
+			if not down:
+				return ""
+			# A short flick can cross the threshold only on the final sample.
+			# Use the same interpolation and drift limit as an ordinary move.
+			if mode == Mode.FLICK and not started and feed(2, at, p) == "start":
+				down = false
+				return "start"
 			down = false
 			pos = p
 			if mode == Mode.HOLD:
 				_aim(down_pos, p)
 				start_at = at
-				return "let_go" if kind == 1 else "up"
+				return "let_go"
 			if started:
 				_grow(p)
 				return "up"
-			if kind == 1 and mode == Mode.FLICK and at - down_at < TAP_MS and down_pos.distance_to(p) / dp < START_DP:
+			if mode == Mode.FLICK and at - down_at < TAP_MS and down_pos.distance_to(p) / dp < START_DP:
 				start_at = at
 				return "tap"
 			return "up"

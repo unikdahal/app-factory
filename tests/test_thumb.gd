@@ -58,3 +58,31 @@ func test_hold_and_let_go() -> void:
 	t.same(h.feed(1, 700.0, Vector2(380, 820)), "let_go", "let go")
 	t.near(h.angle, 45.0, 0.5, "aim")
 	t.near(h.start_at, 700.0, 0.01, "the moment is the letting go")
+
+
+func test_release_is_a_motion_sample() -> void:
+	for scale: float in [1.0, 2.75, 4.0]:
+		for intermediate in [false, true]:
+			var h := Thumb.new()
+			h.dp = scale
+			h.feed(0, 0.0, Vector2.ZERO)
+			if intermediate:
+				h.feed(2, 1.25, Vector2.UP * 5.0 * scale)
+			t.same(h.feed(1, 20.0, Vector2.UP * 80.0 * scale), "start")
+			t.ok(h.started and not h.down, "one completed flick")
+			t.near(h.start_at, 2.5, 0.01)
+			t.same(h.stroke().stroke, BallRule.Stroke.NORMAL)
+			t.near(h.size, 80.0, 0.01)
+
+
+func test_cancel_cannot_redirect_or_create_a_shot() -> void:
+	for mode: int in [Thumb.Mode.FLICK, Thumb.Mode.HOLD, Thumb.Mode.EASY]:
+		var h := Thumb.new()
+		h.mode = mode
+		h.feed(0, 0.0, Vector2.ZERO)
+		h.feed(2, 10.0, Vector2.UP * 50.0)
+		var before := h.stroke()
+		t.same(h.feed(3, 20.0, Vector2.RIGHT * 200.0), "up")
+		t.same(h.stroke(), before)
+		t.ok(not h.down, "cancel releases pointer")
+		t.same(h.feed(1, 21.0, Vector2.ZERO), "")
