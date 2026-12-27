@@ -1,0 +1,15 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+e1 { 4: { "i": 5, "n": 5, "shot": "upper_cut", "angle": 130, "stroke": 4, "error_ms": 0, "suit": 0.42713223677098, "runs": 4 }, 6: { "i": 9, "n": 0, "shot": "inside_out", "angle": 60, "stroke": 4, "error_ms": -45, "suit": 0.59853250881048, "runs": 6 } }
+e2 { 4: { "i": 28, "n": 4, "shot": "hook", "angle": -90, "stroke": 4, "error_ms": 0, "suit": 0.46930440602934, "runs": 4 }, 6: { "i": 13, "n": 1, "shot": "inside_out", "angle": 30, "stroke": 4, "error_ms": 0, "suit": 0.63900615887586, "runs": 6 } }
+e3 { 4: { "i": 28, "n": 13, "shot": "slash", "angle": 80, "stroke": 4, "error_ms": 0, "suit": 0.50973800368083, "runs": 4 } }
+e4 { 4: { "i": 28, "n": 13, "shot": "slash", "angle": 80, "stroke": 4, "error_ms": 0, "suit": 0.50185781822243, "runs": 4 }, 6: { "i": 16, "n": 1, "shot": "lofted_on", "angle": -30, "stroke": 4, "error_ms": 0, "suit": 0.65276225044231, "runs": 6 } }
+e5 { 4: { "i": 13, "n": 13, "shot": "upper_cut", "angle": 120, "stroke": 4, "error_ms": 0, "suit": 0.50055313476691, "runs": 4 }, 6: { "i": 13, "n": 13, "shot": "lofted_straight", "angle": 30, "stroke": 4, "error_ms": 0, "suit": 0.64216719913935, "runs": 6 } }
+e6 { 4: { "i": 13, "n": 13, "shot": "upper_cut", "angle": 120, "stroke": 4, "error_ms": 0, "suit": 0.48393980722067, "runs": 4 }, 6: { "i": 13, "n": 13, "shot": "upper_cut", "angle": 110, "stroke": 4, "error_ms": 0, "suit": 0.62844382340379, "runs": 6 } }
+e7 { 4: { "i": 13, "n": 13, "shot": "upper_cut", "angle": 120, "stroke": 4, "error_ms": 0, "suit": 0.46669518118263, "runs": 4 }, 6: { "i": 13, "n": 13, "shot": "upper_cut", "angle": 110, "stroke": 4, "error_ms": 0, "suit": 0.61401831095077, "runs": 6 } }
+e8 { 4: { "i": 26, "n": 8, "shot": "pull", "angle": -50, "stroke": 4, "error_ms": 0, "suit": 0.56321267407414, "runs": 4 }, 6: { "i": 13, "n": 13, "shot": "hook", "angle": -130, "stroke": 4, "error_ms": 0, "suit": 0.67532225037773, "runs": 6 } }
+e9 { 4: { "i": 9, "n": 9, "shot": "slash", "angle": 80, "stroke": 4, "error_ms": 0, "suit": 0.55043105536338, "runs": 4 }, 6: { "i": 13, "n": 13, "shot": "hook", "angle": -130, "stroke": 4, "error_ms": 0, "suit": 0.66151465563442, "runs": 6 } }
+e10 { 4: { "i": 13, "n": 13, "shot": "upper_cut", "angle": 120, "stroke": 4, "error_ms": 0, "suit": 0.4207775500899, "runs": 4 }, 6: { "i": 13, "n": 13, "shot": "upper_cut", "angle": 110, "stroke": 4, "error_ms": 0, "suit": 0.57463706975545, "runs": 6 } }
+e11 { 4: { "i": 13, "n": 13, "shot": "late_cut", "angle": 110, "stroke": 3, "error_ms": 0, "suit": 0.55745797930322, "runs": 4 }, 6: { "i": 13, "n": 13, "shot": "hook", "angle": -130, "stroke": 4, "error_ms": 0, "suit": 0.63928375231798, "runs": 6 } }
+e12 { 4: { "i": 13, "n": 13, "shot": "upper_cut", "angle": 110, "stroke": 4, "error_ms": 0, "suit": 0.53940750723763, "runs": 4 }, 6: { "i": 13, "n": 13, "shot": "lofted_straight", "angle": 40, "stroke": 4, "error_ms": 0, "suit": 0.70664827775649, "runs": 6 } }
+samples=89856 shots=23 wrong=65328 fours=722 sixes=117 lowest scoring suit=0.4207775500899

@@ -1,0 +1,5 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+ball mesh radius 0.05200000107288
+hand=1.0 targets=612 gaps_over_1mm=24 largest_m=0.00938725471497 worst=helicopter (0.403082, 0.16, 0.32) (0.012244, -0.734814, 0.076387)
+hand=-1.0 targets=612 gaps_over_1mm=24 largest_m=0.00938725471497 worst=helicopter (0.403082, 0.16, 0.32) (-0.012244, -0.734814, 0.076387)
