@@ -175,3 +175,15 @@ func test_misdirected_hits_stay_inside_the_street() -> void:
 					var r := BallRule.play(b, _touch(b, delay, angle, BallRule.Stroke.BIG), P, g, Career.field_of(m))
 					if r.suit < BallRule.WRONG_BELOW:
 						t.ok(not r.four and not r.six and r.rope_at < 0.0, "%s %d %d %d" % [m.id, i, angle, delay])
+
+
+func test_replay_explains_a_missed_scoop() -> void:
+	var game := OverPlay.new()
+	game._result = {"shot": "scoop", "contact": BallRule.Contact.MISSED, "stroke": BallRule.Stroke.BIG,
+		"out": BallRule.Out.NO, "suit": 0.0, "t": -4.0}
+	t.same(game._film_name(), Words.say("missed"))
+	t.same(game._film_line(), Words.say("why_scoop"))
+	game._result.suit = 0.9
+	game._result.t = -210.0
+	t.same(game._film_line(), Words.say("ms_early") % 210)
+	game.free()

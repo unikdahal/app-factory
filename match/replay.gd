@@ -215,8 +215,20 @@ func _stand(c: Dictionary) -> void:
 		_look = mid
 	_look = _look.lerp(mid, 0.08)
 	var far := lerpf(c.far[0], c.far[1], k)
-	g._cam_pos = Vector3(_look.x, 0, _look.z) + Vector3(sin(a) * g.view.hand, 0, -cos(a)) * far + Vector3(0, lerpf(c.high[0], c.high[1], k), 0)
-	g._cam_look = _look
+	var axis := Vector3(sin(a) * g.view.hand, 0, -cos(a))
+	var focus := _look
+	if c.kind == "hit" and not missed:
+		# A square shot reaches beyond the portrait frame. Reserve room on
+		# the contact side during the approach, without chasing the ball.
+		var side := axis.cross(Vector3.UP)
+		var offset := g._hit_from - _look
+		var slope := tan(deg_to_rad(float(c.fov) * 0.5)) * g.hud.size.x / maxf(g.hud.size.y, 1.0)
+		var margin := (far - offset.dot(axis)) * slope - absf(offset.dot(side))
+		var extra := maxf(0.0, 0.29 - margin) * smoothstep(-0.42, -0.08, s)
+		focus += side * signf(offset.dot(side)) * extra * 0.35
+		far += extra * 0.65 / maxf(0.06, slope)
+	g._cam_pos = Vector3(focus.x, 0, focus.z) + axis * far + Vector3(0, lerpf(c.high[0], c.high[1], k), 0)
+	g._cam_look = focus
 	g._cam_fov = c.fov
 	g._aim_camera()
 

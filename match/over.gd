@@ -128,6 +128,17 @@ func _ready() -> void:
 	_take_places()
 	set_hand(1.0)
 	_bat_pose = Moves.stance()
+	if OS.has_feature("android"):
+		# A software rasterizer may stall before the first timing sample.
+		# Set the 3D budget before warm-up. Leave the 2D controls at native size.
+		var device := RenderingServer.get_video_adapter_name().to_lower()
+		var software := "swiftshader" in device or "llvmpipe" in device or "softpipe" in device
+		var saved := int(Store.fetch("light", -1))
+		if software or saved > 0:
+			lighter(3 if software else saved, true)
+			if software:
+				get_viewport().scaling_3d_scale = 0.50
+			print("CC: initial 3D scale ", get_viewport().scaling_3d_scale)
 	view.warm_up()
 
 
@@ -931,9 +942,14 @@ func _keep_smooth(dt: float) -> void:
 		print("CC: lighter picture ", step_down)
 
 
-func lighter(level: int) -> void:
+func lighter(level: int, initial := false) -> void:
 	step_down = clampi(level, 0, 3)
-	_resize([1.0, 1.0, 0.8, 0.66][step_down])
+	var scale_3d: float = [1.0, 1.0, 0.8, 0.66][step_down]
+	if initial:
+		# No completed frame exists yet for the transition cover.
+		get_viewport().scaling_3d_scale = scale_3d
+	else:
+		_resize(scale_3d)
 	if step_down >= 2:
 		for w in view.watchers:
 			w.visible = false
@@ -1666,6 +1682,8 @@ func _after_cut() -> void:
 func _film_name() -> String:
 	if _result.out != BallRule.Out.NO:
 		return Words.say({BallRule.Out.BOWLED: "out_bowled", BallRule.Out.CAUGHT: "out_caught", BallRule.Out.LEG: "out_leg"}.get(int(_result.out), "missed"))
+	if _result.contact == BallRule.Contact.MISSED:
+		return Words.say("missed")
 	return Words.say("shot_" + _result.shot)
 
 
@@ -1674,10 +1692,12 @@ func _film_line() -> String:
 	if _first_four:
 		return Words.say("why_four")
 	var ms := roundi(float(_result.get("t", 0.0)))
-	if _result.out != BallRule.Out.NO:
+	if _result.out != BallRule.Out.NO or _result.contact == BallRule.Contact.MISSED:
 		if _result.contact == BallRule.Contact.LEFT:
 			return Words.say("why_left")
 		if _result.stroke > BallRule.Stroke.BLOCK and float(_result.get("suit", 1.0)) < BallRule.WRONG_BELOW:
+			if _result.get("shot", "") == "scoop" and _result.contact == BallRule.Contact.MISSED:
+				return Words.say("why_scoop")
 			return Words.say("why_side")
 		if ms == 0:
 			return Words.say("ms_perfect")

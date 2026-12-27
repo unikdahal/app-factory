@@ -34,6 +34,12 @@ grep -E "godot|Godot|AndroidRuntime|PhoneBridge" out/walk/log.txt | tail -40
 played=$(grep -c "CC: ball " out/walk/log.txt)
 [[ $played -ge 9 ]] || { echo "::error title=Walk::only $played balls were played, 9 are needed"; exit 1; }
 grep -c "stroke [1-4]" out/walk/log.txt | grep -qv '^0$' || { echo "::error title=Walk::no ball was hit"; exit 1; }
+# A later launch can hide a hang in the first session. Check both launches.
+if grep -Fq "ANR in $app" out/walk/log.txt; then
+  grep -F -A2 "ANR in $app" out/walk/log.txt
+  echo "::error title=Walk::Android reported an unresponsive game"
+  exit 1
+fi
 if ! adb shell pidof $app > /dev/null; then echo "::error title=Walk::the app is not running any more"; exit 1; fi
 if grep -E "FATAL EXCEPTION|SCRIPT ERROR|Fatal signal|linking failed|compilation failed" out/walk/log.txt; then
   echo "::error title=Walk::$(grep -m4 -E 'FATAL EXCEPTION|SCRIPT ERROR|Fatal signal|linking failed|compilation failed' -A4 out/walk/log.txt | head -c 800 | tr '\n' ' ')"; exit 1
