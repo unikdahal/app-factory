@@ -162,3 +162,16 @@ func test_every_shot_has_its_ball() -> void:
 	for name_: String in Shots.ALL:
 		for s in 5:
 			t.ok(not Shots.ball_for(name_, g, s).is_empty(), name_)
+
+
+func test_misdirected_hits_stay_inside_the_street() -> void:
+	for m: Dictionary in Career.matches():
+		var g := Career.ground_of(m)
+		for i in [5, 9, 13, 28]:
+			var n: int = i % int(m.balls)
+			var b := BallRule.bowl(g, g.level, Career.bowls(m, n).kinds, Dice.mix(i, n), Career.asks(m, i, n, [], 0))
+			for angle in [-120, -50, 30, 60, 80, 110, 130]:
+				for delay in [-45, 0, 45]:
+					var r := BallRule.play(b, _touch(b, delay, angle, BallRule.Stroke.BIG), P, g, Career.field_of(m))
+					if r.suit < BallRule.WRONG_BELOW:
+						t.ok(not r.four and not r.six and r.rope_at < 0.0, "%s %d %d %d" % [m.id, i, angle, delay])

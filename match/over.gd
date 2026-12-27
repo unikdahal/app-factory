@@ -1135,20 +1135,20 @@ func _bat_meets_ball(t: float) -> void:
 	_last_perfect = c == BallRule.Contact.PERFECT
 	match c:
 		BallRule.Contact.PERFECT:
-			sounds.play("bat_perfect", 1.0, bat_tone)
+			sounds.impact(c, 1.0, bat_tone)
 			if bat_door:
 				sounds.play("hinge", -3.0, 1.5)
 			_kick = 1.0
 			_buzz(2)
 			_freeze(70.0, t)
 		BallRule.Contact.GOOD:
-			sounds.play("bat_good", -2.0, (0.94 + 0.10 * _result.quality) * bat_tone)
+			sounds.impact(c, -2.0, (0.94 + 0.10 * _result.quality) * bat_tone)
 			_buzz(0)
 			_freeze(30.0, t)
 		BallRule.Contact.EDGE:
-			sounds.play("bat_edge", -3.0)
+			sounds.impact(c, -3.0)
 		BallRule.Contact.BLOCKED:
-			sounds.play("bat_block", -4.0, bat_tone)
+			sounds.impact(c, -4.0, bat_tone)
 	hud.word(self, _result, _hit_from)
 	view.batter.face(5 if c != BallRule.Contact.EDGE else 3)
 
@@ -1677,8 +1677,10 @@ func _film_line() -> String:
 	if _result.out != BallRule.Out.NO:
 		if _result.contact == BallRule.Contact.LEFT:
 			return Words.say("why_left")
-		if float(_result.get("suit", 1.0)) < 0.45:
+		if _result.stroke > BallRule.Stroke.BLOCK and float(_result.get("suit", 1.0)) < BallRule.WRONG_BELOW:
 			return Words.say("why_side")
+		if ms == 0:
+			return Words.say("ms_perfect")
 		return Words.say("ms_early" if ms < 0 else "ms_late") % absi(ms)
 	var n := _path.size()
 	var far := Vector2(_path[n - 1].x, _path[n - 1].z).length() if n > 0 else 0.0

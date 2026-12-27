@@ -366,6 +366,11 @@ static func strike(b: Dictionary, touch: Dictionary, player: Dictionary, ground:
 		r.rise = minf(35.0 + 5.0 * (1.0 - q) * d.bell() + 20.0 * maxf(wrong, thin), 68.0)
 	if r.contact == Contact.EDGE:
 		_edge(b, r, t, w, touch.angle, tune, d)
+	# A shot in the wrong direction loses energy. Apply this after
+	# edge deflection, which sets a new launch speed. The path, fielders and
+	# replay all see the same slower ball, including on the short street.
+	if suit < WRONG_BELOW:
+		r.speed = minf(r.speed, 11.0 + 2.0 * suit)
 	if r.contact == Contact.EDGE and r.edge in ["outside", "top"] and d.chance(float(ground.get("hands", 1.0)) * (0.10 + 0.07 * minf(1.0, level + (0.5 if stroke == Stroke.BIG else 0.0)))):
 		r.out = Out.CAUGHT_BEHIND
 	return r

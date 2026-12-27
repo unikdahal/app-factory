@@ -141,6 +141,15 @@ func play_at(name: String, at: Vector3, db := 0.0, pitch := 1.0) -> void:
 	_start(name, db + LEVEL[name] - clampf(20.0 * log(maxf(p.length(), 4.0) / 4.0) / log(10.0) * 0.45, 0.0, 9.0), pitch, side)
 
 
+## Replays slow down the original kind of impact, including a defensive block.
+func impact(contact: int, db: float, pitch := 1.0) -> void:
+	match contact:
+		BallRule.Contact.PERFECT: play("bat_perfect", db, pitch)
+		BallRule.Contact.GOOD: play("bat_good", db, pitch)
+		BallRule.Contact.EDGE: play("bat_edge", db, pitch)
+		BallRule.Contact.BLOCKED: play("bat_block", db, pitch)
+
+
 func play(name: String, db := 0.0, pitch := 1.0) -> void:
 	if not on:
 		return

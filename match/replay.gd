@@ -123,7 +123,7 @@ func step(dt: float) -> bool:
 		g.sounds.play("air", -7.0, 0.55)
 	g.view.squash = maxf(0.0, 1.0 - absf(s) / 0.006) if c.kind == "hit" and not missed else 0.0
 	if s >= 0.0 and c.kind == "hit" and not missed and g._once("again"):
-		g.sounds.play("bat_perfect" if g._result.contact < BallRule.Contact.EDGE else "bat_edge", -1.0, 0.72)
+		g.sounds.impact(g._result.contact, -1.0, 0.72)
 		g._kick = 0.6
 	if c.kind == "ball":
 		_fly(dt)
