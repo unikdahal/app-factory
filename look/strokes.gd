@@ -109,6 +109,7 @@ static func shape(shot: String, r: PackedFloat32Array, t: float) -> void:
 			r[7] -= 0.17 * load
 			r[24] += 0.22 * brace
 			r[31] += 0.052 * load
+			r[32] += 0.078 * load
 			_heel(r, 0.055 * lift)
 			grip = Vector3(0, -0.078, -0.04)
 			line = Vector3(0.54, 0.61, -0.58)
@@ -229,6 +230,8 @@ static func shape(shot: String, r: PackedFloat32Array, t: float) -> void:
 			r[1] -= 0.059 * load
 			r[34] += 0.18 * load
 			r[31] += 0.07 * load
+			if shot == "lofted_straight" or shot == "lofted_on":
+				r[32] += 0.09 * load
 			r[6] -= 0.12 * lift
 			_heel(r, 0.053 * lift)
 			if shot == "lofted_straight":
