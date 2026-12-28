@@ -79,6 +79,15 @@ func delivery(o: OverPlay, i: int) -> void:
 			if e[1] not in ["dropped", "gathered", "caught"] or k != roundi(float(e[0]) / Clock.step):
 				continue
 			checks += 1
+			if o._who(e[2]) == o.view.keeper:
+				# Returning to the runners looks up the pitch while the
+				# lens is still following the keeper to the side.
+				o._cam_pos = Vector3(-0.24 * o.view.hand, 3.63, 6.79)
+				o._cam_look = Vector3(-0.60 * o.view.hand, 0.53, -3.10)
+				o._aim_camera()
+				if not o.view.keeper.visible:
+					print("HIDDEN keeper ", i, " ", e, " hand ", o.view.hand)
+					failed = true
 			var gap := o._hands_of(e[2]).distance_to(p)
 			worst = maxf(worst, gap)
 			if o._who(e[2]) == null or gap > 0.015:

@@ -2970,7 +2970,13 @@ func _follow(ball: Vector3, s: float, dt: float) -> void:
 		_glide(home[0] + Vector3(0, 0.25, 0.35) * smoothstep(0.0, HOLD_ON_HIM, s), home[1].lerp(ball, 0.04), home[2] + 2.0 * smoothstep(0.0, HOLD_ON_HIM, s), 0.5, 0.5, dt)
 		return
 	var a := deg_to_rad(_result.angle * view.hand)
-	var chance := _parry_time >= 0.0 and s < _parry_time + 0.52
+	# A keeper can spill the ball behind the crease. Hold this angle
+	# until the pickup so the return to the runners never crosses him.
+	var keeper_spill := _parry_time >= 0.0 and _who(_parry_who) == view.keeper
+	var hold_until := _parry_time + 0.52
+	if keeper_spill:
+		hold_until = maxf(hold_until, float(_result.gather_at) + 0.10)
+	var chance := _parry_time >= 0.0 and s < hold_until
 	var in_field: bool = not chance and _result.gather_at >= 0.0 and _result.out in [BallRule.Out.NO, BallRule.Out.RUN_OUT]
 	var soft := lerpf(0.75, 0.34, smoothstep(0.0, 0.7, s))
 	# Wide of the pitch the picture is too narrow for both: the ball and the man who gets it. When a run is called, the two who run.
@@ -3014,6 +3020,8 @@ func _follow(ball: Vector3, s: float, dt: float) -> void:
 	if (chance or _result.out == BallRule.Out.CAUGHT) and _path.size() > 1 and s > (_parry_time if chance else _result.gather_at) - 1.8:
 		# Will he get there? The eye runs along behind the ball, down to the height of a man.
 		var place := (_parry_point if chance else _path[-1]) * Vector3(1, 0, 1)
+		if keeper_spill and s > _parry_time:
+			place = place.lerp(_path[-1] * Vector3(1, 0, 1), smoothstep(_parry_time, maxf(_parry_time + 0.01, _result.gather_at), s))
 		var out_ := place.normalized()
 		var side_ := Vector3(-out_.z, 0, out_.x) * signf(a if a != 0.0 else 1.0)
 		var room := maxf(minf(6.4, place.length() * 0.6), place.length() - 19.0)
@@ -3021,7 +3029,9 @@ func _follow(ball: Vector3, s: float, dt: float) -> void:
 		# As near as it can be with the ball and the man both in the picture.
 		var man := place + Vector3(0, 1.04, 0)
 		var wide := rad_to_deg((ball - eye).angle_to(man - eye))
-		_glide(eye, ball.lerp(man, 0.55), clampf(wide * 1.25 + 14.0, 24.0, 58.0), clampf(place.length() * 0.056, 0.85, 1.45), 0.36, dt)
+		# Leave room for the whole body as he stands up over a spill.
+		var full_body := rad_to_deg(2.0 * atan(1.34 / maxf(room, 0.5)))
+		_glide(eye, ball.lerp(man, 0.55), clampf(maxf(full_body, wide * 1.25 + 14.0), 24.0, 58.0), clampf(place.length() * 0.056, 0.85, 1.45), 0.36, dt)
 		return
 	var runs_after := _who(_nearest()) if _result.four else _who(_result.fielder) if _result.gather_at >= 0.0 else null
 	if runs_after != null and not _result.six:
@@ -3091,7 +3101,10 @@ func _aim_camera() -> void:
 	# Whoever crouches behind the stumps stands where the eye usually is. So he is only there when it looks back at him.
 	var back := _cam_look.z > _cam_pos.z + 0.3 and _cam_pos.z < 3.0
 	var keeping: bool = state in [State.AFTER, State.REPLAY] and _result.get("gather_at", -1.0) >= 0.0 and _who(_result.fielder) == view.keeper
-	view.keeper.visible = back or (keeping and _cam_pos.distance_to(view.keeper.position) > 2.0 and _cam_look.z > 0)
+	# The lens turns independently of the target when tracking a loose
+	# ball. The target can be past the stumps while he is still on screen.
+	var clear := _cam_pos.distance_to(view.keeper.position + Vector3.UP) > 1.60
+	view.keeper.visible = back or (keeping and clear)
 	if back and not keeping and not (state == State.AFTER and _heard.has("behind")):
 		view.keeper.position = StreetView.KEEPER_AT
 		StreetView.turn_to(view.keeper, -StreetView.KEEPER_AT)
