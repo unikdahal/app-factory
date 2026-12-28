@@ -2184,7 +2184,7 @@ const BOWS := {
 	"straight_drive": [Vector3(0.7, 0, 0.7), Vector3(0.7, 0, 0.7)],
 	"cover_drive": [Vector3(0.7, 0, 0.7), Vector3(1, 0, 0)],
 	"square_drive": [Vector3(0.7, 0, 0.7), Vector3(0.7, 0, 0.7)],
-	"pull": [Vector3(0.7, 0, 0.7), Vector3(1, 0, 0)],
+	"pull": [Vector3(0, 1, 0), Vector3(1, 0, 0)],
 	"lofted_straight": [Vector3(0, 0, 1), Vector3(0.7, 0, 0.7)],
 	"lofted_on": [Vector3(0.7, 0, 0.7), Vector3(0, 0, 1)],
 	"inside_out": [Vector3(0.7, 0, 0.7), Vector3(1, 0, 0)],

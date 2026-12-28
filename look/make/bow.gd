@@ -19,26 +19,32 @@ func go() -> void:
 	Clock.step = 1.0 / 60.0
 	await process_frame
 	var lib := load("res://look/library/shots.res") as MoveLibrary
-	var clips := {}
+	var swings := {}
 	var only := ""
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("only="): only = s.substr(5)
 	for key: String in lib.clips:
-		if key.ends_with("/1") and (only == "" or key.get_slice("/", 0) in only.split(",")):
-			clips[key] = Clip.from(lib.clips[key])
+		# Check both sides of the crease too. A central delivery can miss
+		# a collision when the hands finish further across the body.
+		if only == "" or key.get_slice("/", 0) in only.split(","):
+			var ball := Clip.from(lib.clips[key]).ball
+			var swing := Swing.new()
+			swing.aim(key.get_slice("/", 0), ball)
+			swings[key] = swing
 	var sums := {}
 	var r := view.batter
 	for h in 2:
 		view.set_hand(1.0 if h == 0 else -1.0)
-		for key: String in clips:
+		for key: String in swings:
 			var name_ := key.get_slice("/", 0)
+			var action: Swing = swings[key]
 			for w in WAYS.size():
 				Rig.cut()
 				await process_frame
 				await process_frame
 				for i in 6:
 					Clock.now += 1000.0 / 60.0
-					view.pose_solved(Clip.pose((clips[key] as Clip).at(0.70 + i / 60.0)))
+					view.pose_solved(action.at(0.70 + i / 60.0))
 					await process_frame
 				r.hold(view.batter_shown)
 				r.soft = 0.46
