@@ -3106,11 +3106,13 @@ func _run_between(s: float, dt: float) -> void:
 				var q := Pose.new()
 				q.mix(p, Moves.ran_in(after), stands)
 				p = q
+		var slide := 0.0
 		if not last:
 			# The bat goes down over the line, he turns on it.
 			# When the call comes late he is already near the line, and still nobody goes down in one picture.
 			_touch[i] = move_toward(_touch[i], smoothstep(time - 0.36, time - 0.12, u), dt / 0.16)
 			var d: float = _touch[i]
+			slide = d
 			if d > 0.0:
 				var q := Pose.new()
 				q.mix(p, Moves.touch_in(_phase[r]), d)
@@ -3118,11 +3120,15 @@ func _run_between(s: float, dt: float) -> void:
 		else:
 			# Low, and the bat along the ground, while the legs go on.
 			var down := smoothstep(time - (0.42 if dives else 0.34), time - 0.14, u) * (1.0 - smoothstep(0.10 if dives else 0.05, 0.50, after))
-			Moves.reach_in(p, down * (1.0 if dives else 0.82), 1.0 if dives else 0.0)
+			slide = down
+			Moves.reach_in(p, down, 1.0 if dives else 0.0)
 		if diving and u > time - 0.10 and _once("dive%d" % leg):
 			sounds.play("chalk", -5.0, 0.9)
 			view.puff(Vector3(r.position.x, 0.1, r.position.z + 0.3 * ahead), 1.3)
-		view.pose_runner(r, stick, p, true)
+		# The legs change direction before the blade lifts off the chalk.
+		if leg > 0:
+			slide = maxf(slide, 1.0 - smoothstep(0.018, 0.14, u))
+		view.pose_runner(r, stick, p, true, slide)
 	var steps := int(float(_phase.get(view.batter, 0.0)) * 2.0)
 	if steps != _step_no:
 		_step_no = steps

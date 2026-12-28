@@ -912,8 +912,26 @@ func _carry(r: Rig, q: Pose, down: Vector3) -> void:
 	_set_hand(r, q, 1, from, q.bat_at, down, face, r.steady("cx", best, 12.0), q.elbow_r)
 
 
+## A runner slides the edge of the rounded toe across the chalk. Pitch
+## about the grip, preserving the direction along the ground. Things.bat
+## ends 0.885 below its origin, which sits 0.055 above the grip.
+static func slide_bat(height: float, down: Vector3, face: Vector3, weight: float) -> Vector3:
+	var flat := Vector3(down.x, 0, down.z)
+	if weight <= 0.0 or flat.length_squared() < 0.0001:
+		return down
+	flat = flat.normalized()
+	var target := down
+	for i in 2:
+		var edge := target.cross(face).normalized()
+		# Half-width at the very tip and the small bevel on the edge.
+		var radius := 0.046 * absf(edge.y) + 0.010 * absf(edge.cross(target).y)
+		var dip := clampf((height - radius) / 0.830, 0.0, 0.985)
+		target = flat * sqrt(1.0 - dip * dip) + Vector3.DOWN * dip
+	return down.slerp(target, weight)
+
+
 ## A batter between the wickets: a runner with the bat in one hand. `side` 0 is you, 1 the partner.
-func pose_runner(r: Rig, stick: MeshInstance3D, p: Pose, runs := false) -> void:
+func pose_runner(r: Rig, stick: MeshInstance3D, p: Pose, runs := false, slide := 0.0) -> void:
 	r.careful = true
 	p = r.soften(p).copy()
 	var down := p.bat_down.normalized()
@@ -928,6 +946,9 @@ func pose_runner(r: Rig, stick: MeshInstance3D, p: Pose, runs := false) -> void:
 		var flat := Vector3(down.x, 0, down.z) + r.ahead() * Vector3(1, 0, 1) * 0.12
 		steep = minf(steep, 0.0)
 		down = flat.normalized() * sqrt(1.0 - steep * steep) + Vector3(0, steep, 0)
+	var weight := smoothstep(0.35, 0.98, slide)
+	if weight > 0.0:
+		down = slide_bat(p.bat_at.y, down, p.bat_face, weight)
 	_carry(r, p, down)
 	r.apply_now(p)
 	p.bat_at = _to_hand(r, p.bat_at, down)
@@ -937,6 +958,9 @@ func pose_runner(r: Rig, stick: MeshInstance3D, p: Pose, runs := false) -> void:
 			down = p.bat_down.normalized()
 			r.apply_now(p)
 			p.bat_at = _to_hand(r, p.bat_at, down)
+	# The reach solver can move the grip up after the arm extends.
+	if weight > 0.0:
+		down = slide_bat(p.bat_at.y, down, p.bat_face, weight)
 	var y := -down
 	var z := (p.bat_face - y * p.bat_face.dot(y)).normalized()
 	var top := p.bat_at

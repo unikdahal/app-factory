@@ -159,3 +159,26 @@ func test_running_turn_and_crease_transition() -> void:
 		var finish := OverPlay.Running.sprint(run.copy(), null, phase, 1.8, 12, 0, 1, 2.1)
 		t.same(finish.bat_at, run.bat_at, "full control returned for grounding the bat")
 		t.same(finish.hips, run.hips, "no change of balance at the crease")
+
+
+func test_running_bat_touches_chalk() -> void:
+	# Test actual mesh vertices, including the bevel around the rounded toe.
+	var wood := Things.bat()
+	var vertices: PackedVector3Array = wood.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var safe := Moves.run_with_bat(0.25, 6.0)
+	Moves.reach_in(safe, 1.0)
+	var dive := Moves.run_with_bat(0.75, 6.0)
+	Moves.reach_in(dive, 1.0, 1.0)
+	for side: float in [-1.0, 1.0]:
+		var face := Vector3(side, 0, 0)
+		for p: Pose in [Moves.touch_in(0.0), safe, dive]:
+			var down := p.bat_down.normalized()
+			t.same(StreetView.slide_bat(p.bat_at.y, down, face, 0.0), down, "normal carry")
+			for lift: float in [0.0, 0.05, 0.09]:
+				var grip := p.bat_at + Vector3.UP * lift
+				var slide := StreetView.slide_bat(grip.y, down, face, 1.0)
+				var frame := Solid.frame(grip, slide, face)
+				var low := INF
+				for vertex: Vector3 in vertices:
+					low = minf(low, (frame * vertex).y)
+				t.ok(absf(low) < 0.003, "toe at the crease %.4f" % low)
