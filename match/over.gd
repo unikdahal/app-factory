@@ -817,11 +817,13 @@ func _build_shot(stroke: int, angle: float, missed: bool) -> void:
 		_shot.aim(name_, at, missed)
 		if view.batter_solved != null:
 			_shot.come_from(Clip.row(view.batter_solved), minf(s, -0.01), clampf(-s * 0.9, 0.05, 0.16), 0.24)
+			_shot.clear_grip(view.batter)
 	elif key != _shot_key:
 		# The flick turned out different from its beginning: he changes over softly.
 		var was := _shot.row(s)
 		_shot.aim(name_, at, missed)
 		_shot.come_from(was, s, 0.09, 0.20)
+		_shot.clear_grip(view.batter)
 	_shot_key = key
 	_shot_args = [at, angle, stroke, name_, int(_ball["length"])]
 
@@ -2226,7 +2228,7 @@ const STEP_TO := -0.205
 func _show_batter(t: float) -> void:
 	if _shot != null:
 		var s := t - _contact
-		var p := _shot.at(s)
+		var p := _shot.at(s, view.batter)
 		_bat_pose = p
 		if _his_moment(t):
 			return

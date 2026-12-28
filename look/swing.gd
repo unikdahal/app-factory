@@ -60,6 +60,7 @@ func aim(name_: String, ball: Vector3, missed := false, preparing := false) -> b
 		_arc = 0.21 * smoothstep(0.0, 0.21, ball.z) * smoothstep(-0.04, 0.09, -_by.x)
 	# The first step anticipates length. Do not commit the wrists to a
 	# particular stroke until the flick has picked it.
+	_room.clear()
 	_action = "" if missed or preparing else name_
 	_inside = 1.0 - smoothstep(0.16, 0.32, ball.z) if _action == "cover_drive" else 0.0
 	_key = "%s/%d/%s" % [name_, found, missed]
@@ -80,6 +81,7 @@ func off() -> float:
 ## He comes from this pose, `s` seconds from the ball (negative), and has `time` to be in the movement.
 ## The bat must be ready by contact. Keep the weight transfer slower so the feet stay under the hips.
 func come_from(was: PackedFloat32Array, s: float, time: float, body := 0.0) -> void:
+	_room.clear()
 	_gap = PackedFloat32Array()
 	var to := _row(s)
 	for i in to.size():
@@ -89,18 +91,27 @@ func come_from(was: PackedFloat32Array, s: float, time: float, body := 0.0) -> v
 	_gap_body = maxf(body, _gap_time)
 
 
-func row(s: float) -> PackedFloat32Array:
+func row(s: float, preview := false) -> PackedFloat32Array:
 	var r := _row(s)
 	if not _gap.is_empty():
 		var left := clampf(1.0 - (s - _gap_from) / _gap_time, 0.0, 1.0)
 		var body := clampf(1.0 - (s - _gap_from) / _gap_body, 0.0, 1.0)
 		if body <= 0.0:
-			_gap = PackedFloat32Array()
+			if not preview:
+				_gap = PackedFloat32Array()
 		else:
 			left = left * left * (3.0 - 2.0 * left)
 			body = body * body * (3.0 - 2.0 * body)
 			for i in r.size():
 				r[i] += _gap[i] * (body if i < 30 or i > 58 else left)
+			# As the knee drops for a reverse sweep, take the handle
+			# around the front elbow. Finish this arc exactly at contact.
+			if _action == "reverse_sweep" and _gap_from < 0.0 and s < 0.0:
+				var arc := sin(PI * clampf(1.0 - s / _gap_from, 0.0, 1.0))
+				var by := Vector3(-0.04, 0.0, 0.15) * arc * smoothstep(0.0, 0.16, _gap[1])
+				for axis in 3:
+					r[axis] -= 0.35 * by[axis]
+					r[30 + axis] += 0.65 * by[axis]
 			# A late switch from straight to cover needs clearance for
 			# the front elbow before the slower footwork can catch up.
 			if _inside > 0.0 and _gap_from < 0.0:
@@ -110,8 +121,18 @@ func row(s: float) -> PackedFloat32Array:
 	return r
 
 
-func at(s: float) -> Pose:
-	return Clip.pose(row(s))
+func at(s: float, rig: Rig = null) -> Pose:
+	var pose := Clip.pose(row(s))
+	if rig != null and not _gap.is_empty():
+		var u := clampf((s - _gap_from) / _gap_time, 0.0, 1.0)
+		if u > 0.0 and u < 1.0:
+			rig.seat_grip(pose, 4.0 * u * (1.0 - u))
+	var frame := (s - _gap_from) / SAMPLE
+	var i := floori(frame)
+	if i >= 0 and i + 1 < _room.size():
+		var by := lerpf(_room[i], _room[i + 1], frame - i)
+		pose.hips -= Basis.from_euler(pose.chest_turn).z * by
+	return pose
 
 
 func _row(s: float) -> PackedFloat32Array:
@@ -132,3 +153,41 @@ func _row(s: float) -> PackedFloat32Array:
 		r[30 + c] += bat[c]
 	Strokes.shape(_action, r, u)
 	return r
+
+
+## The flick can select a different swing from the one he stepped for.
+## The hands have to arrive on time while the feet are still planted.
+## Read the next part of their arc and give them space at the waist.
+const SAMPLE := 1.0 / 90.0
+var _room := PackedFloat32Array()
+
+
+func clear_grip(rig: Rig) -> void:
+	_room.clear()
+	# Long preparations have time to settle. Sweeps use a planted
+	# knee. A late cut already takes the hands past the side of the body.
+	if _gap_from < -0.15 or _gap.is_empty() or _action.is_empty() or _action in ["sweep", "slog_sweep", "reverse_sweep", "late_cut"]:
+		return
+	var count := ceili(_gap_body / SAMPLE) + 1
+	_room.resize(count)
+	for i in count:
+		var t := i * SAMPLE
+		var p := Clip.pose(row(_gap_from + t, true))
+		rig.shoulder(p, 1.0)
+		var depth := 0.0
+		for wrist: Vector3 in [p.hand_l, p.hand_r]:
+			var v := rig.in_chest(wrist)
+			var across := 1.0 - smoothstep(rig._wide - 0.02, rig._wide + 0.15, absf(v.x))
+			var high := smoothstep(-0.48, -0.22, v.y) * (1.0 - smoothstep(0.13, 0.32, v.y))
+			depth = maxf(depth, (0.226 - v.z) * across * high)
+		if depth < 0.001:
+			continue
+		# Start the movement before the closest approach. A fast grip
+		# change must not give the head a one-frame jolt.
+		for j in range(maxi(0, i - 5), mini(count, i + 8)):
+			var span := 0.060 if j < i else 0.075
+			var weight := 1.0 - smoothstep(0.0, span, absf(j - i) * SAMPLE)
+			_room[j] = maxf(_room[j], minf(depth, 0.24) * weight)
+	for i in count:
+		var t := i * SAMPLE
+		_room[i] *= smoothstep(0.0, 0.026, t) * smoothstep(0.0, 0.060, _gap_body - t)

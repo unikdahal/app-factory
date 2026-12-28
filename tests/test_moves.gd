@@ -182,3 +182,45 @@ func test_running_bat_touches_chalk() -> void:
 				for vertex: Vector3 in vertices:
 					low = minf(low, (frame * vertex).y)
 				t.ok(absf(low) < 0.003, "toe at the crease %.4f" % low)
+
+
+func test_cross_body_finish_releases_the_bat_in_front() -> void:
+	# A leg glance can finish with the grip across the lead leg.
+	var start := Moves.run_with_bat(0.25, 0.0)
+	start.hips.y = 0.79
+	start.bat_at = Vector3(0.24, 1.16, 0.31)
+	start.bat_down = Vector3(0.57, -0.66, -0.49).normalized()
+	start.bat_face = Vector3.FORWARD
+	var run := Moves.run_with_bat(0.48, 3.0)
+	var p := OverPlay.Running.sprint(run, start, 0.48, 0.13, 0.12, 0.04, 1.0, 3.2)
+	t.ok(p.bat_down.z > 0.30, "the blade leads the knees during the handover")
+	t.ok(p.foot_l.distance_to(start.foot_l + Vector3(0.04, 0, -0.12)) < 0.001, "the lead foot stays put")
+
+
+func test_switching_strokes_keeps_the_contact_point() -> void:
+	var rig := Rig.new().setup("you", false)
+	var ball := Vector3(0, 0.38, 0.15)
+	var step := Swing.new()
+	step.aim("straight_drive", ball, false, true)
+	var ready := step.row(-0.205)
+	for name_: String in ["square_drive", "glance", "slash", "reverse_sweep", "ramp"]:
+		var swing := Swing.new()
+		ball.x = Swing.meets(name_, ball)
+		t.ok(swing.aim(name_, ball), "available stroke " + name_)
+		var hit := swing.at(0.0)
+		var finish := swing.at(0.20)
+		swing.come_from(ready, -0.08, 0.07, 0.24)
+		swing.clear_grip(rig)
+		var first := swing.at(-0.08, rig)
+		t.ok(first.hips.distance_to(Clip.pose(ready).hips) < 0.0001, "no jump on selection")
+		var mid := swing.at(-0.04, rig)
+		for side in 2:
+			var wrist := mid.hand_l if side == 0 else mid.hand_r
+			var point := mid.point_l if side == 0 else mid.point_r
+			var grip := wrist + rig._middle(side, point, mid.bat_down) - mid.bat_at
+			t.ok(grip.cross(mid.bat_down).length() < 0.005, "centred grip on " + name_)
+		var at := swing.at(0.0, rig)
+		t.ok(at.bat_at.distance_to(hit.bat_at) < 0.0001, "contact height and line on " + name_)
+		t.ok(at.bat_down.distance_to(hit.bat_down) < 0.0001, "contact angle on " + name_)
+		t.ok(swing.at(0.20, rig).hips.distance_to(finish.hips) < 0.0001, "settled motion")
+	rig.free()

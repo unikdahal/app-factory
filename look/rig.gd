@@ -1164,6 +1164,23 @@ func _middle(s: int, point: Vector3, g: Vector3) -> Vector3:
 	return _frame(point, -g) * _r0[7 + s * 3] * (_way[s] * 0.078 + _palm[s] * 0.030)
 
 
+## A blend of two wrist rotations does not preserve the centre of a
+## closed fist. Keep each hand's place along the handle while the grip
+## changes. The normal reach and elbow solve follows this adjustment.
+func seat_grip(p: Pose, weight: float) -> void:
+	for side in 2:
+		var point := p.point_l if side == 0 else p.point_r
+		if point.length_squared() < 0.001:
+			continue
+		var wrist := p.hand_l if side == 0 else p.hand_r
+		var v := wrist + _middle(side, point, p.bat_down) - p.bat_at
+		var off := v - p.bat_down * v.dot(p.bat_down)
+		if side == 0:
+			p.hand_l -= off * weight
+		else:
+			p.hand_r -= off * weight
+
+
 func ease_arms(q: Pose) -> void:
 	for s in 2:
 		var g := q.grip_l if s == 0 else q.grip_r

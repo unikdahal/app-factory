@@ -110,3 +110,9 @@ For the recovery after a pull, run `godot --headless --path . --fixed-fps 60 -s 
 - Run `godot --headless --fixed-fps 60 -s tests/field_contact.gd` to check actual mesh size and both hands across 18 trajectories. The 54 checks include the first touch of nine spills per side as well as pickups, completed catches and the keeper. A hand measurement uses the same point between the solved wrists as the displayed ball. It does not assert that every finger touches the felt.
 - Run `godot --headless --fixed-fps 60 -s tools/qa_review.gd -- what=each` to select, watch, return, retry and start a fresh over. The replay remembers the contact point, original path, player movement, timing adjustments and fielding events for the current practice over only.
 - On a phone, check distant ball visibility against pale walls and dark roofs. The physical radius is 36 mm in all views. The timing guide and the dot on the field map are separate from the ball.
+
+### Changing shots and setting off
+
+- Run `godot --headless --fixed-fps 60 -s tests/glitch.gd -- each=reverse_sweep ball_clock=1 verbose` for three flick timings and repeat with `hand=-1`. Check the stride from a glance with `each=glance` and the full sweep too. The first three tutorial balls use a different clock.
+- Run `godot --headless --fixed-fps 60 -s tools/qa_contact.gd -- wide` with the actual 36 mm ball radius. Pay attention to the lowest slog sweep. This checks the final blade against the ball in isolated poses. The live sweep checks motion through a late change of stroke.
+- The grip, first step and reach changes are procedural. They use the existing shot library and introduce no new assets.

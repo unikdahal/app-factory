@@ -572,11 +572,14 @@ func pose_solved(q: Pose, carry := 1.0, target := Vector3.ZERO) -> void:
 	batter.stand(q)
 	# He leans after his hands, but only so far that nobody is torn off his feet. The rest the bat gives up.
 	var was := q.hips
-	for again in 2:
+	# With a knee down the base is wider. The last centimetre of
+	# reach on a low sweep comes from the lean, not a detached grip.
+	var lean := 0.085 + 0.010 * (1.0 - smoothstep(0.58, 0.78, was.y))
+	for again in 3:
 		for side in 2:
 			var e := _short(batter, q, side)
 			if e != Vector3():
-				q.hips = was + (q.hips + e * Vector3(1.0, 0.6, 1.0) - was).limit_length(0.085)
+				q.hips = was + (q.hips + e * Vector3(1.0, 0.6, 1.0) - was).limit_length(lean)
 	# A late stroke can find the feet and hips still turning. Let the
 	# wrists change the angle of the bat around the impact point instead
 	# of pulling the entire blade away from the ball.

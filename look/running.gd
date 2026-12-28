@@ -49,6 +49,12 @@ static func sprint(p: Pose, launch: Pose, phase: float, t: float, distance: floa
 	first.bat_down = launch.bat_down.slerp(p.bat_down, blend)
 	first.bat_face = launch.bat_face.slerp(p.bat_face, blend)
 	first.bat_at.x -= 0.07 * sin(PI * blend)
+	# Coming out of a cross-body finish, let the blade pass in front
+	# of both knees before taking it to the carrying side.
+	var across := smoothstep(0.03, 0.21, launch.bat_at.x) * smoothstep(0.0, 0.45, launch.bat_down.x)
+	var clear := across * sin(PI * blend)
+	first.bat_at.z += 0.18 * clear
+	first.bat_down = first.bat_down.slerp(Vector3(0, -0.56, 0.83).normalized(), 0.72 * clear)
 	var home := launch.foot_l if plant > 0.0 else launch.foot_r
 	var planted := home + Vector3(lateral, 0, -distance)
 	# A back-foot stroke leaves the supporting foot behind the hips.
