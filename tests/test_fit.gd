@@ -199,3 +199,32 @@ func test_match_cannot_repeat_practice_balls() -> void:
 	g.state = OverPlay.State.FLIGHT
 	t.ok(not g.repeat_delivery(0), "an over in play cannot restart")
 	g.free()
+
+
+func test_selecting_replay_cannot_start_a_retry() -> void:
+	var review := preload("res://match/over_review.gd").new()
+	for width: float in [320, 360, 432, 520]:
+		review.can_repeat = false
+		t.same(review.retry_button(width), Rect2(), "no retry target on three tries")
+		review.can_repeat = true
+		var play := review.replay_button(width)
+		t.ok(play.size.x >= 100 and play.size.y >= 44, "replay can be tapped")
+		t.ok(not play.intersects(review.retry_button(width)), "separate replay and practice")
+		t.ok(play.end.y < review.height() - 80, "navigation is separate")
+
+
+func test_fours_keep_bouncing_past_the_line() -> void:
+	var g := OverPlay.new()
+	g._ground = BallRule.GROUNDS.street
+	g._result = {"step": 1.0 / 60.0, "six": false, "out": BallRule.Out.NO}
+	g._path = PackedVector3Array([Vector3(31.5, 0.21, 0), Vector3(31.8, 0.18, 0)])
+	var last := g._path[-1]
+	for i in 50:
+		var p := g._past_rope((i + 1) / 60.0)
+		t.ok(p.y >= BallRule.BALL_R - 0.0001, "above ground")
+		t.ok(p.x >= last.x, "forward after crossing")
+		if i == 2:
+			t.ok(p.y < last.y, "falls while moving")
+		last = p
+	t.ok(absf(last.y - BallRule.BALL_R) < 0.001, "rolling on the ground")
+	g.free()

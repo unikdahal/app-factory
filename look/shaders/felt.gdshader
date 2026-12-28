@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, fog_disabled, shadows_disabled;
 #include "res://look/shaders/light.gdshaderinc"
 
+uniform float tape = 0.0;
 uniform float in_hand = 0.0;
 varying vec3 own;
 varying vec3 facing;
@@ -29,6 +30,9 @@ void fragment() {
 	float nap = texture(photos, vec3((p.xy + p.yz * 0.42) * 1.9, 4.0)).r;
 	felt *= 1.0 + detail * ((nap - 0.5) * 0.85 - edge * 0.55);
 	vec3 c = mix(felt, vec3(0.71, 0.73, 0.53), seam * detail);
+	// Narrow overlaps on the white taped ball. Filter them at distance.
+	float band = abs(fract(p.y * 3.5 + p.x * 0.32) - 0.5);
+	c = mix(c, vec3(0.91, 0.89, 0.82) * (1.0 - 0.24 * detail * smoothstep(0.44, 0.49, band)), tape);
 	float d = dot(n, SUN);
 	// Contact areas in the same hand-local frame as Rig.CUP.
 	float contact = max(dot(p, vec3(0.618, 0.301, -0.726)), dot(p, vec3(-0.04, 0.144, 0.989)));
@@ -39,5 +43,6 @@ void fragment() {
 	c *= 1.0 - 0.74 * in_hand * smoothstep(0.85, 1.0, contact);
 	vec3 lit = c * (SUN_LIGHT * max(d, 0.0) * open_sky(world) * 0.57 + around(n) * 0.59 + vec3(0.07));
 	lit += vec3(0.35, 0.39, 0.10) * pow(1.0 - max(dot(n, v), 0.0), 3.0);
+	lit = mix(lit, mix(vec3(0.76, 1.0, 0.025), vec3(1.0, 0.97, 0.87), tape), 0.58 * smoothstep(0.18, 0.65, px));
 	ALBEDO = to_screen(air(lit, length(VERTEX)));
 }

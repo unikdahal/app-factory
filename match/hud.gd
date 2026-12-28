@@ -290,7 +290,7 @@ func result(_g: OverPlay, r: Dictionary) -> void:
 	elif r.four or r.six:
 		text = Words.say("six" if r.six else "four")
 	elif r.dropped:
-		text = Words.say("dropped")
+		text = Words.say("dropped") if r.runs == 0 else Words.say("drop_one") if r.runs == 1 else Words.say("drop_many") % r.runs
 	elif r.runs > 0:
 		text = Words.say("runs_one" if r.runs == 1 else "runs") % r.runs
 	elif r.contact == BallRule.Contact.MISSED:
@@ -574,6 +574,9 @@ func review_tap(p: Vector2) -> bool:
 	var local := p - Vector2(0, size.y - review.height())
 	if review.choose(local, size.x):
 		game.sounds.play("tap", -9.0)
+		return true
+	if review.replay_button(size.x).has_point(local):
+		game.watch_delivery(review.selected)
 		return true
 	if review.can_repeat and review.retry_button(size.x).has_point(local):
 		game.repeat_delivery(review.selected)
@@ -887,6 +890,21 @@ func _draw_board() -> void:
 	_board.draw_circle(o, big_, Color("#22343A", 0.92), true, -1.0, true)
 	_board.draw_arc(o, big_ - 3.0, 0, TAU, 44, Color(CHALK, 0.6), 1.6, true)
 	_board.draw_line(on_map.call(Vector3(0, 0, -OverPlay.PITCH)), on_map.call(Vector3(0, 0, 1.0)), Color("#D8B27A"), 3.4 + 2.0 * k_, true)
+	if live and game.view.ball.visible and not game._path.is_empty():
+		# Only the ground already covered. No preview of where the ball will go.
+		var elapsed := game._t(game._seen_ms) - game._contact
+		var last := mini(int(elapsed / float(game._result.step)), game._path.size() - 1)
+		var path := PackedVector2Array()
+		for i in range(0, last, 5):
+			path.append(on_map.call(game._path[i]))
+		if last > 0:
+			path.append(on_map.call(game._path[last]))
+			_board.draw_polyline(path, Color("#9AEED8"), 1.8, true)
+		if game._parry_time >= 0 and elapsed >= game._parry_time:
+			_board.draw_arc(on_map.call(game._parry_point), 6.5, 0, TAU, 18, Ui.GOLD, 2.0, true)
+		var receiver := game._who(game._result.fielder)
+		if receiver == game.view.keeper or receiver == game.view.bowler:
+			_board.draw_circle(on_map.call(receiver.position), 4.0, Ui.RED, true, -1.0, true)
 	for i in game._fielder_at.size():
 		var a: Vector3 = game.view.fielders[i].position if live else game._fielder_at[i]
 		_board.draw_circle(on_map.call(a), 3.4 + 1.4 * k_, Ui.RED, true, -1.0, true)

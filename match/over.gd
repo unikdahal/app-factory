@@ -183,10 +183,11 @@ func start_over(seed_value: int) -> void:
 	_seed = seed_value
 	results.clear()
 	practice_balls.clear()
+	_clips.clear()
+	_return_card.clear()
 	_told.clear()
 	view.life.broken = false
 	heat = 0.0
-	view.opening_ball(opening)
 	hud.board(self)
 	next_ball(true)
 	if opening:
@@ -227,6 +228,67 @@ func start_drill(kind: String) -> void:
 	if kind == "placing":
 		_tins.append_array([-30.0, 9.0, 48.0])
 	view.show_tins(_tins, TIN_FAR)
+
+
+# At most one practice over in memory. These are display inputs, never
+# persisted to a career or re-scored. Copy arrays that next_ball clears.
+var _clips: Array[Dictionary] = []
+var _return_card := {}
+var _return_index := 0
+
+
+func _record_clip() -> void:
+	_clips.append({
+		"ball": _ball, "ground": _ground, "result": _result.duplicate(true),
+		"shot": _shot, "args": _shot_args.duplicate(), "path": _path.duplicate(),
+		"hit": _hit_from, "contact": _contact, "move": _move_to,
+		"late": [_late_a, _late_b, _late_from, _late_to],
+		"parry": _parry_time, "who": _parry_who, "point": _parry_point,
+		"bowler": _bowler_home, "thrown": _thrown, "hand": view.hand,
+	})
+
+
+func _load_clip(clip: Dictionary) -> void:
+	_ball = clip.ball
+	_ground = clip.ground
+	_result = clip.result
+	_shot = clip.shot
+	_shot_args = clip.args
+	_path = clip.path.duplicate()
+	_hit_from = clip.hit
+	_contact = clip.contact
+	_move_to = clip.move
+	_late_a = clip.late[0]
+	_late_b = clip.late[1]
+	_late_from = clip.late[2]
+	_late_to = clip.late[3]
+	_parry_time = clip.parry
+	_parry_who = clip.who
+	_parry_point = clip.point
+	_bowler_home = clip.bowler
+	_thrown = clip.thrown
+	_bowl = Motion.of("bowl/%d" % _ball.kind)
+	view.spin = float(_ball.get("turn", 0.0)) * clip.hand
+	_swing = _shot != null
+	_decided = true
+
+
+func watch_delivery(index: int) -> bool:
+	if state != State.DONE or not hud._summary.get("review", false) or not _return_card.is_empty():
+		return false
+	if not plan.is_empty() or opening or index < 0 or index >= _clips.size():
+		return false
+	_return_card = hud._summary.duplicate(true)
+	_return_index = index
+	hud.leave_summary()
+	hud.show_easy(false)
+	_load_clip(_clips[index])
+	set_hand(_clips[index].hand)
+	_wants_replay = true
+	_film_this = false
+	hud.shade = 1.0
+	_after_cut()
+	return true
 
 
 func repeat_delivery(index: int) -> bool:
@@ -486,6 +548,8 @@ func next_ball(first := false) -> void:
 	_run_from = null
 	_thrown = -1.0
 	_arrive = -1.0
+	_parry_time = -1.0
+	_parry_who = -1
 	_drop_at = -1.0
 	_throw_v = BallRule.THROW_SPEED
 	_breath_run = 0.0
@@ -823,7 +887,15 @@ func _tell_once(key: String, r: Rig, face := 0) -> void:
 ## The rules say who catches the ball as soon as he can reach it, high over his head. Nobody catches like that when he has a choice:
 ## he lets it come down to his chest, or it nearly gets away and he throws himself at it. Only the picture changes, never the result.
 func _let_it_fall() -> void:
+	_parry_time = -1.0
+	_parry_who = -1
 	var n := _path.size()
+	for event: Array in _result.events:
+		if event[1] == "dropped" and n > 0:
+			_parry_time = float(event[0])
+			_parry_who = int(event[2])
+			_parry_point = _path[clampi(roundi(_parry_time / _result.step), 0, n - 1)]
+			break
 	if _result.out != BallRule.Out.CAUGHT or n < 4 or _path[n - 1].y < 1.6:
 		return
 	var who: int = _result.fielder
@@ -1126,26 +1198,18 @@ func _leg() -> float:
 
 func _before_bat(t: float, dt: float) -> void:
 	var p := _ball_place(t)
-	# The ball leaves the real hand and joins its path on the way.
-	var k := clampf(t / 0.16, 0.0, 1.0)
-	if opening:
-		# The first drawn release can land between simulation ticks. Begin
-		# at the sampled palm, then fade only its offset from the trajectory.
-		var age := maxf(0.0, t - _release_sample)
-		if age < 0.18:
-			p += (_hand_ball - _ball_place(_release_sample)) * (1.0 - smoothstep(0.0, 0.18, age))
-		view.place_ball(p, true, smoothstep(0.06, 0.34, age))
-	elif k < 1.0:
-		p = (view.bowler.global_transform * view.bowler.holds(1)).lerp(p, k * k * (3.0 - 2.0 * k)) if t < 0.02 else (_hand_ball + (_hand_v * t)).lerp(p, k * k * (3.0 - 2.0 * k))
-	if not opening:
-		view.place_ball(p)
+	# Match every delivery to the actual release frame, including slow frames.
+	var age := maxf(0.0, t - _release_sample)
+	if age < 0.18:
+		p += (_hand_ball - _ball_place(_release_sample)) * (1.0 - smoothstep(0.0, 0.18, age))
+	view.place_ball(p)
 	# A fast ball draws a longer line behind it than a slow one.
 	var quick := clampf((speed_kmh() - 38.0) / 16.0, 0.0, 1.0)
 	if quick > 0.02 and t > 0.12:
 		var line := PackedVector3Array()
 		for i in 7:
 			line.append(_ball_place(t - (6 - i) * lerpf(0.004, 0.017, quick)))
-		view.draw_streak(line, cam.global_position, 0.045 * clampf(cam.global_position.distance_to(p) * tan(deg_to_rad(cam.fov * 0.5)) / 4.6, 0.8, 3.0), Color(1.0, 1.0, 0.85, 0.12 + 0.30 * quick))
+		view.draw_streak(line, cam.global_position, 0.021, Color(1.0, 1.0, 0.85, 0.12 + 0.30 * quick))
 	var at: float = _ball["bounce_at"]
 	var from := at - 0.32
 	var b: Array = _ball["bounce"]
@@ -1169,23 +1233,15 @@ func _before_bat(t: float, dt: float) -> void:
 
 
 var _hand_ball := Vector3()
-var _hand_v := Vector3()
 var _release_sample := 0.0
 
 
 func _ball_in_hand() -> void:
 	var r := view.bowler
-	if opening:
-		r.cup_ball(1.0)
-		_hand_ball = r.global_transform * r.ball_socket()
-		_release_sample = maxf(0.0, _t(_seen_ms)) if state == State.RUN_UP else 0.0
-		view.place_ball(_hand_ball, true, 0.0, r.global_basis * r.hand_r.basis)
-		view.show_mark(Vector3(), 0, 0)
-		return
-	var h := r.global_transform * r.holds(1)
-	_hand_v = _hand_v.lerp((h - _hand_ball) / maxf(Clock.delta(get_process_delta_time()), 0.004), 0.5).limit_length(14.0)
-	_hand_ball = h
-	view.place_ball(h)
+	r.cup_ball(1.0)
+	_hand_ball = r.global_transform * r.ball_socket()
+	_release_sample = maxf(0.0, _t(_seen_ms)) if state == State.RUN_UP else 0.0
+	view.place_ball(_hand_ball, true, r.global_basis * r.hand_r.basis)
 	view.show_mark(Vector3(), 0, 0)
 
 
@@ -1269,32 +1325,52 @@ func _after_bat(t: float, dt: float) -> void:
 	if _result.out == BallRule.Out.BOWLED:
 		_onto_the_sticks(s, dt)
 		return
-	var n := _path.size()
-	var f := s * 60.0
-	var i := int(f)
-	var p := Vector3()
-	if i + 1 < n:
-		p = _path[i].lerp(_path[i + 1], f - i)
-	else:
-		p = _beyond(s, n)
+	# Pose the receiver before attaching the ball to this frame's hands.
+	var p := _flight_at(s)
+	_chase(s, p, dt)
+	if s >= (_path.size() - 1) * _result.step:
+		p = _beyond(s)
 	view.place_ball(p, not _heard.has("gone"))
 	_watch_tins(p)
 	_mark_landing(s)
 	for e: Array in _result.events:
 		if s >= e[0] and _once("e%.3f%s" % [e[0], e[1]]):
 			_event(e, p)
-	# The thin line of light.
-	if _result.contact <= BallRule.Contact.GOOD:
-		_trail.append(p)
-		if _trail.size() > (22 if _last_perfect else 12):
-			_trail.remove_at(0)
-		var wide := 0.05 * clampf(cam.global_position.distance_to(p) * tan(deg_to_rad(cam.fov * 0.5)) / 4.6, 1.0, 3.0)
-		view.draw_streak(_trail, cam.global_position, wide, Color(1.0, 0.97, 0.80, 0.9 if _last_perfect else 0.45))
-	_chase(s, p, dt)
+	_trace(s, false)
 	if _his_moment(t):
 		_show_him(t - _said_at - 0.62, dt)
 	else:
 		_follow(p, s, dt)
+
+
+## One time base for flight, deflection, bounce and replay.
+func _flight_at(s: float) -> Vector3:
+	if _path.is_empty():
+		return _hit_from
+	var f := clampf(s / float(_result.step), 0.0, _path.size() - 1)
+	var i := int(f)
+	return _path[i].lerp(_path[mini(i + 1, _path.size() - 1)], f - i)
+
+
+## A short exposure measured in seconds, independent of render rate.
+## The trace breaks at the hands and never draws through the fielder.
+func _trace(s: float, replay: bool) -> void:
+	_trail.clear()
+	var sharp: bool = _result.contact == BallRule.Contact.PERFECT
+	var life := 0.13 if sharp else 0.085
+	if replay:
+		life *= 0.75
+	var start := maxf(0.0, s - life)
+	if _parry_time >= 0.0 and s >= _parry_time:
+		start = maxf(start, _parry_time)
+	var end: float = (_path.size() - 1) * _result.step
+	var strength := 1.0 - smoothstep(end - 0.045, end, s)
+	if s > start and strength > 0.0 and not calm:
+		for j in 9:
+			_trail.append(_flight_at(lerpf(start, s, j / 8.0)))
+		strength *= smoothstep(0.08, 0.55, _trail[0].distance_to(_trail[-1]))
+	var width := clampf(cam.position.distance_to(view.ball.position) * 0.0012, 0.015, 0.032)
+	view.draw_streak(_trail, cam.global_position, width, Color(1.0, 0.97, 0.69, strength * (0.78 if sharp else 0.50)))
 
 
 ## From the inner edge back onto his own sticks.
@@ -1370,8 +1446,7 @@ var _lands_at := Vector3()
 
 
 ## After the rope: the ball rolls against a house, or comes down on a roof.
-func _beyond(s: float, n: int) -> Vector3:
-	var last := _path[n - 1]
+func _beyond(s: float) -> Vector3:
 	if _result.out == BallRule.Out.CAUGHT:
 		return _hands_of(_result.fielder)
 	if _result.gather_at >= 0.0:
@@ -1406,21 +1481,57 @@ func _beyond(s: float, n: int) -> Vector3:
 				_heard["gone"] = true
 			return goal + Vector3(way.x * (3.0 if hit else 9.0) * u, maxf(BallRule.BALL_R - goal.y, (1.6 * u - 4.9 * u * u) if hit else -0.6 * u), way.z * (3.0 if hit else 9.0) * u)
 		return _thrown_from.lerp(goal, k) + Vector3(0, sin(k * PI) * minf(sec, 1.2) * 1.1, 0)
-	var v := (last - _path[maxi(n - 4, 0)]) * 20.0
-	var u2 := s - (n - 1) / 60.0
+	var p := _past_rope(s)
 	if _result.six or _result.out == BallRule.Out.OVER_ROOF:
-		var p := last + v * u2 + Vector3(0, -4.9 * u2 * u2, 0)
 		var flat := Vector2(p.x, p.z).length()
 		if (flat > 38.0 and p.y < 7.0 or p.y < 0.1) and _once("roof"):
 			sounds.play_at("roof", p, 0.0)
 			view.puff(p, 1.6)
 			_heard["gone"] = true
 		return p
-	var slow := v * minf(u2, 0.55)
-	return Vector3(last.x + slow.x, last.y, last.z + slow.z)
+	if Vector2(p.x, p.z).length() >= float(_ground.rope) + 4.0:
+		_heard["gone"] = true
+	return p
+
+
+## Scoring ends at the rope. Keep the last velocity and let a bouncing
+## four lose energy on the ground instead of freezing at its exit height.
+func _past_rope(s: float) -> Vector3:
+	if _path.size() < 2:
+		return _flight_at(s)
+	var step := float(_result.step)
+	var age := maxf(0.0, s - (_path.size() - 1) * step)
+	var v := (_path[-1] - _path[-2]) / step
+	var p := _path[-1]
+	if _result.six or _result.out == BallRule.Out.OVER_ROOF:
+		return p + v * age + Vector3.DOWN * (0.5 * BallRule.GRAVITY * age * age)
+	var horizontal := Vector3(v.x, 0, v.z)
+	var lift := v.y
+	for bounce in 5:
+		var h := maxf(0.0, p.y - BallRule.BALL_R)
+		var impact := sqrt(lift * lift + 2.0 * BallRule.GRAVITY * h)
+		var air := (lift + impact) / BallRule.GRAVITY
+		if age <= air:
+			return p + horizontal * age + Vector3.UP * (lift * age - 0.5 * BallRule.GRAVITY * age * age)
+		p += horizontal * air
+		p.y = BallRule.BALL_R
+		age -= air
+		if impact > 0.0:
+			horizontal *= 1.0 - 0.28 * minf(1.0, impact / (horizontal.length() + 0.1))
+		lift = impact * 0.46
+		if lift < 0.55:
+			break
+	var friction := maxf(0.01, float(_ground.get("rough", BallRule.GRASS)))
+	var roll := minf(age, horizontal.length() / friction)
+	return p + horizontal * roll - horizontal.normalized() * (0.5 * friction * roll * roll)
 
 
 var _thrown_from := Vector3()
+# Live rules can record a parry before a later pickup. A story reprieve
+# (_drop_at) is different: the catch is held, then comes loose.
+var _parry_time := -1.0
+var _parry_who := -1
+var _parry_point := Vector3.ZERO
 var _drop_at := -1.0
 var _drop_from := Vector3()
 var _drop_way := Vector3()
@@ -1448,9 +1559,11 @@ func _drops() -> void:
 	sounds.play("ooh", -3.0)
 
 
-## The person with this number. After the fielders comes the bowler, then a friend behind the stumps, out of the picture.
+## Rule indices follow the active field, then the bowler and the keeper.
 func _who(i: int) -> Rig:
-	if i == view.fielders.size():
+	if i == _fielder_at.size() + 1:
+		return view.keeper
+	if i == _fielder_at.size():
 		return view.bowler
 	return view.fielders[i] if i >= 0 and i < view.fielders.size() else null
 
@@ -1460,7 +1573,8 @@ func _hands_of(i: int) -> Vector3:
 	if r == null:
 		return _path[_path.size() - 1] if not _path.is_empty() else Vector3()
 	# Between both hands, and in the right one when he lifts it up.
-	var both := (r.hand_l.origin + r.hand_r.origin) * 0.5 + Vector3(0, 0.03, 0.05)
+	var wrists := (r.hand_l.origin + r.hand_r.origin) * 0.5
+	var both := wrists + Vector3(0, lerpf(-0.034, 0.03, smoothstep(0.08, 0.32, wrists.y)), 0.05)
 	return r.global_transform * both.lerp(r.holds(1), smoothstep(0.22, 0.55, r.hand_l.origin.distance_to(r.hand_r.origin)))
 
 
@@ -1516,7 +1630,9 @@ func _event(e: Array, p: Vector3) -> void:
 			if vibrate:
 				Phone.soften()
 		"dropped":
-			sounds.play_at("gloves", p, -2.0, 1.2)
+			sounds.play_at("gloves", _parry_point if _parry_time >= 0.0 else p, -2.0, 1.2)
+			if vibrate:
+				Phone.tick(1)
 			sounds.play("ooh", -4.0)
 		"gathered":
 			sounds.play_at("step", p, -4.0)
@@ -1650,6 +1766,10 @@ func _finish_ball() -> void:
 	if plan.is_empty() and not opening and (drill.is_empty() or drill.kind == "repeat"):
 		# Retain the actual timing tolerance on this ball, including ease and shot type.
 		results[-1].window = r.get("window", 1.0)
+		results[-1].dropped = r.get("dropped", false)
+		results[-1].field = _fielder_at.duplicate()
+		results[-1].rope = _ground.rope
+		_record_clip()
 	if plan.is_empty() and not opening and drill.is_empty():
 		practice_balls.append({"ball": _ball.duplicate(true), "ground": _ground.duplicate(true)})
 	if not drill.is_empty() and drill.kind != "repeat":
@@ -1729,8 +1849,10 @@ func _after_cut() -> void:
 
 
 func _film_name() -> String:
+	if _result.contact == BallRule.Contact.LEFT and _result.out == BallRule.Out.NO:
+		return Words.say("review_held")
 	if _result.out != BallRule.Out.NO:
-		return Words.say({BallRule.Out.BOWLED: "out_bowled", BallRule.Out.CAUGHT: "out_caught", BallRule.Out.LEG: "out_leg"}.get(int(_result.out), "missed"))
+		return Words.say({BallRule.Out.BOWLED: "out_bowled", BallRule.Out.CAUGHT: "out_caught", BallRule.Out.CAUGHT_BEHIND: "out_caught", BallRule.Out.RUN_OUT: "out_run", BallRule.Out.OVER_ROOF: "out_roof", BallRule.Out.LEG: "out_leg"}.get(int(_result.out), "missed"))
 	if _result.contact == BallRule.Contact.MISSED:
 		return Words.say("missed")
 	return Words.say("shot_" + _result.shot)
@@ -1740,8 +1862,10 @@ func _film_name() -> String:
 func _film_line() -> String:
 	if _first_four:
 		return Words.say("why_four")
+	if _parry_time >= 0.0:
+		return Words.say("why_dropped")
 	var ms := roundi(float(_result.get("t", 0.0)))
-	if _result.out != BallRule.Out.NO or _result.contact == BallRule.Contact.MISSED:
+	if _result.out != BallRule.Out.NO or _result.contact in [BallRule.Contact.MISSED, BallRule.Contact.LEFT]:
 		if _result.contact == BallRule.Contact.LEFT:
 			return Words.say("why_left")
 		if _result.stroke > BallRule.Stroke.BLOCK and float(_result.get("suit", 1.0)) < BallRule.WRONG_BELOW:
@@ -1768,6 +1892,19 @@ func _close_ball() -> void:
 	if _replay >= 0.0 or _heard.has("his_moment"):
 		Hours.film(false)
 	_replay = -1.0
+	if not _return_card.is_empty():
+		# Returning to review must never award the over a second time.
+		_load_clip(_clips.back())
+		set_hand(_clips.back().hand)
+		view.reset_stumps()
+		view.draw_streak(PackedVector3Array(), Vector3(), 0, Color.WHITE)
+		view.place_ball(Vector3.ZERO, false)
+		view.squash = 0.0
+		hud.summary(_return_card)
+		hud.review.selected = _return_index
+		_return_card = {}
+		_go(State.DONE)
+		return
 	ball_done.emit(r)
 	if finished():
 		_run_from = null
@@ -1952,16 +2089,15 @@ func _show_bowler(t: float) -> void:
 		StreetView.turn_to(r, Vector3(0, 0, 1))
 		# It begins with the running step he is in, so nothing has to be softened, and the arm stays as straight as it is meant.
 		var p := _bowl.at(t)
-		if opening:
-			# This vector leads the thumb. With an upright arm the palm
-			# must face the batter as the wrist comes over the top.
-			p = p.copy()
-			p.grip_r = Vector3.RIGHT * 0.46 * smoothstep(-0.22, -0.10, t) * (1.0 - smoothstep(0.06, 0.16, t))
+		# This vector leads the thumb. With an upright arm the palm
+		# must face the batter as the wrist comes over the top.
+		p = p.copy()
+		p.grip_r = Vector3.RIGHT * 0.46 * smoothstep(-0.22, -0.10, t) * (1.0 - smoothstep(0.06, 0.16, t))
 		r.hold(p)
 		p = p.copy()
 		r.plant(p)
 		r.apply_now(p)
-		if opening and t > 0.0 and t < 0.06:
+		if t > 0.0 and t < 0.06:
 			r.cup_ball(1.0 - smoothstep(0.0, 0.06, t))
 		return
 	if state == State.AFTER and _result.get("gather_at", -1.0) >= 0.0 and _who(_result.fielder) == r:
@@ -2433,74 +2569,151 @@ func _guest(r: Rig, joy: bool) -> void:
 			r.face(1 if joy else 0)
 
 
-func _chase(s: float, ball: Vector3, dt: float) -> void:
+## Play the approach to each contact, including the failed catch. Resolve
+## the pickup from where the fielder landed, never from his original mark.
+func _chase(s: float, ball: Vector3, dt: float, replay := false) -> void:
+	_receive(s, ball, dt, replay)
+	if replay:
+		return
+	var who: int = _result.fielder
+	_support_field(s, ball, dt, who)
+
+
+func _receive(s: float, ball: Vector3, dt: float, replay: bool) -> void:
 	var who: int = _result.fielder
 	var catching: bool = _result.out == BallRule.Out.CAUGHT
-	var meet := Vector3()
-	var runner := _who(who)
-	if runner != null and _result.gather_at >= 0.0:
-		if runner.speech != null:
-			runner.hushes()                      # now he has something else to do
-		if runner == view.bowler:
+	var parry: bool = _parry_time >= 0.0 and s <= _parry_time + 0.18
+	if parry:
+		_approach(_parry_who, _parry_time, true, true, s, ball, dt, replay)
+		if who == _parry_who:
+			return
+	_approach(who, _result.gather_at, catching, false, s, ball, dt, replay)
+
+
+func _approach(who: int, when: float, catching: bool, parry: bool, s: float, ball: Vector3, dt: float, replay: bool) -> void:
+	var r := _who(who)
+	if r == null or when < 0.0 or _path.is_empty():
+		return
+	if r.speech != null and not replay:
+		r.hushes()
+	var home: Vector3
+	if r == view.bowler:
+		if not replay:
 			if _once("after_ball"):
-				runner.node_moved(Vector3(0, 0, BOWLER_Z + Bowling.AFTER - runner.position.z))
-				runner.position.z = BOWLER_Z + Bowling.AFTER
+				r.node_moved(Vector3(0, 0, BOWLER_Z + Bowling.AFTER - r.position.z))
+				r.position.z = BOWLER_Z + Bowling.AFTER
 			if _once("bowler_goes"):
-				_bowler_home = runner.position
-		meet = _path[_path.size() - 1]
-		var high := meet.y
-		meet.y = 0.0
-		var home := _fielder_at[who] if runner != view.bowler else _bowler_home
-		var way := meet - home
-		var r := runner
-		var facing := (ball - r.position) * Vector3(1, 0, 1)
-		var arms := 0.32 * r.scale.x
-		var stop := meet - (meet * Vector3(1, 0, 1)).normalized() * arms * (-1.0)
+				_bowler_home = r.position
+		home = _bowler_home
+	elif r == view.keeper:
+		home = StreetView.KEEPER_AT
+	else:
+		home = _fielder_at[who]
+	var start := BallRule.FIELDER_WAIT * 0.7
+	if not parry and _parry_time >= 0.0 and who == _parry_who:
+		home = _station(_parry_point, r.scale.y, true)
+		start = _parry_time + 0.18
+	var meet := _parry_point if parry else _path[-1]
+	var high := meet.y / r.scale.y
+	var stop := _station(meet, r.scale.y, catching)
+	var way := stop - home
+	var go := maxf(when - start, 0.05)
+	var flies: bool = catching and not parry and way.length() / go > 3.6 and way.length() > 2.6 and high < 1.45
+	if flies:
+		stop = meet * Vector3(1, 0, 1) - way.normalized() * Moves.REACH * r.scale.x
 		way = stop - home
-		# A ball he only just reaches: he throws himself at it.
-		var need := way.length() / maxf(_result.gather_at - BallRule.FIELDER_WAIT * 0.7, 0.05)
-		var flies: bool = catching and need > 3.6 and way.length() > 2.6 and high / r.scale.y < 1.45
-		if flies:
-			stop = meet - way.normalized() * Moves.REACH * r.scale.x
-			way = stop - home
-		var far := way.length()
-		var go: float = _result.gather_at - BallRule.FIELDER_WAIT * 0.7
-		var travel := _travel(s - BallRule.FIELDER_WAIT * 0.7, maxf(go, 0.05), 0.42, 0.0 if flies else 0.34)
-		var k := travel.x
-		var speed := travel.y * way.length()
-		r.position = home + way * k
-		if runner == view.bowler:
-			_keep_clear(r, dt)
-		if flies and s >= _result.gather_at - 0.38:
-			StreetView.turn_to(r, way)
-			r.slides = s > _result.gather_at - 0.2
-			if s > _result.gather_at + 0.2 and _once("dusty"):
-				r.dirty(0.7, 0.35, 0.0)                       # the sand stays on him until the match is over
-			r.apply(_dive_strip(high / r.scale.y).at(s - _result.gather_at))
-			r.face(4 if s > _result.gather_at + 0.3 else 3)
-		elif s >= _result.gather_at - (0.34 if catching else 0.24):
-			StreetView.turn_to(r, -r.position)
-			if catching:
-				var since: float = s - _result.gather_at - 0.55
-				r.apply(_catch_strip(high / r.scale.y).at(since + 0.55) if since < 0.0 else Moves.cheer(fmod(0.75 + since * 1.3, 1.0)))
-				r.face(4 if s > _result.gather_at + 0.3 else 3)
-			elif s < _result.gather_at + 0.02:
-				var p := Pose.new()
-				p.mix(_runs(r, speed, dt), Moves.barrier() if _slow_ball() else Moves.pick_up(), smoothstep(-0.24, 0.0, s - _result.gather_at))
-				r.apply(p)
-			else:
-				StreetView.turn_to(r, Vector3(0, 0, BallRule.STUMPS_Z) - r.position)
-				# He looks up, and throws when it is worth it. The ball leaves his hand 0.55 s into the movement.
-				r.apply(_throw.at(clampf(0.55 + s - _thrown, minf(s - _result.gather_at, 0.16), 3.0)))
-		elif far > 0.6 and s > BallRule.FIELDER_WAIT * 0.7:
-			StreetView.turn_to(r, way if far > 2.5 else facing)
-			r.apply(_runs(r, speed, dt))
-			r.face(5)
+	var travel := _travel(s - start, go, 0.42, 0.0 if flies else 0.34)
+	var speed := travel.y * way.length()
+	r.position = home + way * travel.x
+	if r == view.bowler and not replay:
+		_keep_clear(r, dt)
+	var age := s - when
+	var face := (ball - r.position) * Vector3(1, 0, 1)
+	if flies and age >= -0.38:
+		StreetView.turn_to(r, way)
+		r.slides = age > -0.2
+		if age > 0.2 and not replay and _once("dusty"):
+			r.dirty(0.7, 0.35, 0.0)
+		_receive_pose(r, _dive_strip(high).at(age), meet, age)
+		r.face(4 if age > 0.3 else 3)
+	elif age >= (-0.42 if catching else -0.29):
+		StreetView.turn_to(r, -stop)
+		if catching:
+			var p := _catch_strip(high).at(age) if age < 0.55 else Moves.cheer(fmod(age * 1.3 + 0.035, 1.0))
+			if parry:
+				# Look after the spill, opening the empty hands as he lands.
+				p = p.copy()
+				var open := smoothstep(0.015, 0.18, age)
+				p.hand_l.x += 0.21 * open
+				p.hand_r.x -= 0.21 * open
+				p.look = p.look.lerp(r.to_local(ball), open)
+			_receive_pose(r, p, meet, age)
+			r.face(2 if parry and age > 0.0 else 4 if age > 0.3 else 3)
+		elif age < 0.02:
+			var p := Pose.new()
+			var pickup := Moves.barrier() if _slow_ball() else Moves.pick_up()
+			if high > 0.18:
+				pickup.mix(pickup.copy(), _catch_strip(maxf(0.55, high)).at(0.0), smoothstep(0.18, 0.55, high))
+			p.mix(_runs(r, speed, dt), pickup, smoothstep(-0.29, -0.04, age))
+			_receive_pose(r, p, meet, age)
 		else:
-			StreetView.turn_to(r, facing)
-			r.apply(Moves.ready_to_field(0))
+			StreetView.turn_to(r, Vector3(0, 0, BallRule.STUMPS_Z) - r.position)
+			_receive_pose(r, _throw.at(clampf(0.55 + s - _thrown, minf(age, 0.16), 3.0)), meet, age)
+	elif way.length() > 0.6 and s > start:
+		StreetView.turn_to(r, way if way.length() > 2.5 else face)
+		r.apply(_runs(r, speed, dt))
+		r.face(5)
+	else:
+		StreetView.turn_to(r, face)
+		r.apply(Moves.ready_to_field(0))
+
+
+static func _station(point: Vector3, height: float, catching: bool) -> Vector3:
+	var ground := point * Vector3(1, 0, 1)
+	var reach := lerpf(0.53, 0.39, smoothstep(0.10, 1.0, point.y / height))
+	if catching:
+		reach = lerpf(reach, 0.23, smoothstep(1.55, 2.20, point.y / height))
+	return ground + ground.normalized() * reach * height
+
+
+## Preserve the footwork of the catch clip. The last few inches of
+## reach belong to this particular ball, including between library heights.
+static func _receive_pose(r: Rig, pose: Pose, meet: Vector3, age: float) -> void:
+	var fit := smoothstep(-0.22, -0.025, age) * (1.0 - smoothstep(0.0, 0.14, age))
+	if fit <= 0.0:
+		r.apply(pose)
+		return
+	var p := r.soften(pose).copy()
+	if r.plants:
+		r.plant(p)
+	var target := r.to_local(meet)
+	var wrists := target - Vector3(0, lerpf(-0.034, 0.03, smoothstep(0.05, 0.35, target.y)), 0.05)
+	wrists.y = maxf(0.065, wrists.y)
+	p.hand_l = p.hand_l.lerp(wrists + Vector3.RIGHT * 0.061, fit)
+	p.hand_r = p.hand_r.lerp(wrists + Vector3.LEFT * 0.061, fit)
+	p.look = p.look.lerp(target + Vector3.BACK * 0.16, fit)
+	p.reach_l = lerpf(p.reach_l, 1.0, fit)
+	p.reach_r = lerpf(p.reach_r, 1.0, fit)
+	# Finite arms. Get under the ball by bending the knees or jumping,
+	# including the shorter children and catches above the head.
+	var reach := r.upper + r.fore - 0.008
+	var adjust := Vector3.ZERO
+	for side: float in [1.0, -1.0]:
+		var shoulder := r.shoulder(p, side)
+		var v := (p.hand_l if side > 0 else p.hand_r) - shoulder - adjust
+		if v.length() > reach:
+			adjust += v - v.limit_length(reach)
+	adjust = adjust.limit_length(0.48) * fit
+	p.hips += adjust
+	if adjust.y > 0.0 and target.y > 1.8:
+		p.foot_l.y += adjust.y
+		p.foot_r.y += adjust.y
+	r.apply_now(p)
+
+
+func _support_field(s: float, ball: Vector3, dt: float, who: int) -> void:
 	for i in view.fielders.size():
-		if i == who and _result.gather_at >= 0.0:
+		if (i == who and _result.gather_at >= 0.0) or (i == _parry_who and s <= _parry_time + 0.18):
 			continue
 		var r := view.fielders[i]
 		var to := (ball - r.position) * Vector3(1, 0, 1)
@@ -2718,12 +2931,18 @@ func _go_home(dt: float, time := 0.34) -> void:
 func _glide(at: Vector3, look: Vector3, fov: float, time: float, look_time: float, dt: float) -> void:
 	if dt <= 0.0:
 		return
-	var o := 2.0 / maxf(time, 0.02)
+	# Pulling back from a close catch can mean crossing the whole street.
+	# Spread a long move over more time and cap the travelling speed.
+	const DOLLY := 16.0
+	var travel := maxf(time, _cam_pos.distance_to(at) / (DOLLY * 1.25))
+	var o := 2.0 / maxf(travel, 0.02)
 	var e := exp(-o * dt)
 	var d := _cam_pos - at
 	var c := (_cam_v + d * o) * dt
-	_cam_v = (_cam_v - c * o) * e
-	_cam_pos = at + (d + c) * e
+	_cam_v = ((_cam_v - c * o) * e).limit_length(DOLLY)
+	_cam_pos = _cam_pos.move_toward(at + (d + c) * e, DOLLY * dt)
+	o = 2.0 / maxf(time, 0.02)
+	e = exp(-o * dt)
 	var f := _cam_fov - fov
 	var g := (_fov_v + f * o) * dt
 	_fov_v = (_fov_v - g * o) * e
@@ -2751,7 +2970,8 @@ func _follow(ball: Vector3, s: float, dt: float) -> void:
 		_glide(home[0] + Vector3(0, 0.25, 0.35) * smoothstep(0.0, HOLD_ON_HIM, s), home[1].lerp(ball, 0.04), home[2] + 2.0 * smoothstep(0.0, HOLD_ON_HIM, s), 0.5, 0.5, dt)
 		return
 	var a := deg_to_rad(_result.angle * view.hand)
-	var in_field: bool = _result.gather_at >= 0.0 and _result.out in [BallRule.Out.NO, BallRule.Out.RUN_OUT]
+	var chance := _parry_time >= 0.0 and s < _parry_time + 0.52
+	var in_field: bool = not chance and _result.gather_at >= 0.0 and _result.out in [BallRule.Out.NO, BallRule.Out.RUN_OUT]
 	var soft := lerpf(0.75, 0.34, smoothstep(0.0, 0.7, s))
 	# Wide of the pitch the picture is too narrow for both: the ball and the man who gets it. When a run is called, the two who run.
 	# Until somebody holds the ball one wants to see it, whether a run is called or not. The small map shows the two who run.
@@ -2791,15 +3011,15 @@ func _follow(ball: Vector3, s: float, dt: float) -> void:
 	var with_him := 1.0 - smoothstep(0.30, 0.95, s)
 	goal = goal.lerp(view.batter.position + Vector3(0, 0.95, 0) + line * 1.2, with_him)
 	_keep_him(with_him, dt)
-	if _result.out == BallRule.Out.CAUGHT and _path.size() > 1 and s > _result.gather_at - 1.8:
+	if (chance or _result.out == BallRule.Out.CAUGHT) and _path.size() > 1 and s > (_parry_time if chance else _result.gather_at) - 1.8:
 		# Will he get there? The eye runs along behind the ball, down to the height of a man.
-		var place := _path[_path.size() - 1] * Vector3(1, 0, 1)
+		var place := (_parry_point if chance else _path[-1]) * Vector3(1, 0, 1)
 		var out_ := place.normalized()
 		var side_ := Vector3(-out_.z, 0, out_.x) * signf(a if a != 0.0 else 1.0)
 		var room := maxf(minf(6.4, place.length() * 0.6), place.length() - 19.0)
 		var eye := place - out_ * room + side_ * room * 0.30 + Vector3(0, 1.35, 0)
 		# As near as it can be with the ball and the man both in the picture.
-		var man := place + Vector3(0, 0.9, 0)
+		var man := place + Vector3(0, 1.04, 0)
 		var wide := rad_to_deg((ball - eye).angle_to(man - eye))
 		_glide(eye, ball.lerp(man, 0.55), clampf(wide * 1.25 + 14.0, 24.0, 58.0), clampf(place.length() * 0.056, 0.85, 1.45), 0.36, dt)
 		return
@@ -2870,17 +3090,12 @@ func _aim_camera() -> void:
 		cam.fov = minf(64.0, cam.fov + 20.0 * smoothstep(0.02, 0.60, _lean.length()))
 	# Whoever crouches behind the stumps stands where the eye usually is. So he is only there when it looks back at him.
 	var back := _cam_look.z > _cam_pos.z + 0.3 and _cam_pos.z < 3.0
-	view.keeper.visible = back
-	if back and not (state == State.AFTER and _heard.has("behind")):
+	var keeping: bool = state in [State.AFTER, State.REPLAY] and _result.get("gather_at", -1.0) >= 0.0 and _who(_result.fielder) == view.keeper
+	view.keeper.visible = back or (keeping and _cam_pos.distance_to(view.keeper.position) > 2.0 and _cam_look.z > 0)
+	if back and not keeping and not (state == State.AFTER and _heard.has("behind")):
 		view.keeper.position = StreetView.KEEPER_AT
 		StreetView.turn_to(view.keeper, -StreetView.KEEPER_AT)
 		view.keeper.apply(Moves.ready_to_field(sin(_breath)))
-	# The opening delivery already blends readability in after release.
-	if opening and state in [State.WAIT, State.RUN_UP, State.FLIGHT]:
-		return
-	# A ball far away is drawn a little larger than it is, or nobody would find it: never under a hundredth of the width.
-	var one := 2.0 * _cam_pos.distance_to(view.ball.position) * tan(deg_to_rad(cam.fov * 0.5)) / maxf(1.0, hud.size.y) * hud.size.x
-	view.ball.scale = Vector3.ONE * maxf(view.ball.scale.x, clampf(one * 0.0125 / (2.0 * BallRule.BALL_R), 1.0, 5.0))
 
 
 func _punch(dt: float) -> void:

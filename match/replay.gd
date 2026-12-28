@@ -43,9 +43,14 @@ func begin(over: OverPlay, long: bool) -> void:
 		n = -1
 		_next()
 		return
-	if out == BallRule.Out.CAUGHT:
+	if out == BallRule.Out.CAUGHT or g._parry_time >= 0.0:
 		shots.append({"from": -0.30, "to": 0.10, "kind": "hit", "at": one, "turn": 8.0, "far": [5.0, 4.4], "high": [0.80, 0.95], "fov": 34.0})
-		shots.append({"from": 0.02, "to": float(g._result.gather_at) + 0.10, "kind": "ball"})
+		var touch := g._parry_time if g._parry_time >= 0.0 else float(g._result.gather_at)
+		var cut := maxf(0.10, touch - 0.54)
+		if cut > 0.33:
+			shots.append({"from": 0.02, "to": cut, "kind": "ball", "time": 1.4})
+		var finish := maxf(touch + 0.46, float(g._result.gather_at) + 0.12)
+		shots.append({"from": cut, "to": finish, "kind": "field", "touch": touch})
 		n = -1
 		_next()
 		return
@@ -54,7 +59,10 @@ func begin(over: OverPlay, long: bool) -> void:
 	if long:
 		# And as the bowler has seen it.
 		shots.append({"from": -0.30, "to": 0.42, "kind": "bowler"})
-	if g._path.size() > 20 and (g._result.six or g._result.four):
+	if not g._return_card.is_empty() and g._result.gather_at > 0.4:
+		var gather := float(g._result.gather_at)
+		shots.append({"from": maxf(0.02, gather - 0.65), "to": gather + 0.16, "kind": "field", "touch": gather})
+	elif g._path.size() > 20 and (g._result.six or g._result.four):
 		# And where it went.
 		shots.append({"from": 0.02, "to": minf(float(g._result.rope_at) + 0.55, 4.2), "kind": "ball", "time": 2.1 if long else 1.5})
 	n = -1
@@ -83,6 +91,8 @@ func _speed() -> float:
 		"hit":
 			# A quarter of a second to get slow, and at the hit almost nothing moves any more.
 			return lerpf(0.05, 0.85, smoothstep(0.005, 0.25, -s)) if s < 0.0 else lerpf(0.05, 0.32, smoothstep(0.004, 0.06, s))
+		"field":
+			return lerpf(0.34, 0.94, smoothstep(0.03, 0.32, absf(s - float(shots[n].touch))))
 		"sticks", "bowler":
 			return lerpf(0.16, 0.62, smoothstep(0.02, 0.22, absf(s - (_sticks_at() if shots[n].kind == "sticks" else 0.0))))
 		"after":
@@ -103,9 +113,14 @@ func step(dt: float) -> bool:
 			return false
 		c = shots[n]
 	var t := g._contact + s
-	g._show_bowler(t)
+	var field: bool = c.kind in ["field", "ball"] and g._result.gather_at >= 0.0
+	if not field or g._who(g._result.fielder) != g.view.bowler:
+		g._show_bowler(t)
 	g._partner_waits()
-	g._idle_people(dt)
+	if not field or past <= dt:
+		g._idle_people(dt)
+	if field:
+		g._chase(s, g._flight_at(s), dt, true)
 	g.view.show_mark(Vector3(), 0, 0)
 	g.view.batter.pace = _speed() if _held <= 0.0 else 0.0
 	if swing == null and s > _sticks_at() + 0.08 and out != BallRule.Out.NO:
@@ -119,13 +134,15 @@ func step(dt: float) -> bool:
 	if s > 0.30 and not missed and out == BallRule.Out.NO and g._once("smile"):
 		g.view.batter.face(4)
 	_ball(t)
-	if c.kind != "ball" and s > -0.10 and g._once("swish"):
+	if c.kind not in ["ball", "field"] and s > -0.10 and g._once("swish"):
 		g.sounds.play("air", -7.0, 0.55)
 	g.view.squash = maxf(0.0, 1.0 - absf(s) / 0.006) if c.kind == "hit" and not missed else 0.0
 	if s >= 0.0 and c.kind == "hit" and not missed and g._once("again"):
 		g.sounds.impact(g._result.contact, -1.0, 0.72)
 		g._kick = 0.6
-	if c.kind == "ball":
+	if c.kind == "field":
+		_field(float(c.touch))
+	elif c.kind == "ball":
 		_fly(dt)
 	elif c.kind == "sticks":
 		_see_sticks()
@@ -185,20 +202,34 @@ func _ball(t: float) -> void:
 		g._trail.clear()
 		g.view.draw_streak(g._trail, Vector3(), 0.0, Color.WHITE)
 		return
-	var f := s * 60.0
-	var i := int(f)
-	var p: Vector3
-	if i + 1 < g._path.size():
-		p = g._path[i].lerp(g._path[i + 1], f - i)
-	else:
-		p = g._path[g._path.size() - 1] + (g._path[g._path.size() - 1] - g._path[g._path.size() - 2]) * (f - g._path.size() + 1) - Vector3(0, 4.9 * pow((f - g._path.size() + 1) / 60.0, 2.0) if g._result.six else 0.0, 0)
-	g.view.place_ball(p, p.y > -0.5)
-	# The line begins at the bat. In the pictures near him it is short, so it never lies over his body.
-	g._trail.append(p)
-	if g._trail.size() > (40 if shots[n].kind == "ball" else 7):
-		g._trail.remove_at(0)
-	var wide := 0.035 * clampf(g.cam.global_position.distance_to(p) * tan(deg_to_rad(g.cam.fov * 0.5)) / 3.0, 1.0, 4.0)
-	g.view.draw_streak(g._trail, g.cam.global_position, wide, Color(1.0, 0.95, 0.75, 0.8))
+	var p := g._flight_at(s)
+	var end := (g._path.size() - 1) * float(g._result.step)
+	if s >= end:
+		if g._result.gather_at >= 0.0:
+			p = g._hands_of(g._result.fielder)
+		else:
+			p = g._past_rope(s)
+	var beyond: bool = g._result.four and Vector2(p.x, p.z).length() >= float(g._ground.rope) + 4.0
+	g.view.place_ball(p, not beyond)
+	g._trace(s, true)
+
+
+## Side view across the flight so a deflection reads even on a narrow screen.
+func _field(touch: float) -> void:
+	var at := g._flight_at(touch)
+	var line := Vector3(at.x, 0, at.z).normalized()
+	var side := Vector3(-line.z, 0, line.x) * g.view.hand
+	var age := s - touch
+	var ball := g.view.ball.position
+	var middle := Vector3(at.x, clampf(at.y * 0.55, 0.84, 1.36), at.z)
+	var near := smoothstep(-0.50, -0.09, age)
+	var watch := lerpf(0.94, 0.30, near) + 0.36 * smoothstep(0.18, 0.90, age)
+	g._cam_look = middle.lerp(ball, watch)
+	g._cam_pos = middle + side * (5.4 - 0.35 * near) - line * 4.2 + Vector3.UP * 0.52
+	g._cam_fov = lerpf(49.0, 35.0, near)
+	g._aim_camera()
+	if age >= 0.0 and g._once("replay_hands"):
+		g.sounds.play_at("gloves", at, -4.0, 0.86)
 
 
 ## A camera on a stand near him, that goes a little round and nearer.

@@ -104,3 +104,9 @@ The 25 actions use the existing solved movements in `look/library/shots.res`. Or
 - Run `godot --headless --path . --fixed-fps 60 -s tests/stroke_rig.gd` for a controlled view of all 25 actions. It checks three variations per hand for 68 frames each with the same collision and joint thresholds as the full match test. It excludes the switch from the ready position, calls, running and camera cuts.
 
 For the recovery after a pull, run `godot --headless --path . --fixed-fps 60 -s tests/glitch.gd -- each=pull ball_clock=1 verbose`. The first practice deliveries otherwise include tutorial time, which changes the contact and can send the batter into a run. The ball clock recreates the three timings of balls 37 through 39 of the full sweep. The workshop script `look/make/bow.gd` now previews the shaped stroke at all library lines before trying recovery paths.
+
+### Fielding and practice review
+
+- Run `godot --headless --fixed-fps 60 -s tests/field_contact.gd` to check actual mesh size and both hands across 18 trajectories. The 54 checks include the first touch of nine spills per side as well as pickups, completed catches and the keeper. A hand measurement uses the same point between the solved wrists as the displayed ball. It does not assert that every finger touches the felt.
+- Run `godot --headless --fixed-fps 60 -s tools/qa_review.gd -- what=each` to select, watch, return, retry and start a fresh over. The replay remembers the contact point, original path, player movement, timing adjustments and fielding events for the current practice over only.
+- On a phone, check distant ball visibility against pale walls and dark roofs. The physical radius is 36 mm in all views. The timing guide and the dot on the field map are separate from the ball.

@@ -43,6 +43,21 @@ func run() -> void:
 					break
 				h.review.age = 0.5
 				await review_photo("selected")
+				var points := o.total()
+				var history := o.results.duplicate(true)
+				tap(o, at + h.review.replay_button(h.size.x).get_center())
+				if o.state != OverPlay.State.REPLAY or o._ball != saved.ball:
+					break
+				for j in 960:
+					Clock.now += Clock.step * 1000.0
+					await process_frame
+					if j == 32:
+						await review_photo("playback")
+					if o.state == OverPlay.State.DONE and o._since() > 0.85:
+						break
+				if o.state != OverPlay.State.DONE or h.review.selected != 1 or o.total() != points or o.results != history or o.best != best:
+					break
+				print("REVIEW replay returned to ball 2 with score and history intact")
 				tap(o, at + h.review.retry_button(h.size.x).get_center())
 				if o.drill.get("kind", "") != "repeat":
 					break

@@ -97,17 +97,11 @@ func build() -> void:
 		bails.append(_still(Things.stick(0.10, 0.007, Color("#8A6238"), Color("#6E4A28")), Things.material()))
 	reset_stumps()
 
-	var round_ := Things.tennis_ball(BALL_MESH_RADIUS)
-	var bm := Things.material()
-	bm.set_shader_parameter("colour", Vector3(0.90, 0.95, 0.30))
-	bm.set_shader_parameter("layer", 4.0)
-	bm.set_shader_parameter("grain_size", Vector2(30, 30))
-	bm.set_shader_parameter("gloss", 0.03)
-	ball = _still(round_, bm)
-	_ball_mat = bm
+	_felt = Looks.shader("felt")
+	ball = _still(Things.tennis_ball(BallRule.BALL_R), _felt)
 	var disc := CylinderMesh.new()
-	disc.top_radius = 0.062
-	disc.bottom_radius = 0.062
+	disc.top_radius = BallRule.BALL_R
+	disc.bottom_radius = BallRule.BALL_R
 	disc.height = 0.004
 	disc.radial_segments = 14
 	disc.rings = 1
@@ -371,21 +365,13 @@ func cast_mine(bats: Array[String]) -> void:
 		w.visible = not _elsewhere(w.who)
 
 
-var _ball_mat: ShaderMaterial
 var _felt: ShaderMaterial
-
-
-func opening_ball(on: bool) -> void:
-	if on and _felt == null:
-		_felt = Looks.shader("felt")
-	ball.material_override = _felt if on else _ball_mat
 var _you: Rig
 
 
 ## 0 is the street's old tennis ball, 1 the same with white tape around it: the second bowler brings his own.
 func ball_is(which: int) -> void:
-	_ball_mat.set_shader_parameter("colour", Vector3(0.93, 0.92, 0.88) if which == 1 else Vector3(0.90, 0.95, 0.30))
-	_ball_mat.set_shader_parameter("gloss", 0.22 if which == 1 else 0.03)
+	_felt.set_shader_parameter("tape", 1.0 if which == 1 else 0.0)
 
 
 # ---- tins in the sand, for the small game
@@ -1088,34 +1074,25 @@ var _ball_was := Vector3()
 var _ball_turn := Basis()
 
 
-const BALL_MESH_RADIUS := 0.052
-
-
-func place_ball(at: Vector3, seen := true, visibility_gain := 1.0, held := Basis.IDENTITY) -> void:
+## The camera never changes the ball or its shadow. At distance we rely
+## on contrast and the short trace of the actual flight.
+func place_ball(at: Vector3, seen := true, held := Basis.IDENTITY) -> void:
 	ball.visible = seen
 	ball_shadow.visible = seen
 	ball.position = at
-	# Far away the ball is drawn larger, so that the eye never loses it.
-	var eye := get_viewport().get_camera_3d()
-	if eye != null:
-		var far := eye.global_position.distance_to(at) * tan(deg_to_rad(eye.fov * 0.5))
-		var readable := clampf(far / 4.6, 0.85, 3.4)
-		ball.scale = Vector3.ONE * lerpf(BallRule.BALL_R / BALL_MESH_RADIUS, readable, visibility_gain)
-		ball_shadow.scale = ball.scale
 	# It turns the way it flies: over its front on the ground, sideways when it is a spinner. One sees the seam go round.
 	var way := at - _ball_was
-	if _felt != null and ball.material_override == _felt:
-		_felt.set_shader_parameter("in_hand", 1.0 if held != Basis.IDENTITY else 0.0)
+	_felt.set_shader_parameter("in_hand", 1.0 if held != Basis.IDENTITY else 0.0)
 	if held != Basis.IDENTITY:
 		_ball_turn = held.orthonormalized()
 	elif way.length() < 1.5:
 		var flat := Vector3(way.z, 0, -way.x)
 		if flat.length() > 0.0005:
-			_ball_turn = (Basis(flat.normalized(), way.length() * 6.0) * _ball_turn).orthonormalized()
+			_ball_turn = (Basis(flat.normalized(), way.length() * lerpf(1.0 / BallRule.BALL_R, 6.0, smoothstep(BallRule.BALL_R, 0.14, at.y))) * _ball_turn).orthonormalized()
 		if spin != 0.0:
 			_ball_turn = (Basis(Vector3(0, 0.35, 1).normalized(), spin * way.length() * 9.0) * _ball_turn).orthonormalized()
 	_ball_was = at
-	ball.basis = _ball_turn.scaled(ball.scale * Vector3(1, 1, 1))
+	ball.basis = _ball_turn
 	if squash > 0.0:
 		# For two pictures the bat presses it flat.
 		ball.basis = Basis().scaled(Vector3(1.0 + 0.16 * squash, 1.0 + 0.16 * squash, 1.0 - 0.24 * squash)) * ball.basis

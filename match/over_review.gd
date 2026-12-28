@@ -30,11 +30,18 @@ func begin(results: Array, retry: bool) -> void:
 
 
 func height() -> float:
-	return HEIGHT if can_repeat else HEIGHT - 58.0
+	return HEIGHT
 
 
 func retry_button(width: float) -> Rect2:
-	return Rect2(18, ROW + 58, width - 36, 48)
+	if not can_repeat:
+		return Rect2()
+	var x := 18.0 + replay_button(width).size.x + 8.0
+	return Rect2(x, ROW + 58, width - x - 18.0, 48)
+
+
+func replay_button(width: float) -> Rect2:
+	return Rect2(18, ROW + 58, (width - 44.0) * 0.40 if can_repeat else width - 36.0, 48)
 
 
 func cell(width: float, i: int) -> Rect2:
@@ -78,6 +85,8 @@ static func _result(r: Dictionary) -> String:
 		return Words.say("missed")
 	if r.contact == BallRule.Contact.LEFT:
 		return Words.say("review_held")
+	if r.get("dropped", false):
+		return Words.say("dropped") if r.runs == 0 else Words.say("drop_one") if r.runs == 1 else Words.say("drop_many") % r.runs
 	var runs: String = Words.say("runs_one" if r.runs == 1 else "runs") % int(r.runs)
 	return runs + ("   ·   %d m" % roundi(r.far) if _hit(r) else "")
 
@@ -104,6 +113,17 @@ func _wheel(c: Control, at: Vector2, radius: float, calm: bool) -> void:
 	c.draw_rect(Rect2(at - Vector2(4, 13), Vector2(8, 26)), Color("#D5C99D"))
 	# Map from the striker's crease. A boundary lands on the ring.
 	var start := at + Vector2(0, 10)
+	# Only show the field for this delivery. The other lines give context.
+	var chosen: Dictionary = balls[selected]
+	var rope := maxf(chosen.get("rope", longest), 1.0)
+	for f: Vector3 in chosen.get("field", []):
+		var spot := Vector2(f.x, f.z)
+		var line := spot.normalized()
+		var b := line.dot(start - at)
+		var extent := sqrt(radius * radius - 100.0 + b * b) - b
+		var dot := start + line * extent * minf(1.0, spot.length() / rope)
+		c.draw_circle(dot, 4.2, INK, true, -1, true)
+		c.draw_circle(dot, 3.0, CORAL, true, -1, true)
 	for j in balls.size() + 1:
 		if j == selected:
 			continue
@@ -114,7 +134,7 @@ func _wheel(c: Control, at: Vector2, radius: float, calm: bool) -> void:
 		var line := Vector2.UP.rotated(deg_to_rad(r.angle))
 		var b := line.dot(start - at)
 		var extent := sqrt(radius * radius - 100.0 + b * b) - b
-		var fraction := 1.0 if r.four or r.six else clampf(0.94 * r.far / longest, 0.12, 0.94)
+		var fraction := 1.0 if r.four or r.six else clampf(r.far / rope, 0.04, 0.99)
 		var travel := smoothstep(0.0, 0.24, age) if focus and not calm else 1.0
 		var end := start + line * extent * fraction * travel
 		var colour := Color(_colour(r), 1.0 if focus else 0.37)
@@ -174,8 +194,11 @@ func draw(c: Control, width: float, y: float, summary: Dictionary, calm: bool, t
 		var col := _colour(ball)
 		c.draw_style_box(Ui.box(col if selected == i else Color("#233A50"), 10), rect)
 		_text(c, "W" if ball.out != BallRule.Out.NO else str(ball.runs), Vector2(rect.position.x, rect.get_center().y + 7), rect.size.x, 22, INK if selected == i else col, true, true)
+	var play := replay_button(width)
+	c.draw_style_box(Ui.box(Color("#254664"), 12), play)
+	_text(c, Words.say("review_replay"), play.position + Vector2(6, 31), play.size.x - 12, 19, PAPER, true, true)
 	if can_repeat:
 		var rect := retry_button(width)
 		c.draw_style_box(Ui.box(Color("#19494E"), 12), rect)
-		_text(c, Words.say("review_repeat"), rect.position + Vector2(0, 31), rect.size.x, 20, MINT, true, true)
+		_text(c, Words.say("review_repeat"), rect.position + Vector2(6, 31), rect.size.x - 12, 19, MINT, true, true)
 	c.draw_set_transform(Vector2.ZERO)
