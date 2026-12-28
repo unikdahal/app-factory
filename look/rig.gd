@@ -135,6 +135,9 @@ func setup(name_: String, with_shadow := true, near := true) -> Rig:
 	var cloth := Looks.shader("cloth")
 	cloth.set_shader_parameter("colours", tex.call("cloth_c"))
 	cloth.set_shader_parameter("bumps", tex.call("cloth_n"))
+	# Only the playable character wears the fitted street jersey.
+	if who == "you" and near:
+		cloth.set_shader_parameter("street_kit", true)
 	_part("cloth", load(far + "cloth.res"), cloth)
 	if near:
 		_folds = cloth
@@ -274,6 +277,15 @@ func face(which: int) -> void:
 	_face = FACES[which]
 
 
+var _watch_until := -1
+
+
+## No idle glances or new blinks during the approach and the downswing.
+## Expire automatically when the rig goes back to running or a story.
+func watch_ball() -> void:
+	_watch_until = Engine.get_process_frames() + 1
+
+
 ## Faces change softly, and everybody blinks.
 func _process(dt: float) -> void:
 	if not _has_face:
@@ -281,7 +293,9 @@ func _process(dt: float) -> void:
 		return
 	if not is_visible_in_tree():
 		return
-	_blink -= dt
+	var watching := Engine.get_process_frames() <= _watch_until
+	if not watching or _blink < 0.0:
+		_blink -= dt
 	if _blink < -0.16:
 		_blink = randf_range(1.6, 5.0)
 	# The eyes are quicker than the head: they are there first, and they jump a little all the time.
@@ -289,7 +303,8 @@ func _process(dt: float) -> void:
 	if _dart_t < 0.0:
 		_dart_t = randf_range(0.5, 1.9)
 		_dart = Vector2(randf_range(-0.055, 0.055), randf_range(-0.030, 0.030)) * (1.0 if randf() < 0.75 else 1.9)
-	var gaze := _gaze.move_toward((_gaze_to + _dart).clamp(Vector2(-0.52, -0.34), Vector2(0.52, 0.30)), dt * 9.0)
+	var focus := _gaze_to if watching else _gaze_to + _dart
+	var gaze := _gaze.move_toward(focus.clamp(Vector2(-0.52, -0.34), Vector2(0.52, 0.30)), dt * 9.0)
 	if gaze.distance_to(_gaze) > 0.002:
 		_gaze = gaze
 		_eye.set_shader_parameter("gaze", _gaze)
@@ -403,6 +418,20 @@ func node_moved(v: Vector3) -> void:
 		_goal = _goal.shifted(v)
 	if _gap != null:
 		_gap = null
+
+
+## Change the rig's forward axis without changing the world pose.
+## The elbow, knee and head filters also store directions in rig space.
+func rebase_yaw(target: float) -> Pose:
+	var yaw := angle_difference(target, rotation.y)
+	var pose := shown().turned(yaw)
+	var delta := Basis(Vector3.UP, yaw)
+	for i in _sides.size():
+		_sides[i] = delta * _sides[i]
+	_head_seen = delta.get_rotation_quaternion() * _head_seen
+	rotation.y = target
+	hold(pose)
+	return pose
 
 
 ## Turns like a person, not like a needle.
@@ -1018,6 +1047,32 @@ static func _blade(p: Pose, side: int, chest: Basis, own: Basis) -> Basis:
 func holds(side: int) -> Vector3:
 	var h := hand_l if side == 0 else hand_r
 	return h.origin + h.basis * (_way[side] * 0.078 + _palm[side] * 0.030)
+
+
+## Rafi's opening delivery. The five curls and thumb opposition were fitted
+## to his skinned hand around a sphere of radius BallRule.BALL_R. Angles in
+## radians, in thumb-to-little-finger order. The bat grip stays independent.
+const CUP := [0.895, 0.187, 0.382, 0.240, 0.225, 0.605, 0.393, 0.199, 0.512, 0.396,
+	0.144, 0.635, 0.347, 0.725, 0.627, 0.263, -0.002, -0.001, 0.004, 0.025]
+
+
+func ball_socket() -> Vector3:
+	return hand_r * (_way[1] * 0.11247 + _palm[1] * 0.06196 - _way[1].cross(_palm[1]) * 0.00207)
+
+
+## Apply over the current pose only. The next pose restores normal hand
+## motion even if the over is interrupted or the player changes jobs.
+func cup_ball(weight: float) -> void:
+	for finger in 5:
+		var across := Basis(_way[1], -CUP[0]) if finger == 0 else Basis(_palm[1], CUP[15 + finger])
+		for joint in 3:
+			var n := finger * 3 + joint
+			var angle := Basis(_curl[5 + finger], CUP[1 + n])
+			var rot := (across * angle if joint == 0 else angle).get_rotation_quaternion()
+			var bone := 38 + n
+			if weight < 1.0:
+				rot = skeleton.get_bone_pose_rotation(bone).slerp(rot, weight)
+			skeleton.set_bone_pose_rotation(bone, rot)
 
 
 ## Where an elbow is now.

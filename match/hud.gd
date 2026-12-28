@@ -135,7 +135,7 @@ func _layout() -> void:
 	(_wall.material as ShaderMaterial).set_shader_parameter("size", _wall.size)
 	_board.position = Vector2(0, top)
 	_board.size = Vector2(size.x, WALL)
-	_gear.position = Vector2(size.x - 60, top - 4)
+	_gear.position = Vector2(size.x - 60, top + (16 if game != null and game.opening else -4))
 	_gear.size = Vector2(52, 52)
 	_run.size = Vector2(118, 96)
 	_run.position = Vector2(size.x - 126, size.y - 312)
@@ -167,6 +167,8 @@ func is_button(p: Vector2) -> bool:
 
 func board(g: OverPlay) -> void:
 	game = g
+	_layout()
+	_gear.queue_redraw()
 	_landed = 0
 	_fly = {}
 	if str(g.total()) != _shown_total:
@@ -665,8 +667,106 @@ func _process(real_dt: float) -> void:
 		_board.modulate.a = move_toward(_board.modulate.a, 0.30 if under else 1.0, dt * 6.0)
 
 
+# One delivery. Score and controls stay outside the path of the ball.
+const OPEN_INK := Color("#071A24")
+const OPEN_GOLD := Color("#FFCD45")
+const OPEN_MINT := Color("#91F9D3")
+
+
+func _opening_score() -> void:
+	if not _summary.is_empty():
+		return
+	var won := game.total() + _landed >= 4
+	var goal := Words.say("won").to_upper() if won else Words.say("opener_goal")
+	var accent := OPEN_MINT if won else OPEN_GOLD
+	var font := Ui.font(true)
+	var px := Ui.fit(font, goal, 102, 29)
+	_board.draw_colored_polygon(PackedVector2Array([Vector2(0, 14), Vector2(140, 14), Vector2(125, 72), Vector2(0, 72)]), Color(OPEN_INK, 0.96))
+	for i in 2:
+		var x := 140 + i * 7
+		_board.draw_line(Vector2(x, 15), Vector2(x - 15, 71), Color(accent, 1.0 - i * 0.46), 4.0, true)
+	_board.draw_circle(Vector2(21, 29), 3.0, accent, true, -1.0, true)
+	_board.draw_string(Ui.font(), Vector2(31, 33), Words.say("opener_ball"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#C1D6DA"))
+	_board.draw_string(font, Vector2(17, 63), goal, HORIZONTAL_ALIGNMENT_LEFT, -1, px, accent)
+
+
+func _opening_ready(left: float) -> bool:
+	return game.waits or absf(left) < 0.040 * game.help_window()
+
+
+func _opening_target(g: OverPlay, left: float, show: float) -> void:
+	if not g.view.ball.visible or g.cam.is_position_behind(g.view.ball.position) or g._swing:
+		return
+	var p := g.cam.unproject_position(g.view.ball.position)
+	var now := _opening_ready(left)
+	var r := 19.0 + 15.0 * smoothstep(0.0, 0.8, left)
+	var span := 1.36 if now else 0.68
+	var col := Color(OPEN_GOLD if now else Color.WHITE, show)
+	for i in 4:
+		var a := i * PI * 0.5 - span * 0.5
+		_over.draw_arc(p, r, a, a + span, 16, Color(OPEN_INK, 0.76 * show), 5.0, true)
+		_over.draw_arc(p, r, a, a + span, 16, col, 3.0 if now else 2.0, true)
+
+
+func _opening_swipe(origin: Vector2, colour: Color) -> void:
+	var sides := BallRule.natural_sides(game._ball, game._move_to)
+	var way := Vector2.UP.rotated(deg_to_rad(float(sides[0]) * game.view.hand))
+	var side := way.orthogonal()
+	var start := origin - way * 14.0
+	var end := origin + way * 18.0
+	_over.draw_circle(start, 6, colour, false, 2.5, true)
+	_over.draw_line(start + way * 6, end, colour, 3, true)
+	_over.draw_polyline(PackedVector2Array([end - way * 10 + side * 9, end, end - way * 10 - side * 9]), colour, 3.5, true)
+	if not game.calm:
+		var k := fmod(game._waited * 1.65, 1.0)
+		_over.draw_circle(start.lerp(end, smoothstep(0.0, 0.86, k)), 5.0, Color(colour, sin(k * PI)), true, -1.0, true)
+
+
+func _opening_prompt(text: String, alpha: float, ready: bool) -> void:
+	if game.opening_insert():
+		return
+	var flight := game.state == OverPlay.State.FLIGHT
+	var progress := 0.0
+	if game.aid and flight and not game._ball.is_empty():
+		var ideal: float = game._ball.flight - (BallRule.LEAD_MS - game.fit.used()) / 1000.0
+		var t := game._t(game._seen_ms)
+		ready = _opening_ready(ideal - t)
+		progress = clampf(t / maxf(ideal, 0.01), 0.0, 1.0)
+		if ready:
+			text = _action_hint()
+	if game.thumb.mode == Thumb.Mode.FLICK and game.aid:
+		text = Words.say("opener_flick" if ready else ("opener_gold" if flight else "opener_watch"))
+	var at := Vector2(size.x * 0.5, _air.position.y - 49.0 if _air.visible else size.y - 62.0)
+	var y := size.y
+	var shade := Color(OPEN_INK, 0.94 * alpha)
+	var clear := Color(OPEN_INK, 0.0)
+	_over.draw_polygon(PackedVector2Array([Vector2(0, at.y - 92), Vector2(size.x, at.y - 92), Vector2(size.x, y), Vector2(0, y)]),
+		PackedColorArray([clear, clear, shade, shade]))
+	var gesture := ready and game.thumb.mode == Thumb.Mode.FLICK
+	var font := Ui.font(true)
+	var px := Ui.fit(font, text, size.x - 98, 34 if ready else 28)
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var fg := Color(OPEN_GOLD if ready else Color.WHITE, alpha)
+	var start := at + Vector2(-w * 0.5 + (18 if gesture else 0), 9)
+	if gesture:
+		_opening_swipe(Vector2(start.x - 28, at.y - 2), fg)
+	_over.draw_string(font, start, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, fg)
+	# The lines meet at the moment the ring closes. Keep all gesture
+	# instructions away from the ball, bat, and stumps.
+	if game.aid:
+		var mid := at + Vector2(0, 26)
+		for side in [-1, 1]:
+			var delta := Vector2(side * 81, 0)
+			_over.draw_line(mid, mid + delta, Color(Color.WHITE, alpha * 0.28), 2, true)
+			_over.draw_line(mid + delta, mid + delta * (0.0 if ready else 1.0 - progress), Color(OPEN_GOLD, alpha), 3, true)
+		_over.draw_circle(mid, 4, Color(OPEN_GOLD, alpha), true, -1.0, true)
+
+
 func _draw_board() -> void:
 	if game == null:
+		return
+	if game.opening:
+		_opening_score()
 		return
 	var w := size.x
 	var f := Ui.font()
@@ -816,6 +916,10 @@ var _map_k := 0.0
 
 func _draw_gear() -> void:
 	var o := Vector2(26, 26)
+	if game != null and game.opening:
+		_gear.draw_circle(o, 20, Color(OPEN_INK, 0.93), true, -1.0, true)
+		Draw.paint(_gear, "gear", o, 11.0, CHALK)
+		return
 	_gear.draw_circle(o, 21, Color("#22343A", 0.92), true, -1.0, true)
 	Draw.paint(_gear, "gear", o, 13.0, CHALK)
 
@@ -857,6 +961,13 @@ func _draw_over() -> void:
 			var width := font.get_string_size(_word.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 			var margin := minf(size.x * 0.5, maxf(84.0, width * 0.5 + 14.0))
 			at = Vector2(clampf(at.x, margin, size.x - margin), maxf(at.y, top + WALL + 40))
+			if game != null and game.opening:
+				at = Vector2(size.x * 0.5, size.y - 73.0)
+				var base := Color(OPEN_INK, a * 0.87)
+				var clear := Color(OPEN_INK, 0.0)
+				_over.draw_polygon(PackedVector2Array([Vector2(0, size.y - 152), Vector2(size.x, size.y - 152), size, Vector2(0, size.y)]),
+					PackedColorArray([clear, clear, base, base]))
+				px = Ui.fit(font, _word.text, size.x - 36, 31)
 			_text(_word.text, at, px, Color(_word.colour, a), 0.92)
 			if _word.bar:
 				_timing_bar(at + Vector2(0, 20), _word.t, a, _word.get("ms", 0))
@@ -883,7 +994,7 @@ func _draw_over() -> void:
 		_draw_hint(_action_hint(), 1.0, true)
 	elif _hint_a > 0.01 and _can_coach():
 		_draw_hint(_hint, _hint_a, false)
-		if game == null or not game.aid or game.state not in [OverPlay.State.FLIGHT, OverPlay.State.AFTER]:
+		if game == null or (not game.opening and (not game.aid or game.state not in [OverPlay.State.FLIGHT, OverPlay.State.AFTER])):
 			_draw_thumb(thumb_place(), _hint_a)
 	if _say != "" and _say_t < 2.2:
 		_bubble(_say, clampf(_say_t / 0.12, 0.0, 1.0) * clampf((2.2 - _say_t) / 0.25, 0.0, 1.0))
@@ -904,6 +1015,9 @@ func _action_hint() -> String:
 
 
 func _draw_hint(text: String, alpha: float, ready: bool) -> void:
+	if game != null and game.opening:
+		_opening_prompt(text, alpha, ready)
+		return
 	var font := Ui.font()
 	var px := Ui.fit(font, text, size.x - 64.0, 20)
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
@@ -922,7 +1036,8 @@ func _draw_help() -> void:
 		return
 	var t := g._t(g._seen_ms)
 	var at := thumb_place()
-	_draw_flick(at, t)
+	if not g.opening:
+		_draw_flick(at, t)
 	if not g.aid:
 		return
 	var ideal: float = (g._ball["flight"] * 1000.0 - BallRule.LEAD_MS + g.fit.used()) / 1000.0
@@ -936,6 +1051,9 @@ func _draw_help() -> void:
 	if g.waits:
 		show = 1.0
 	if show <= 0.0:
+		return
+	if g.opening:
+		_opening_target(g, left, show)
 		return
 	_over.draw_arc(at, 17.0, 0, TAU, 36, Color(DARK, 0.4 * show), 5.0, true)
 	_over.draw_arc(at, 17.0, 0, TAU, 36, Color(Color.WHITE, 0.85 * show), 2.6, true)

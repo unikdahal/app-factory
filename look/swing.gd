@@ -1,7 +1,11 @@
 class_name Swing
 extends RefCounted
 ## One stroke of the bat, played from the library of finished shots. The nearest finished movements are blended for the line of this
-## ball, and the last centimetres are made up so that the bat really meets it. Nothing else is worked out here.
+## ball, and the last centimetres are made up so that the bat really meets it. Strokes adds the loading step and finish.
+
+const Strokes := preload("res://look/strokes.gd")
+var _action := ""
+var _inside := 0.0
 
 const LEAD := 0.21                       # the way down of the bat in the library
 const LINES := [-0.30, 0.0, 0.32]        # as in look/make/library.gd
@@ -23,7 +27,7 @@ var _key := ""
 
 
 ## False when the library doesn't know the shot.
-func aim(name_: String, ball: Vector3, missed := false) -> bool:
+func aim(name_: String, ball: Vector3, missed := false, preparing := false) -> bool:
 	var h := 0
 	for i in HEIGHTS.size():
 		if absf(HEIGHTS[i] - ball.y) < absf(HEIGHTS[h] - ball.y):
@@ -54,6 +58,10 @@ func aim(name_: String, ball: Vector3, missed := false) -> bool:
 	_arc = 0.0
 	if name_ == "pick_up":
 		_arc = 0.21 * smoothstep(0.0, 0.21, ball.z) * smoothstep(-0.04, 0.09, -_by.x)
+	# The first step anticipates length. Do not commit the wrists to a
+	# particular stroke until the flick has picked it.
+	_action = "" if missed or preparing else name_
+	_inside = 1.0 - smoothstep(0.16, 0.32, ball.z) if _action == "cover_drive" else 0.0
 	_key = "%s/%d/%s" % [name_, found, missed]
 	return true
 
@@ -93,6 +101,12 @@ func row(s: float) -> PackedFloat32Array:
 			body = body * body * (3.0 - 2.0 * body)
 			for i in r.size():
 				r[i] += _gap[i] * (body if i < 30 or i > 58 else left)
+			# A late switch from straight to cover needs clearance for
+			# the front elbow before the slower footwork can catch up.
+			if _inside > 0.0 and _gap_from < 0.0:
+				var room := _inside * (1.0 - left * left) * body
+				r[2] -= 0.11 * room
+				r[32] += 0.14 * room * (1.0 - smoothstep(-0.040, 0.0, s))
 	return r
 
 
@@ -102,7 +116,8 @@ func at(s: float) -> Pose:
 
 func _row(s: float) -> PackedFloat32Array:
 	var u := s * LEAD / lead if s < 0.0 else s * way
-	var r := Clip.between(_a.at(u), _b.at(u), _k)
+	var sample := Strokes.clock(_action, u)
+	var r := Clip.between(_a.at(sample), _b.at(sample), _k)
 	# The body goes most of the way to the ball and stays there, the bat does the rest and only around the hit.
 	var body := Vector3(_by.x * 0.55, _by.y * 0.22, _by.z * 0.85) * smoothstep(-0.30, -0.02, u)
 	var w := exp(-pow(u / (0.13 if u < 0.0 else 0.17), 2.0))
@@ -115,4 +130,5 @@ func _row(s: float) -> PackedFloat32Array:
 		r[12 + c] += feet[c]
 		r[15 + c] += feet[c]
 		r[30 + c] += bat[c]
+	Strokes.shape(_action, r, u)
 	return r

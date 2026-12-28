@@ -11,11 +11,22 @@ uniform vec2 arms;                  // how high the left and the right arm are
 uniform vec4 joints;                // height of the hips, height of the ribs, height of the knees, how far a knee is from the middle
 uniform vec2 dusty = vec2(0.0);     // the front after a dive, the legs after a long match
 uniform float own;                  // no two people have the same folds
+uniform bool street_kit = false;
 varying highp vec3 lies;
 
 void vertex() {
-	SPREAD
 	lies = CUSTOM0.xyz;
+	if (street_kit) {
+		// Tailor along the moving surface normal. Rest coordinates
+		// keep the cut fixed to the fabric as the trunk twists.
+		float x = abs(lies.x);
+		float y = lies.y;
+		float waist = smoothstep(0.88, 1.03, y) * (1.0 - smoothstep(1.03, 1.25, y));
+		float shoulder = smoothstep(1.19, 1.36, y) * smoothstep(0.06, 0.18, x) * (1.0 - smoothstep(0.24, 0.32, x));
+		float calf = smoothstep(0.16, 0.32, y) * (1.0 - smoothstep(0.42, 0.58, y));
+		VERTEX += NORMAL * (0.008 * shoulder - 0.008 * waist - 0.004 * calf);
+	}
+	SPREAD
 }
 
 // One fold: a round back and a narrow valley.
@@ -80,9 +91,38 @@ vec3 raised(vec3 n, float h) {
 	return normalize(abs(d) * n - sign(d) * (dFdx(h) * a + dFdy(h) * b));
 }
 
+// Original two-tone yoke and a three-stump badge. Use metres on the
+// original shirt so the mark follows its folds and never swims.
+vec3 jersey(vec3 base, vec3 p) {
+	float side = abs(p.x);
+	float front = smoothstep(0.045, 0.082, p.z);
+	float ink = smoothstep(0.02, 0.08, base.g - base.r);
+	float yoke = p.y - 0.47 * side;
+	float aa = max(0.002, fwidth(yoke));
+	float piping = 1.0 - smoothstep(0.003, 0.003 + aa, abs(yoke - 1.203));
+	float shirt = front * ink * (1.0 - smoothstep(0.168, 0.205, side));
+	float bands = 0.5 + 0.5 * cos(yoke * 177.0);
+	vec3 teal = mix(vec3(0.006, 0.158, 0.19), vec3(0.014, 0.41, 0.38), smoothstep(0.89, 1.36, p.y));
+	teal *= 0.92 + 0.12 * bands * (1.0 - smoothstep(0.006, 0.022, aa));
+	teal *= 1.0 - 0.34 * smoothstep(1.206, 1.206 + aa, yoke);
+	base = mix(base, teal, 0.78 * shirt);
+	base = mix(base, vec3(0.61, 0.98, 0.88), piping * shirt);
+	float trim = 1.0 - smoothstep(0.004, 0.004 + aa, abs(p.y - 1.226 + (side - 0.30) * 0.89));
+	base = mix(base, vec3(1.0, 0.53, 0.07), trim * smoothstep(0.225, 0.265, side));
+	vec2 q = vec2(p.x - 0.076, p.y - 1.30);
+	q.x -= 0.19 * q.y;
+	float bars = min(abs(abs(q.x) - 0.017), abs(q.x));
+	float badge = (1.0 - smoothstep(0.003, 0.004 + aa, bars)) * (1.0 - smoothstep(0.017, 0.018 + aa, abs(q.y)));
+	float ball = 1.0 - smoothstep(0.008, 0.009 + aa, length(q - vec2(0.0, 0.032)));
+	return mix(base, vec3(1.0, 0.74, 0.18), front * max(ball, badge));
+}
+
 void fragment() {
 	vec4 t = texture(colours, UV);
 	vec3 c = linear(t.rgb);
+	if (street_kit) {
+		c = jersey(c, lies);
+	}
 	float spots = 0.55 + 0.45 * sin(lies.x * 41.0 + 3.0 * sin(lies.y * 23.0)) * sin(lies.y * 37.0 + 2.0 * sin(lies.x * 19.0));
 	float sand_ = dusty.x * smoothstep(0.0, 0.09, lies.z) * (0.35 + 0.65 * spots) + dusty.y * (1.0 - smoothstep(0.05, 0.42, lies.y)) * spots;
 	c = mix(c, vec3(0.46, 0.31, 0.17), clamp(sand_, 0.0, 0.62));

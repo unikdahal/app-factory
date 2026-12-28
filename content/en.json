@@ -1,4 +1,9 @@
 {
+	"opener_ball": "LAST BALL",
+	"opener_goal": "4 TO WIN",
+	"opener_watch": "Watch the ball",
+	"opener_gold": "Wait for gold",
+	"opener_flick": "Flick now",
 	"last_ball": "Last ball. 4 to win.",
 	"how_flick": "Flick where you want to hit",
 	"how_flick_aid": "Wait for gold",

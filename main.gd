@@ -317,6 +317,7 @@ func _first_ball() -> void:
 	over.view.cast_match("rafi", "bablu", "")
 	stage.leave()
 	Hours.set_to("gold")
+	Hours.opening_light()
 	hud.visible = true
 	_match = -1
 	over.opening = true

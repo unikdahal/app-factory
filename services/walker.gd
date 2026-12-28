@@ -22,8 +22,13 @@ func open() -> void:
 
 func drive(over: OverPlay, now: float) -> void:
 	if over.state == OverPlay.State.DONE and over._since() > 1.2:
-		over.touch(0, now, Vector2(10, 1500))
-		over.touch(1, now + 1.0, Vector2(10, 1500))
+		# Over review consumes taps outside the two buttons. Hit Play
+		# again in HUD coordinates, then convert to device pixels.
+		var size := over.hud.size
+		var play := Vector2(size.x * 0.75, size.y - 48.0)
+		var point := play * DisplayServer.window_get_size().x / maxf(size.x, 1.0)
+		over.touch(0, now, point)
+		over.touch(1, now + 1.0, point)
 		return
 	if over.state != OverPlay.State.FLIGHT or _done.has(over.balls_ever) or steps.is_empty():
 		return

@@ -95,6 +95,8 @@ var _move_to := 0.0
 var _move_base := 0.0
 var _called := false                      # somebody asked for a run on this ball
 var _offered := -1.0
+const Running := preload("res://look/running.gd")
+var _support := 1.0
 var _run_from: Pose                       # how he stood when he set off
 var _run_x := 0.0
 var _thrown := -1.0                       # when the ball leaves the hand of the fielder, and how fast
@@ -184,8 +186,11 @@ func start_over(seed_value: int) -> void:
 	_told.clear()
 	view.life.broken = false
 	heat = 0.0
+	view.opening_ball(opening)
 	hud.board(self)
 	next_ball(true)
+	if opening:
+		_settle_camera()
 
 
 ## After a break the ball that was in the air is bowled again. Nothing is counted twice.
@@ -1123,9 +1128,17 @@ func _before_bat(t: float, dt: float) -> void:
 	var p := _ball_place(t)
 	# The ball leaves the real hand and joins its path on the way.
 	var k := clampf(t / 0.16, 0.0, 1.0)
-	if k < 1.0:
+	if opening:
+		# The first drawn release can land between simulation ticks. Begin
+		# at the sampled palm, then fade only its offset from the trajectory.
+		var age := maxf(0.0, t - _release_sample)
+		if age < 0.18:
+			p += (_hand_ball - _ball_place(_release_sample)) * (1.0 - smoothstep(0.0, 0.18, age))
+		view.place_ball(p, true, smoothstep(0.06, 0.34, age))
+	elif k < 1.0:
 		p = (view.bowler.global_transform * view.bowler.holds(1)).lerp(p, k * k * (3.0 - 2.0 * k)) if t < 0.02 else (_hand_ball + (_hand_v * t)).lerp(p, k * k * (3.0 - 2.0 * k))
-	view.place_ball(p)
+	if not opening:
+		view.place_ball(p)
 	# A fast ball draws a longer line behind it than a slow one.
 	var quick := clampf((speed_kmh() - 38.0) / 16.0, 0.0, 1.0)
 	if quick > 0.02 and t > 0.12:
@@ -1157,10 +1170,19 @@ func _before_bat(t: float, dt: float) -> void:
 
 var _hand_ball := Vector3()
 var _hand_v := Vector3()
+var _release_sample := 0.0
 
 
 func _ball_in_hand() -> void:
-	var h := view.bowler.global_transform * view.bowler.holds(1)
+	var r := view.bowler
+	if opening:
+		r.cup_ball(1.0)
+		_hand_ball = r.global_transform * r.ball_socket()
+		_release_sample = maxf(0.0, _t(_seen_ms)) if state == State.RUN_UP else 0.0
+		view.place_ball(_hand_ball, true, 0.0, r.global_basis * r.hand_r.basis)
+		view.show_mark(Vector3(), 0, 0)
+		return
+	var h := r.global_transform * r.holds(1)
 	_hand_v = _hand_v.lerp((h - _hand_ball) / maxf(Clock.delta(get_process_delta_time()), 0.004), 0.5).limit_length(14.0)
 	_hand_ball = h
 	view.place_ball(h)
@@ -1827,7 +1849,7 @@ func _bowler_waits() -> void:
 	r.apply(_holds_ball())
 	_ball_in_hand()
 	# Every third time he throws it up a little and catches it, without looking.
-	if int(_ball["seed"]) % 3 == 0 and not talks:
+	if not opening and int(_ball["seed"]) % 3 == 0 and not talks:
 		var u := fmod(s, 1.3) / 0.62
 		if u > 0.0 and u < 1.0:
 			view.place_ball(_hand_ball + Vector3(0, 4.0 * u * (1.0 - u) * 0.42, 0))
@@ -1843,6 +1865,11 @@ func _holds_ball() -> Pose:
 	var p := Moves.stand(sin(_breath))
 	p.hand_r = Vector3(-0.14, 1.02 + 0.04 * sin(_breath * 2.0), 0.30)
 	p.hand_l = Vector3(0.05, 0.98, 0.32)
+	if opening:
+		p.hand_l = Vector3(0.25, 1.02, 0.20)
+		p.hand_r = Vector3(-0.16, 1.09 + 0.014 * sin(_breath * 2.0), 0.36)
+		p.grip_r = Vector3.LEFT * 0.46
+		p.point_r = Vector3(0.25, 0.12, 1.0).normalized()
 	return p
 
 
@@ -1925,10 +1952,17 @@ func _show_bowler(t: float) -> void:
 		StreetView.turn_to(r, Vector3(0, 0, 1))
 		# It begins with the running step he is in, so nothing has to be softened, and the arm stays as straight as it is meant.
 		var p := _bowl.at(t)
+		if opening:
+			# This vector leads the thumb. With an upright arm the palm
+			# must face the batter as the wrist comes over the top.
+			p = p.copy()
+			p.grip_r = Vector3.RIGHT * 0.46 * smoothstep(-0.22, -0.10, t) * (1.0 - smoothstep(0.06, 0.16, t))
 		r.hold(p)
 		p = p.copy()
 		r.plant(p)
 		r.apply_now(p)
+		if opening and t > 0.0 and t < 0.06:
+			r.cup_ball(1.0 - smoothstep(0.0, 0.06, t))
 		return
 	if state == State.AFTER and _result.get("gather_at", -1.0) >= 0.0 and _who(_result.fielder) == r:
 		return                                            # he runs after the ball himself
@@ -2013,8 +2047,11 @@ func _batter_waits(dt: float, show := true) -> void:
 			2:                                             # he rolls his shoulders
 				p.chest_turn += Vector3(-0.07 * absf(sin(_tap_t * 6.0)), 0.05 * sin(_tap_t * 6.0), 0.05 * cos(_tap_t * 6.0)) * h
 			3:                                             # he draws a line in the sand
-				p.bat_at += Vector3(0.0, 0.004, 0.075 * sin(_tap_t * 6.5)) * h
-				p.bat_down += Vector3(0.0, 0.0, 0.05 * sin(_tap_t * 6.5)) * h
+				# Trace the mark outside the shoe. The inward half of the
+				# old arc took the blade into the shin on seeds 43 and 47.
+				var across := 0.5 + 0.5 * sin(_tap_t * 6.5)
+				p.bat_at += Vector3(0.0, 0.004, 0.075 * across) * h
+				p.bat_down += Vector3(0.0, 0.0, 0.05 * across) * h
 	if state in [State.RUN_UP, State.FLIGHT, State.AFTER]:
 		# The small step when the ball leaves the hand: forward and across, then he stands still.
 		var s := _t(_seen_ms)
@@ -2080,7 +2117,7 @@ func _show_batter(t: float) -> void:
 		if _step == null:
 			_step = Swing.new()
 			var ask := _asks_for()
-			_step.aim(ask, Vector3(Swing.meets(ask, Vector3(0, _ball["to"][1], ball_z)), _ball["to"][1], ball_z))
+			_step.aim(ask, Vector3(Swing.meets(ask, Vector3(0, _ball["to"][1], ball_z)), _ball["to"][1], ball_z), false, true)
 			if view.batter_solved != null:
 				_step.come_from(Clip.row(view.batter_solved), STEP_FROM, 0.20)
 		q = _step.at(lerpf(STEP_FROM, STEP_TO, _feet))
@@ -2622,7 +2659,25 @@ func _last_ball() -> bool:
 	return not plan.is_empty() and not opening and state in [State.WAIT, State.RUN_UP, State.FLIGHT] and results.size() == needed() - 1
 
 
+func opening_insert() -> bool:
+	return opening and not calm and (state == State.WAIT or (state == State.RUN_UP and _t(_seen_ms) + _run_up < 0.205))
+
+
 func _home_eye() -> Array:
+	if opening:
+		# From the striker's shoulder to a steady view of the ball. The
+		# move finishes before release and never uses the time of the flick.
+		var track := 0.0
+		if not calm:
+			if state == State.WAIT:
+				track = 1.0
+			elif state == State.RUN_UP:
+				track = smoothstep(0.38, maxf(0.8, _run_up), -_t(Clock.ms()))
+		var eye := Vector3(0.26 * view.hand, 2.17, 7.20)
+		var target := Vector3(-0.22 * view.hand, 0.36, -5.0)
+		eye = eye.lerp(Vector3(-1.54 * view.hand, 1.14, 5.35), track)
+		target = target.lerp(Vector3(-0.10 * view.hand, 0.72, -5.2), track)
+		return [eye, target, lerpf(30.0, 37.5, track)]
 	var near := 1.0 if not _last_ball() else 0.92          # the last ball: a little nearer
 	return [Vector3(0.24 * view.hand, 2.02, 6.95), Vector3(-0.32 * view.hand, 0.52, -5.2), 30.4 * near]
 
@@ -2641,8 +2696,21 @@ func _settle_camera(_k := 1.0) -> void:
 
 
 func _go_home(dt: float, time := 0.34) -> void:
+	if opening_insert():
+		# Track the ball in his palm before cutting to the crease. The
+		# insert takes place entirely inside the existing run-up.
+		var step := _since() if state == State.WAIT else 0.30 + _t(_seen_ms) + _run_up
+		_cam_look = _hand_ball + Vector3(0.0, 0.004, 0.0)
+		_cam_pos = _cam_look + Vector3(0.45 - step * 0.14, 0.095, 0.68 + step * 0.05)
+		_cam_fov = 36.0
+		_aim_camera()
+		return
+	if opening and _cam_pos.z < -15.0:
+		_settle_camera()
 	var h := _home_eye()
 	_keep_in(Vector3(), false, dt)
+	if opening and state == State.RUN_UP:
+		time = 0.13
 	_glide(h[0], h[1], h[2], time, time, dt)
 
 
@@ -2807,6 +2875,9 @@ func _aim_camera() -> void:
 		view.keeper.position = StreetView.KEEPER_AT
 		StreetView.turn_to(view.keeper, -StreetView.KEEPER_AT)
 		view.keeper.apply(Moves.ready_to_field(sin(_breath)))
+	# The opening delivery already blends readability in after release.
+	if opening and state in [State.WAIT, State.RUN_UP, State.FLIGHT]:
+		return
 	# A ball far away is drawn a little larger than it is, or nobody would find it: never under a hundredth of the width.
 	var one := 2.0 * _cam_pos.distance_to(view.ball.position) * tan(deg_to_rad(cam.fov * 0.5)) / maxf(1.0, hud.size.y) * hud.size.x
 	view.ball.scale = Vector3.ONE * maxf(view.ball.scale.x, clampf(one * 0.0125 / (2.0 * BallRule.BALL_R), 1.0, 5.0))
@@ -2839,12 +2910,42 @@ func _tell(when: String) -> void:
 var _partner_z := 0.0
 
 
+## Back up as the ball leaves the hand. Each planted foot keeps a
+## world-space mark. Use delivery time so short pauses and the tutorial
+## freeze never alternate between sprinting and standing still.
+func _opening_partner(r: Rig, t: float) -> void:
+	var lead := smoothstep(-0.20, 0.19, t)
+	var follow := smoothstep(0.20, 0.60, t)
+	var moving := lead - follow
+	var travel := 0.36 * smoothstep(-0.20, 0.60, t) + 0.12 * lead
+	var lean := smoothstep(-0.45, 0.36, t)
+	r.position = Vector3(-1.15 * view.hand, 0, -PITCH + 0.75 + travel)
+	_partner_z = r.position.z
+	StreetView.turn_to(r, Vector3(0.12 * view.hand, 0, 1.0))
+	var p := Moves.run_with_bat(0.0, 0.0)
+	var ahead := r.basis.inverse() * Vector3.BACK
+	p.foot_l += ahead * (0.56 * lead - travel)
+	p.foot_r += ahead * (0.36 * follow - travel)
+	p.foot_l.y += 0.09 * sin(PI * lead)
+	p.foot_r.y += 0.08 * sin(PI * follow)
+	p.hips += Vector3(0.022 * sin(_breath) + 0.035 * moving, -0.032 * lean, 0)
+	p.chest_turn.x += 0.16 * lean
+	p.chest_turn.y -= 0.12 * moving
+	p.hand_l.z -= 0.12 * moving
+	p.bat_at += Vector3(0.0, 0.045 * moving, 0.12 * moving)
+	p.look = r.to_local(Vector3(0, 1.0, 0))
+	view.pose_runner(r, view.partner_bat, p)
+
+
 func _partner_waits() -> void:
 	if view.partner == null or not view.partner.visible:
 		return
 	var r := view.partner
 	# Two steps out of the line when the ball leaves the hand. Back again when nothing comes of it.
 	var t := _t(_seen_ms) if state in [State.FLIGHT, State.AFTER, State.RUN_UP] else -9.0
+	if opening:
+		_opening_partner(r, t)
+		return
 	var out_ := smoothstep(-0.25, 0.65, t) * (1.0 - smoothstep(float(_ball.get("flight", 1.0)) + 0.55, float(_ball.get("flight", 1.0)) + 1.5, t))
 	r.position = Vector3(-1.15 * view.hand, 0, -PITCH + 0.75 + 1.15 * out_)
 	# He turns round for the two steps back, and turns again when he stands there.
@@ -2925,7 +3026,6 @@ func _run_between(s: float, dt: float) -> void:
 		sounds.speak(view.partner.who, Words.say("call_yes"), -7.0)
 		hud.shout(view.partner, Words.say("call_yes"))
 	if _run_from == null:
-		_run_from = _bat_pose
 		view.batter.soft = Rig.SOFT
 		if not _heard.has("lets_go"):
 			view.batter.hold(view.batter_shown)
@@ -2933,6 +3033,9 @@ func _run_between(s: float, dt: float) -> void:
 		var gone_ := view.batter.shown().hips * Vector3(1, 0, 1)
 		view.batter.node_moved(gone_)
 		view.batter.position += view.batter.basis * gone_
+		_run_from = view.batter.rebase_yaw(PI)
+		_support = Running.support(_run_from, view.hand)
+		_phase[view.batter] = 0.25 if _support > 0.0 else 0.75
 		_run_x = view.batter.position.x
 		_leg_no = -1
 	var leg := 0
@@ -2989,8 +3092,14 @@ func _run_between(s: float, dt: float) -> void:
 		r.position = Vector3(x, 0, z)
 		StreetView.turn_to(r, Vector3(0, 0, ahead if not last or after < out_s + 0.15 else -ahead))
 		var diving: bool = dives and u > time - 0.34 and after < 0.45
-		_phase[r] = float(_phase.get(r, i * 0.31)) + fast * dt / Moves.stride(fast)
+		var launching := i == 0 and leg == 0
+		var cadence := fast / Moves.stride(fast)
+		if launching:
+			cadence = lerpf(1.78, cadence, smoothstep(0.24, 0.42, u))
+		_phase[r] = float(_phase.get(r, i * 0.31)) + cadence * dt
 		var p := Moves.run_with_bat(_phase[r], fast, 1.0 - smoothstep(0.12, 0.72, u))
+		p = Running.sprint(p, _run_from if launching else null, _phase[r], u,
+			absf(z - a), x - _run_x, _support, time)
 		if last and after > 0.0:
 			var stands := 1.0 - smoothstep(0.5, 3.6, fast)
 			if stands > 0.0:

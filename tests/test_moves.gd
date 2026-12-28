@@ -100,3 +100,62 @@ func test_late_change_reaches_the_contact_pose() -> void:
 	t.near(hit.bat_at.distance_to(intended.bat_at), 0.0, 0.0001)
 	t.near(hit.hand_l.distance_to(intended.hand_l), 0.0, 0.0001)
 	t.near(hit.hand_r.distance_to(intended.hand_r), 0.0, 0.0001)
+
+
+func test_cover_drive_finishes_in_front_and_pushes_off_the_lead_foot() -> void:
+	var sw := Swing.new()
+	var ball := Vector3(0.0, 0.41, 0.42)
+	ball.x = Swing.meets("cover_drive", ball)
+	t.ok(sw.aim("cover_drive", ball), "cover drive")
+	var finish := sw.at(0.30)
+	t.ok(finish.bat_down.y > 0.55 and finish.bat_down.x > 0.25, "finish high and in front")
+	t.ok(finish.foot_r.y > finish.foot_l.y + 0.025, "back heel raised")
+	for hand: float in [1.0, -1.0]:
+		var launch := finish.turned(-PI / 2.0)
+		var stride := Moves.run_with_bat(0.47, 2.0)
+		var start := OverPlay.Running.sprint(stride, launch, 0.47, 0.12, 0.14, 0.03, hand, 2.9)
+		var foot := start.foot_l if hand > 0.0 else start.foot_r
+		var home := launch.foot_l if hand > 0.0 else launch.foot_r
+		t.ok((foot + Vector3(-0.03, 0.0, 0.14)).is_equal_approx(home), "no slide at push-off")
+
+
+func test_stroke_finishes_and_timing() -> void:
+	var tips := {}
+	for name_: String in Shots.ALL:
+		var balls := preload("res://tests/each_shot.gd").balls_for(BallRule.GROUNDS.street, name_)
+		var to: Array = balls[0][1].to
+		var ball := Vector3(0, to[1], to[0])
+		ball.x = Swing.meets(name_, ball)
+		var sw := Swing.new()
+		sw.aim(name_, ball)
+		var contact := sw.at(0.0)
+		var finish := sw.at(0.34)
+		var tip := finish.bat_at + finish.bat_down * 0.84
+		for other: String in tips:
+			t.ok(tip.distance_to(tips[other]) > 0.10, "%s and %s need distinct finishes" % [name_, other])
+		tips[name_] = tip
+		# A heavier bat changes follow-through time, never the impact.
+		sw.way = 0.8
+		t.ok(sw.at(0.0).bat_at.is_equal_approx(contact.bat_at), name_ + " grip at impact")
+		t.ok(sw.at(0.425).bat_down.is_equal_approx(finish.bat_down), name_ + " heavy bat")
+		# Switching away or missing must clear the previous action.
+		sw.aim(name_, ball, true)
+		var plain := Swing.new()
+		plain.aim(name_, ball, true)
+		t.ok(sw.at(0.34).bat_down.is_equal_approx(plain.at(0.272).bat_down), name_ + " miss")
+	t.ok(tips.size() == 25, "all strokes covered")
+
+
+func test_running_turn_and_crease_transition() -> void:
+	var back := Pose.new()
+	back.foot_l.y = 0.18
+	t.same(OverPlay.Running.support(back, 1.0), -1.0, "push off grounded back foot")
+	t.same(OverPlay.Running.support(back.mirrored(), -1.0), 1.0, "mirrored back foot")
+	for step in 24:
+		var phase := step / 24.0
+		var run := Moves.run_with_bat(phase, 6.0)
+		var p := OverPlay.Running.sprint(run.copy(), null, phase, 0.62, 2.6, 0, 1, 2.1)
+		t.ok(p.bat_down.y < -0.45 and p.bat_at.y < 1.12, "low carry clear of the chest")
+		var finish := OverPlay.Running.sprint(run.copy(), null, phase, 1.8, 12, 0, 1, 2.1)
+		t.same(finish.bat_at, run.bat_at, "full control returned for grounding the bat")
+		t.same(finish.hips, run.hips, "no change of balance at the crease")

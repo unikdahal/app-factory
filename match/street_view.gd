@@ -97,7 +97,7 @@ func build() -> void:
 		bails.append(_still(Things.stick(0.10, 0.007, Color("#8A6238"), Color("#6E4A28")), Things.material()))
 	reset_stumps()
 
-	var round_ := Things.tennis_ball(0.052)
+	var round_ := Things.tennis_ball(BALL_MESH_RADIUS)
 	var bm := Things.material()
 	bm.set_shader_parameter("colour", Vector3(0.90, 0.95, 0.30))
 	bm.set_shader_parameter("layer", 4.0)
@@ -372,6 +372,13 @@ func cast_mine(bats: Array[String]) -> void:
 
 
 var _ball_mat: ShaderMaterial
+var _felt: ShaderMaterial
+
+
+func opening_ball(on: bool) -> void:
+	if on and _felt == null:
+		_felt = Looks.shader("felt")
+	ball.material_override = _felt if on else _ball_mat
 var _you: Rig
 
 
@@ -574,6 +581,7 @@ func pose_batter(p: Pose, soft := true, fix := Vector3.ZERO) -> void:
 ## handle comes from the body.
 func pose_solved(q: Pose, carry := 1.0, target := Vector3.ZERO) -> void:
 	batter.careful = true
+	batter.watch_ball()
 	batter.plant(q, hand)
 	batter.stand(q)
 	# He leans after his hands, but only so far that nobody is torn off his feet. The rest the bat gives up.
@@ -1056,7 +1064,10 @@ var _ball_was := Vector3()
 var _ball_turn := Basis()
 
 
-func place_ball(at: Vector3, seen := true) -> void:
+const BALL_MESH_RADIUS := 0.052
+
+
+func place_ball(at: Vector3, seen := true, visibility_gain := 1.0, held := Basis.IDENTITY) -> void:
 	ball.visible = seen
 	ball_shadow.visible = seen
 	ball.position = at
@@ -1064,11 +1075,16 @@ func place_ball(at: Vector3, seen := true) -> void:
 	var eye := get_viewport().get_camera_3d()
 	if eye != null:
 		var far := eye.global_position.distance_to(at) * tan(deg_to_rad(eye.fov * 0.5))
-		ball.scale = Vector3.ONE * clampf(far / 4.6, 0.85, 3.4)
+		var readable := clampf(far / 4.6, 0.85, 3.4)
+		ball.scale = Vector3.ONE * lerpf(BallRule.BALL_R / BALL_MESH_RADIUS, readable, visibility_gain)
 		ball_shadow.scale = ball.scale
 	# It turns the way it flies: over its front on the ground, sideways when it is a spinner. One sees the seam go round.
 	var way := at - _ball_was
-	if way.length() < 1.5:
+	if _felt != null and ball.material_override == _felt:
+		_felt.set_shader_parameter("in_hand", 1.0 if held != Basis.IDENTITY else 0.0)
+	if held != Basis.IDENTITY:
+		_ball_turn = held.orthonormalized()
+	elif way.length() < 1.5:
 		var flat := Vector3(way.z, 0, -way.x)
 		if flat.length() > 0.0005:
 			_ball_turn = (Basis(flat.normalized(), way.length() * 6.0) * _ball_turn).orthonormalized()

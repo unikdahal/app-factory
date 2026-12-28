@@ -46,3 +46,15 @@ static func lamp(at: Vector3, light := Vector3()) -> void:
 static func film(yes: bool, much := 1.0) -> void:
 	_scene = yes
 	RenderingServer.global_shader_parameter_set("film_light", FILM[now] * (much if yes else 0.95))
+
+
+## A warm key against cooler, softer shadows for the last ball of the opener.
+## The next scene restores its own complete lighting preset in set_to().
+static func opening_light() -> void:
+	RenderingServer.global_shader_parameter_set("hour_sun", Vector3(3.35, 2.32, 1.49))
+	RenderingServer.global_shader_parameter_set("hour_up", Vector3(0.32, 0.46, 0.80))
+	RenderingServer.global_shader_parameter_set("hour_side", Vector3(0.49, 0.52, 0.66))
+	RenderingServer.global_shader_parameter_set("hour_back", Vector3(0.32, 0.32, 0.36))
+	RenderingServer.global_shader_parameter_set("hour_clear", Vector3(0.88, 0.86, 0.89))
+	RenderingServer.global_shader_parameter_set("hour_haze", Vector3(0.78, 0.71, 0.69))
+	RenderingServer.global_shader_parameter_set("hour_air", Vector4(1.48, 0.055, 0.0, 1.04))

@@ -92,3 +92,12 @@ godot --headless --fixed-fps 60 --path . -s tools/qa_review.gd -- what=each hand
 ```
 
 The dropped-frame test on 0c21bbb found that a pivot could take the bat beyond the reach of the lower hand. Each proposed clearance angle now has to keep both wrists in reach. The 150-input local hitch run after this change measured a maximum gap of 40 mm. Different runs generate different deliveries. The previous impact CSV files describe the original timing sweep. A second sweep with ball_clock=1 exposed a 12.07 mm late back-foot punch gap on 0c21bbb, so the overall contact issue remains under review.
+
+## Stroke and running checks
+
+The 25 actions use the existing solved movements in `look/library/shots.res`. Original motion adjustments are in `look/strokes.gd`, `look/cover.gd` and `look/running.gd`. The jersey and felt details are procedural. No third-party player meshes, animations or footage were added.
+
+- Run `godot --headless --path . --fixed-fps 60 -s tools/qa_contact.gd -- wide` to check 11,016 blade placements. This adds intermediate lines and heights 5 cm above and below each source height.
+- Run `godot --headless --path . -s tests/run.gd` to check the endpoint of each blade, bat weight, missed shots, launch foot and handover to the crease animation.
+- Run `godot --headless --path . --fixed-fps 60 -s tests/glitch.gd -- each=all verbose` and repeat with `hand=-1`. Inspect the individual findings as well as the rate.
+- Compare the launch on the same ball in [the drive](after/drive.jpg) and [the first strides](after/drive-run.jpg). These use a close review camera. Run timing and scoring still come from the match.
