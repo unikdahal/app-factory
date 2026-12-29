@@ -157,6 +157,9 @@ func _ready() -> void:
 	if Diag.wanted():
 		add_child(Diag.new())
 		return
+	if Tour.wanted():
+		add_child(Tour.new())
+		return
 	if OS.has_feature("chapter2") and Career.opened() < 2 and not Career.seen("intro") and Store.lost == "":
 		# The test version of chapter 2 begins there, if one likes.
 		ask.open("Test version", "Go straight to chapter 2? The street is then won, with two stars for each part.", "Play from the street", "Go to chapter 2", func() -> void:

@@ -845,6 +845,14 @@ func wide(corner := false) -> bool:
 					least_ = minf(least_, Vector2(q.x - g.x, q.z - g.z).length())
 				if q.distance_to(f) > 0.2 and Vector2(q.x - g.x, q.z - g.z).length() < 0.27 and absf(q.y - g.y) < 0.27 + (0.05 if corner else 0.0):
 					free = false
+		if free and _p.has("room"):
+			# Between walls the eye can't go wherever it likes. From where it really stands everybody has to be in the picture.
+			var there := eye.clamp((_p.room as AABB).position, (_p.room as AABB).end)
+			var ahead := look - there
+			for f in faces:
+				var off := Vector2(ahead.x, ahead.z).angle_to(Vector2(f.x - there.x, f.z - there.z))
+				if absf(off) > atan(tan(deg_to_rad(fov * 0.5)) * see.x / see.y) * 0.80:
+					free = false
 		if free:
 			from = eye
 			found = true

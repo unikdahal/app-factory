@@ -5,8 +5,8 @@ extends Node3D
 
 ## which pictures there are, how the people in it are lit from the side of the eye, and whether one sees the country through a window
 const ALL := {
-	"dorm": {"hours": ["night", "dusk"], "out": 0.0, "bright": 1.7},
-	"corridor": {"hours": ["night", "dusk"], "out": 1.0, "bright": 1.4},
+	"dorm": {"hours": ["night", "dusk"], "out": 0.0, "bright": 2.2},
+	"corridor": {"hours": ["night", "dusk"], "out": 1.0, "bright": 1.7},
 	"kitchen": {"hours": ["night"], "out": 0.0},
 	"bus": {"hours": ["morning", "dusk"], "out": 1.0},
 	"door": {"hours": ["day"], "out": 0.0, "bright": 2.3},

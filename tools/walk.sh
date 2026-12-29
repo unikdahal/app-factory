@@ -29,6 +29,16 @@ adb shell monkey -p $app -c android.intent.category.LAUNCHER 1; sleep 0.8; shot 
 size=$(adb shell wm size | tail -1 | grep -o "[0-9]*x[0-9]*"); w=${size%x*}; h=${size#*x}
 adb shell input tap $((w / 2)) $((h / 2)); sleep 9; shot 7-road
 adb shell input tap $((w / 2)) $((h - w * 69 / 412)); sleep 8; shot 8-dream
+# Chapter 2: every ground and every room once.
+adb shell am force-stop $app; adb shell "run-as $app sh -c 'echo 1 > files/tour.txt'"
+adb shell am start -W -n $app/com.godot.game.GodotAppLauncher > /dev/null
+seen=0
+for i in $(seq 1 150); do
+  sleep 1; now=$(adb logcat -d | grep -c 'CC: place')
+  if [[ $now -gt $seen ]]; then seen=$now; shot "9-$(printf %02d $now)-$(adb logcat -d | grep -o 'CC: place [a-z]* [a-z]*' | tail -1 | cut -d' ' -f3-4 | tr ' ' '-')"; fi
+  adb logcat -d | grep -q 'CC: tour done' && break
+done
+adb shell "run-as $app rm files/tour.txt"
 adb logcat -d > out/walk/log.txt
 grep -E "godot|Godot|AndroidRuntime|PhoneBridge" out/walk/log.txt | tail -40
 played=$(grep -c "CC: ball " out/walk/log.txt)
@@ -44,6 +54,9 @@ if ! adb shell pidof $app > /dev/null; then echo "::error title=Walk::the app is
 if grep -E "FATAL EXCEPTION|SCRIPT ERROR|Fatal signal|linking failed|compilation failed" out/walk/log.txt; then
   echo "::error title=Walk::$(grep -m4 -E 'FATAL EXCEPTION|SCRIPT ERROR|Fatal signal|linking failed|compilation failed' -A4 out/walk/log.txt | head -c 800 | tr '\n' ' ')"; exit 1
 fi
+places=$(grep -c "CC: place" out/walk/log.txt)
+[[ $places -ge 12 ]] || { echo "::error title=Walk::only $places of 12 places were seen: $(grep -o 'CC: place.*' out/walk/log.txt | tail -1)"; exit 1; }
+echo "::notice title=Places::$(grep -o 'CC: place .*' out/walk/log.txt | sed 's/CC: place //' | tr '\n' ';')"
 # A green run with a black picture is not green. The game reads its own picture and says how bright it is.
 light=$(grep -o "CC: picture .*" out/walk/log.txt | tail -1 | grep -o "mean [0-9]*" | grep -o "[0-9]*")
 [[ ${light:-0} -ge 45 ]] || { echo "::error title=Walk::the picture is too dark: ${light:-unknown} of 100"; exit 1; }
