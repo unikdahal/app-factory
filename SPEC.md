@@ -141,7 +141,7 @@ Known weak spots: hems of the long shirts bunch up; the far houses are plain; cl
 
 He asked for more story, and for this one story to stay and grow. **"One bat, two names"** is the standard: these people, this street, this secret. New chapters continue it. No second story next to it.
 
-- Source of truth: `content/make/street.py`. It writes `content/street.json`: 58 scenes, 514 lines, 23 choices, 62 calls during matches. Run it after every change of the text.
+- Source of truth: `content/street.json`, edited by hand (or with `lines.py` and `shown.py`). `content/make/street.py` wrote its first version and is kept for reading only: it stops when it is run, because it would throw away what was changed since.
 - A part is: a scene, a match, a scene after winning or losing. Three matches have a break in the middle. Fifteen talks open one after the other; nobody has to hear them.
 - Choices leave marks (`Career.leave_marks`). A line with `"if"` is only said if the mark is there. No choice is the right one. The diary remembers what was chosen.
 - Every part ends with an open question. It stands on the home page until the next part answers it.
@@ -410,6 +410,6 @@ For chapter 1 as well: the ball grows a little with the distance and never gets 
 
 **What the emulator taught.** The build machine now goes through every ground and every room on Android (`services/tour.gd`, end of `tools/walk.sh`) and writes down how long each took to open and how bright it is. The first time, two grounds had a black sky: a picture 4096 wide in an array is too wide for that driver. The long pictures are cut into pieces of 2048 since then.
 
-**Size.** The app for one 64-bit phone is near 200 MB, and 200 MB is what the Play Store takes in one piece. The grounds and rooms are photographs inside it (WebP), packed for the graphics chip they were 160 MB more. Chapter 3 needs asset packs or smaller people.
+**Size.** The app for one 64-bit phone is 207 MB. The Play Store takes up to 500 MB in one piece (checked 30 December 2026); above 200 MB it warns people who are on mobile data. The grounds and rooms are photographs inside it (WebP), packed for the graphics chip they were 160 MB more. Smaller people would bring it below 200 MB again.
 
 Not tested: a real phone (speed, heat, memory with the new pictures), whether YES and NO are easy to reach, whether the night ground is bright enough outdoors.

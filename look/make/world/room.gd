@@ -2,7 +2,7 @@ extends SceneTree
 ## Turns the meshes of rooms.py and props.py into game files.
 ## godot --headless --path . -s look/make/world/room.gd -- [name...]
 
-const FROM := "/home/claude/work/world/"
+var FROM := (OS.get_environment("WORLD_WORK") if OS.has_environment("WORLD_WORK") else "/home/claude/work/world").path_join("")
 
 
 func _init() -> void:

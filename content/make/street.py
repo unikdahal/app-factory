@@ -1,3 +1,5 @@
+import sys
+sys.exit("content/street.json has been edited by hand since this script was last run. Running it would throw away scenes and choices. Edit street.json.")
 import json
 old=json.load(open('content/street.json'))
 S={}

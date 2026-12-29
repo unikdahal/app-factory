@@ -1,5 +1,5 @@
 """Chapter 2. Reads the script as the author wrote it (content/school_script.txt), adds what people do with their hands, where things stand
-and how a match is played (school_stage.py), and writes content/school.json. Never change a word of the script here.
+(school_stage.py) and how a match is played (school_matches.py), and writes content/school.json. Never change a word of the script here.
 python3 content/make/school.py [list]"""
 import json, pathlib, re, sys
 
