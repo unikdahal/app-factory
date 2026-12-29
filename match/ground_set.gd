@@ -31,6 +31,8 @@ func build(name_: String) -> GroundSet:
 	_still(plane, turf)
 	if data.far:
 		_around("far_%s" % what, 330.0, -4.0, 20.0, 2 if what != "school" else 1, 0.0)
+	elif what == "yard":
+		_around("far_school", 48.0, -4.0, 20.0, 1, 0.0)          # between the houses one sees the same hills as from the school
 	if ResourceLoader.exists("res://look/baked/ring_%s.webp" % what):
 		_around("ring_%s" % what, data.ring, -4.0, 26.0, 3, 1.0)
 	_rope()
