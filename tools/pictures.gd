@@ -159,16 +159,16 @@ func stills(o: OverPlay) -> void:
 			"sky":
 				# On his back. Somebody with a cap bends over him.
 				o.cam.position = Vector3(3.0, 0.16, -5.0)
-				o.cam.fov = 62.0
-				o.cam.look_at(Vector3(3.0 + 0.15, 1.72, -5.0 - 1.0))
+				o.cam.fov = 74.0
+				o.cam.look_at(Vector3(3.0 - 0.08, 1.70, -5.0 - 0.26), Vector3(-0.25, 0.0, 1.0))
 				var tej := Cast.make("tej", false, true)
 				v.add_child(tej)
 				tej.gear(false, false, false, "river")
-				tej.position = Vector3(3.24, 0, -6.02)
+				tej.position = Vector3(3.20, 0, -5.88)
 				StreetView.turn_to(tej, o.cam.position - tej.position)
 				var tp := Moves.stand(0.0)
-				tp.chest_turn.x += 0.55
-				tp.hips += Vector3(0, -0.10, -0.12)
+				tp.chest_turn.x += 0.80
+				tp.hips += Vector3(0, -0.14, -0.16)
 				tp.look = tej.to_local(o.cam.position)
 				tp.hand_r = Vector3(-0.17, 0.62, 0.28)
 				tp.hand_l = Vector3(0.17, 0.62, 0.28)

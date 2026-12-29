@@ -1239,7 +1239,7 @@ func _draw_street() -> void:
 	_grew += get_process_delta_time()
 	if game.balls_ever < 14 and _warm > 0.02 and _fire > 3.2 and _grew < 2.0 and _big.is_empty() and _beat_t > 3.8 and game.state != OverPlay.State.FLIGHT:
 		var lf := Ui.font(true)
-		var lt: String = Words.say("fire_name")
+		var lt: String = Words.say("fire_name" if game.view.place == "street" else "fire_name_2")
 		var lw := lf.get_string_size(lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 		_over.draw_style_box(Ui.box(Color(Ui.DEEP, 0.80), 13), Rect2(x - 10, y + 24, lw + 20, 28))
 		_over.draw_string(lf, Vector2(x, y + 44), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Ui.GOLD)
@@ -1259,7 +1259,7 @@ func _draw_street() -> void:
 		_over.draw_texture_rect(_glow, Rect2(Vector2(), size), false, Color(Ui.GOLD, (0.62 + 0.22 * beat) * (1.0 - shade)))
 	if _fire >= 0.0 and _fire < 3.2:
 		var a := clampf(_fire / 0.12, 0.0, 1.0) * clampf((3.2 - _fire) / 0.4, 0.0, 1.0)
-		_text(Words.say("with_you"), Vector2(size.x * 0.5, size.y * 0.55), 32, Color(Ui.GOLD, a), 0.8)
+		_text(Words.say("with_you" if game.view.place == "street" else "with_you_2"), Vector2(size.x * 0.5, size.y * 0.55), 32, Color(Ui.GOLD, a), 0.8)
 		_text(Words.say("with_you_line"), Vector2(size.x * 0.5, size.y * 0.55 + 32), 20, Color(Color.WHITE, a), 0.8)
 
 

@@ -571,7 +571,7 @@ func next_ball(first := false) -> void:
 		_tell("ball%d" % (n + 1))
 		if n == 1 and absf(float(_ground.get("wind", 0.0))) > 0.1:
 			_tell_once("wind", view.partner)
-		if n == 1 and view.umpire != null and Career.part_of(plan) == 3:
+		if n == 1 and view.umpire != null and view.place == "street" and Career.part_of(plan) == 3:
 			_tell_once("umpire", view.partner)
 		if n == needed() - 1:
 			_tell("last")
@@ -1650,6 +1650,12 @@ func _hands_of(i: int) -> Vector3:
 ## Where a six comes down: a kite, a window, a tin roof, the water tank, a tree. Everything there has its own sound.
 func _lands_on() -> void:
 	var a := float(_result.angle)
+	if view.place != "street":
+		# No windows and no kites here: trees, water, the tin roof of the bakery, somebody's garden.
+		var all: Array = {"river": [["ground_wet", 0.8, 2.0]], "yard": [["roof", 1.0, 2.0], ["brick", 1.0, 0.0]], "garden": [["wood", 0.9, -1.0], ["ground", 0.8, -3.0]]}.get(view.place, [["wood", 0.85, 0.0], ["ground", 0.8, -3.0], ["roof", 0.7, -3.0]])
+		var one: Array = all[int(_ball["seed"]) % all.size()]
+		get_tree().create_timer(0.75).timeout.connect(func() -> void: sounds.play_at(one[0], Vector3(sin(deg_to_rad(a)) * 40.0 * view.hand, 2.0, -cos(deg_to_rad(a)) * 40.0), float(one[2]) + 5.0, one[1]))
+		return
 	if view.life.six(a):
 		sounds.play("lift", 2.0, 0.7)
 		get_tree().create_timer(0.7).timeout.connect(func() -> void: said.emit({"who": "small", "text": Words.say("my_kite"), "face": 4}))

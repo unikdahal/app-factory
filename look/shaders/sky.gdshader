@@ -9,6 +9,15 @@ uniform sampler2D dome : filter_linear, repeat_enable;
 void sky() {
 	vec2 at = vec2(atan(EYEDIR.x, -EYEDIR.z) / 6.2831853 + 0.5 + 0.012 * sin(TIME * 0.013), 1.0 - clamp(EYEDIR.y, 0.0, 0.999));
 	vec3 c = texture(dome, at).rgb;
+	// Straight above, all sides of the photograph meet in one point. There the sky is what lies all around it.
+	float top = smoothstep(0.965, 0.999, EYEDIR.y);
+	if (top > 0.0) {
+		vec3 all = vec3(0.0);
+		for (int i = 0; i < 12; i++) {
+			all += textureLod(dome, vec2((float(i) + 0.5) / 12.0, 0.05), 0.0).rgb;
+		}
+		c = mix(c, all / 12.0, top);
+	}
 	float grey = dot(c, vec3(0.33));
 	c = mix(c, vec3(grey), smoothstep(0.7, 1.0, hour_air.y) * 0.6) * sky_tint;
 	// Near the ground the air of the day lies before it.

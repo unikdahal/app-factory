@@ -557,7 +557,7 @@ static func _day_of(day: int) -> String:
 
 
 func _stars_page() -> void:
-	var v := _column(Words.say("stars_head"), Words.say("stars_line"))
+	var v := _column(Words.say("stars_head"), Words.say("stars_line" if Career.opened() < 2 else "stars_line_2"))
 	for x: Array in [[9, "stars_9"], [18, "stars_18"], [30, "stars_30"]]:
 		var got := Career.all_stars() >= int(x[0])
 		var c := _card(Ui.PANEL2 if got else Ui.PANEL)
