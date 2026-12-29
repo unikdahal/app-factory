@@ -224,3 +224,32 @@ func test_switching_strokes_keeps_the_contact_point() -> void:
 		t.ok(at.bat_down.distance_to(hit.bat_down) < 0.0001, "contact angle on " + name_)
 		t.ok(swing.at(0.20, rig).hips.distance_to(finish.hips) < 0.0001, "settled motion")
 	rig.free()
+
+
+func test_bat_clearance_leaves_a_planted_shoe_in_place() -> void:
+	var rig := Rig.new().setup("you", false)
+	var street := StreetView.new()
+	for side in 2:
+		var p := Moves.run_with_bat(0.25, 0.0)
+		p.foot_l = Vector3(0.24, 0.075, 0.1)
+		p.foot_r = Vector3(-0.24, 0.075, 0.1)
+		p.toe_l = Vector3.BACK
+		p.toe_r = Vector3.BACK
+		rig.plant(p)
+		rig.apply_now(p)
+		t.ok(rig.foot_grounded(side), "shoe planted")
+		var shoe := p.foot_l if side == 0 else p.foot_r
+		# Start with the blade crossing the shin and no time to translate
+		# the grip. The final clearance pass must respect the support leg.
+		p.bat_at = shoe + Vector3(0.03, 0.78, 0)
+		p.bat_down = Vector3.DOWN
+		p.bat_face = Vector3.BACK
+		var bat := p.bat_at
+		street._apart = Vector3.ZERO
+		street._apart_ms = Clock.ms()
+		street._tip_was = p.bat_at + p.bat_down * 0.6
+		t.ok(street._keep_apart(rig, p), "clear the blade")
+		t.ok(shoe.is_equal_approx(p.foot_l if side == 0 else p.foot_r), "do not drag a planted shoe")
+		t.ok(p.bat_down.distance_to(Vector3.DOWN) > 0.001 or bat.distance_to(p.bat_at) > 0.001, "move the bat")
+	street.free()
+	rig.free()

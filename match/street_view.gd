@@ -989,7 +989,7 @@ var _apart := Vector3()               # how far the bat goes aside so that it do
 var _apart_ms := 0.0
 var _tip_was := Vector3()
 var _leg_apart := Vector3()
-var _leg_side := "foot_l"
+var _leg_side := 0
 
 
 ## Movements are made so that the bat never goes through him. Between two of them, and with a ball no movement was made for, it could still
@@ -1058,11 +1058,25 @@ func _keep_apart(r: Rig, p: Pose, carry := 1.0, target := Vector3.ZERO) -> bool:
 	var left := Solid.deepest(balls, Solid.frame(at + _apart, p.bat_down, p.bat_face), 0.004, 1)
 	_leg_apart = Vector3() if new_ else _leg_apart * exp(-dt * 5.0)
 	if left[0] > 0.004:
-		_leg_side = "foot_l" if int(Solid.BALLS[left[3]][0]) in [11, 12, 13] else "foot_r"
-		_leg_apart = (_leg_apart - (left[1] as Vector3) * Vector3(1, 0, 1) * float(left[0]) * 1.2).limit_length(0.12)
+		var side := 0 if int(Solid.BALLS[left[3]][0]) in [11, 12, 13] else 1
+		if side != _leg_side:
+			_leg_apart = Vector3.ZERO
+			_leg_side = side
+		if r.foot_grounded(side):
+			# The support foot is locked in world space. Steer the blade
+			# around that leg so the shoe stays where plant() put it.
+			_apart = (_apart + (left[1] as Vector3) * float(left[0])).limit_length(0.26)
+			far = left[2]
+		else:
+			_leg_apart = (_leg_apart - (left[1] as Vector3) * Vector3(1, 0, 1) * float(left[0]) * 1.2).limit_length(0.12)
+	if r.foot_grounded(_leg_side):
+		_leg_apart = Vector3.ZERO
 	var moved := _leg_apart.length() > 0.002
 	if moved:
-		p.set(_leg_side, (p.get(_leg_side) as Vector3) + _leg_apart)
+		if _leg_side == 0:
+			p.foot_l += _leg_apart
+		else:
+			p.foot_r += _leg_apart
 		p.hips += _leg_apart * 0.5
 	if _apart.length() < 0.0008:
 		_apart = Vector3()

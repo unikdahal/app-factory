@@ -577,6 +577,12 @@ class Sole:
 	var seen_low := false
 
 
+## After plant(), both feet are indexed in the displayed body's order.
+func foot_grounded(side: int) -> bool:
+	var sole := _soles[side]
+	return sole.down or sole.seen_low
+
+
 static func _foot_basis(toe: Vector3) -> Basis:
 	var z := toe.normalized()
 	var x := Vector3.UP.cross(z).normalized()
