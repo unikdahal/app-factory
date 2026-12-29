@@ -159,11 +159,11 @@ func ball(q: PackedStringArray) -> void:
 		if not on and t >= from and t < 50.0:
 			on = true
 			await roll()
-		if on and t >= to:
+		if on and t >= to or not on and not o.results.is_empty():
 			break
 	if on:
 		cut(q[0])
-	print("BALL ", q[0], " hit ", hit, " runs ", o.results.slice(-1))
+	print("BALL ", q[0], " hit ", hit, " runs ", o.results.slice(0, 1))
 	RenderingServer.render_loop_enabled = false
 	main.hud.visible = false
 	await tick(3)
