@@ -5,13 +5,94 @@ const SKILLS := ["timing", "power", "placing"]
 const SKILL_TOP := 10
 ## Goes up when the story starts over. Coins, skills and bats stay.
 const STORY := 2
-static var _book := {}
+## The chapters, in the order of the road. They share people, bats and the shop; scenes, matches, talks and pages are their own.
+const BOOKS := ["street", "school"]
+static var _books := {}
+
+
+static func book_of(c: int) -> Dictionary:
+	if not _books.has(c):
+		var b: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/%s.json" % BOOKS[c]))
+		if c > 0:
+			var first := book_of(0)
+			b.people.merge(first.people)
+			b.bats = first.bats
+			b.shop = first.shop
+		_books[c] = b
+	return _books[c]
 
 
 static func book() -> Dictionary:
-	if _book.is_empty():
-		_book = JSON.parse_string(FileAccess.get_file_as_string("res://content/street.json"))
-	return _book
+	return book_of(chapter())
+
+
+## How many chapters are open: the next one begins when the last scene of the one before has been seen.
+static func opened() -> int:
+	return 2 if seen("end") and BOOKS.size() > 1 else 1
+
+
+## The chapter one stands in, counted from 0. One can always go back to the street.
+static func chapter() -> int:
+	return clampi(int(Store.fetch("chapter", opened() - 1)), 0, opened() - 1)
+
+
+static func turn_to(c: int) -> void:
+	Store.put("chapter", c)
+
+
+## Only for test versions: the street is behind him, with two stars for each part, and the bus of the school stands at the corner.
+static func jump_to_school(with_bablu := true) -> void:
+	var all: Dictionary = Store.fetch("stars", {})
+	for m: Dictionary in book_of(0).matches:
+		all[m.id] = maxi(2, int(all.get(m.id, 0)))
+	Store.put("stars", all)
+	var s: Array = Store.fetch("seen", [])
+	for k: String in book_of(0).scenes:
+		if not s.has(k):
+			s.append(k)
+	Store.put("seen", s)
+	var m_: Dictionary = Store.fetch("marks", {})
+	m_.took_bablu = 1 if with_bablu else 0
+	Store.put("marks", m_)
+	Store.put("story", STORY)
+	Store.put("lesson", true)
+	Store.put("balls", maxi(60, int(Store.fetch("balls", 0))))
+	if skill("timing") + skill("power") + skill("placing") == 0:
+		Store.put("skills", {"timing": 3, "power": 3, "placing": 3})
+	Store.data.erase("live")
+	Store.data.erase("owed")
+	Store.data.erase("scene")
+	turn_to(1)
+	Store.save()
+
+
+## How many facts about somebody can be known by the end of this chapter.
+static func facts_of(who: String) -> int:
+	var n := 0
+	for c in chapter() + 1:
+		for w: Dictionary in book_of(c).who:
+			if w.who == who:
+				n += w.lines.size()
+	return n
+
+
+## The first scene of a chapter, and the last ones.
+static func first_scene() -> String:
+	return book().get("first", "intro")
+
+
+static func ending() -> Array:
+	return book().get("ending", ["end"])
+
+
+## The part, counted through all chapters: 0 is the first match on the street, 12 the first one at the school.
+static func part_of(m: Dictionary) -> int:
+	for c in BOOKS.size():
+		var all: Array = book_of(c).matches
+		for i in all.size():
+			if all[i].id == m.get("id", ""):
+				return c * 12 + i
+	return 0
 
 
 ## A game saved with an older story begins the new one. Nothing that was earned is lost.
@@ -43,13 +124,15 @@ static func holds(condition: String) -> bool:
 	return condition == "" or mark(condition) > 0
 
 
-## The pages Asha has written so far.
+## The pages Asha has written so far, the summer first.
 static func pages() -> Array:
 	var out := []
-	for b: Dictionary in book().book:
-		var told: bool = seen("intro_won") or seen("intro_lost") if b.id == "intro" else seen("end") if b.id == "end" else stars(b.id) > 0
-		if told:
-			out.append({"title": b.title, "text": b.text if holds(b.get("alt", "")) else b.other})
+	for c in chapter() + 1:
+		var all: Array = book_of(c).book
+		for b: Dictionary in all:
+			var told: bool = seen("intro_won") or seen("intro_lost") if b.id == "intro" else seen(book_of(c).get("ending", ["end"])[0]) if b == all[-1] else stars(b.id) > 0
+			if told:
+				out.append({"title": b.title, "text": b.text if holds(b.get("alt", "")) else b.other})
 	return out
 
 
@@ -64,8 +147,14 @@ static func bowls(m: Dictionary, n: int) -> Dictionary:
 ## What the bowler has in mind for this ball: a wide that slips out of his hand, one ball at the head in each over, or an answer to your hits.
 ## `hits`: angles of the last boundaries in a row.
 static func asks(m: Dictionary, over_seed: int, n: int, hits: Array, wides := 0) -> Dictionary:
-	var part := index_of(m) + 1
+	var part := part_of(m) + 1
 	var d := Dice.new(Dice.mix(over_seed, 7000 + n * 16 + wides))
+	if m.get("vs", "") == "machine":
+		return {}                             # it has nothing in mind
+	if m.has("tell") and not bowls(m, n).second and n > 0 and Dice.new(Dice.mix(over_seed, 7600 + n * 16 + wides)).chance(0.40):
+		return {"fast": true, "short": m.has("short") and n % 2 == 0}
+	if m.has("short") and Dice.new(Dice.mix(over_seed, 7700 + n * 16 + wides)).chance(float(m.short)):
+		return {"short": true}
 	if part >= 5 and wides < 2 and n > 0 and d.chance(0.05):
 		return {"wide": true}
 	if part >= 9 and n % 6 == 1 + Dice.new(Dice.mix(over_seed, 7900 + n / 6)).pick(5):
@@ -73,14 +162,34 @@ static func asks(m: Dictionary, over_seed: int, n: int, hits: Array, wides := 0)
 	return BallRule.thinks(hits) if part >= 3 else {}
 
 
+## Does Tej tie his shoe before this ball? He does it before the fast one, and nobody has ever told him. If you did, he does it before
+## every ball, and it says nothing any more. With two pairs of socks he does not need to.
+static func ties_shoe(m: Dictionary, fast: bool) -> bool:
+	if m.get("tell", "") != "shoe":
+		return false
+	if part_of(m) >= 17 and mark("told_shoe") > 0:
+		return true
+	if part_of(m) >= 23 and mark("gave_socks") > 0:
+		return false
+	return fast
+
+
 ## Who stands where: five friends at first, seven from part 4 on.
 static func field_of(m: Dictionary) -> Array:
-	return (BallRule.FIELD_SEVEN if index_of(m) >= 3 else BallRule.FIELD_STREET).duplicate(true)
+	match world_of(m):
+		"school", "hill", "river": return BallRule.FIELD_GREEN.duplicate(true)
+		"yard": return BallRule.FIELD_YARD.duplicate(true)
+		"garden": return BallRule.FIELD_GARDEN.duplicate(true)
+	return (BallRule.FIELD_SEVEN if part_of(m) >= 3 else BallRule.FIELD_STREET).duplicate(true)
+
+
+static func world_of(m: Dictionary) -> String:
+	return m.get("world", "street")
 
 
 ## The street as it is in this match. It gets harder in small steps from the first part to the last.
 static func ground_of(plan: Dictionary) -> Dictionary:
-	var g: Dictionary = BallRule.GROUNDS.street.duplicate()
+	var g: Dictionary = BallRule.GROUNDS[world_of(plan)].duplicate()
 	if plan.is_empty():
 		return g
 	g.level = plan.level
@@ -93,11 +202,18 @@ static func ground_of(plan: Dictionary) -> Dictionary:
 	# Direction and timing count for more and more: from a game among children to a match for a place at the school.
 	var far := clampf(float(plan.level) / 0.20, 0.0, 1.0)
 	g.wind = float(plan.get("wind", 0.0))
+	for k: String in ["feet", "call"]:
+		g[k] = plan.get(k, "")
+	if g.call == "yes":
+		g.run_s *= 0.95                       # whoever hears it early is there early
 	g.fade = lerpf(0.42, 0.78, far)           # what bad timing costs
 	g.wide = lerpf(0.92, 0.72, far)
 	g.vary = lerpf(0.10, 0.15, far)
-	g.soft_big = lerpf(0.70, 0.62, far)
-	g.soft = lerpf(0.86, 0.80, far)
+	if world_of(plan) == "street":
+		g.soft_big = lerpf(0.70, 0.62, far)
+		g.soft = lerpf(0.86, 0.80, far)
+	if g.rule == "dew":
+		g.rough = 4.6                         # the wet grass holds the ball, on its way and off the ground
 	if trusts("bablu"):
 		g.run_s = float(g.get("run_s", 2.1)) * 0.95
 	if plan.get("hard", false):
@@ -129,30 +245,44 @@ static func trusts(who: String) -> bool:
 
 static func hearts(who: String) -> int:
 	var n := mark(ALSO.get(who, who))
-	for t: Dictionary in book().talks:
-		n += int(t.who == who and seen(t.id))
+	for c in opened():
+		for t: Dictionary in book_of(c).talks:
+			n += int(t.who == who and seen(t.id))
 	return clampi(n, 0, HEARTS)
 
 
 ## What the player knows about somebody by now.
 static func known_of(who: String) -> Array:
 	var out := []
-	for w: Dictionary in book().who:
-		if w.who == who:
-			for l: Array in w.lines:
-				if done_to(int(l[0])):
-					out.append(l[1])
+	for c in chapter() + 1:
+		for w: Dictionary in book_of(c).who:
+			if w.who == who:
+				for l: Array in w.lines:
+					if done_to(int(l[0]), c):
+						out.append(l[1])
 	return out
 
 
-## The first n parts of the story are won.
-static func done_to(n: int) -> bool:
-	return n <= 0 or stars(matches()[n - 1].id) > 0
+## Everybody one has met: those of this chapter first.
+static func met() -> Array:
+	var out := []
+	for c in range(chapter(), -1, -1):
+		for w: Dictionary in book_of(c).who:
+			if not out.has(w.who):
+				out.append(w.who)
+	return out
+
+
+## The first n parts of this chapter are won.
+static func done_to(n: int, c := -1) -> bool:
+	if n <= 0:
+		return true
+	return stars((matches() if c < 0 else book_of(c).matches as Array)[n - 1].id) > 0
 
 
 ## Talks that are open. Fresh ones only, if asked so.
 static func talks(fresh := false) -> Array:
-	return book().talks.filter(func(t: Dictionary) -> bool: return done_to(int(t.after)) and (not fresh or not seen(t.id)))
+	return book().talks.filter(func(t: Dictionary) -> bool: return done_to(int(t.after)) and (seen(t.id) or holds(t.get("if", ""))) and (not fresh or not seen(t.id)))
 
 
 # ---- the shot book
@@ -228,7 +358,14 @@ static func stars(id: String) -> int:
 
 static func all_stars() -> int:
 	var n := 0
-	for m: Dictionary in matches():
+	for c in opened():
+		n += stars_in(c)
+	return n
+
+
+static func stars_in(c: int) -> int:
+	var n := 0
+	for m: Dictionary in book_of(c).matches:
 		n += stars(m.id)
 	return n
 
@@ -269,7 +406,7 @@ static func street_match(today := "") -> int:
 
 static func street_line(i: int) -> String:
 	var left := 3 - stars(matches()[i].id)
-	return Words.say("star_left_one") if left == 1 else Words.say("star_left") % left if left > 0 else Words.say("end_question")
+	return Words.say("star_left_one") if left == 1 else Words.say("star_left") % left if left > 0 else Words.say("end_question" if chapter() == 0 else "end_question_2")
 
 
 static func open_to(i: int) -> bool:
@@ -284,7 +421,7 @@ static func opening_done() -> bool:
 ## A match that was left before its last ball, or nothing.
 static func waiting_match() -> Dictionary:
 	var was: Dictionary = Store.fetch("live", {})
-	return was if not was.is_empty() and int(was.i) < matches().size() and open_to(int(was.i)) else {}
+	return was if not was.is_empty() and int(was.get("chapter", 0)) == chapter() and int(was.i) < matches().size() and open_to(int(was.i)) else {}
 
 
 static func seen(scene: String) -> bool:
@@ -499,6 +636,21 @@ static func count_match(d: Dictionary, m: Dictionary) -> void:
 	Store.put("bests", all)
 
 
+## The coach writes every innings at the school into his book: the last ten are kept. [match, runs, balls, how often you were out]
+static func keep_innings(m: Dictionary, d: Dictionary) -> void:
+	if not m.has("world"):
+		return
+	var all: Array = Store.fetch("innings", [])
+	all.push_front([m.id, int(d.runs) + int(m.get("had", 0)), int(d.balls), int(d.outs)])
+	if all.size() > 10:
+		all.resize(10)
+	Store.put("innings", all)
+
+
+static func innings() -> Array:
+	return Store.fetch("innings", [])
+
+
 static func best_of(id: String) -> Dictionary:
 	return Store.fetch("bests", {}).get(id, {})
 
@@ -596,7 +748,16 @@ static func number(which: String) -> int:
 
 ## How far you are on the road: the chapter, and how much of it is done.
 static func step() -> int:
-	return 0
+	return chapter()
+
+
+## Where he stands on the sheet at the door of the changing room: [number, how it is written]. Nothing on the street.
+static func sheet() -> Array:
+	var out := []
+	for x: Array in book().get("sheet", []):
+		if done_to(int(x[0])):
+			out = [x[1], x[2]]
+	return out
 
 
 static func step_part() -> float:
@@ -608,7 +769,7 @@ static func step_part() -> float:
 
 static func rank_no() -> int:
 	var p := step_part()
-	return 3 if p >= 1.0 else 2 if p >= 0.6 else 1 if p >= 0.25 else 0
+	return (3 if p >= 1.0 else 2 if p >= 0.6 else 1 if p >= 0.25 else 0) + 4 * chapter()
 
 
 static func rank() -> String:
@@ -627,13 +788,16 @@ static func gold(id: String) -> bool:
 # ---- the end of a match
 
 static func measure(results: Array) -> Dictionary:
-	var d := {"runs": 0, "outs": 0, "fours": 0, "sixes": 0, "perfect": 0, "balls": results.size()}
+	var d := {"runs": 0, "outs": 0, "fours": 0, "sixes": 0, "perfect": 0, "ones": 0, "short": 0, "short4": 0, "balls": results.size()}
 	for r: Dictionary in results:
 		d.runs += int(r.runs)
 		d.outs += int(r.out != 0)
 		d.fours += int(r.four)
 		d.sixes += int(r.six)
 		d.perfect += int(r.contact == BallRule.Contact.PERFECT)
+		d.ones += int(r.runs == 1)
+		d.short += int(r.get("short", false) and r.runs >= 1)
+		d.short4 += int(r.get("short", false) and (r.four or r.six))
 	return d
 
 
@@ -642,7 +806,7 @@ static func measure(results: Array) -> Dictionary:
 static func clean_rule(m: Dictionary) -> String:
 	if m.goal[0] == "clean":
 		return "star_early"
-	return "star_clean" if matches().find(m) < 3 else "star_calm"
+	return "star_clean" if part_of(m) < 3 or int(m.outs) == 1 else "star_calm"
 
 
 static func judge(m: Dictionary, results: Array, extras := 0) -> Dictionary:
@@ -655,7 +819,7 @@ static func judge(m: Dictionary, results: Array, extras := 0) -> Dictionary:
 		"star_early": d.clean = won and left >= 2
 		"star_clean": d.clean = won and d.outs == 0
 		_: d.clean = won and d.outs <= 1 and left >= 4
-	d.goal = won and (d.outs == 0 if m.goal[0] == "clean" else d[m.goal[0]] >= int(m.goal[1]))
+	d.goal = won and (d.outs == 0 if m.goal[0] == "clean" else int(d.get(m.goal[0], 0)) >= int(m.goal[1]))
 	d.stars = int(won) + int(d.clean) + int(d.goal)
 	d.new_stars = maxi(0, d.stars - stars(m.id))
 	d.gold = won and stars(m.id) == 3 and not gold(m.id) and d.outs == 0 and left * 3 >= int(m.balls)

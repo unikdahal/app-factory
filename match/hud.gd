@@ -355,7 +355,7 @@ func _draw_run() -> void:
 		var rb := Rect2(Vector2(), _run.size)
 		_run.draw_style_box(Ui.plate(Ui.RED.lightened(0.10), Ui.RED.darkened(0.12), Color(1, 1, 1, 0.55), Ui.RED.darkened(0.45), 16, Vector4(), 4.0), rb)
 		var fb := Ui.font(true)
-		var tb: String = Words.say("run_back")
+		var tb: String = Words.say("call_no" if game._ground.get("call", "") != "" else "run_back")
 		var pb := Ui.fit(fb, tb, rb.size.x - 14.0, 25)
 		_run.draw_string(fb, Vector2((rb.size.x - fb.get_string_size(tb, HORIZONTAL_ALIGNMENT_LEFT, -1, pb).x) * 0.5, 56), tb, HORIZONTAL_ALIGNMENT_LEFT, -1, pb, Color.WHITE)
 		return
@@ -363,7 +363,7 @@ func _draw_run() -> void:
 	var r := Rect2(Vector2(), _run.size)
 	_run.draw_style_box(Ui.plate(c.lightened(0.16), c.darkened(0.08), Color(1, 1, 1, 0.55), c.darkened(0.45), 16, Vector4(), 4.0), r)
 	var f := Ui.font(true)
-	var t := Words.say("one_more" if game._result.get("runs", 0) > 0 else "run_now")
+	var t := Words.say("call_yes" if game._ground.get("call", "") != "" else "one_more" if game._result.get("runs", 0) > 0 else "run_now")
 	var px := Ui.fit(f, t, r.size.x - 14.0, 25)
 	# An arrow up: a flick to the top does the same.
 	var m := Vector2(r.size.x * 0.5, 18.0 - 2.0 * sin(Time.get_ticks_msec() * 0.012))
@@ -765,6 +765,20 @@ func _opening_prompt(text: String, alpha: float, ready: bool) -> void:
 		_over.draw_circle(mid, 4, Color(OPEN_GOLD, alpha), true, -1.0, true)
 
 
+## What is different in this match, in two or three words. In the final it is his own score that everybody counts.
+func _rule() -> String:
+	var p: Dictionary = game.plan
+	if p.has("had"):
+		return Words.say("own_runs") % (int(p.had) + game.total())
+	if p.get("rule", "") != "":
+		return Words.say("rule_" + p.rule)
+	if p.get("call", "") == "you":
+		return Words.say("rule_call")
+	if p.get("feet", "") != "" and game.thumb.mode != Thumb.Mode.EASY:
+		return Words.say("rule_feet_" + p.feet)
+	return Words.say("rule_wind") if p.has("wind") else ""
+
+
 func _draw_board() -> void:
 	if game == null:
 		return
@@ -822,10 +836,10 @@ func _draw_board() -> void:
 			var up: bool = i < int(game.plan.outs) - game.outs()
 			var at := Vector2(x0 + 12 + i * 30, 54)
 			Draw.paint(_board, "stumps" if up else "stumps_off", at, 13, CHALK if up else Color("#FF7A68"))
-	if match_ and game.plan.get("rule", "") != "":
-		var rt: String = Words.say("rule_" + game.plan.rule)
+	if match_ and _rule() != "":
+		var rt: String = _rule()
 		var rx := x0 + 10 + int(game.plan.outs) * 30
-		_board.draw_string(f, Vector2(rx, 60), rt, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(f, rt, w - 84 - rx, 16), Color("#FF7A68") if game.plan.rule == "roof" and game.state == OverPlay.State.AFTER and game.view.ball.position.y > 4.0 else Ui.SOFT)
+		_board.draw_string(f, Vector2(rx, 60), rt, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(f, rt, w - 84 - rx, 16), Color("#FF7A68") if game.plan.get("rule", "") == "roof" and game.state == OverPlay.State.AFTER and game.view.ball.position.y > 4.0 else Ui.SOFT)
 	elif line != "":
 		_board.draw_string(f, Vector2(x0, 60), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Ui.SOFT)
 	# One mark for each ball, six to an over. The over that is played now is large, the others are small.
@@ -886,7 +900,7 @@ func _draw_board() -> void:
 		var ka := Vector2(minf(o.x, w - 8.0 - kw * 0.5) - kw * 0.5, o.y + big_ + 19.0)
 		_board.draw_string_outline(f, ka, kmh, HORIZONTAL_ALIGNMENT_LEFT, -1, kp, 6, Color(DARK, 0.85))
 		_board.draw_string(f, ka, kmh, HORIZONTAL_ALIGNMENT_LEFT, -1, kp, Color.WHITE)
-	var on_map := func(v: Vector3) -> Vector2: return o + (Vector2(v.x, v.z) / 32.0 * (big_ - 5.0)).limit_length(big_ - 3.0)
+	var on_map := func(v: Vector3) -> Vector2: return o + (Vector2(v.x, v.z) / float(game._ground.get("rope", 32.0)) * (big_ - 5.0)).limit_length(big_ - 3.0)
 	_board.draw_circle(o, big_, Color("#22343A", 0.92), true, -1.0, true)
 	_board.draw_arc(o, big_ - 3.0, 0, TAU, 44, Color(CHALK, 0.6), 1.6, true)
 	_board.draw_line(on_map.call(Vector3(0, 0, -OverPlay.PITCH)), on_map.call(Vector3(0, 0, 1.0)), Color("#D8B27A"), 3.4 + 2.0 * k_, true)

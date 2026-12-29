@@ -19,6 +19,8 @@ global uniform vec3 film_light;    // a soft light next to the eye, for people i
 #define CLEAR hour_clear
 
 uniform highp sampler2D ground_far : hint_default_black, filter_linear, repeat_disable;
+uniform highp float map_half = 48.0;      // half the width of that map in metres
+uniform float lamps_on = 1.0;             // the lamps of the street only stand in the street
 // Real surfaces: 16 photographs. Colour, and in alpha how much of the paint of a thing goes on it. See look/make/photos.py.
 uniform mediump sampler2DArray photos : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform mediump sampler2DArray relief : filter_linear_mipmap, repeat_enable;      // the slope of the surface and how high it stands
@@ -61,7 +63,7 @@ vec3 around(vec3 n) {
 // Is this place in the shade of a house? Follow the sunlight down to the ground and look there.
 float open_sky(vec3 world) {
 	vec2 q = world.xz - SUN.xz * (world.y / SUN.y);
-	return 1.0 - smoothstep(0.25, 0.75, texture(ground_far, (q + 48.0) / 96.0).r);
+	return 1.0 - smoothstep(0.25, 0.75, texture(ground_far, (q + map_half) / (2.0 * map_half)).r);
 }
 
 // Leans the surface by what the texture says. t runs along the wall, b up the wall.
@@ -78,7 +80,7 @@ vec3 film(vec3 n, mat4 inv_view, float wrap) {
 
 // Two lamps on the poles and the one of the tea shop. When it is dark each makes its own circle on the ground.
 vec3 street_lamps(vec3 world, vec3 n) {
-	float on = smoothstep(0.45, 0.95, hour_air.y);
+	float on = smoothstep(0.45, 0.95, hour_air.y) * lamps_on;
 	vec3 sum = vec3(0.0);
 	if (on > 0.0) {
 		for (int i = 0; i < 3; i++) {

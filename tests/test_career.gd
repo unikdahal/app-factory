@@ -10,8 +10,16 @@ func _fresh() -> void:
 
 
 const HOURS := ["day", "morning", "gold", "dusk", "night", "rain"]
-const MUSIC := ["warm", "soft", "tense", "sad", "hope", ""]
-const THINGS := ["bat", "photo", "ticket", "letters", "letter12", "window", "shirt", "dream", "trunk", "trunk_open"]
+const MUSIC := ["warm", "soft", "tense", "sad", "hope", "final", ""]
+const THINGS := ["bat", "photo", "ticket", "letters", "letter12", "window", "shirt", "dream", "trunk", "trunk_open", "timer", "timer2", "bottle14"]
+
+
+## The second chapter is open, and one stands in it.
+func _school() -> void:
+	_fresh()
+	Store.data = {"seen": ["end"], "chapter": 1, "marks": {"took_bablu": 1}}
+	for m: Dictionary in Career.book_of(0).matches:
+		Career.set_stars(m.id, 1)
 
 
 ## Every mark a choice can leave.
@@ -31,14 +39,14 @@ func _check_lines(s: String, lines: Array, marks: Dictionary) -> void:
 	for l: Variant in lines:
 		var c := ""
 		if l is Array:
-			t.ok(known.has(l[0]) and Cast.PEOPLE.has(l[0]), "%s speaks in %s" % [l[0], s])
+			t.ok(known.has(l[0]) and (Cast.PEOPLE.has(l[0]) or l[0] == "machine"), "%s speaks in %s" % [l[0], s])
 			t.ok(int(l[1]) >= 0 and int(l[1]) <= 5, "a face in " + s)
 			t.ok(String(l[2]).length() <= 118, "a line that fits: " + String(l[2]))
 			c = l[3].get("if", "") if l.size() > 3 else ""
 		else:
 			c = l.get("if", "")
 			if l.has("show"):
-				t.ok(THINGS.has(l.show), "a thing to show: " + String(l.show))
+				t.ok(THINGS.has(l.show) or PaperArt.SIZE.has(l.show) or l.show in Insert.PICTURES, "a thing to show: " + String(l.show))
 				t.ok(String(l.text).length() <= 150, "a note that fits: " + String(l.text))
 			elif l.has("note"):
 				t.ok(String(l.note).length() <= 150, "a note that fits: " + String(l.note))
@@ -51,10 +59,11 @@ func _check_lines(s: String, lines: Array, marks: Dictionary) -> void:
 			else:
 				t.ok(false, "an unknown line in " + s)
 		if c != "":
-			t.ok(marks.has(c.trim_prefix("!")), "%s asks for %s and nobody ever decides it" % [s, c])
+			t.ok(marks.has(c.trim_prefix("!")) or c.ends_with("took_bablu"), "%s asks for %s and nobody ever decides it" % [s, c])
 
 
 func test_every_match_can_be_told_and_played() -> void:
+	_fresh()
 	var known: Dictionary = Career.book().people
 	var marks := _marks()
 	var scenes: Dictionary = Career.book().scenes
@@ -103,6 +112,7 @@ func test_the_notebook_is_whole() -> void:
 	t.same(Career.pages().size(), 0, "nothing is written before anything happened")
 	Career.saw("intro_won")
 	Career.saw("end")
+	Career.turn_to(0)
 	for m: Dictionary in Career.matches():
 		Career.set_stars(m.id, 1)
 	t.same(Career.pages().size(), Career.book().book.size(), "every page can be reached")
@@ -110,6 +120,61 @@ func test_the_notebook_is_whole() -> void:
 	for b: Dictionary in Career.book().book:
 		if b.has("alt"):
 			t.ok(marks.has(String(b.alt).trim_prefix("!")) and b.has("other"), "both sides of the page " + b.title)
+
+
+## Chapter 2: every scene stands somewhere, every match has a ground, people to play it and numbers that make sense.
+func test_the_school_is_whole() -> void:
+	_school()
+	t.same(Career.chapter(), 1)
+	t.same(Career.step(), 1)
+	var b := Career.book()
+	var marks := _marks()
+	Career.turn_to(0)
+	marks.merge(_marks())                      # what was decided in summer still counts
+	Career.turn_to(1)
+	for m: Dictionary in Career.matches():
+		for s: String in [m.id, m.id + "_won", m.id + "_lost"] + ([m.mid.scene] if m.has("mid") else []):
+			t.ok(b.scenes.has(s), "a scene " + s)
+		t.ok(BallRule.GROUNDS.has(m.world) and b.people.has(m.vs) and HOURS.has(m.hour) and m.tease != "" and m.line != "", "ground, bowler and question of " + m.id)
+		t.ok(m.goal[0] in ["clean", "fours", "sixes", "perfect", "ones", "short", "short4"] and Words.goal(m.goal[0], int(m.goal[1])) != "", "a known goal in " + m.id)
+		t.ok(m.runs == "seat15" or Cast.PEOPLE.has(m.runs), "a partner in " + m.id)
+		t.ok(int(m.need) > 0 and int(m.need) <= int(m.balls) * 2, "a fair target in " + m.id)
+		if not m.then.is_empty():
+			t.ok(b.people.has(m.then.who) and m.then.who != m.vs and m.then.who != m.runs and int(m.then.to) <= int(m.balls), "a second bowler in " + m.id)
+		for x: Dictionary in m.beats:
+			t.ok(b.people.has(x.who) and String(x.text).length() <= 76, "a call that fits in %s: %s" % [m.id, x.text])
+	for s: String in b.scenes:
+		t.ok(HOURS.has(b.scenes[s].hour) and Stage.PLACES.has(b.scenes[s].place) and MUSIC.has(b.scenes[s].get("music", "")), "place, hour and music of " + s)
+		_check_lines(s, b.scenes[s].lines, marks)
+	t.same(Career.sheet(), [], "nobody has a number before the first sheet")
+	for m: Dictionary in Career.matches():
+		Career.set_stars(m.id, 1)
+	t.same(Career.sheet()[1], "ink", "in the end the name stands there in ink")
+	Career.saw("s_end")
+	t.same(Career.pages().size(), b.book.size() + Career.book_of(0).book.size() - 1, "every page can be reached, and the summer is still there")
+	for x: Dictionary in b.book:
+		if x.has("alt"):
+			t.ok((marks.has(String(x.alt).trim_prefix("!")) or x.alt == "took_bablu") and x.has("other"), "both sides of the page " + x.title)
+	# One of the two got on the bus, so two talks are never there.
+	t.same(Career.talks().size(), b.talks.size() - 2, "all talks of one way are open")
+	for who: String in Career.met():
+		t.same(Career.known_of(who).size(), Career.facts_of(who), "everything is known at the end: " + who)
+
+
+func test_one_can_go_back_to_the_street() -> void:
+	_school()
+	Store.put("live", {"i": 3, "chapter": 1, "results": []})
+	for i in 3:
+		Career.set_stars(Career.matches()[i].id, 1)
+	t.ok(not Career.waiting_match().is_empty(), "a match at the school waits")
+	Career.turn_to(0)
+	t.same(Career.chapter(), 0)
+	t.same(Career.matches()[0].id, "e1")
+	t.ok(Career.waiting_match().is_empty(), "but not on the street")
+	t.same(Career.all_stars(), 15, "all stars count")
+	_fresh()
+	Career.turn_to(1)
+	t.same(Career.chapter(), 0, "the bus does not leave before the street is told")
 
 
 ## An old game starts the new story and loses nothing it has earned.

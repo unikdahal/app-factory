@@ -57,6 +57,23 @@ class Clay:
 		return Things._mesh(v, n, c)
 
 
+## The large things of chapter 2 come from the workshop with their own picture: roller, machine, machine_cover, scooter, crate, balls.
+const BIG := ["roller", "machine", "machine_cover", "scooter", "crate", "balls"]
+
+
+static func big(kind: String) -> MeshInstance3D:
+	var i := MeshInstance3D.new()
+	var path := "res://look/baked/room_%s.res" % kind
+	if ResourceLoader.exists(path):
+		i.mesh = load(path)
+		var m := Looks.shader("thing")
+		m.set_shader_parameter("picture", load("res://look/baked/room_%s_own.webp" % kind))
+		m.set_shader_parameter("gloss", 0.02 if kind in ["machine_cover", "roller"] else 0.10)
+		i.material_override = m
+	i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return i
+
+
 static func thing(kind: String) -> ArrayMesh:
 	if not _made.has(kind):
 		_made[kind] = _make(kind)
@@ -65,10 +82,10 @@ static func thing(kind: String) -> ArrayMesh:
 
 ## What each of them is made of: which photograph lies on it, how large, how much of it one sees, how much it shines.
 const OF_WOOD := ["door", "broom", "bat", "sewing"]
-const OF_CLOTH := ["bag", "sheet_blue", "cap", "shirt_arm", "mat", "onions", "onion_bag"]
-const OF_CARD := ["box", "boxes", "book", "letters", "open_letters", "sheet", "paper", "ticket"]
+const OF_CLOTH := ["socks", "bag", "sheet_blue", "cap", "shirt_arm", "mat", "onions", "onion_bag"]
+const OF_CARD := ["notebook", "box", "boxes", "book", "letters", "open_letters", "sheet", "paper", "ticket"]
 const OF_GLASS := ["empty_glass", "tea", "biscuit_tea", "spoon_tea", "wiped_glass", "water"]
-const SHINES := ["bowl", "bowls", "pan", "lens", "stove"]
+const SHINES := ["receiver", "bottle", "helmet", "torch", "bowl", "bowls", "pan", "lens", "stove"]
 
 
 static func material(kind: String) -> ShaderMaterial:
@@ -332,6 +349,85 @@ static func _make(kind: String) -> ArrayMesh:
 			for i in 14:
 				var at := Vector3(-0.11 + 0.017 * i, -0.600 + 0.004 * (i % 3), 0.05 + 0.045 * sin(i * 2.3))
 				m.box(Vector3(-0.011, -0.007, -0.009), Vector3(0.011, 0.007, 0.009), Color("#6A3224"), Color("#844331"), Basis(Vector3.UP, i * 1.1), at)
+		# ---- chapter 2
+		"redball":
+			m.egg(Vector3(), Vector3(0.036, 0.036, 0.036), Color("#8E1D1C"), Basis(), Color("#74140F"), 26)
+			for i in 40:
+				var a := TAU * i / 40.0
+				for s: float in [-0.0042, 0.0, 0.0042]:
+					m.rod(Vector3(cos(a) * 0.0362, s, sin(a) * 0.0362), Vector3(cos(a + 0.09) * 0.0362, s + 0.0010, sin(a + 0.09) * 0.0362), 0.0010, 0.0010, Color("#E7DCC0"), 5, false)
+		"bottle":
+			m.rod(Vector3(0, -0.085, 0), Vector3(0, 0.085, 0), 0.034, 0.034, Color("#2F6E9E"), 22)
+			m.rod(Vector3(0, 0.085, 0), Vector3(0, 0.105, 0), 0.034, 0.020, Color("#2F6E9E"), 22)
+			m.rod(Vector3(0, 0.105, 0), Vector3(0, 0.128, 0), 0.022, 0.022, Color("#F1EEE4"), 20)
+			m.rod(Vector3(0, 0.128, 0), Vector3(0, 0.150, 0), 0.010, 0.008, Color("#F1EEE4"), 12)
+			m.box(Vector3(-0.020, -0.030, 0.0335), Vector3(0.020, 0.012, 0.0350), Color("#EFE8D6"), Color("#EFE8D6"))
+		"helmet":
+			m.egg(Vector3(0, 0.03, 0), Vector3(0.118, 0.112, 0.138), Color("#1B2540"), Basis(), Color("#141B30"), 30)
+			m.egg(Vector3(0, -0.055, 0.0), Vector3(0.108, 0.040, 0.126), Color("#0C0D12"), Basis(), Color("#0C0D12"), 24)
+			m.box(Vector3(-0.092, 0.0, 0.10), Vector3(0.092, 0.012, 0.185), Color("#141B30"), Color("#1B2540"), Basis(Vector3.RIGHT, 0.14))
+			for k in 4:
+				for i in 14:
+					var a := lerpf(-1.15, 1.15, i / 14.0)
+					var b := lerpf(-1.15, 1.15, (i + 1) / 14.0)
+					var y := -0.022 - 0.030 * k
+					m.rod(Vector3(sin(a) * 0.122, y, cos(a) * 0.150 + 0.012), Vector3(sin(b) * 0.122, y, cos(b) * 0.150 + 0.012), 0.0032, 0.0032, Color("#C4C8CC"), 7, false)
+		"notebook":
+			m.box(Vector3(-0.075, -0.006, -0.105), Vector3(0.075, 0.006, 0.105), Color("#E9E2CE"), Color("#EFE8D6"))
+			m.box(Vector3(-0.078, 0.006, -0.108), Vector3(0.078, 0.0085, 0.108), Color("#3C4A3E"), Color("#46564A"))
+			m.box(Vector3(-0.078, -0.0085, -0.108), Vector3(0.078, -0.006, 0.108), Color("#3C4A3E"), Color("#3C4A3E"))
+			m.box(Vector3(-0.083, -0.0085, -0.108), Vector3(-0.074, 0.0085, 0.108), Color("#7A2F28"), Color("#7A2F28"))
+			m.rod(Vector3(0.070, 0.011, -0.075), Vector3(0.070, 0.011, 0.055), 0.0034, 0.0034, Color("#C99A3A"), 6)
+		"pencil":
+			m.rod(Vector3(0, -0.022, 0), Vector3(0, 0.026, 0), 0.0040, 0.0040, Color("#C99A3A"), 6)
+			m.rod(Vector3(0, 0.026, 0), Vector3(0, 0.038, 0), 0.0040, 0.0010, Color("#E3C593"), 6)
+			m.rod(Vector3(0, 0.036, 0), Vector3(0, 0.041, 0), 0.0012, 0.0004, Color("#2A2A2C"), 6)
+			m.rod(Vector3(0, -0.030, 0), Vector3(0, -0.022, 0), 0.0043, 0.0043, Color("#B9BEC4"), 10)
+		"receiver":
+			for s: float in [-1.0, 1.0]:
+				m.egg(Vector3(0, 0.085 * s, 0.020), Vector3(0.031, 0.022, 0.026), Color("#1C1D20"), Basis(), Color("#141517"), 18)
+				m.rod(Vector3(0, 0.085 * s, 0.030), Vector3(0, 0.085 * s, 0.047), 0.029, 0.026, Color("#17181A"), 20)
+			for i in 10:
+				var a := -0.085 + 0.017 * i
+				m.rod(Vector3(0, a, -0.012 * cos(a * 16.0) + 0.006), Vector3(0, a + 0.017, -0.012 * cos((a + 0.017) * 16.0) + 0.006), 0.0155, 0.0155, Color("#1C1D20"), 14)
+			for i in 26:                                                # the cord
+				var a := i * 0.9
+				m.rod(Vector3(cos(a) * 0.010, -0.105 - i * 0.012, sin(a) * 0.010 + 0.01), Vector3(cos(a + 0.9) * 0.010, -0.117 - i * 0.012, sin(a + 0.9) * 0.010 + 0.01), 0.0030, 0.0030, Color("#17181A"), 6, false)
+		"torch":
+			m.rod(Vector3(0, -0.075, 0), Vector3(0, 0.045, 0), 0.016, 0.016, Color("#A9332B"), 18)
+			m.rod(Vector3(0, 0.045, 0), Vector3(0, 0.075, 0), 0.017, 0.028, Color("#C4C8CC"), 22)
+			m.rod(Vector3(0, 0.075, 0), Vector3(0, 0.079, 0), 0.026, 0.026, Color("#FFF1C2"), 22)
+			m.box(Vector3(-0.004, 0.0, 0.0155), Vector3(0.004, 0.018, 0.0205), Color("#1C1D20"), Color("#1C1D20"))
+		"banana":
+			for i in 14:
+				var a := lerpf(-0.75, 0.75, i / 14.0)
+				var b := lerpf(-0.75, 0.75, (i + 1) / 14.0)
+				var r := func(u: float) -> float: return 0.0175 * sqrt(maxf(0.06, 1.0 - pow(absf(u) / 0.80, 3.0)))
+				m.rod(Vector3(0, sin(a) * 0.115, 0.115 - cos(a) * 0.115), Vector3(0, sin(b) * 0.115, 0.115 - cos(b) * 0.115), r.call(a), r.call(b), Color("#E2BC33").lerp(Color("#7E8A2E"), smoothstep(0.55, 0.75, a)), 10, false)
+			m.rod(Vector3(0, 0.080, 0.032), Vector3(0, 0.098, 0.046), 0.006, 0.005, Color("#5B4A22"), 8)
+		"potato":
+			m.egg(Vector3(), Vector3(0.033, 0.045, 0.031), Color("#C39A5E"), Basis(Vector3(0, 0, 1), 0.4), Color("#A57E48"), 22)
+			m.egg(Vector3(0.014, 0.026, 0.018), Vector3(0.018, 0.016, 0.014), Color("#EAD9A4"), Basis(), Color("#E1CB90"), 14)
+			for i in 6:
+				m.egg(Vector3(cos(i * 2.1) * 0.027, -0.012 + 0.008 * (i % 3), sin(i * 2.1) * 0.026), Vector3(0.004, 0.003, 0.003), Color("#6E5128"), Basis(), Color(0, 0, 0, 0), 8)
+		"roll":
+			m.egg(Vector3(), Vector3(0.043, 0.030, 0.056), Color("#C98638"), Basis(), Color("#E7C68A"), 26)
+			for i in 3:
+				m.egg(Vector3(0, 0.0265, -0.026 + 0.026 * i), Vector3(0.024, 0.006, 0.006), Color("#EBCB92"), Basis(Vector3.UP, 0.5), Color(0, 0, 0, 0), 12)
+		"socks":
+			for s: float in [-1.0, 1.0]:
+				m.egg(Vector3(0.022 * s, 0.0, 0.0), Vector3(0.020, 0.072, 0.026), Color("#D9D3C2") if s < 0.0 else Color("#CFC8B4"), Basis(Vector3(0, 0, 1), 0.10 * s), Color("#BDB59F"), 18)
+				m.egg(Vector3(0.022 * s, -0.068, 0.024), Vector3(0.019, 0.022, 0.046), Color("#D9D3C2"), Basis(), Color("#BDB59F"), 16)
+				m.rod(Vector3(0.026 * s, 0.050, 0), Vector3(0.027 * s, 0.062, 0), 0.0215, 0.0215, Color("#7A2F28"), 16)
+		"gloves":
+			for s: float in [-1.0, 1.0]:
+				m.egg(Vector3(0.034 * s, 0.010, 0), Vector3(0.036, 0.052, 0.022), Color("#ECE7DA"), Basis(), Color("#D9D3C2"), 20)
+				for k in 4:
+					var x := 0.034 * s + (k - 1.5) * 0.0165
+					m.rod(Vector3(x, -0.030, 0.006), Vector3(x * 1.04, -0.092 + 0.006 * absf(k - 1.5), 0.016), 0.0100, 0.0082, Color("#F1EDE2"), 12)
+					for q in 3:
+						m.egg(Vector3(x, -0.042 - 0.016 * q, 0.016), Vector3(0.0092, 0.0070, 0.0075), Color("#1B2540"), Basis(), Color(0, 0, 0, 0), 10)
+				m.rod(Vector3(0.034 * s, 0.050, 0), Vector3(0.034 * s, 0.086, 0), 0.031, 0.036, Color("#E4DECF"), 18)
 		"goat", "goat_head", "goat_leg", "goat_shin": return load("res://look/baked/%s.res" % kind)
 	return m.done()
 

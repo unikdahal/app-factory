@@ -20,6 +20,10 @@ static var _scene := false
 static var power := true                  # without it no window and no street lamp is lit
 
 
+## What the ground throws back: sand is warm, a lawn is green.
+static var floor_tint := Vector3.ONE
+
+
 static var dome: ShaderMaterial           # the sky; its photograph changes with the hour
 
 
@@ -29,7 +33,7 @@ static func set_to(hour: String) -> void:
 		dome.set_shader_parameter("dome", load("res://look/baked/sky_%s.webp" % SKIES.get(now, "day")))
 	var h: Array = ALL[now]
 	for i in NAMES.size():
-		RenderingServer.global_shader_parameter_set(NAMES[i], h[i])
+		RenderingServer.global_shader_parameter_set(NAMES[i], h[i] if NAMES[i] != "hour_back" else h[i] * floor_tint)
 	if not power:
 		RenderingServer.global_shader_parameter_set("hour_air", h[7] * Vector4(1.0, 0.0, 1.0, 1.0))
 	film(_scene)

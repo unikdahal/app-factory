@@ -65,7 +65,12 @@ const TUNING := {
 
 const GROUNDS := {
 	"street": {"rope": 32.0, "pitch": 15.0, "flight_ms": 1200.0, "run_s": 2.10, "slow": 1.36, "throw": 18.0, "level": 0.0, "strict": 0.85, "rough": 6.2, "soft": 0.90, "soft_big": 0.72, "fade": 0.50, "ease": 1.45, "hands": 0.60, "nasty": 0.50},
-	"school": {"rope": 48.0, "pitch": 16.5, "flight_ms": 950.0, "run_s": 2.8, "level": 0.12, "strict": 0.8},
+	# Chapter 2. Grass lets a ball roll, so the men stand further out and a gap is worth more than a big swing.
+	"school": {"rope": 42.0, "pitch": 15.0, "flight_ms": 1100.0, "run_s": 2.30, "slow": 1.30, "throw": 20.0, "level": 0.12, "strict": 0.85, "rough": 3.4, "soft": 0.80, "soft_big": 0.80, "fade": 0.50, "ease": 1.30, "hands": 0.70, "nasty": 0.60},
+	"hill": {"rope": 40.0, "pitch": 15.0, "flight_ms": 1100.0, "run_s": 2.30, "slow": 1.30, "throw": 20.0, "level": 0.16, "strict": 0.85, "rough": 3.7, "soft": 0.80, "soft_big": 0.80, "fade": 0.50, "ease": 1.30, "hands": 0.70, "nasty": 0.60},
+	"river": {"rope": 41.0, "pitch": 15.0, "flight_ms": 1080.0, "run_s": 2.30, "slow": 1.30, "throw": 20.0, "level": 0.18, "strict": 0.88, "rough": 3.0, "soft": 0.78, "soft_big": 0.79, "fade": 0.52, "ease": 1.30, "hands": 0.72, "nasty": 0.65},
+	"yard": {"rope": 22.0, "pitch": 15.0, "flight_ms": 1200.0, "run_s": 2.20, "slow": 1.40, "throw": 17.0, "level": 0.14, "strict": 0.85, "rough": 7.0, "soft": 0.74, "soft_big": 0.62, "fade": 0.50, "ease": 1.35, "hands": 0.60, "nasty": 0.55},
+	"garden": {"rope": 24.0, "pitch": 15.0, "flight_ms": 1020.0, "run_s": 2.20, "slow": 1.40, "throw": 17.0, "level": 0.20, "strict": 0.85, "rough": 5.5, "soft": 0.76, "soft_big": 0.62, "fade": 0.50, "ease": 1.26, "hands": 0.70, "nasty": 0.70},
 	"club": {"rope": 62.0, "pitch": 17.7, "flight_ms": 880.0, "run_s": 2.75, "level": 0.35, "strict": 1.0},
 	"league": {"rope": 62.0, "pitch": 17.7, "flight_ms": 760.0, "run_s": 2.75, "level": 0.6, "strict": 1.0},
 	"country": {"rope": 62.0, "pitch": 17.7, "flight_ms": 700.0, "run_s": 2.75, "level": 0.85, "strict": 1.0},
@@ -75,6 +80,12 @@ const GROUNDS := {
 const FIELD_STREET := [[-8.0, 23.0], [44.0, 19.0], [100.0, 15.0], [-62.0, 20.0], [-128.0, 17.0]]
 ## From part 4 on two more friends play. They close the gap past the bowler and the one behind the leg side.
 const FIELD_SEVEN := [[-14.0, 24.0], [44.0, 19.0], [100.0, 15.0], [-62.0, 20.0], [-128.0, 17.0], [18.0, 25.5], [-92.0, 22.5]]
+## The grounds of chapter 2, rope at about 41 metres: four men near, four at the rope, one between. The gaps are real ones.
+const FIELD_GREEN := [
+	[-22.0, 37.0], [30.0, 21.0], [62.0, 36.0], [98.0, 20.0], [152.0, 19.0],
+	[-44.0, 21.0], [-78.0, 36.5], [-124.0, 20.0], [10.0, 26.0]]
+const FIELD_YARD := [[-10.0, 17.0], [42.0, 14.5], [98.0, 12.5], [-60.0, 15.0], [-126.0, 13.0]]
+const FIELD_GARDEN := [[24.0, 18.5], [-34.0, 17.5]]
 const FIELD_NINE := [
 	[-24.0, 57.0], [35.0, 25.0], [66.0, 56.0], [98.0, 24.0], [150.0, 22.0],
 	[-40.0, 26.0], [-74.0, 57.0], [-122.0, 24.0], [12.0, 28.0]]
@@ -143,6 +154,8 @@ static func bowl(ground: Dictionary, level: float, kinds: Array, ball_seed: int,
 		testing = false
 		if wish.get("slow", false) and kinds.has(Kind.SLOWER):
 			kind = Kind.SLOWER
+	if wish.get("short", false):
+		return make(ground, Kind.SHORT, Length.SHORT, clampf(line, -0.85, 0.75), false, ball_seed)
 	if wish.get("bouncer", false):
 		return make(ground, Kind.SHORT, Length.SHORT, clampf(line, -0.35, 0.35), false, ball_seed, true)
 	if wish.get("wide", false):
@@ -180,6 +193,8 @@ static func make(ground: Dictionary, kind: int, length: int, line: float, testin
 		part = 0.52
 		bounce = pitch * 0.50
 		height = 1.60
+	if ground.get("rule", "") == "dew":
+		part -= 0.035                         # the wet grass holds it a moment
 	bounce *= d.between(0.94, 1.06)
 	height *= d.between(0.94, 1.06)
 	var end_x := 0.06 + 0.36 * line
@@ -319,6 +334,12 @@ static func strike(b: Dictionary, touch: Dictionary, player: Dictionary, ground:
 				late = maxf(late, tune.good * w + 1.0)
 	if b.get("bouncer", false):
 		w *= 0.80
+	# After the blow at the river his feet go back from every short ball, all by themselves. Whoever keeps the thumb on the glass
+	# from before it hits the ground holds them where they are.
+	if b["length"] == Length.SHORT and ground.get("feet", "") != "":
+		r.stood = ground.feet == "hold" and touch.get("held", false)
+		r.back = not r.stood
+		w *= 1.20 if r.stood else 0.78
 	r.suit = suit
 	r.window = w
 	if late > tune.edge * w:
@@ -348,6 +369,8 @@ static func strike(b: Dictionary, touch: Dictionary, player: Dictionary, ground:
 			r.speed = tune.big_v + tune.big_q * q + 3.5 * player.power
 			r.rise = 35.0
 			spread = 8.0 + 14.0 * (1.0 - q)
+	if r.get("stood", false):
+		r.speed *= 1.06
 	# The wrong shot for this ball, or a thick edge: little of the swing gets into the ball,
 	# and a big swing sends it up instead of far. Grounds are more and more strict about it.
 	var strict: float = ground.get("strict", 1.0)
@@ -559,6 +582,10 @@ static func flight(b: Dictionary, r: Dictionary, field: Array, ground: Dictionar
 		res.legs = []
 		for i in res.runs:
 			res.legs.append(GO + i * float(ground.run_s))
+		if ground.get("call", "") == "you":
+			# Nobody runs before he has heard a word from you.
+			res.runs = 0
+			res.legs = []
 	return res
 
 

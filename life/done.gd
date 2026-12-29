@@ -48,6 +48,11 @@ func _ready() -> void:
 	add_child(_road)
 
 
+## An innings the way it stands in a score book.
+static func innings_text(runs: int, balls: int, outs: int) -> String:
+	return Words.say("innings_not_out" if outs == 0 else "innings") % [runs, balls]
+
+
 func show_result(m: Dictionary, d: Dictionary) -> void:
 	_m = m
 	_d = d
@@ -81,6 +86,12 @@ func show_result(m: Dictionary, d: Dictionary) -> void:
 	var head := Ui.label(Words.say("won") if d.won else Words.say("lost_one") if short_ == 1 else Words.say("lost") % short_, 38, true, Ui.GOLD if d.won else Color.WHITE)
 	var line := (Words.say("made_line_one") % int(m.need) if int(d.runs) == 1 else Words.say("made_line") % [d.runs, int(m.need)]) + ("  " + (Words.say("balls_over_one") if left == 1 else Words.say("balls_over") % left) if d.won and left > 0 else "")
 	var small := Ui.label(line, 17, false, Color("#D3DDF2"))
+	if d.won and m.has("had") and int(m.had) + int(d.runs) >= 50:
+		# The first one of a life. Nobody asks for the rest of the numbers.
+		head.text = Words.say("fifty")
+		small.text = Words.say("fifty_line") % (int(m.had) + int(d.runs))
+	elif m.has("world") and d.balls > 0:
+		small.text = line + "\n" + innings_text(d.runs, d.balls, d.outs)
 	for l: Label in [head, small]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)

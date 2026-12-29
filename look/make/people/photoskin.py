@@ -11,10 +11,11 @@ W = 2048
 lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 scr = lambda c: np.where(np.clip(c, 0, 1) <= .0031308, np.clip(c, 0, 1) * 12.92, 1.055 * np.clip(c, 0, 1) ** (1 / 2.4) - .055)
 MASKS = '/home/claude/engine/mpfb2/src/mpfb/data/textures/'
-PHOTO = dict(you='young_asian_male', bablu='young_caucasian_male2', rafi='young_caucasian_male', sunny='young_caucasian_male2', neel='young_asian_male', boy='young_caucasian_male', small='young_asian_male', gopi='young_caucasian_male',
+PHOTO = dict(omi='young_caucasian_male2', tej='young_caucasian_male', kanta='middleage_caucasian_female', p1='young_caucasian_male2', p2='young_caucasian_male', p3='young_asian_male', p4='young_caucasian_male2', p5='young_caucasian_male', baker='middleage_caucasian_male', gray='middleage_caucasian_male',
+             you='young_asian_male', bablu='young_caucasian_male2', rafi='young_caucasian_male', sunny='young_caucasian_male2', neel='young_asian_male', boy='young_caucasian_male', small='young_asian_male', gopi='young_caucasian_male',
              student='young_caucasian_male2', girl='young_asian_female', sister='young_asian_female', mina='young_caucasian_female', lady='young_caucasian_female', mother='middleage_caucasian_female', aunt='middleage_asian_female',
              father='middleage_caucasian_male', uncle='middleage_asian_male', driver='middleage_caucasian_male', coach='middleage_asian_male', tailor='old_asian_male', grandpa='old_caucasian_male')
-WOMEN = ('girl', 'sister', 'mina', 'lady', 'mother', 'aunt')
+WOMEN = ('kanta', 'girl', 'sister', 'mina', 'lady', 'mother', 'aunt')
 
 
 def hairline(s, P, rough=1, below=0.):

@@ -389,6 +389,12 @@ func _fill_test() -> void:
 	_head(Words.say("tuning"))
 	_frames = Ui.label("", 16, false, Ui.MUTED)
 	_list.add_child(_frames)
+	for who: String in ["bablu", "rafi"]:
+		var jump := Ui.button("Chapter 2, with " + Career.name_of(who), true)
+		jump.pressed.connect(func() -> void:
+			Career.jump_to_school(who == "bablu")
+			get_tree().reload_current_scene())
+		_list.add_child(jump)
 	var copy := Ui.button(Words.say("copy_numbers"), true)
 	copy.pressed.connect(func() -> void:
 		DisplayServer.clipboard_set(numbers())

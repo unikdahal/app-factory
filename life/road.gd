@@ -5,7 +5,7 @@ extends Control
 ## One step for each chapter. `icon` is drawn by Draw, the texts are road_1, road_1_line and so on.
 const STEPS := ["bat", "book", "stumps", "train", "goals", "star", "cup"]
 ## How many of these chapters are in the game now.
-const BUILT := 1
+const BUILT := 2
 
 var at := 0                               # the step you are on
 var grown := 1.0                          # 0 only the street is lit, 1 the whole way to the cup

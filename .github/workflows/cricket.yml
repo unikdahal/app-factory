@@ -45,7 +45,7 @@ jobs:
         run: timeout 600 godot --headless --fixed-fps 30 --path . -s tests/sight.gd -- what=life 2>&1 | grep -E 'HIDDEN|SIGHT|::error|SCRIPT' ; exit ${PIPESTATUS[0]}
       - name: The whole story, played to its last page with both kinds of answers
         run: |
-          for o in 0 1 "1 rough"; do timeout 600 godot --headless --fixed-fps 30 --path . -s tests/story.gd -- what=life option=$o > story.log 2>&1 || { tail -40 story.log; echo "::error title=Story::$(grep -m3 -E 'NEVER|STUCK|ERRORS|NOBODY|  ' story.log | tr '\n' ' ' | head -c 600)"; exit 1; }; grep -E '^(MATCHES|BALLS|ROUGH|STORY)' story.log; done
+          for o in 0 1 "1 rough" "0 chapter=2" "1 chapter=2 rafi" "0 chapter=2 rough"; do timeout 600 godot --headless --fixed-fps 30 --path . -s tests/story.gd -- what=life option=$o > story.log 2>&1 || { tail -40 story.log; echo "::error title=Story::$(grep -m3 -E 'NEVER|STUCK|ERRORS|NOBODY|  ' story.log | tr '\n' ' ' | head -c 600)"; exit 1; }; grep -E '^(MATCHES|BALLS|ROUGH|STORY)' story.log; done
 
   people:
     name: People and sound
@@ -142,6 +142,7 @@ jobs:
           build() { godot --headless --path . --install-android-build-template --export-$1 "$2" "$3" > build.log 2>&1 || true
             [[ -f $3 ]] || { echo "::error title=Export $2::$(grep -E 'ERROR|error:|FAILED|What went wrong' -A3 build.log | head -c 900 | tr '\n' ' ')"; tail -60 build.log; exit 1; }; }
           build debug "Test phone" out/cricket-test.apk
+          if [[ $GITHUB_REF == *chapter2 ]]; then build debug "Chapter 2 test" out/cricket-chapter2.apk; fi
           build debug "Emulator" out/emulator.apk
           build release "One phone" out/arm64.apk
       - name: What is in the file
@@ -168,6 +169,16 @@ jobs:
           gh release view cricket-test > /dev/null 2>&1 || gh release create cricket-test --prerelease --target game/cricket-career --title "Cricket Career, test build" --notes "x"
           gh release upload cricket-test out/cricket-test.apk --clobber
           gh release edit cricket-test --prerelease --notes "The newest test build of the cricket game, from commit ${GITHUB_SHA::7}. Not a finished game. Open this page on an Android phone (8 or newer), tap cricket-test.apk, and allow the browser to install it."
+
+      # Chapter 2 is its own app until it is finished. It stands beside the other one on the phone and touches nothing of it.
+      - name: Keep the chapter 2 test build as a download
+        if: github.ref == 'refs/heads/game/cricket-career-chapter2'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view cricket-chapter2-test > /dev/null 2>&1 || gh release create cricket-chapter2-test --prerelease --target game/cricket-career-chapter2 --title "Cricket Career, chapter 2 test" --notes "x"
+          gh release upload cricket-chapter2-test out/cricket-chapter2.apk --clobber
+          gh release edit cricket-chapter2-test --prerelease --notes "Test build of chapter 2, from commit ${GITHUB_SHA::7}. It installs as its own app, Cricket Chapter 2, beside the other one. Open this page on an Android phone (8 or newer), tap cricket-chapter2.apk, and allow the browser to install it. At the first start it asks whether to go straight to chapter 2."
 
   walk:
     name: Start on an emulator ${{ matrix.gpu }}

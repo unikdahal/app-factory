@@ -8,6 +8,8 @@ var ear := Ear.new()
 var option := 0
 var log_ := []
 var rough := false
+var chapter := 1
+var rafi := false                        # Rafi got on the bus, not Bablu
 
 
 class Ear extends Logger:
@@ -23,10 +25,19 @@ func _initialize() -> void:
 		if s.begins_with("option="):
 			option = int(s.split("=")[1])
 		rough = rough or s == "rough"
+		if s.begins_with("chapter="):
+			chapter = int(s.split("=")[1])
+		rafi = rafi or s == "rafi"
 	Store.folder = "user://story_test_"
 	for i in 2:
 		DirAccess.remove_absolute(Store.folder + "career_%d.json" % i)
 	Store.data = {"balls": 0}
+	if chapter > 1:
+		# The street is behind him, with one star for each part.
+		var stars := {}
+		for m: Dictionary in Career.book_of(0).matches:
+			stars[m.id] = 1
+		Store.data = {"balls": 400, "story": Career.STORY, "stars": stars, "seen": Career.book_of(0).scenes.keys(), "chapter": 1, "lesson": true, "marks": {} if rafi else {"took_bablu": 1}, "skills": {"timing": 4, "power": 4, "placing": 4}, "shots": Shots.ALL.duplicate()}
 	Store.save()
 	Clock.fixed = true
 	Clock.now = 1000.0
@@ -128,7 +139,7 @@ func run() -> void:
 				main.done.visible = false
 		elif o.state == OverPlay.State.FLIGHT and not played.has(o._release) and not o.driver.is_valid():
 			# The first try of each match is given away, the second one is played as well as one can.
-			var lose: bool = int(tries.get(main._match, 9)) <= (3 if main._match == 3 else 1) and main._match >= 0
+			var lose: bool = int(tries.get(main._match, 9)) <= (3 if main._match == 3 else 1) and main._match >= 0 and not o.plan.get("bablu", false)
 			var at: float = o._release + o._ball["flight"] * 1000.0 - BallRule.LEAD_MS
 			if Clock.ms() >= at - 40.0:
 				played[o._release] = true
@@ -157,6 +168,8 @@ func run() -> void:
 		print("NOBODY HELPED after three defeats")
 		bad += 1
 	for s: String in Career.book().scenes:
+		if chapter > 1 and (s in ["t2_1b", "t2_5b"] if not rafi else s in ["t2_1", "t2_5"]):
+			continue                                  # the other one got on the bus
 		if not Career.seen(s) and s not in ["intro_won", "intro_lost"] and not (rough and s.ends_with("_lost")):
 			print("NEVER SEEN ", s)
 			bad += 1

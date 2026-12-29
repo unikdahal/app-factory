@@ -234,7 +234,7 @@ func _head() -> void:
 	var st := HBoxContainer.new()
 	st.add_theme_constant_override("separation", 5)
 	st.add_child(Draw.icon("star", 26))
-	var l := Ui.label("%d / %d" % [Career.all_stars(), Career.matches().size() * 3], 19, true, Color.WHITE)
+	var l := Ui.label("%d / %d" % [Career.all_stars(), Career.matches().size() * 3 * Career.opened()], 19, true, Color.WHITE)
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	st.add_child(l)
 	var p := PanelContainer.new()
@@ -363,6 +363,8 @@ func _home() -> void:
 	foe.add_theme_constant_override("separation", -4)
 	foe.size_flags_vertical = SIZE_SHRINK_CENTER
 	foe.add_child(Ui.face(m.vs, 58, Ui.GOLD))
+	if Career.sheet() != [] and not over_:
+		_body.add_child(_sheet_note())
 	var foe_ := Ui.label(Words.say("against") % Career.name_of(m.vs), 14, true, Color("#D3DDF2"))
 	foe_.autowrap_mode = TextServer.AUTOWRAP_OFF
 	foe_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -385,7 +387,7 @@ func _home() -> void:
 	else:
 		v.add_child(Ui.label(need_of(m), 16, true, Ui.GOLD))
 		# The question that is still open. It was asked at the end of the last scene.
-		v.add_child(Ui.label(Career.matches()[i - 1].tease if i > 0 and not over_ else (Career.street_line(i) if over_ else Words.say("first_question")), 16, false, Color("#D3DDF2")))
+		v.add_child(Ui.label(Career.matches()[i - 1].tease if i > 0 and not over_ else (Career.street_line(i) if over_ else Words.say("first_question" if Career.chapter() == 0 else "first_question_2")), 16, false, Color("#D3DDF2")))
 	for l: Label in v.get_children():
 		l.custom_minimum_size.x = v.custom_minimum_size.x
 	c[1].add_child(v)
@@ -407,8 +409,34 @@ func _home() -> void:
 	_body.add_child(pr)
 
 
+## A corner of Thursday's sheet on the page: the number, in pencil or in ink.
+func _sheet_note() -> Control:
+	var x := Career.sheet()
+	var q := Control.new()
+	q.size = Vector2(118, 74)
+	q.position = Vector2(_wide - 14 - 118, 132)
+	q.rotation = 0.05
+	q.mouse_filter = MOUSE_FILTER_IGNORE
+	var say_: String = Words.say("sheet_none") if x[0] == "" else Words.say("sheet_" + x[1]) % x[0]
+	q.accessibility_name = say_
+	q.draw.connect(func() -> void:
+		q.draw_rect(Rect2(3, 4, 118, 74), Color(0, 0, 0, 0.28))
+		q.draw_rect(Rect2(0, 0, 118, 74), Color("#EFE8D6"))
+		for i in 4:
+			q.draw_line(Vector2(8, 18 + i * 15), Vector2(110, 18 + i * 15), Color(0.35, 0.45, 0.65, 0.28), 1.0)
+		q.draw_circle(Vector2(59, 5), 3.6, Color("#B23A30"), true, -1.0, true)
+		var ink := Color("#1D3F8F") if x[1] == "ink" else Color(0.32, 0.32, 0.36, 0.55 if x[1] == "thin" else 0.85)
+		var f := Ui.hand()
+		var no: String = x[0] + "." if x[0] != "" else "—"
+		q.draw_string(f, Vector2(12, 50), no, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, ink)
+		if x[0] != "":
+			PaperArt.my_line(q, Vector2(24 + f.get_string_size(no, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x, 48), 19, ink, 104.0 - f.get_string_size(no, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x))
+	return q
+
+
 static func need_of(m: Dictionary) -> String:
-	return Words.say("need_line") % [m.need, m.balls] + ("  ·  " + Words.say("rule_" + m.rule) if m.get("rule", "") != "" else "")
+	var more: String = m.line if m.has("line") else Words.say("rule_" + m.rule) if m.get("rule", "") != "" else ""
+	return Words.say("need_line") % [m.need, m.balls] + ("  ·  " + more if more != "" else "")
 
 
 ## Everybody who waits for a word: a row of faces. The first one says why.
@@ -600,6 +628,37 @@ func _player_card() -> Control:
 	return c[0]
 
 
+## A page from the coach's book: your last innings, in his hand.
+func _coach_page() -> Control:
+	var all := Career.innings()
+	var q := Control.new()
+	q.custom_minimum_size = Vector2(0, 34.0 + 31.0 * all.size())
+	q.mouse_filter = MOUSE_FILTER_PASS
+	var said := PackedStringArray()
+	for x: Array in all:
+		said.append(MatchDone.innings_text(int(x[1]), int(x[2]), int(x[3])))
+	q.accessibility_name = Words.say("coach_book") + ": " + ", ".join(said)
+	q.draw.connect(func() -> void:
+		var f := Ui.hand()
+		var r := Rect2(Vector2(2, 2), q.size - Vector2(4, 6))
+		q.draw_rect(Rect2(r.position + Vector2(2, 4), r.size), Color(0, 0, 0, 0.35))
+		q.draw_rect(r, Color("#E8E0CB"))
+		q.draw_line(Vector2(62, 2), Vector2(62, q.size.y - 4), Color(0.75, 0.25, 0.22, 0.40), 1.2, true)
+		for i in all.size():
+			var y := 40.0 + 31.0 * i
+			q.draw_line(Vector2(4, y + 6), Vector2(q.size.x - 4, y + 6), Color(0.30, 0.45, 0.72, 0.30), 1.0, true)
+			var ink := PaperArt.INK
+			q.draw_string(f, Vector2(20, y), str(int(String(all[i][0]).trim_prefix("s"))) + ".", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(ink, 0.7))
+			var no: String = str(int(all[i][1])) + ("*" if int(all[i][3]) == 0 else "")
+			q.draw_string(f, Vector2(74, y), no, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, ink)
+			q.draw_string(f, Vector2(128, y), Words.say("innings_balls") % int(all[i][2]), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(ink, 0.8))
+			var m: Array = Career.book_of(1).matches.filter(func(b: Dictionary) -> bool: return b.id == all[i][0])
+			if not m.is_empty():
+				var w := q.size.x - 236.0
+				q.draw_string(f, Vector2(224, y), m[0].name, HORIZONTAL_ALIGNMENT_LEFT, -1, Ui.fit(f, m[0].name, w, 17), Color(ink, 0.6)))
+	return q
+
+
 ## The milestones: what is done, what comes next, what it brings. Each kind has a picture, and wood turns to copper, silver and gold.
 func _miles_card() -> Control:
 	var c := _card(Ui.PANEL)
@@ -650,7 +709,9 @@ func _shelf_card() -> Control:
 	g.add_theme_constant_override("h_separation", 4)
 	g.add_theme_constant_override("v_separation", 10)
 	var line := Ui.label(Words.say("shelf_line"), 16, false, Color("#F0E2C6"))
-	var all: Array = Career.book().shelf.map(func(x: Dictionary) -> Dictionary: return {"have": Career.done_to(int(x.after)), "icon": x.icon, "name": x.name, "line": x.line, "after": int(x.after)})
+	var all := []
+	for n in Career.opened():
+		all.append_array(Career.book_of(n).shelf.map(func(x: Dictionary) -> Dictionary: return {"have": Career.done_to(int(x.after), n), "icon": x.icon, "name": x.name, "line": x.line, "after": int(x.after)}))
 	for t: Dictionary in Career.book().shop:
 		if t.kind == "room":
 			all.append({"have": Career.has(t.id), "icon": t.icon, "name": t.name, "line": t.line, "room": true})
@@ -685,6 +746,9 @@ func _map() -> void:
 	_parts(v, [Words.say("map_parts"), Words.say("map_me"), Words.say("map_road")], _side_map, func(i: int) -> void: _side_map = i)
 	if _side_map == 1:
 		v.add_child(_player_card())
+		if not Career.innings().is_empty():
+			v.add_child(Ui.label(Words.say("coach_book"), 25, true, Color.WHITE))
+			v.add_child(_coach_page())
 		v.add_child(Ui.label(Words.say("miles"), 25, true, Color.WHITE))
 		v.add_child(_miles_card())
 		v.add_child(Ui.label(Words.say("shelf"), 25, true, Color.WHITE))
@@ -696,8 +760,12 @@ func _map() -> void:
 		r.at = Career.step()
 		r.gap = maxf(66.0, (_body.size.y - 150.0) / Road.STEPS.size())
 		v.add_child(r)
-		v.add_child(_gate())
+		if Career.opened() < 2:
+			v.add_child(_gate())
 		return
+	if Career.opened() > 1:
+		# Two chapters: one can always go back to the street.
+		_parts(v, range(Career.opened()).map(func(n: int) -> String: return "%d. " % (n + 1) + Words.say("chapter_%d" % (n + 1)) + "  %d/36" % Career.stars_in(n)), Career.chapter(), func(n: int) -> void: Career.turn_to(n))
 	v.add_child(Ui.label(Career.book().title, 25, true, Color.WHITE))
 	v.add_child(_three_stars({}))
 	for i in Career.matches().size():
@@ -1242,10 +1310,10 @@ func _book() -> void:
 			v.add_child(Ui.label(Words.say("book_empty"), 18, false, Color("#D3DDF2")))
 		return
 	if _side == 1:
-		for w: Dictionary in Career.book().who:
-			var facts := Career.known_of(w.who)
+		for who: String in Career.met():
+			var facts := Career.known_of(who)
 			if not facts.is_empty():
-				v.add_child(_person(w.who, facts, w.lines.size()))
+				v.add_child(_person(who, facts, Career.facts_of(who)))
 		return
 	var help := Ui.big(Words.say("sides_ask"), 1, 17)
 	help.pressed.connect(show_page.bind("sides"))

@@ -42,6 +42,14 @@ static func font(heavy := false) -> Font:
 	return _fonts[w]
 
 
+## Handwriting: the coach (and everybody's letters) with a pen, and the quick thin hand of a pencil.
+static func hand(who := "coach") -> Font:
+	var name_: String = {"coach": "kalam-regular", "bold": "kalam-bold", "thin": "caveat"}.get(who, "kalam-regular")
+	if not _fonts.has(name_):
+		_fonts[name_] = load("res://look/font/%s.ttf" % name_)
+	return _fonts[name_]
+
+
 static func theme() -> Theme:
 	var t := Theme.new()
 	t.default_font = font()

@@ -1,0 +1,1143 @@
+Chapter 2: full script
+Every line of the chapter, in the order you play it. Lines with a condition in [brackets] only appear for that choice.
+The bus
+school bus, morning
+The school bus has no seat numbers. Somebody has written two of them with chalk. 14 and 15.
+Coach Rana (calm): Don't look at me. That was the rain.
+You (happy): It's chalk, sir.
+Coach Rana (angry): Then it was dry rain. Sit down.
+Your father walks next to the bus as far as the corner. He says it's on his way. It isn't.
+Bablu (surprised) [if Bablu came along]: I've never been on this side of a window! Everybody's so small! WAVE! Why aren't you waving?
+Bablu (sad) [if Bablu came along]: Rafi's on the wall. He isn't waving. He's only holding up my kite.
+Rafi (calm) [if Rafi came along]: Don't look back. That's what my father says. ... Is Bablu still running behind us?
+You (happy) [if Rafi came along]: He's still running.
+You choose: Your hand is on the window.
+▸ Wave until the corner
+On the roof, behind the fourth sheet, a small hand waves back.
+▸ Look ahead
+Coach Rana (calm): Good. The road's in front. Behind us there are only potatoes.
+Coach Rana (calm): Listen. I have sixteen beds and eleven shirts. I say it once, so nobody cries later.
+You (calm): And which one am I, sir?
+Coach Rana (calm): Sixteen.
+1. Sixteen names
+Against: Omi
+Target: 10 runs, 12 balls, 4 outs
+Where: The school nets, morning
+You bat: Number 16 of 16
+Extra star: 1 four
+New: Omi bowls. He says so himself, and nobody listens. It comes back in match 9.
+Question at the end: How does a name get into ink?
+Before the match
+the door with the sheet, morning
+A sheet of paper hangs on the door of the changing room. Eleven names. Ten are written in ink.
+Neel (calm): That's the sheet. It goes up on Thursdays. People have cried in front of it. Not me. Once.
+You (surprised): Why is number eleven in pencil?
+Omi (happy): That's me. Hi. Omi. I've been in pencil for two years.
+Neel (calm): Coach writes in ink when he's sure of somebody.
+Omi (calm): And he has a very good rubber.
+You choose: Omi holds out his hand. There's a water bottle in it.
+▸ Take the bottle
+Omi (happy): Careful, that's Neel's. He gets sad if somebody else drinks from it.
+▸ Look at the sheet again
+You (calm): There's still room under the eleven.
+Omi (happy): That's not room. That's the edge of the paper.
+Bablu (surprised) [if Bablu came along]: He didn't say good morning. He only said morning. Is it a bad one?
+Rafi (calm) [if Rafi came along]: My name would look good on that. In red.
+Coach Rana (calm): New ones, to the nets. Twelve balls. Hit what you like. I'm only watching your feet.
+Calls during the match
+| When | Who | Line |
+| At the start | Omi | I bowl a little. Nobody ever asked, so nobody knows. |
+| Ball 4 | Coach Rana | Who's calling? Nobody's calling. I can hear birds. |
+| After a four | Omi | Ouch. That was a good one. I'd clap, but I'm bowling. |
+| When you're out | Coach Rana | Hm. Next ball. |
+| Six runs missing | Omi | Six more and you'll want my pencil. Please don't. |
+| Last ball | Neel | He's stopped writing. That's good. Or his pen is empty. |
+After the win
+school ground, gold
+He stands next to you with his book for a long time. A bird sits down on the stumps and leaves again.
+Coach Rana (calm): You wait. Good. You've got hands. Good. And you're as loud as a fish.
+You (surprised): Sir?
+Coach Rana (calm): Nobody ever knows if you're running. Not your partner. Not me. Maybe not even you.
+You (calm): At home Bablu calls.
+Coach Rana (calm): And who calls here?
+Bablu (surprised) [if Bablu came along]: I'm standing RIGHT here, sir.
+Coach Rana (calm) [if Bablu came along]: I know. The whole valley knows.
+Rafi (angry) [if Rafi came along]: I'm not shouting for anybody. People know me.
+You choose: He turns the book around. Your page is empty, except for one number.
+▸ Ask about the number
+You (calm): What's the sixteen for?
+Coach Rana (calm): That's where you stand. There are sixteen of you.
+▸ Say nothing
+Coach Rana (calm): You're not asking. That's good, or it's bad. Sixteen. That's where you stand.
+Close-up: "16." And behind it your name, in a very thin pencil.
+Coach Rana (angry): It's pencil. Don't frame it.
+Auntie Kanta (shouting): Who left FOOTPRINTS on my GRASS?
+Omi (happy): That's Auntie Kanta. Now we run. Not for runs. For our lives.
+After a defeat
+school ground, morning
+Coach Rana (calm): Three sticks. They stand behind you the whole time. Try to remember them.
+You (sad): I was looking at the grass. I've never played on grass.
+Omi (happy): Everybody looks at it. One boy tried to eat it.
+You choose: The sticks are standing again.
+▸ Again. Now.
+▸ One minute
+Omi (happy): Take two. I've got water. I've always got water.
+Talk: The first night (Bablu, if Bablu came along)
+the room with sixteen beds, night
+Sixteen beds in two rows. Somebody is snoring like a small scooter.
+Bablu (calm): Are you asleep?
+You (calm): Yes.
+Bablu (calm): Me, too. ... It's so quiet here. At home somebody's always frying something.
+Bablu (sad): I had one dinner today. ONE. I sat there and waited for the second one.
+You (calm): You could ask the cook.
+Bablu (sad): I did. He asked who it's for. I said, for my other three families.
+He pulls the pan out from under his pillow. It still smells of home.
+You choose: He holds it out to you.
+▸ Smell it
+You (happy): Onions.
+Bablu (happy): Thursday onions. My mother never gets them out of there. I'm so glad.
+▸ "You took the PAN to bed?"
+You (surprised): You took the PAN to bed?
+Bablu (calm): Other people have a teddy bear. Mine makes eggs.
+Bablu (sad): What if they find out that I can only run?
+You (calm): Then run.
+Bablu (calm): Tuesday? Say good night. At home nine people say it. I can't sleep if nobody says it.
+You (happy): Good night, Bablu.
+Talk: The first night (Rafi, if Rafi came along)
+the room with sixteen beds, night
+Sixteen beds in two rows. At half past nine all the lights go out at once.
+Rafi (calm): That's not dark. I've seen darker.
+You (calm): I didn't say anything.
+Rafi (angry): Good. There's nothing to say.
+Something clicks. Under his blanket a small yellow light goes on.
+Rafi (angry): It's for reading.
+You (calm): You haven't got a book.
+You choose: The light shakes a little.
+▸ Give him your book
+You (happy): Here. Mathematics.
+Rafi (surprised): That's the worst present I ever got. ... Leave it here.
+▸ Push your bed closer
+You push it one hand closer. It makes a terrible noise.
+Rafi (calm): If anybody asks, the floor isn't straight.
+Rafi (sad): My father has the night shift now. He's awake, too. I like that. That's stupid.
+You (calm): It isn't.
+Rafi (sad): I've counted them. I've never been so alone with fifteen people.
+Rafi (calm): Thanks for the bed. I say it once. It's dark, so it doesn't count.
+2. The hard ball
+Against: Neel
+Target: 14 runs, 15 balls, 4 outs
+Where: The school ground, early morning, wet grass
+You bat: For the Pencils, against everybody in ink
+Extra star: 2 perfect hits
+New: The first real leather ball. The wet grass holds it a moment, so you have to wait.
+Question at the end: What does the twelfth player do?
+Before the match
+school ground, morning
+Auntie Kanta (angry): Shoes! Show me! Who has stones in his shoes? This is grass. It's younger than you.
+Coach Rana (calm): The ten in ink bowl. Everybody else bats. The Pencils. That's you.
+He throws you the ball. It's red, and it's heavy like a plum made of stone.
+You (surprised): It's hard!
+Neel (calm): It's leather. It's equally hard for everybody. It only feels personal.
+You choose: Omi gives you a helmet. It smells of sixteen other heads.
+▸ Put it on
+You (surprised): I can't hear anything.
+Omi (happy): That's the best part. You can't hear the captain.
+Neel (sad): I'm the captain. I'm standing right here.
+▸ Smell it first
+You (surprised): Who had this before me?
+Omi (happy): Everybody. Breathe through your mouth.
+Auntie Kanta (calm): And wait for it. In the morning my grass is still asleep. It holds the ball a moment.
+Calls during the match
+| When | Who | Line |
+| At the start | Neel | Welcome to the grass. Please wipe your feet. |
+| After a perfect hit | Auntie Kanta | Hear that? That's how it sounds when nobody hurts it. |
+| After a four | Omi | PENCIL! PENCIL! PENCIL! |
+| When you're out | Neel | It was the grass. No. It was me. I'm sorry, it was me. |
+| Six runs missing | Coach Rana | I didn't know that ink can sweat. |
+| Last ball | Omi | Nobody's drinking. Everybody's looking at you. |
+After the win
+school ground, day
+Omi (shouting): PENCIL BEAT INK! Write that down! IN PENCIL!
+Neel (calm): I'd like to say that the sun was in my eyes. It was behind me.
+Coach Rana (calm): Fourteen. Come here.
+You (calm): Sir, my name is...
+Coach Rana (calm): I know your name. Here you're a number until I'm sure.
+Close-up: A white shirt with a 14. Somebody has tried to fold it, and then given up.
+Coach Rana (calm): On Saturday River School comes. Omi plays. You're twelfth.
+You (surprised): What does the twelfth do?
+Omi (happy): Water, towels, gloves, bananas. You see every ball and you touch none of them.
+You choose: He puts the crate of bottles into your arms.
+▸ "How heavy can water be?"
+You (surprised): How heavy can water BE?
+Omi (calm): Don't ask me. Ask my back.
+▸ "Thank you, sir."
+You (calm): Thank you, sir.
+Coach Rana (calm): Wait until Saturday. Then nobody says thank you any more.
+Omi (calm): One tip. Learn which bottle is whose. People play better when somebody knows their bottle.
+Auntie Kanta (calm): And this one doesn't jump at the ball. I saw it. My grass likes that.
+After a defeat
+school ground, morning
+Neel (calm): Ink won. I'm not proud of it. ... A little.
+You (sad): The ball came so late.
+Auntie Kanta (calm): It came on time. You were early. It's morning, everybody's early.
+You choose: The sticks are standing again.
+▸ Again. Now.
+▸ One minute
+Auntie Kanta (happy): Take it. The grass needs one, too.
+Talk: The roller (Auntie Kanta)
+school ground, dusk
+Somebody is pulling a stone roller over the pitch. It's bigger than she is.
+Auntie Kanta (calm): You're standing there like a post. Posts can help.
+You (surprised): How heavy is that?
+Auntie Kanta (calm): Four hundred kilos. And one bad shoulder. You're on the left.
+You pull. For a long time nothing happens. Then the stone decides to come along.
+Auntie Kanta (happy): See? You only have to start it. After that it nearly wants to.
+You (calm): Do you watch the matches?
+Auntie Kanta (calm): I watch the feet. For nineteen years. I can tell you who's afraid.
+Auntie Kanta (calm): They all stand one step back. The grass is always flat there.
+You choose: In front of the sticks there's one thin, yellow place.
+▸ "What's that?"
+You (calm): And that place there?
+Auntie Kanta (sad): My husband always stood there. It never grew back right. I don't repair it.
+▸ Walk around it
+Auntie Kanta (surprised): You walked around it. ... Nobody walks around it.
+Auntie Kanta (sad): My husband always stood there. It never grew back right. I don't repair it.
+Auntie Kanta (calm): Tomorrow at six. I'm not asking. The roller's asking.
+3. Zero
+Against: Tej (River School)
+Target: 14 runs, 15 balls, 4 outs
+Where: The school ground, day
+You bat: Number 9, because somebody has chicken pox
+Extra star: 2 fours
+New: You're out for zero before the match begins, in the first innings. You play the second one.
+Question at the end: Zero, and then not out. What do you tell them at home?
+Before the match
+school ground, morning
+Saturday. River School comes standing on a truck. At ten o'clock your number nine gets red spots in his face.
+Coach Rana (calm): Chicken pox. Fourteen, put the water down.
+You (surprised): Me? Where do I bat?
+Coach Rana (calm): At nine. If everything goes well, you don't.
+It doesn't go well. Sixty steps to the middle. The bowler is tall, and he's tying his shoe.
+Close-up: One ball. You never saw it. You only heard it.
+Zero. On the way back it's a lot more than sixty steps.
+You choose: Everybody's looking somewhere else, to be kind.
+▸ Look at the ground
+Coach Rana (calm): Is there something written down there?
+▸ Look up
+There's no blue sheet up there. Only a kite, very far away. It helps a little.
+Omi (calm): Drink. Yours is the one without a name.
+Coach Rana (calm): After lunch there's a second innings. You bat again. I can't stop it.
+Calls during the match
+| When | Who | Line |
+| At the start | Tej | Hello again. |
+| Ball 3 | Omi | He ties his SHOE! And then it's fast! Look at the shoe! |
+| After a four | Tej | Hm. That one you saw. |
+| When you're out | Coach Rana | Head up. The sky's still the same. |
+| Six runs missing | Bablu (if Bablu came along) | Six! I'm not allowed to run for you! My legs are running anyway! |
+| Six runs missing | Rafi (if Rafi came along) | Six. Come on. He's not faster than me. Nobody's faster than me. |
+| Last ball | Neel | I've stopped breathing. It's quite nice, actually. |
+After the win
+school ground, gold
+Omi (shouting): From ZERO to NOT OUT! In ONE day! Who does that?
+Coach Rana (calm): Somebody who had nothing left to lose. It's a good place. Don't move in there.
+Tej (calm): You saw it. The fast one. Nobody sees it.
+You (calm): Hm.
+Tej (surprised): How?
+You choose: His left shoe is open again.
+▸ Tell him
+You (calm): You tie your shoe before it.
+Tej (surprised): I do? ... I DO. Nobody ever told me that.
+Neel (shouting): You TOLD him? That was the best thing we HAD!
+▸ Keep it
+You (calm): I guessed.
+Tej (calm): Nobody guesses me. ... I'll find out.
+Close-up: Your first line in the school's book. "0." And behind it: "not out."
+You (calm): Does the zero have to stay there?
+Coach Rana (calm): It's one line. Whoever wants the back end has to take the front end, too.
+Coach Rana (calm): On Thursday his spots are gone. Then you're twelfth again.
+You (angry): Then I'll be here on Wednesday.
+Coach Rana (calm): Hm.
+After a defeat
+school ground, day
+Tej (calm): It's nothing to do with you. I'm like that with everybody.
+You (sad): It's gone before I've even decided.
+Omi (calm): Then decide earlier. Decide now. Decide at breakfast.
+You choose: The sticks are standing again.
+▸ Again. Now.
+▸ One minute
+Coach Rana (calm): Use it. Look at something that isn't moving.
+Talk: Three minutes (Asha)
+corridor with the telephone, night
+There's one telephone for the whole school. Everybody gets three minutes. An egg timer stands next to it.
+Asha (shouting): HOW MANY? I've got the pen out!
+You (happy): Hello, Asha.
+Asha (shouting): Hello, HOW MANY?
+You choose: The sand is running.
+▸ Tell her about the zero
+You (sad): Zero. First ball. And then not out.
+Asha (calm): Zero is round. I can draw that really nicely.
+▸ Leave the zero out
+You (calm): Not out!
+Asha (calm): And in the first innings?
+You (calm): ... It rained.
+Asha (angry): It's dry on the whole map. I've got the newspaper here. You're touching your nose!
+Mother (calm): Are you eating? I'm not worried. What did you eat? Say it slowly.
+You (calm): Rice. And beans.
+Mother (calm): Which beans?
+Father (calm): Hello. ... So. ... Is the grass short there?
+You (calm): Very short.
+Father (calm): Then it comes fast. I mean, people say that. And... listen, I wanted to...
+The sand has run through. He needs twenty minutes for a sentence like that. Here you get three.
+4. Nobody shouted
+Against: Hill School
+Target: 16 runs, 18 balls, 4 outs
+Where: The Hill School ground, strong wind
+You bat: Number 10, together with Omi
+Extra star: 2 sixes
+New: Wind. In the break after ball 8 Omi is run out, because you didn't call.
+Question at the end: How do you say sorry to somebody whose place you've got?
+Before the match
+the door with the sheet, morning
+Thursday. Nine names in ink this week. Number ten and number eleven are in pencil.
+Omi (happy): Omi and Fourteen. Look at us. We're neighbors.
+Neel (sad): Only one of you stays after this match. He told me. I wasn't supposed to say it. I'm so bad at this.
+You (surprised): Only one?
+You choose: Omi breaks his banana in two and looks at the halves.
+▸ "Then we both play well."
+You (calm): Then we both play well.
+Omi (happy): That's not how numbers work. But all right. Here, the big half.
+▸ Say nothing
+Omi (calm): You've gone quiet. You're always quiet. It's hard to tell.
+Coach Rana (calm): Strong wind up there. You two bat together at the end. TALK to each other.
+You (calm): Yes, sir.
+Coach Rana (calm): That was a very small yes.
+Calls during the match
+| When | Who | Line |
+| At the start | Omi | If you go, say go. If you stay, say stay. I'm easy. |
+| After a four | Omi | Yes! See? You CAN make a noise. With the bat. |
+| When you're out | Coach Rana | Head up. Then tell your partner what the ball did. |
+| Ball 10 | Neel | Eyes on the ball. The other thing later. Later, please. |
+| Six runs missing | Neel | Six. Only six. Nobody talk about the other thing. |
+| Last ball | Coach Rana | The wind stops when he jumps. Look at the tree. |
+In the break, after ball 8
+school ground, day
+You push the ball to the left. There's a run in it. You see it, and you go.
+You don't say anything.
+Omi (surprised): Are we...? Yes? No? FOURTEEN?
+Close-up: He's one whole bat too late. The sticks are already lying down.
+Omi (sad): You didn't call.
+He picks up both sticks, puts them back in the hole, and goes.
+After the win
+school bus, dusk
+You won. The bus is so quiet that you can hear the bottles.
+Neel (sad): People are saying things. That you wanted his place. I said, that's nonsense. ... Is it?
+You (surprised): Of course it is!
+Neel (calm): Good. I knew it. I only wanted to hear how you say it.
+Omi (sad): It's fine. I'm used to sitting down.
+Coach Rana (angry): Who called?
+The engine. The bottles. The engine.
+You choose: Everybody's looking out of the window.
+▸ Stand up
+You (calm): Nobody, sir. It was my run. I didn't call.
+Coach Rana (calm): Louder. The back row pays, too.
+You (shouting): I DIDN'T CALL!
+▸ Look at your shoes
+Omi looks at you. One second too long.
+Omi (calm): It was windy, sir. Nobody could hear anything.
+Coach Rana (calm): The sheet's on Thursday. There's one pencil place on it.
+Thursday. One name in pencil. It's yours. It's the worst good news you ever got.
+After a defeat
+school ground, day
+Coach Rana (calm): The wind isn't against you. It doesn't even know you.
+You (sad): I hit it left and it went right.
+Omi (happy): Then hit it right! No? No. I'm only the water.
+You choose: The sticks are standing again.
+▸ Again. Now.
+▸ One minute
+Omi (calm): Hold your hat until then.
+Talk: One cold potato (Omi)
+the room with sixteen beds, night
+You go to him the same evening. You've brought food. It's one cold potato.
+Omi (calm): Is that a potato?
+You (sad): There was nothing else left.
+Omi (calm): Somebody's bitten into it.
+You (sad): I was nervous.
+Omi (calm): You know what I write home every week? "I was at every match." It's even true.
+Omi (sad): My grandmother has a photo of me with the crate. She shows it to the whole market. She thinks it's a cup.
+You choose: He breaks the potato in two. It isn't easy.
+▸ "I'm sorry, Omi."
+You (sad): I'm sorry. I saw the run, and I forgot that you're there.
+Omi (calm): I know. You looked like a wet dog the whole way home.
+▸ "Teach me to call."
+You (calm): You know how it goes. Teach me to call.
+Omi (surprised): It's three words. Yes. No. Wait. ... Now say it so the cook wakes up.
+Omi (sad): You know what's stupid? I was looking at you, not at the ball. I thought: any moment now.
+Omi (calm): Next time I'm out, I'd like it to be my own mistake.
+You (calm): I promise.
+Omi (happy): Good. This potato's terrible. Thank you.
+5. The last pair
+Against: Station School
+Target: 12 runs, 15 balls, 1 out
+Where: The school ground, evening
+You bat: Number 7, and your friend from seat 15 is number 11
+Extra star: No wicket lost
+New: Last pair: if you're out, it's over. You call every run yourself, for the first time.
+Question at the end: What does it take to get into ink?
+Before the match
+school ground, gold
+You're number seven now. Still in pencil. But he pressed harder this time.
+Neel (surprised): Nine are out. NINE! I only washed my hands! When I went, it was four!
+Coach Rana (calm): Who's left?
+Bablu (surprised) [if Bablu came along]: Me. I'm left. Sir, I've never held one of these. I RUN. I told everybody that I run!
+Rafi (angry) [if Rafi came along]: Don't look at me. I bowl. Tuesday, tell him how I bat. ... NO! Don't tell him!
+Coach Rana (calm): It's wood. You hold it where it's thin. Go.
+You choose: He's holding the bat like a wet cat.
+▸ Turn it around for him
+Now the flat side is in front. Nobody saw it. Everybody saw it.
+▸ "You don't have to hit it."
+You (calm): You don't have to hit anything. I hit, and I call. Yes, no, wait.
+Bablu (surprised) [if Bablu came along]: YOU'LL call? But that's MY job! ... Can you do it?
+Rafi (surprised) [if Rafi came along]: You? Call? You don't even say hello.
+You (calm): Look at me. Not at the ball. At me.
+Calls during the match
+| When | Who | Line |
+| At the start | Bablu (if Bablu came along) | Say it LOUD! I'm far away! I'm so FAR away! |
+| At the start | Rafi (if Rafi came along) | If that ball hits me, I hit it back. |
+| While running | You | YES! COME! ... No! Back! ... YES! |
+| After a four | Omi | That's good! Then he doesn't have to do anything! |
+| Ball 8 | Neel | He's at the wrong end now. The bad end. Oh no. |
+| Six runs missing | Coach Rana | Nobody stands up. Nobody changes seats. |
+| Last ball | You | Wait. ... Wait. |
+After the win
+school ground, dusk
+Bablu (shouting) [if Bablu came along]: I didn't hit ONE ball! I'm NOT OUT! Somebody write to my MOTHER!
+Rafi (shouting) [if Rafi came along]: Zero, NOT OUT! That's better than your first day! WRITE IT DOWN!
+Neel (surprised): I heard you in the changing room. I thought it was somebody else.
+You (calm): Me, too.
+Omi (happy): The third one was too late. But loud. Really loud.
+Coach Rana (calm): So there's a voice in there.
+You choose: Your throat hurts. It's a strange, good feeling.
+▸ Answer him loudly
+You (shouting): YES, SIR!
+Coach Rana (surprised): I'm standing next to you.
+▸ Only nod
+Coach Rana (calm): Saving it for Saturday? Good. It doesn't go bad.
+Close-up: Thursday. Number 7. The pencil line is thick. He went over it twice.
+You (happy): That's nearly ink, sir.
+Coach Rana (calm): Nearly ink is pencil.
+After a defeat
+school ground, gold
+Bablu (sad) [if Bablu came along]: I closed my eyes. I shouldn't close my eyes, right?
+Rafi (calm) [if Rafi came along]: Say nothing. I also say nothing.
+You (calm): That was mine. I'll call earlier.
+Neel (calm): I haven't told anybody the score yet. I could forget it.
+You choose: The sticks are standing again.
+▸ Again. Now.
+▸ One minute
+Omi (calm): Drink. Both of you. From the same bottle, I've run out.
+Talk: Eleven lines (Rafi, if Bablu came along)
+the room with sixteen beds, night
+Bablu (shouting): It's from RAFI! It's got his thumb on it! Read it! Slowly! No, fast!
+Close-up: Eleven lines. Four of them are crossed out.
+Rafi (calm): "It's flat here. There are no walls. I bowl against the gate of the factory."
+Rafi (calm): "They have a team of grown men. They laughed. Now they keep a chair for me at lunch."
+Rafi (calm): "My father watched. He said it was only because of the break. He stayed after the break."
+Rafi (angry): "The lamp still works. Bablu, I know that you're reading this."
+Bablu (surprised): How does he KNOW?
+You choose: There's still room under his last line.
+▸ Write about the zero
+You write it down just as it was. It gets shorter when you write it.
+Bablu (calm): Write that I didn't laugh. I did. But write that.
+▸ Ask what he crossed out
+Bablu (calm): He'll never tell you. Hold it up to the light! ... "I miss." The rest is too black.
+Bablu (sad): Eleven lines. He's never said so much to anybody. We should count it as a hug.
+Talk: Nine pages (Bablu, if Rafi came along)
+the room with sixteen beds, night
+Rafi (surprised): It's from Bablu. It's nine pages. On both sides. There's RICE in it.
+Bablu (happy): "Dear Tuesday! Dear Rafi! Don't fight about who reads first. Rafi reads too slowly."
+Bablu (happy): "Every morning I run to the station and back. Tara counts. Chotu comes on the goat. The goat gives up first."
+Bablu (calm): "I asked at your gate what I need for next year. Your coach said: a bat."
+Bablu (happy): "So now I've got the OTHER door. The people behind it are very nice about it."
+Close-up: On page eight he's drawn the bus stop. One very small person is standing there.
+Rafi (sad): He never says that it's hard. Look here. "It's fine." Four times on one page.
+You choose: The last page has room for an answer.
+▸ "Write that we need him here."
+You (calm): Write that nobody shouts here. Only me.
+Rafi (happy): He'll cry on the bus driver.
+▸ "Send him your gloves."
+You (calm): A door has splinters. Send him my old gloves.
+Rafi (calm): I'll write that they're from me. ... Fine. From both.
+Rafi (calm): Nine pages. I can still hear him. The whole dorm can hear him.
+6. It doesn't hurt
+Against: Tej (River School)
+Target: 18 runs, 18 balls, 4 outs
+Where: The ground by the river, day, hard earth
+You bat: Number 6
+Extra star: Hit 1 short ball for four
+New: Short balls. In the break after ball 8 one hits you in the ribs.
+Question at the end: Why do your feet go back?
+Before the match
+ground by the river, day
+River School's ground lies next to the water. Eleven boys, nine pairs of shoes. You count twice.
+Neel (sad): I've opened here two times. I still dream about it. In color.
+Tej (calm): Fourteen. You've moved up. Six?
+You (calm): Six.
+Tej (calm): I'm still first. One moment. My shoe.
+You choose: His shoes are at least two sizes too big.
+▸ "Are those yours?"
+You (calm): Are those yours?
+Tej (calm): On Saturdays.
+▸ Look at the pitch
+You (calm): It's hard as a table.
+Tej (calm): It jumps there, by the crack. Nobody tells you. So I'm telling you.
+Tej (happy) [if you told Tej about the shoe]: I tie it before every ball now. Good luck.
+Coach Rana (calm): Hard ground, new ball. If it comes at your chest, it isn't your friend. Move to the side.
+Calls during the match
+| When | Who | Line |
+| At the start | Tej | It jumps here. I'm telling you now, so I've said it. |
+| After a four | Omi | Into the RIVER! That counts! Does that count? |
+| When you're out | Coach Rana | Head up. What did the ball do? Say it out loud. |
+| Ball 10 | Coach Rana | Where are you going? The sticks are HERE! |
+| Six runs missing | Tej | You're still here. Good. I mean, not good. |
+| Last ball | Omi | Your bottle's cold. It's waiting. No hurry. |
+In the break, after ball 8
+ground by the river, day
+The shoe. The long run. Then something hits you under the arm, and then there's only sky.
+Tej (surprised): Hey. Hey! Can you breathe?
+You (sad): Yes. ... Now, yes.
+A doctor presses on your ribs, one after the other. She counts under her breath. Then she nods.
+Coach Rana (calm): Nothing's broken. You can sit down, Fourteen. Nobody will say a word.
+You choose: It's hard to breathe and talk at the same time.
+▸ "It doesn't hurt."
+You (calm): It doesn't hurt.
+Coach Rana (calm): That's not what I asked.
+▸ "It hurts. I want to bat."
+You (calm): It hurts. I want to bat.
+Coach Rana (calm): Those are two true sentences. Go.
+After the win
+the room with sixteen beds, night
+You won. They sang the whole way home, and the road had a lot of holes.
+Close-up: Blue and green, and a bit of yellow at the edge. As big as a saucer.
+Bablu (surprised) [if Bablu came along]: It looks like a map! There's even a river! Does it hurt?
+Rafi (surprised) [if Rafi came along]: That's from ONE ball? ... I want to meet that boy. Does it hurt?
+You (calm): No.
+Bablu (calm) [if Bablu came along]: You touched your nose. Asha told me about the nose.
+Rafi (calm) [if Rafi came along]: You're lying there like a fish that fell out.
+Later everybody's asleep. You take the old bat down from the wall. The letters are warm, as always.
+You lift it, and you wait for a ball that isn't there. And your feet go back. All by themselves.
+You choose: You try again. They go back again.
+▸ Wake your friend
+Bablu (calm) [if Bablu came along]: Hm? Which feet? ... Oh. Oh, Tuesday. Come, sit down. Do you want the pan?
+Rafi (calm) [if Rafi came along]: I can't sleep in the dark. You've got feet. Everybody's got something. Sit down.
+▸ Hang the bat up again
+You do it very quietly. It makes a noise anyway.
+You (sad): Tomorrow they'll stand still.
+After a defeat
+ground by the river, day
+Tej (calm): That one would have got my brother, too. And he's good.
+You (sad): It came at me like it knew my name.
+Omi (calm): Balls can't read. I've checked. I write the names on the bottles.
+You choose: The sticks are standing again.
+▸ Again. Now.
+▸ One minute
+Tej (calm): Take it. I have to find my shoe anyway.
+Talk: Nine pairs of shoes (Tej)
+ground by the river, gold
+Tej (calm): I don't say sorry for bowling. But you made a sound. I didn't like it.
+You (calm): What kind of sound?
+Tej (calm): Like a door.
+You (calm): Why only nine pairs?
+Tej (happy): ONLY nine? Last year it was seven!
+Tej (calm): These are my brother's. He bowled, too. Now he drives the truck. That's him, asleep.
+Tej (happy): I tie them before the fast one, or I run right out of them. One time the shoe went farther than the ball.
+You choose: He lifts one foot. There's room for a second foot in there.
+▸ Laugh
+You laugh, and it hurts under the arm. He sees that, too.
+▸ Give him your spare socks
+You (calm): Here. Two pairs on top of each other. Then they fit.
+Tej (surprised): That's so simple. I've had these shoes for two YEARS.
+Tej (calm): You stood further back after that. Only a little.
+You (angry): I didn't.
+Tej (calm): All right. ... I didn't use it today. Next time I will. I'm just telling you.
+7. Behind the bakery
+Against: The bakers
+Target: 18 runs, 18 balls, 4 outs
+Where: A yard behind the bakery, day, stones and flour
+You bat: Number 4, in the second team
+Extra star: 3 perfect hits
+New: Out of the team. Slow, turning balls from tired men who have worked since two in the morning.
+Question at the end: Who can make your feet stand still?
+Before the match
+the door with the sheet, rain
+Three matches. You don't write home about them.
+Close-up: Your page in the school's book. 3. And then 0. And then 1.
+Thursday. Eleven names. You read the sheet from the top, and then once more from the bottom.
+Neel (sad): He stood here with the rubber for a long time. I saw it. He didn't like it.
+Omi (sad): I'm back on it. I wanted that. Not like this. ... A bit like this. Sorry.
+You (calm): If you hold it to the light, you can still see mine.
+You choose: Omi has your bottle in his hand. He doesn't know where to put it.
+▸ "You've earned it."
+You (calm): You've earned it, Omi.
+Omi (sad): I'd rather earn it when you're good.
+▸ Take the bottle and go
+You go until there's no more school. Then you have to come back, because it's raining.
+Coach Rana (calm): Second team. Three o'clock, behind the bakery. Bring your own ball.
+You (angry): For how long?
+Coach Rana (calm): Your feet will tell me.
+Calls during the match
+| When | Who | Line |
+| At the start | Omi | I came along. I'm only number eleven on paper. |
+| Ball 4 | Omi | The dog's keeping the score. He's at four. That's nearly right. |
+| After a four | Omi | Into the DOUGH! It's still four! It's a soft four! |
+| When you're out | Omi | That's all right. Nobody's looking. Only the dog. |
+| After a perfect hit | Omi | There you are. I was wondering where you'd gone. |
+| Six runs missing | Omi | Six! The winner gets the warm ones! |
+After the win
+yard behind the bakery, gold
+Nobody claps. One of the bakers gives everybody a warm roll. It's better than a cup.
+Omi (happy): You laughed. In the middle of it. Out loud. I nearly dropped the water.
+You (surprised): I did?
+An old scooter is leaning on the wall. It's been there for a while.
+Coach Rana (calm): You've got flour on your nose.
+You (calm): Did you come to look at my feet, sir?
+Coach Rana (calm): I came for bread. ... They stood still. Against slow balls. That's half of it.
+Coach Rana (sad): I know how it is. I had one trial in my life. They told me that they'd picked nobody.
+"You were both picked." It's in the twelfth letter. You've known it since summer. He hasn't.
+You choose: He breaks his roll in two and gives you the bigger half.
+▸ "That isn't true, sir."
+You (calm): That isn't true, sir. There's a twelfth letter. It says you were both picked.
+Coach Rana (surprised): Say that again. Slowly. I've got one good eye and two bad ears.
+You say it again. The roll gets cold in his hand. A baker takes the chairs inside, very quietly.
+▸ Eat the bread
+You chew for a very long time. He thinks it's because of the bread.
+Coach Rana (happy): Good, isn't it?
+You (sad): Yes, sir.
+Coach Rana (calm): Go home on Sunday. Let your mother look at you. And let your sister count you.
+After a defeat
+yard behind the bakery, day
+Omi (calm): We lost against men who fell asleep twice.
+You (sad): One of them bowled in slippers.
+Omi (happy): They were good slippers. Come on. He's awake again.
+You choose: The sticks are standing again.
+▸ Again. Now.
+▸ One minute
+Omi (calm): I'll tell the dog to start at zero.
+Talk: Things Tuesday can't do (Asha)
+the room with sixteen beds, dusk
+It's a letter from Asha. The lines are so straight that you can hear the ruler.
+Asha (calm): "Nobody sends me numbers any more. So I made a new list. Things Tuesday can't do."
+Asha (happy): "One: write letters. Two: lie. Three: whistle."
+Asha (calm): "Four: be bad at something and say so. Papa can't do that, either. It's in the family, like the elbows."
+Asha (happy): "I'm the official scorer now. I have a TABLE! One leg is short, so all the scores run downhill."
+Asha (happy): "The girls with the rope asked if I want to jump. I said, maybe next week."
+You choose: At the bottom she's drawn three empty boxes. They're for you.
+▸ Write 3, 0 and 1 into them
+Three small numbers in three big boxes. They don't look dangerous there.
+▸ Write: "I can whistle now."
+You can't. She'll know by the second word.
+Asha (calm): "P.S. You don't have to be good so that I write it down. That isn't what the book is for."
+8. Sunday
+Against: Tara
+Target: 20 runs, 18 balls, 4 outs
+Where: Your street, day, over a roof is out
+You bat: First, because Chotu says so
+Extra star: Hit 2 short balls
+New: Home for one day. Tara throws a wet ball at your chest until your feet stay where they are.
+Question at the end: Will he write your name down again?
+Before the match
+your street, day
+Bablu (shouting) [if Bablu came along]: Smell that! House number four! That's MY DINNER! I'm HOME!
+Bablu (shouting) [if Rafi came along]: YOU'RE LATE! I've been at that bus stop since SIX! The driver gave me a cap!
+Chotu (happy): I've got your place now! And I bat LAST! I'm a very good captain!
+[if Bablu came along] Only the blue door is open, and nobody lives behind it any more.
+Tara (happy): So. The star from the school. Should we clap?
+You choose: The whole street wants to know how famous you are.
+▸ "They threw me out of the team."
+It gets very quiet. Somewhere a pan falls down.
+Chotu (surprised): Can they DO that?
+Tara (calm): Good. I mean, not good. But that's something we can work on.
+▸ "It's going well."
+Everybody claps. Only Tara doesn't.
+Tara (calm): I bowled at you a whole summer. I know where you stand. That's not where you stand.
+Tara (calm): Show me. Bat up. ... There. You've gone back. Who hit you?
+You (sad): A tall one. In the ribs.
+Tara (happy): All right. I've got a wet ball and nothing to do until dinner.
+Calls during the match
+| When | Who | Line |
+| At the start | Tara | At your chest. It's only wet. Stay there. |
+| Ball 4 | Father | I'm buying tomatoes. Don't mind me. Tomatoes. |
+| After a six | Uncle Das | MY... oh, it's you! Welcome home! OUT! |
+| After a perfect hit | Tara | You went FORWARD. Did you notice? You went forward! |
+| Six runs missing | Chotu | I'm the captain here! I say: HIT IT! |
+| Last ball | Bablu | I'm not saying anything. Look at me. Not saying anything. It HURTS. |
+After the win
+your roof, night
+The mats, the candle, the blue sheet. You lift your arm to hang up your shirt. Your mother sees it.
+Mother (calm): Arm up. Higher. Since when have you had that?
+You (calm): Three weeks. It doesn't hurt.
+Asha (calm): Three C.
+Mother (calm): Nothing's broken. I've pressed everywhere. You'd have jumped off the roof.
+Father (sad): Who was it?
+You (calm): A boy with shoes that are too big. He's nice.
+You choose: It's easier up here, in the dark.
+▸ "I'm afraid of the ball."
+You (sad): I'm afraid of the ball, Papa.
+Father (calm): Yes.
+You (surprised): Yes? That's all?
+▸ "My feet go back."
+You (sad): My feet go back. I don't tell them to.
+Father (calm): No. Nobody tells them. They don't ask, either.
+Father (calm): I'm afraid of telephones. When yours rings, I stand very close to it. Then I can't run away.
+Father (happy): Rana did that with fast bowlers. A step TO it. "From near it's only a ball." I thought he was crazy.
+He gets up and shows it to you, on a mat, in his socks. One step. It's a very small step.
+After a defeat
+your street, day
+Tara (calm): You closed your eyes. The ball can't see that, you know. It comes anyway.
+You (sad): I'm wet, and I'm bad.
+Chotu (happy): I'm ALSO wet! I'm not even playing!
+You choose: The sticks are standing again.
+▸ Again. Now.
+▸ One minute
+Tara (calm): I'll make the ball wet again. It's dried on you.
+Talk: A glass called Fourteen (Uncle Das)
+Uncle Das's shop, dusk
+Uncle Das (calm): Sit. This is a new one. It's called Fourteen. It has a small crack. It holds.
+Uncle Das (sad) [if you wanted to ask him in summer]: You wanted to ask me something "tomorrow". That was in summer. I've had the answer ready every morning.
+Uncle Das (sad) [if you wanted to give him time]: You haven't asked me. I noticed. That's worse than asking.
+You (calm): You knew about the twelfth letter.
+Uncle Das (sad): Yes. ... I'll tell it once. To Mohan, to Rana and to you, at one table. I'm still looking for the table.
+You choose: He wipes a place on the counter that's already clean.
+▸ "That's not fair to them."
+You (angry): They're old, Uncle. How long do you want to look?
+Uncle Das (sad): I know how old they are. I've poured every one of those years.
+▸ "I'll wait. Not forever."
+You (calm): I'll wait. But not twenty-two years.
+Uncle Das (happy): No. You couldn't. You can't even wait for the sugar.
+Uncle Das (calm): That story's theirs. You carry it around like somebody else's bag. When's your next match?
+You (sad): I don't know. I'm not on the sheet.
+Uncle Das (calm): Then that's your story. Drink up. Go and see to it.
+9. One pencil
+Against: Omi
+Target: 22 runs, 18 balls, 4 outs
+Where: The school ground, early morning
+You bat: For your place
+Extra star: 3 perfect hits
+New: Omi is a real bowler. The ball that comes back in is the hardest one so far.
+Question at the end: Who'll be at the other end?
+Before the match
+school ground, morning
+Six o'clock. For two weeks you've come here every morning. First the roller, then the nets.
+Auntie Kanta (calm): Look there, behind the line. The grass is standing up. Nobody's been there.
+You (calm): I stood a bit further forward.
+Auntie Kanta (calm): I know. I've got a new flat place now. I'm not even angry.
+Coach Rana (calm): One place, two names. Omi bowls at you. Eighteen balls.
+Omi (surprised): I bowl, sir? Me? Who told you that I bowl?
+You choose: Omi looks at the ball as if somebody could take it away again.
+▸ "Bowl properly."
+You (calm): Then bowl properly.
+Omi (happy): You know what? I will.
+▸ "The other one carries the crate."
+You (happy): Whoever loses carries the crate.
+Omi (happy): And no spitting into the water.
+Omi (sad): It's strange. If I'm good, you're out. If you're good, I'm out.
+Calls during the match
+| When | Who | Line |
+| At the start | Omi | Nobody's ever been afraid of me. Could you begin? |
+| Ball 5 | Neel | Has he always been able to do that? With the ball? That? |
+| After a six | Omi | That was my BEST one! That was the best one I've GOT! |
+| When you're out | Omi | OUT! ... Sorry! ... No! NOT sorry! |
+| Six runs missing | Neel | I can't look. I like them both. When did that happen? |
+| Last ball | Auntie Kanta | Look at those feet. I'm only saying. Look at them. |
+After the win
+the door with the sheet, dusk
+Omi (calm): Well. That's that. Give me the crate. I know the crate.
+Coach Rana (calm): Put it down. Who showed you the ball that comes back in?
+Omi (calm): Nobody, sir. I bowl at the kitchen wall. When the bottles are washed.
+Coach Rana (angry): For two YEARS you carry water past me! And you never say that you can bowl?
+Omi (calm): You never asked, sir.
+You (calm): He said it on the first day. While he was bowling.
+Coach Rana (sad): ... Yes. I had two years, and I saw a crate.
+Close-up: Number 3: your name. Number 8: Omi. Both in pencil.
+Omi (surprised): There's a number in front of my name. It's an eight.
+You choose: Omi has nothing to say. That's never happened before.
+▸ Give him his bottle
+You find it without looking. You've known for weeks which one is his.
+▸ "Write to your grandmother."
+You (happy): Write to your grandmother.
+Omi (happy): She'll say she's known it for two years. She'll show the market the SAME photo.
+You (surprised): Three, sir? That's high up.
+Coach Rana (calm): You stand further forward than the others. So you can go in earlier, too.
+After a defeat
+school ground, morning
+Omi (sad): I'm sorry. I'm really good today. I don't know what's going on.
+You (calm): Don't be sorry. Do it again.
+Coach Rana (calm): I've got time until breakfast. There's only porridge.
+You choose: The sticks are standing again.
+▸ Again. Now.
+▸ One minute
+Omi (happy): Water? ... Habit. Sorry.
+Talk: Forty-eight minutes (Father)
+corridor with the telephone, night
+It's your birthday. You've told nobody. In front of the telephone there are fifteen people in a line.
+Omi (happy): I don't need my three minutes today. Take them.
+Neel (calm): Mine, too. My father's in a meeting until March.
+Bablu (happy) [if Bablu came along]: I asked EVERYBODY! With yours it's forty-eight minutes! I did the sum twice!
+Rafi (calm) [if Rafi came along]: Sixteen times three. It's forty-eight. Don't look at me like that. Just talk.
+Somebody has put the egg timer on its side. Now the sand can't run.
+Father (calm): Hello. ... Happy birthday. ... Is it cold there?
+You (calm): A bit. Papa, we've got forty-eight minutes.
+Father (surprised): Forty-eight? ... For what?
+You choose: You can hear him breathe. You can hear the tap, too. It still drips.
+▸ Wait
+You wait, like for a slow ball. For eleven minutes there's only the tap.
+Father (calm): On Saturdays, when you bat, I sit on the stairs. I don't know why the stairs.
+▸ "What did you cook?"
+You (calm): What did you cook today?
+Father (calm): Onions. They burned. I was listening if the telephone rings.
+Father (sad): In the first week I put your glass on the table. Every evening. The green one. Nobody said anything.
+Father (happy): That was it, I think. That's what I wanted to say.
+Thirty-one minutes. He's never talked to a telephone for so long.
+10. Yes
+Against: Hill School
+Target: 24 runs, 21 balls, 4 outs
+Where: The Hill School ground, dusk, strong wind
+You bat: Number 3, and in the end together with Omi again
+Extra star: No wicket lost
+New: The semi-final. In the break after ball 10 the same run comes again, at the same place.
+Question at the end: Whose names are in that man's book?
+Before the match
+Hill School ground, gold
+The semi-final. Hill School again. The same wind, the same crooked tree.
+Neel (calm): If we win, it's the final. If we lose, it's geography.
+Omi (calm): They still know me here. That one waved. He's the one who ran me out.
+Coach Rana (calm): Fourteen at three. Omi at eight. At the end you'll meet again out there.
+You choose: Omi is standing on the left side of the pitch. It was exactly there.
+▸ "This time I'll call."
+You (calm): This time I'll call.
+Omi (happy): I know. You practice in the shower. The whole house knows.
+▸ Go and stand next to him
+It's just grass. You both look at it for a moment.
+Omi (calm): I thought it was bigger.
+Coach Rana (calm): What do you say when there's a run?
+You (shouting): YES!
+Coach Rana (calm): Good. The tree heard it.
+Calls during the match
+| When | Who | Line |
+| At the start | Omi | Yes, no, wait. And breathe. Last time you forgot to breathe. |
+| While running | You | YES! ... AND ONE MORE! COME! |
+| After a four | Neel | I shouted! Did you hear? That was me! I've never shouted before! |
+| When you're out | You | Mine. All right. Next one. |
+| Six runs missing | Omi | Six. We could do it in singles. I'd like singles. |
+| Last ball | Coach Rana | You know what to do. If not, do it anyway. |
+In the break, after ball 10
+Hill School ground, dusk
+You push the ball to the left. It's the same place. It's the same run.
+You (shouting): YES!
+He's already running. He started on the Y.
+Close-up: The sticks are lying down. His bat has been there for a while.
+Omi (calm): That was close.
+You (calm): No, it wasn't.
+Omi (happy): No. It wasn't close at ALL.
+After the win
+Hill School ground, dusk
+Omi (shouting): I was IN! Every time! I was so IN!
+Neel (calm): So it's the final. River School. Tej got seven of them out today. I counted with my stomach.
+A man in a gray jacket stands by the rope. He isn't eating anything. Everybody else is eating.
+Coach Rana (calm): District. Don't turn around.
+Bablu (calm) [if Bablu came along]: You turned around.
+Rafi (calm) [if Rafi came along]: You turned around.
+Coach Rana (calm): He drives to every ground, the whole winter. At the end he takes two names with him.
+You choose: The man's looking over here. He has a pen in his hand.
+▸ Go on packing the bag
+Gloves, pads, bottles. You pack one glove twice.
+▸ Look back at him
+He looks at your hands, and then at your feet. Then he shuts the book.
+You (calm): What does he write in there?
+Coach Rana (calm): Names. In ink. I've never seen him with a pencil.
+Omi (surprised): Then he must be right every time. Or he never looks at it again.
+After a defeat
+Hill School ground, dusk
+Omi (calm): You called. Every time. We lost, but I knew where I had to be.
+You (happy): That's something.
+Neel (sad): I've already packed my geography book. I'd like to unpack it again.
+You choose: The sticks are standing again.
+▸ Again. Now.
+▸ One minute
+Coach Rana (calm): The wind also needs one.
+Talk: A very small kitchen (Coach Rana)
+Coach Rana's kitchen, night
+His kitchen really is very small. When he opens the oven, somebody has to go outside.
+Coach Rana (calm): Sit. Not that one, that one has three legs. The other one.
+You (surprised): You've got two chairs.
+Coach Rana (happy): Since autumn. Your father comes on Wednesdays. We fight about a run-out.
+You (calm): Why do you write us in pencil, sir?
+Coach Rana (calm): Because people change. ... That's what I tell the parents.
+Coach Rana (sad): If you're sure of somebody, you're standing there with two cups of tea. So I stopped being sure.
+Coach Rana (sad) [if you told him behind the bakery]: And now you tell me that somebody was sure of ME. In ink. What does one do with that?
+Coach Rana (calm) [if you ate the bread]: You've had something in your mouth for weeks. Like a frog. Spit it out after the final.
+You choose: The soup is standing between you. It's gray.
+▸ "I got on your bus, sir."
+You (calm): I got on your bus, sir. That was quite sure.
+Coach Rana (calm): ... Eat your soup.
+▸ Take a second plate
+It's terrible. You eat all of it. He looks at the empty plate for a long time.
+Coach Rana (surprised): Nobody's ever taken a second one.
+11. The machine says well done
+Against: The machine
+Target: 26 runs, 21 balls, 4 outs
+Where: Neel's garden, night, one lamp
+You bat: Number 2, for the first time
+Extra star: Hit 3 short balls
+New: Night. A machine that bowls like Tej, talks, and gives no signs you could read.
+Question at the end: Will anybody come too late on Saturday?
+Before the match
+Neel's garden, night
+Neel's house has eleven rooms. In one of them there's light.
+Neel (sad): My partner broke his finger. With a piano. I need somebody who goes in first with me.
+You (surprised): Me? I'm number three.
+Neel (calm): Coach said, ask. So I'm asking. I've never asked anybody for anything. Was that right?
+You choose: He's put on a clean shirt to ask you.
+▸ "That was right."
+You (happy): That was right. Yes.
+Neel (surprised): Yes as in yes? Or yes as in run?
+▸ "What does a partner do?"
+You (calm): What did he do, your partner?
+Neel (calm): He knew what I was thinking. It isn't hard. I'm always thinking: oh no.
+In the garden something stands under a sheet. It has a hole in front, like a mouth.
+Neel (calm): It can bowl like Tej. I've put it on "unpleasant". ... And don't be scared. It talks.
+Calls during the match
+| When | Who | Line |
+| At the start | The machine | WELL DONE. |
+| After a four | The machine | WELL DONE. |
+| When you're out | The machine | WELL DONE. |
+| Ball 8 | Neel | Don't take it personally. It says that to the gardener, too. |
+| After a six | Neel | That was the greenhouse. It's all right. There's another one. |
+| After a perfect hit | Neel | Well done! ... That was ME! I said that! |
+After the win
+Neel's garden, night
+The balls lie in the wet grass like eggs.
+Neel (happy): We talked the whole time! I've never played with so much noise!
+Neel (calm): He's coming, by the way. My father. He wrote: "Saturday, 3 to 4."
+You (surprised): But it goes on until six.
+Neel (sad): I know. That's why I open. If I stay in until four, he sees all of it.
+You choose: The machine is still humming.
+▸ "Then we stay in until four."
+You (calm): Then we stay in until four.
+Neel (calm): ... You said "we". I only want to say that I heard it.
+▸ Turn it off
+You find the switch at the back. Suddenly the garden's full of crickets.
+Neel (surprised): So THAT'S what it sounds like out here.
+Close-up: Thursday. "1. Neel", in ink. "2.", and your name, in pencil. They stand very close together.
+Neel (calm): Your father had somebody like that, didn't he? What did they do right, those two?
+You (calm): They never called.
+Neel (surprised): THAT'S what they did right?
+You (happy): No.
+After a defeat
+Neel's garden, night
+The machine (calm): WELL DONE.
+You (angry): Can't it say something else?
+Neel (sad): It could say "try again". But I took that out. It sounded like my father.
+You choose: The sticks are standing again.
+▸ Again. Now.
+▸ One minute
+Neel (calm): There are sandwiches. The cook made eleven. She always makes eleven.
+Talk: Under the table (Neel)
+corridor with the telephone, dusk
+Neel (calm): You know that I send my father a table. With my numbers. Every Sunday.
+You (calm): And he writes back: "Good."
+Neel (calm): This time I put something under it. Very small. "I was afraid on Tuesday. Not in the match. Just so."
+You (surprised): And what did he write?
+Close-up: "Good." And at the very bottom, much smaller: "Me, too. In the elevator."
+Neel (surprised): There's something under it! Maybe there was ALWAYS something. I never looked so far down.
+You choose: He's turned the letter over three times. The back is empty.
+▸ "Get the old ones."
+You (calm): Have you still got the old ones?
+Neel (surprised): In a folder. By date. ... Do you have time? There are a hundred and four.
+▸ "Write back."
+You (calm): Write back.
+Neel (sad): I've started nine times. It always turns into a table.
+You (calm): Then send a table. With one line.
+Neel (calm): What do you do when you're afraid?
+You (calm): I go closer.
+Neel (calm): To the thing? ... That's awful. Does it help?
+You (happy): A bit.
+12. Ink
+Against: Tej (River School)
+Target: 24 runs, 21 balls, 3 outs
+Where: The school ground, the final, evening sun
+You bat: Number 2, already 26 not out
+Extra star: 5 fours
+New: The final. Win it, and with your 26 you've also made the first fifty of your career.
+Question at the end: None. The next page answers it.
+Before the match
+school ground, gold
+The final. You went in with Neel at three. At five past four he was out. His father's still here.
+Neel (surprised): He's called somebody and said "later". He has a sandwich. He's SITTING.
+Asha (shouting): WE CAME ON THE BAKER'S TRUCK! The WHOLE street! Mama wasn't worried! She was SICK, but not worried!
+Close-up: River School made 98. You need 24 more. Behind your name stands 26.
+Coach Rana (calm): Can you count, Fourteen?
+You (calm): Twenty-six and twenty-four, sir.
+Coach Rana (calm): Don't.
+You choose: Tej is standing at the end of his run. He's waiting for you.
+▸ Nod to him
+He nods back. Then he ties his shoe, slowly, so that everybody can see it.
+▸ Look at your feet
+They're exactly where you put them.
+Tej (happy) [if you gave him the socks]: Two pairs of socks! They FIT! I'm sorry for you!
+Coach Rana (calm): I've got nothing more to say. That's a good sign. Go.
+Calls during the match
+| When | Who | Line |
+| At the start | Tej | Hello, Fourteen. |
+| While running | You | YES! ... AND BACK! YES! |
+| After a four | Asha | I'm on the TRUCK! I can see EVERYTHING from here! |
+| After a six | Uncle Das | A WINDOW! ... It isn't mine! Ha! IT ISN'T MINE! |
+| When you're out | You | Mine. All right. Next one. |
+| Twelve runs missing | Father | From near it's only a ball. |
+| Six runs missing | Bablu | I'm not shouting! YOU shout! It's YOUR turn! |
+| Last ball | Tej | This one's fast. I'm just telling you. |
+In the break, after ball 9
+school ground, gold
+A break. Omi comes out with the crate. He isn't twelfth today. He just didn't want to give it away.
+Omi (calm): Yours. It has a name now.
+Close-up: "14". And under it, in very careful letters: "Tuesday".
+Rafi (calm) [if Bablu came along]: Two days on a bus. TWO. And you leave a ball like that alone?
+You (surprised) [if Bablu came along]: RAFI!
+Rafi (calm) [if Bablu came along]: Don't hug me. My father's looking. He took two days off. A day is a day, and he took two.
+Bablu (happy) [if Rafi came along]: I ran next to the truck! The last part! It was faster! No, it WASN'T! I let it win!
+You choose: Your father's sitting on his hands.
+▸ "Are you nervous, Papa?"
+You (happy): Are you nervous, Papa?
+Father (calm): No. ... Don't tell your sister. That's one for the list.
+▸ Give him your gloves to hold
+He holds them so they can't fall, and so it doesn't hurt. His hands are quiet at once.
+After the win
+school ground, dusk
+For a moment there's no sound at all. Then there's only sound.
+Asha (shouting): FIFTY! You've got FIFTY! I've drawn a BOX around it! The box has a FLAG!
+Tej (calm): You didn't go back.
+You (calm): I wanted to.
+Tej (happy): I know. I saw that, too.
+The man in the gray jacket says two names to Coach Rana. Then he shuts his book and goes to his car.
+Coach Rana (calm): The district. In two weeks, on a Monday. He takes Tej. And he takes... one moment.
+Coach Rana (sad): There's something in my eye. The good one. ... You. He takes you.
+Neel (calm): Only one of us. It's right. I saw it from the other end.
+Neel (surprised): I have to go. He wants to have ice cream with me. I don't even know which kind he likes.
+You choose: Coach Rana has Thursday's sheet in one hand. In the other he has a pen.
+▸ "The season's over, sir."
+You (calm): The season's over, sir.
+Coach Rana (calm): I know. I'm slow.
+▸ Hold the sheet still
+You hold it with both hands. The wind would like to have it.
+Close-up: Number 2. Your name. He writes over the pencil, letter by letter, in blue ink.
+After a defeat
+school ground, gold
+Tej (calm): No. That was the crack in the ground. I don't want it like that. Once more.
+You (sad): You could just take it.
+Tej (calm): I've got two years of people who are afraid. You're still standing there. Once more.
+You choose: The sticks are standing again.
+▸ Again. Now.
+▸ One minute
+Omi (calm): Drink. The one with your name.
+Talk: The other flat place (Auntie Kanta)
+school ground, morning
+Six o'clock, one last time. She's already standing there with the roller, and she isn't pulling it.
+Auntie Kanta (calm): Three hundred feet on my grass yesterday. One of them was a goat's.
+You (happy): That's Minister. He came on the truck.
+Auntie Kanta (calm): I've repaired everything. The holes, the bottle tops, the goat. Only here I stopped.
+Close-up: One step in front of the line there are two flat places. They're as big as your shoes.
+You (surprised): I can help you with that.
+Auntie Kanta (angry): You leave that alone!
+You choose: Next to it is the other place, the thin yellow one. There's not much room between them.
+▸ Stand in it once more
+It fits. Of course it fits. From here you can see the whole ground, and the road behind it.
+▸ Pull the roller with her
+You take the left side. You both pull it in a very small bow around two places.
+Auntie Kanta (calm): The next one who comes will ask what that is. I'll say, somebody stood there who was afraid. And didn't move.
+You (calm): I moved. At first.
+Auntie Kanta (calm): I know. I had to repair that, too.
+The end of the chapter
+The pencil
+school ground, night
+The truck has gone home. The grass is full of footprints. Auntie Kanta went to bed so she doesn't have to see it.
+You (calm) [if you ate the bread]: Sir. I should have told you something. Behind the bakery. There's a twelfth letter.
+Coach Rana (surprised) [if you ate the bread]: So that's the frog.
+You (calm) [if you ate the bread]: It says: "You were both picked."
+Coach Rana (sad) [if you told him behind the bakery]: I've read it now. Your sister sent it to me in a box, with cotton wool. "You were both picked."
+He sits down on the roller. For a while there are only the frogs. The real ones.
+Coach Rana (sad): A man stood in front of a door and told me: nobody. I believed him. Since that day I've written in pencil.
+You (calm): Who was he?
+Coach Rana (calm): He still sits there. He picks the state team. ... But that's far away. First you have to get there.
+You choose: He's turning the pencil around in his fingers. It's very short by now.
+▸ "Does Papa know?"
+You (calm): Does Papa know?
+Coach Rana (calm): I'll tell him myself. On Wednesday. I'll make soup. Then he can't be angry only with that man.
+▸ "I'll get there."
+You (calm): I'll get there.
+Coach Rana (calm): I didn't ask. ... I heard it. It was loud enough.
+He gives you the pencil. He doesn't need it for you any more.
+Thirty names
+the room with sixteen beds, night
+A letter's lying on your bed. The district. It's typed, with a stamp.
+Close-up: Thirty names. You look for yours from the top. It's the last one. Number 30.
+Bablu (surprised) [if Bablu came along]: Thirty? Out of how many? Out of THIRTY?
+Rafi (calm) [if Rafi came along]: Last one again. You must like it there.
+You (calm): Under it there's something in red. "On the first evening fifteen go home."
+Outside somebody starts the bus, only to see if it still works.
+You (calm): Who's going to shout for me there?
+Bablu (happy) [if Bablu came along]: YOU are! What do you think I've been doing here the whole time?
+Rafi (happy) [if Rafi came along]: You are, you donkey. The whole house can hear you by now.
+Monday. Thirty names.
+Asha's diary
+Sixteen names: He's number sixteen. Out of sixteen. Mama says that's also a place. Papa asked if the grass is short. Nobody else would ask that.
+The hard ball: Pencil beat ink. I've tried it at home on paper. It doesn't work. They must have a special pencil.
+Zero: Zero, and then not out. He told me himself. I drew the zero with a glass, so that it's really round.
+Or, after the other choice: He said it rained. It didn't rain ANYWHERE. I've left a hole on the page. A round one. He'll know.
+Nobody shouted: They won, and he sounded as if somebody had died. I asked who. He said, "Omi." Omi isn't dead! He only sat down!
+The last pair: Bablu is NOT OUT with zero! His mother told all four families. They had dessert. All four of them. He'll be furious.
+Or, after the other choice: Rafi is NOT OUT with zero! Bablu ran up and down the street with a pan. The people behind the other door complained.
+It doesn't hurt: On the telephone he said, "Nothing happened." I hadn't asked anything. I'm writing that down under Three.
+Behind the bakery: 3, 0 and 1. He put them into my boxes. It's the best letter he ever wrote. It has three words, and all of them are numbers.
+Or, after the other choice: He writes that he can whistle now. So it's bad. When it's good, he writes about the food.
+Sunday: Tara threw a wet ball at him for four hours. At dinner he ate with his whole face. Papa showed him one step on the roof, in socks.
+One pencil: He's number three, and his friend is number eight. He told me the eight first. I've noticed that.
+Yes: He shouted YES so loudly that he has no voice. He whispered the whole match into the telephone. I had to whisper back. I don't know why.
+The machine says well done: There's a machine that says well done. I'd like one that says, "I'm not worried." Then Mama could sit down for a bit.
+Ink: Fifty. The box with the flag is on page one hundred and twelve. The coach asked me if he could see it. He looked at it for a long time. Then he looked for the page with the zero.
+Thirty names: He's number thirty. Out of thirty. I've looked it up at the front of the book. He was sixteen out of sixteen. So he's got fourteen better. Or worse. I'll ask Papa on the stairs.
+Your shelf
+| After | Thing | Line |
+| Match 1 | A corner of paper | From the first sheet. It says 16, if you know where to look. |
+| Match 2 | A cork from the crate | Omi says you get used to the weight. He lied. |
+| Match 3 | A red thread | From the ball you never saw. The keeper kept it for you. |
+| Match 4 | A banana sticker | From the bigger half. |
+| Match 5 | A piece of a wet towel | The loudest day of your life so far. |
+| Match 6 | A stone from the river | Tej threw it four times across the water. Then he gave it to you. |
+| Match 7 | A paper bag with flour in it | It once held one warm roll. The bigger half. |
+| Match 8 | One gray sock | Father forgot it on the roof. He says it's not his. |
+| Match 9 | A bottle top with an 8 on it | Omi has the other one. His says 3. |
+| Match 10 | A leaf from the crooked tree | It heard everything. |
+| Match 11 | A small metal plate | "WELL DONE." Neel took it off the machine himself. |
+| Match 12 | The pencil | Two centimeters long. He doesn't need it for you any more. |
+What you know about people
+Omi
+From the start: Twelfth player for two years. Knows which bottle is whose.
+After match 4: His grandmother thinks the crate is a cup.
+After match 9: Bowls at the kitchen wall when the bottles are washed. Nobody had asked.
+Auntie Kanta
+From the start: Looks after the grass. Shouts at shoes.
+After match 2: Has watched the feet for nineteen years. Never repairs one yellow place.
+After match 12: Now there are two places she doesn't repair.
+Tej
+After match 3: The fastest one. Hardly talks. Always tells you before he hurts you.
+After match 6: Bowls in his brother's shoes. They're two sizes too big.
+After match 12: Number 29 on the list. You're number 30.
+Neel
+After match 2: The captain. Nobody hears him, because of the helmets.
+After match 11: Opens the batting with you. Says "well done" himself now.
+Coach Rana
+After match 1: Writes people in pencil until he's sure.
+After match 10: Has two chairs now. The second one is for Wednesdays.
+After match 12: Was picked, twenty-two years ago. Has only just heard it.
+Father
+After match 3: Is afraid of telephones. Stands very close to them.
+After match 9: Sits on the stairs on Saturdays, when you bat.

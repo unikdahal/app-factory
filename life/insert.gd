@@ -3,6 +3,9 @@ extends Control
 ## A thing shown from near during a scene. One sees it with the hero's own eyes: his own hands hold it, the light is the light of the
 ## scene, and a finger turns it. The two dreams are pictures.
 
+## Whole pictures. The two dreams, and what one sees or feels in chapter 2 and cannot hold in the hand.
+const PICTURES := ["dream", "dream_bat", "zero", "kite", "roofwave", "sky", "run1", "run2", "sticks", "sticks2", "flat", "bruise"]
+
 var what := ""
 var turned := false                      # somebody has turned it with a finger
 var _t := 0.0
@@ -30,9 +33,10 @@ func open(name_: String) -> void:
 	_tilt = 0.0
 	_down = false
 	visible = true
-	var dream := what.begins_with("dream")
+	var dream := what in PICTURES
 	if dream:
-		_photo = load("res://look/story/%s.jpg" % what)
+		var path := "res://look/story/%s.jpg" % what
+		_photo = load(path) if ResourceLoader.exists(path) else load("res://look/story/dream.jpg")
 	else:
 		_build()
 		_show()
@@ -83,7 +87,21 @@ func _show() -> void:
 				# The writing lies on the uppermost one, under the string.
 				_sheet(n, "rana", 0.166, 0.0, 0.0).transform = Transform3D(lie * Basis(Vector3.UP, sin(5 * 2.3) * 0.07) * Basis(Vector3.RIGHT, -PI * 0.5), lie * Vector3(0, 0.0178, 0))
 			"letter12": _sheet(n, "letter12", 0.175, 0.08, 0.03)
-			"shirt": _sheet(n, "shirt", 0.52, 0.05, 0.0, 1.0)
+			"shirt", "shirt14": _sheet(n, what, 0.52, 0.05, 0.0, 1.0 if what == "shirt" else 0.5)
+			"page16", "page0", "page301": _sheet(n, what, 0.165, 0.05, 0.02)
+			"boxes301", "eleven", "good": _sheet(n, what, 0.150, 0.10, 0.02)
+			"busstop": _sheet(n, what, 0.175, 0.10, 0.02)
+			"list30": _sheet(n, what, 0.165, 0.05, 0.02)
+			"bottle14":
+				var b := _put(n, Props.thing("bottle"), Props.material("bottle"))
+				b.rotation.y = 0.0
+				var l := _sheet(n, "label14", 0.050, 1.9, 0.02)
+				l.position = Vector3(0, -0.008, 0.0365)
+			"timer", "timer2": _put(n, _hourglass(), Props.material("bottle"))
+			"board98": _sheet(n, what, 0.60, 0.0, 0.01)
+			"sheet16", "sheet10", "sheet11", "sheet7", "sheet_gone", "sheet3", "sheet2", "sheet_ink":
+				_door(n)
+				_sheet(n, what, 0.27, 0.012, 0.01).position.z = 0.012
 			"window": _window(n)
 			"trunk", "trunk_open":
 				var m := Looks.shader("street")
@@ -110,8 +128,53 @@ func _show() -> void:
 					n.set_meta("papa", papa)
 	_thing = _parts[what]
 	_thing.visible = true
-	_me.visible = not what in ["window", "trunk", "trunk_open"]
+	_me.visible = not _alone()
 	_me.material.set_shader_parameter("tone", Vector3(0.84, 0.83, 0.82))
+
+
+## What hangs or stands there. Nobody holds it.
+func _alone() -> bool:
+	return what in ["window", "trunk", "trunk_open", "board98", "timer", "timer2"] or what.begins_with("sheet")
+
+
+## The door of the changing room: green planks, a brass nail, and the marks of all the sheets before this one.
+func _door(to: Node3D) -> void:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var green := Color("#2E4F40")
+	for i in 5:
+		Things._box(Vector3(-0.50 + 0.20 * i, -0.62, -0.03), Vector3(-0.303 + 0.20 * i, 0.62, 0.0), green * (0.94 + 0.05 * (i % 2)), green, v, n, c)
+	Things._box(Vector3(-0.50, 0.30, 0.0), Vector3(0.50, 0.40, 0.012), green * 0.9, green, v, n, c)
+	Things._box(Vector3(-0.50, -0.42, 0.0), Vector3(0.50, -0.32, 0.012), green * 0.9, green, v, n, c)
+	_put(to, Things._mesh(v, n, c), Things.material())
+	var clay := Props.Clay.new()
+	for x: Array in [[-0.004, 0.168, 1.0], [0.052, 0.182, 0.5], [-0.066, 0.176, 0.5], [0.020, 0.190, 0.4]]:
+		clay.egg(Vector3(x[0], x[1], 0.018 if x[2] == 1.0 else 0.0), Vector3(0.0075, 0.0075, 0.0045) * float(x[2]), Color("#C99A3A") if x[2] == 1.0 else Color("#1A2A22"), Basis(), Color(0, 0, 0, 0), 14)
+	_put(to, clay.done(), Props.material("bowl"))
+
+
+static func _hourglass() -> ArrayMesh:
+	var m := Props.Clay.new()
+	var wood := Color("#7A5030")
+	for y: float in [-0.066, 0.060]:
+		m.rod(Vector3(0, y, 0), Vector3(0, y + 0.007, 0), 0.036, 0.036, wood, 30)
+	for i in 3:
+		var a := i * TAU / 3.0 + 0.4
+		m.rod(Vector3(cos(a) * 0.031, -0.06, sin(a) * 0.031), Vector3(cos(a) * 0.031, 0.06, sin(a) * 0.031), 0.0026, 0.0026, wood * 1.2, 10)
+	# The sand lies below; above only a few grains are left on the glass.
+	m.egg(Vector3(0, -0.040, 0), Vector3(0.0215, 0.017, 0.0215), Color("#D2A65C"), Basis(), Color("#C39448"), 22)
+	m.egg(Vector3(0, -0.029, 0), Vector3(0.0150, 0.015, 0.0150), Color("#DDB56C"), Basis(), Color("#D2A65C"), 18)
+	for s: float in [-1.0, 1.0]:
+		for k in 9:                                                 # the glass, as rings of light
+			var u := k / 8.0
+			var r := 0.0032 + 0.0225 * pow(sin(u * PI * 0.5), 0.8)
+			var y := s * 0.058 * u
+			for i in 22:
+				var a := TAU * i / 22.0
+				var b := TAU * (i + 1) / 22.0
+				m.rod(Vector3(cos(a) * r, y, sin(a) * r), Vector3(cos(b) * r, y, sin(b) * r), 0.00045, 0.00045, Color("#DCE8E8"), 4, false)
+	return m.done()
 
 
 func _put(to: Node3D, mesh: Mesh, m: Material) -> MeshInstance3D:
@@ -210,7 +273,7 @@ func _process(dt: float) -> void:
 		return
 	_t += dt
 	queue_redraw()
-	if what.begins_with("dream") or _thing == null:
+	if what in PICTURES or _thing == null:
 		return
 	if not _down:
 		_yaw = lerpf(_yaw, 0.0, 1.0 - exp(-dt * 1.4))
@@ -230,7 +293,11 @@ func let_go() -> void:
 	_down = false
 
 
-const WHERE := {"photo": Vector3(0, 1.350, 0.42), "ticket": Vector3(0, 1.350, 0.42), "letter12": Vector3(0, 1.335, 0.43), "letters": Vector3(0, 1.265, 0.42), "shirt": Vector3(0, 1.24, 0.60), "bat": Vector3(0, 1.22, 0.47)}
+const WHERE := {"photo": Vector3(0, 1.350, 0.42), "ticket": Vector3(0, 1.350, 0.42), "letter12": Vector3(0, 1.335, 0.43), "letters": Vector3(0, 1.265, 0.42), "shirt": Vector3(0, 1.24, 0.60), "bat": Vector3(0, 1.22, 0.47), "shirt14": Vector3(0, 1.24, 0.60),
+	"page16": Vector3(0, 1.330, 0.43), "page0": Vector3(0, 1.330, 0.43), "page301": Vector3(0, 1.330, 0.43), "boxes301": Vector3(0, 1.330, 0.43), "eleven": Vector3(0, 1.335, 0.43), "busstop": Vector3(0, 1.350, 0.42),
+	"good": Vector3(0, 1.330, 0.43), "list30": Vector3(0, 1.330, 0.44), "bottle14": Vector3(0, 1.340, 0.40)}
+## Half as wide as the picture must be there, and how far below the middle his hands hold it.
+const SPANS := {"page16": [0.125, 0.085, 0.074], "page0": [0.125, 0.085, 0.074], "page301": [0.125, 0.085, 0.074], "boxes301": [0.118, 0.080, 0.068], "eleven": [0.118, 0.070, 0.068], "busstop": [0.132, 0.045, 0.080], "good": [0.118, 0.080, 0.068], "list30": [0.125, 0.095, 0.074]}
 
 
 func _hold(_dt: float) -> void:
@@ -241,6 +308,17 @@ func _hold(_dt: float) -> void:
 		_cam.fov = 48.0
 		_cam.position = Vector3(0.0, -0.12, 1.62 - 0.04 * minf(_t, 6.0))
 		_cam.look_at(Vector3(0.015 * minf(_t, 4.0), -0.14, 0))
+		return
+	if _alone() and not what.begins_with("trunk"):
+		# It hangs on the door, or stands on a shelf: the eye comes slowly nearer.
+		var small := what.begins_with("timer")
+		_thing.transform = Transform3D(Basis(Vector3.UP, _yaw + (0.10 if small else 0.05) * sin(_t * 0.5)) * Basis(Vector3.RIGHT, _tilt) * (Basis(Vector3(0, 0, 1), PI * 0.5) if what == "timer2" else Basis()), Vector3())
+		var see := size.x / maxf(size.y, 1.0)
+		_cam.fov = 34.0
+		var wide_: float = 0.085 if small else 0.33 if what == "board98" else 0.158
+		var far := wide_ / (tan(deg_to_rad(17.0)) * see)
+		_cam.position = Vector3(0.03 * sin(_t * 0.3), 0.0, far * (1.06 - 0.012 * minf(_t, 6.0)))
+		_cam.look_at(Vector3(0, -far * 0.110, 0))
 		return
 	if what.begins_with("trunk"):
 		# It stands on the ground before him, he looks down at it.
@@ -280,7 +358,12 @@ func _hold(_dt: float) -> void:
 			for side in 2:
 				var s := -1.0 if side == 0 else 1.0
 				_hand(p, side, at + b.x * 0.105 * s - b.y * 0.060 - b.z * 0.045, b.y * 0.55 - b.x * 0.62 * s + b.z * 0.10, b.x * s * 0.5 + b.z * 0.6)
-		"shirt":
+		"bottle14":
+			_thing.transform = Transform3D(b.scaled(Vector3.ONE * 1.25), at)
+			_hand(p, 1, at - b.x * 0.062 - b.y * 0.080 - b.z * 0.045, b.y * 0.55 + b.x * 0.75, b.y)
+			_hand(p, 0, at + b.x * 0.058 - b.y * 0.120 - b.z * 0.050, b.y * 0.50 - b.x * 0.75, b.y)
+			p.fist = 0.55
+		"shirt", "shirt14":
 			_thing.transform = Transform3D(b, at)
 			for side in 2:
 				var s := -1.0 if side == 0 else 1.0
@@ -288,8 +371,8 @@ func _hold(_dt: float) -> void:
 			p.fist = 0.75
 		_:
 			_thing.transform = Transform3D(b, at)
-			var half: float = {"photo": 0.066, "ticket": 0.068, "letter12": 0.080}[what]
-			var low: float = {"photo": 0.070, "ticket": 0.062, "letter12": 0.040}[what]
+			var half: float = SPANS[what][2] if SPANS.has(what) else {"photo": 0.066, "ticket": 0.068, "letter12": 0.080}[what]
+			var low: float = SPANS[what][1] if SPANS.has(what) else {"photo": 0.070, "ticket": 0.062, "letter12": 0.040}[what]
 			for side in 2:
 				var s := -1.0 if side == 0 else 1.0
 				# Fingers behind the sheet, the thumb before it.
@@ -300,9 +383,9 @@ func _hold(_dt: float) -> void:
 	_me.skeleton.set_bone_pose_scale(4, Vector3.ONE * 0.001)          # he looks out of his own head
 	_cam.position = eye
 	var w := size.x / maxf(size.y, 1.0)
-	_cam.fov = clampf(rad_to_deg(2.0 * atan({"bat": 0.155, "shirt": 0.33, "photo": 0.125, "letters": 0.150}.get(what, 0.125) / at.distance_to(eye) / w)), 24.0, 74.0)
+	_cam.fov = clampf(rad_to_deg(2.0 * atan((SPANS[what][0] if SPANS.has(what) else {"bat": 0.155, "shirt": 0.33, "shirt14": 0.33, "photo": 0.125, "letters": 0.150, "bottle14": 0.140}.get(what, 0.125)) / at.distance_to(eye) / w)), 24.0, 74.0)
 	# The thing stands a little above the middle: the words are below.
-	_cam.look_at(at - b.y * {"bat": 0.085, "shirt": 0.16, "photo": 0.075, "letters": 0.07}.get(what, 0.07))
+	_cam.look_at(at - b.y * {"bat": 0.085, "shirt": 0.16, "shirt14": 0.16, "photo": 0.075, "letters": 0.07}.get(what, 0.07))
 
 
 func _hand(p: Pose, side: int, at: Vector3, way: Vector3, thumb: Vector3) -> void:
@@ -314,7 +397,7 @@ func _hand(p: Pose, side: int, at: Vector3, way: Vector3, thumb: Vector3) -> voi
 
 
 func _draw() -> void:
-	if what.begins_with("dream"):
+	if what in PICTURES:
 		# The whole picture, slowly coming nearer.
 		var s := _photo.get_size()
 		var z := maxf(size.x / s.x, size.y / s.y) * (1.02 + (0.012 if what == "dream" else 0.022) * minf(_t, 9.0))

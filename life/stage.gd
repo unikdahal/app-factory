@@ -21,7 +21,47 @@ const PLACES := {
 	"wall": {"at": Vector3(-13.9, 0, -34.9), "yaw": 0.12, "eye": Vector3(0, 0, 1),
 		"stand": [[-0.52, 1.10], [0.54, 1.20], [1.30, 0.90], [-1.30, 1.10], [0.0, 0.60]], "middle": [0.0, 1.25],
 		"sit": [[-0.40, 0.06], [0.45, 0.06], [1.2, 0.06]], "seat": 1.17, "wide": [Vector3(1.3, 1.55, 5.3), Vector3(0.0, 1.02, 0.8), 42.0], "lamp": Vector3(0.8, 2.6, 2.4)},
+	# ---- chapter 2. On the grounds the frame turns so that something stands behind the people: the pavilion, the river, the crooked tree.
+	"school": {"world": "school", "at": Vector3(3.0, 0, -9.0), "yaw": -0.80, "eye": Vector3(0, 0, 1),
+		"stand": [[-0.56, 0.0], [0.60, 0.12], [0.02, -1.05], [-1.22, -0.80], [1.28, -0.86]], "middle": [0.0, 0.25],
+		"sit": [[0.62, -0.35]], "seat": 0.64, "wide": [Vector3(0.7, 1.45, 4.4), Vector3(0, 1.02, -0.2), 42.0], "lamp": Vector3(-1.4, 2.8, 1.8)},
+	"school_pav": {"world": "school", "at": Vector3(21.0, 0, -18.4), "yaw": -0.86, "eye": Vector3(0, 0, 1),
+		"stand": [[-0.56, 0.0], [0.60, 0.12], [0.02, -1.05], [-1.22, -0.80], [1.28, -0.86]], "middle": [0.0, 0.25],
+		"sit": [], "seat": 0.0, "wide": [Vector3(-0.7, 1.45, 4.6), Vector3(0, 1.05, -0.2), 42.0], "lamp": Vector3(-1.4, 2.8, 1.8)},
+	"river": {"world": "river", "at": Vector3(-6.0, 0, -9.0), "yaw": -0.55, "eye": Vector3(0, 0, 1),
+		"stand": [[-0.56, 0.0], [0.60, 0.12], [0.02, -1.05], [-1.22, -0.80], [1.28, -0.86]], "middle": [0.0, 0.25],
+		"sit": [], "seat": 0.0, "wide": [Vector3(0.7, 1.45, 4.4), Vector3(0, 1.02, -0.2), 42.0], "lamp": Vector3(-1.4, 2.8, 1.8)},
+	"hill": {"world": "hill", "at": Vector3(4.0, 0, -9.0), "yaw": -0.70, "eye": Vector3(0, 0, 1),
+		"stand": [[-0.56, 0.0], [0.60, 0.12], [0.02, -1.05], [-1.22, -0.80], [1.28, -0.86]], "middle": [0.0, 0.25],
+		"sit": [], "seat": 0.0, "wide": [Vector3(0.7, 1.45, 4.4), Vector3(0, 1.02, -0.2), 42.0], "lamp": Vector3(-1.4, 2.8, 1.8)},
+	"yard": {"world": "yard", "at": Vector3(2.0, 0, -9.0), "yaw": -0.45, "eye": Vector3(0, 0, 1),
+		"stand": [[-0.56, 0.0], [0.60, 0.12], [0.02, -1.05], [-1.22, -0.80], [1.28, -0.86]], "middle": [0.0, 0.25],
+		"sit": [], "seat": 0.0, "wide": [Vector3(-0.6, 1.45, 4.4), Vector3(0, 1.02, -0.2), 42.0], "lamp": Vector3(-1.4, 2.8, 1.8)},
+	"garden": {"world": "garden", "at": Vector3(2.0, 0, -8.0), "yaw": 0.30, "eye": Vector3(0, 0, 1),
+		"stand": [[-0.56, 0.0], [0.60, 0.12], [0.02, -1.05], [-1.22, -0.80], [1.28, -0.86]], "middle": [0.0, 0.25],
+		"sit": [], "seat": 0.0, "wide": [Vector3(-0.6, 1.45, 4.2), Vector3(0, 1.02, -0.2), 42.0], "lamp": Vector3(-1.2, 2.4, 2.0)},
+	# ---- and inside. The rooms are measured from their own middle: x to the right, z toward the eye.
+	# `room`: the eye never leaves it.
+	"door": {"world": "room:door", "room": AABB(Vector3(-4.1, 0.25, 0.35), Vector3(8.2, 2.45, 5.6)), "at": Vector3(), "yaw": 0.0, "eye": Vector3(0, 0, 1),
+		"stand": [[-0.62, 0.95], [0.66, 1.05], [1.42, 0.72], [-1.40, 0.80], [2.0, 1.1]], "middle": [0.05, 1.3],
+		"sit": [], "seat": 0.0, "wide": [Vector3(-0.55, 1.50, 4.7), Vector3(0.0, 1.18, 0.3), 40.0], "lamp": Vector3(-1.2, 2.4, 2.0)},
+	"dorm": {"world": "room:dorm", "room": AABB(Vector3(-3.6, 0.25, -13.5), Vector3(7.2, 2.95, 16.5)), "at": Vector3(), "yaw": 0.0, "eye": Vector3(0, 0, 1),
+		"stand": [[-0.88, 0.72], [-1.62, 0.84], [-1.05, -0.15], [-0.45, -0.55], [0.25, -0.75]], "middle": [-1.3, 0.9],
+		"sit": [[-2.72, 0.10], [-2.12, 0.12], [-3.25, 0.08]], "seat": 0.58, "wide": [Vector3(-0.55, 1.45, 3.05), Vector3(-1.75, 1.02, -0.2), 46.0], "lamp": Vector3(-1.45, 1.75, 1.35)},
+	"corridor": {"world": "room:corridor", "room": AABB(Vector3(-1.62, 0.25, -14.0), Vector3(3.22, 2.75, 17.8)), "at": Vector3(), "yaw": 0.0, "eye": Vector3(0, 0, 1),
+		"stand": [[1.12, -1.95], [0.32, -2.05], [-0.42, -2.55], [0.62, -2.95], [-0.15, -3.30]], "middle": [0.5, -1.6],
+		"sit": [], "seat": 0.0, "wide": [Vector3(-0.55, 1.50, 1.9), Vector3(0.62, 1.12, -2.4), 42.0], "lamp": Vector3(1.38, 2.36, -2.0)},
+	"kitchen": {"world": "room:kitchen", "room": AABB(Vector3(-1.38, 0.25, -1.62), Vector3(2.76, 2.10, 4.05)), "at": Vector3(), "yaw": 0.0, "eye": Vector3(0, 0, 1),
+		"stand": [[0.62, -1.02], [-0.60, 0.10], [0.75, 0.15], [-0.9, -0.1], [1.0, -0.2]], "middle": [-0.10, -0.52],
+		"sit": [[-0.96, -0.62, 0.95], [0.80, -0.60, -0.95]], "seat": 0.45, "wide": [Vector3(0.05, 1.42, 2.35), Vector3(-0.05, 0.98, -0.6), 44.0], "lamp": Vector3(-0.10, 1.70, -0.50)},
+	"bus": {"world": "room:bus", "room": AABB(Vector3(-0.94, 0.30, -5.8), Vector3(1.88, 1.58, 7.9)), "at": Vector3(), "yaw": 0.0, "eye": Vector3(0, 0, 1),
+		"stand": [[-0.02, -0.72], [0.0, -1.2], [0.0, -1.7], [0.0, -2.6], [0.0, 1.2]], "middle": [0.1, 0.5],
+		"sit": [[-0.66, -0.30], [0.86, -0.30], [0.46, -0.30], [-0.66, -1.32], [0.66, -1.32]], "seat": 0.47, "wide": [Vector3(-0.28, 1.42, 2.0), Vector3(0.16, 0.98, -0.6), 50.0], "lamp": Vector3(0, 1.9, 1.0)},
 }
+
+
+static func world_of(place_: String) -> String:
+	return PLACES[place_].get("world", "street")
 
 var over: OverPlay
 var actors := {}
@@ -81,17 +121,82 @@ func enter(who: Array) -> void:
 	for a: String in actors:
 		actors[a].visible = false
 	for w: String in who:
-		if not actors.has(w):
-			actors[w] = Cast.make(w)
-			add_child(actors[w])
+		_dress(w)
 		actors[w].visible = true
 	for w in v.watchers + v.guests:
 		# Nobody stands in the background of a scene as his own double.
-		w.visible = not w.who in who and over.step_down < 2
+		w.visible = v.place == "street" and not w.who in who and over.step_down < 2
+
+
+## What everybody wears in this scene: "w" the whites of the school, "wk" pads and gloves too, nothing: what he wears at home.
+var _kit := ""
+var _wardrobe := {}
+
+
+func _dress(w: String) -> void:
+	var white: bool = _kit != "" and w in ["you", "bablu", "rafi"]
+	var key := w + ("/w" if white else "")
+	if not _wardrobe.has(key):
+		_wardrobe[key] = Cast.make(w, true, true, "w" if white else "")
+		add_child(_wardrobe[key])
+	if actors.has(w) and actors[w] != _wardrobe[key]:
+		actors[w].visible = false
+		if _props.has(w):
+			_props[w].queue_free()
+			_props.erase(w)
+	actors[w] = _wardrobe[key]
+	if not _is_home:
+		(actors[w] as Rig).gear(false, w == "you" and _kit == "wk", false)
+
+
+## Somebody puts the helmet on. All one still sees of him are two eyes.
+func helmet(who: String) -> void:
+	if actors.has(who):
+		(actors[who] as Rig).gear(true, _kit == "wk", _kit == "wk")
+
+
+# ---- a call: one end of the line is here, the other one at home
+
+var _hour := "day"
+var _here := "pitch"
+var _at_home_ones: Array = []
+var _far_place := "home"
+var _far_end := false
+
+
+func other_end(yes: bool) -> void:
+	if yes == _far_end or _at_home_ones.is_empty():
+		return
+	_far_end = yes
+	place = _far_place if yes else _here
+	_p = PLACES[place]
+	over.view.go(world_of(place))
+	light(_hour)
+	for w in over.view.watchers + over.view.guests:
+		w.visible = yes and not w.who in _slots and over.step_down < 2
+	for a: String in _slots:
+		var there: bool = a in _at_home_ones
+		actors[a].visible = there == yes
+		_put(a, _acts.get(a, ""))
+		_poses.erase(a)
+	if _set != null:
+		_set.visible = not yes
+	_heard_by = ""
+	talker = ""
+	_framed = ""
+	_shot = 1
+	_wide_at = 1
+	Rig.cut()
 
 
 func leave() -> void:
 	on = false
+	_kit = ""
+	_far_end = false
+	_at_home_ones = []
+	for a: String in _near_ones:
+		_near_ones[a].visible = false
+	_near_ones.clear()
 	Sounds.room(0.0)
 	_film_of = ""
 	_after_ = 0
@@ -105,7 +210,7 @@ func leave() -> void:
 	for f in v.fielders:
 		f.visible = true
 	for w in v.watchers + v.guests:
-		w.visible = over.step_down < 2
+		w.visible = v.place == "street" and over.step_down < 2
 	v.ball.visible = true
 	v.ball_shadow.visible = true
 	_things([])
@@ -126,8 +231,10 @@ func light(hour: String) -> void:
 	var dark: float = {"night": 1.0, "dusk": 0.55}.get(hour, 0.0)
 	Hours.lamp(world(_p.lamp), Vector3(5.6, 3.3, 1.35) * dark)
 	# Under an awning and beside a wall less light comes from the sky than on the open ground.
-	Sounds.room({"shop": 1.0, "home": 0.8}.get(place, 0.0))
-	Hours.film(true, {"shop": 4.2, "wall": 3.2, "home": 3.8, "pitch": 2.7, "roof": 1.9}.get(place, 2.5) * (1.0 if dark < 0.5 else 0.72))
+	Sounds.room({"shop": 1.0, "home": 0.8, "dorm": 0.8, "corridor": 1.0, "kitchen": 0.7, "bus": 0.5}.get(place, 0.0))
+	Hours.film(true, {"shop": 4.2, "wall": 3.2, "home": 3.8, "pitch": 2.7, "roof": 1.9, "door": 4.4, "dorm": 1.7, "corridor": 1.7, "kitchen": 2.0, "bus": 3.2}.get(place, 2.5) * (1.0 if dark < 0.5 else 0.72))
+	if over.view.room != null:
+		over.view.room.set_hour(hour)
 	# Faces near the eye: in full sun they must not turn to paper, at night they must not drown.
 	var k := lerpf(0.86, 1.14, clampf(dark * 1.6, 0.0, 1.0))
 	for a: String in actors:
@@ -139,18 +246,29 @@ func light(hour: String) -> void:
 func portrait(hour := "day") -> void:
 	place = "pitch"
 	_p = PLACES.pitch
+	_kit = ""
+	if Career.chapter() > 0:
+		# At the school: before the pavilion, and in white from the second match on.
+		place = "school"
+		_p = PLACES.school
+		_kit = "wk" if Career.done_to(2) else "w" if Career.done_to(1) else ""
+		if hour == "night":
+			hour = "dusk"
+	over.view.go(world_of(place))
 	enter(["you"])
 	_is_home = true
 	talker = ""
 	light(hour)
+	if place == "school":
+		over.view.green.fill([], 0)
 	var r: Rig = actors["you"]
 	r.position = _p.at
-	r.rotation.y = 2.55
+	r.rotation.y = 2.55 if place == "pitch" else float(_p.yaw) + 2.55 - PI
 	r.face(1)
 	_need_bat(r)
 	fresh_bat()
 	_bat.visible = true
-	_pos = Vector3(-0.35, 1.14, -4.25)
+	_pos = Vector3(-0.35, 1.14, -4.25) if place == "pitch" else Vector3(0.35, 1.14, 4.25)
 	_look = Vector3(0.05, 1.11, 0)              # he stands higher in the picture: the card below hides neither his legs nor the bat
 	var win := Vector2(over.get_viewport().get_visible_rect().size)
 	_look.y += 0.13 * clampf((2.15 - win.y / win.x) / 0.37, 0.0, 1.0)      # on a short phone a little lower, so nothing touches his hair
@@ -223,14 +341,17 @@ func after_match(won: Variant) -> void:
 	place = "pitch"
 	_p = PLACES.pitch
 	_is_home = false
-	enter(["you", "bablu"])
+	over.view.go("street" if Career.chapter() == 0 else "school")
+	_kit = "wk" if Career.chapter() > 0 else ""
+	var mate := _mate()
+	enter(["you", mate])
 	_acts.clear()
-	_slots = {"you": 0, "bablu": 1}
+	_slots = {"you": 0, mate: 1}
 	talker = ""
 	_after_ = 1 if won else -1
 	light(Hours.now)
 	var y: Rig = actors["you"]
-	var b: Rig = actors["bablu"]
+	var b: Rig = actors[_mate()]
 	y.position = _p.at + Vector3(0.36, 0, 0)
 	b.position = _p.at + Vector3(-0.42, 0, 0.16)
 	y.rotation.y = PI - 0.16
@@ -246,7 +367,7 @@ func after_match(won: Variant) -> void:
 
 func _after_match(dt: float) -> void:
 	var y: Rig = actors["you"]
-	var b: Rig = actors["bablu"]
+	var b: Rig = actors[_mate()]
 	_touched = -9.0
 	if _after_ > 0:
 		# He lifts the bat again and again; Bablu cannot stand still.
@@ -273,6 +394,11 @@ func _after_match(dt: float) -> void:
 	over.cam.look_at(_p.at + Vector3(0, mid, 0))
 
 
+## Who is glad with you after a match: Bablu on the street, whoever got on the bus at the school.
+static func _mate() -> String:
+	return "bablu" if Career.chapter() == 0 else StreetView.real("seat15")
+
+
 var free := Vector2(0.12, 0.34)            # which part of the picture is free for them
 
 
@@ -287,6 +413,7 @@ const WHERE := {"helicopter": 0.14, "sweep": 0.35, "slog_sweep": 0.35, "reverse_
 
 
 func show_shot(name_: String) -> void:
+	over.view.go("street")
 	enter([])
 	_is_home = false
 	place = "pitch"
@@ -354,7 +481,15 @@ func _play_shot(dt: float) -> void:
 func set_scene(where: String, hour: String, who: Array, acts := {}, late := [], more := {}) -> void:
 	place = where if PLACES.has(where) else "pitch"
 	_p = PLACES[place]
+	over.view.go(world_of(place))
+	_kit = more.get("kit", "")
+	_hour = hour
+	_here = place
+	_far_end = false
+	_at_home_ones = more.get("home", [])
+	_far_place = more.get("far", "home")            # where the other end of the telephone is, or who wrote the letter
 	_holds = more.get("holds", {}).duplicate()
+	_holds.merge(more.get("home_holds", {}))
 	_things(more.get("set", []))
 	_dark = more.get("dark", 0) > 0
 	Hours.power = not _dark
@@ -388,9 +523,38 @@ func set_scene(where: String, hour: String, who: Array, acts := {}, late := [], 
 			_act_at[who[i]] = _t
 		_put(who[i], act)
 		# Some people come later. Until they say something, nobody sees them.
-		actors[who[i]].visible = not who[i] in late
+		actors[who[i]].visible = not who[i] in late and not who[i] in _at_home_ones
+	var n_ := 0
+	for w: String in _at_home_ones:
+		_slots[w] = n_                       # at home there is room for everybody
+		n_ += 1
+	_extras_near(more.get("extras_near", []))
+	if over.view.green != null:
+		over.view.green.fill(StreetView.LOOK_ON, int(over.view.green.data.crowd) if more.get("crowd", 0) > 0 else 0)
 	Rig.cut()                                # nobody gets into his seat while one looks
 	wide()
+
+
+## Somebody who stands behind them and belongs to nobody: [who, x, z, what he does].
+var _near_ones := {}
+
+
+func _extras_near(all: Array) -> void:
+	for a: String in _near_ones:
+		_near_ones[a].visible = false
+	_near_ones.clear()
+	for q: Array in all:
+		if not _wardrobe.has(q[0]):
+			_wardrobe[q[0]] = Cast.make(q[0])
+			add_child(_wardrobe[q[0]])
+		var r: Rig = _wardrobe[q[0]]
+		r.visible = true
+		r.position = world(Vector3(q[1], 0, q[2]))
+		var d := world(Vector3(0, 0, 0.4)) - r.position
+		r.rotation.y = atan2(d.x, d.z)
+		_near_ones[q[0]] = r
+		if q[3] == "book":
+			_holds[q[0]] = "notebook"
 
 
 ## People who are only seen from far away in this scene: [who, x, z, how he holds his hands, turn], measured on the street.
@@ -422,10 +586,11 @@ func _things(all: Array) -> void:
 	add_child(_set)
 	_set.transform = Transform3D(Basis(Vector3.UP, _p.yaw), _p.at)
 	for q: Array in all:
-		var m := MeshInstance3D.new()
+		var m := Props.big(q[0]) if q[0] in Props.BIG else MeshInstance3D.new()
 		m.name = q[0]
-		m.mesh = Props.thing(q[0])
-		m.material_override = Props.material(q[0])
+		if not q[0] in Props.BIG:
+			m.mesh = Props.thing(q[0])
+			m.material_override = Props.material(q[0])
 		_set.add_child(m)
 		var big: float = q[5] if q.size() > 5 else 1.0
 		m.position = Vector3(q[1], q[3] if q.size() > 3 else 0.0, q[2])
@@ -476,7 +641,7 @@ func see(what: String) -> void:
 	var inv := Basis(Vector3.UP, _p.yaw).inverse()
 	var eye: Vector3 = _p.eye
 	if what.begins_with("hands:"):
-		var who := what.substr(6)
+		var who := StreetView.real(what.substr(6))
 		if not actors.has(who) or not _slots.has(who):
 			wide()
 			return
@@ -497,6 +662,34 @@ func see(what: String) -> void:
 		if _holds.get(who, "") == "box":
 			mid.y += 0.08
 		_cut(mid + side * gap, mid, 32.0 if gap < 1.0 else 36.0, -side * 0.08)
+		return
+	if what.begins_with("feet") or what == "tie":
+		# His shoes, and the grass around them.
+		var who_: String = what.get_slice(":", 1) if what.contains(":") else "tej" if what == "tie" else "you"
+		if not actors.has(who_):
+			wide()
+			return
+		var fr: Rig = actors[who_]
+		fr.visible = true
+		if what == "tie":
+			does(who_, "tie")
+		Rig.cut()
+		_poses[who_] = _pose_of(who_, fr)
+		fr.apply(_poses[who_])
+		var low: Vector3 = inv * (fr.global_position - _p.at) + Vector3(0, 0.10 if what != "tie" else 0.34, 0)
+		var out_f := (inv * fr.global_transform.basis.z * 0.7 + eye * 0.7 + Vector3(0.25, 0.55, 0)).normalized()
+		_framed = "feet"
+		_cut(low + out_f * (1.35 if what != "tie" else 2.1), low, 34.0, -out_f * 0.10)
+		return
+	if _near_ones.has(what):
+		var nr: Rig = _near_ones[what]
+		var nh: Vector3 = inv * (nr.global_position - _p.at) + Vector3(0, 1.32 * nr.scale.y, 0)
+		_framed = "near"
+		_cut(nh + eye * 2.6 + Vector3(-0.35, 0.05, 0), nh, 34.0, -eye * 0.12)
+		for a: String in _slots:
+			if actors[a].visible and Vector2(actors[a].position.x - nr.position.x, actors[a].position.z - nr.position.z).length() < 3.6:
+				actors[a].visible = false
+				_stepped.append(a)
 		return
 	if what.begins_with("shake:"):
 		# Two hands meet: near enough to see them, far enough to see whose they are.
@@ -584,7 +777,7 @@ func _put(who: String, act: String) -> void:
 	if act == "sit" and not seats.is_empty():
 		var q: Array = seats[i % seats.size()]
 		r.position = world(Vector3(q[0], _p.seat, q[1]))
-		r.rotation.y = _p.yaw
+		r.rotation.y = _p.yaw + (float(q[2]) if q.size() > 2 else 0.0)
 		return
 	var s: Array = _p.stand[i]
 	r.position = world(Vector3(s[0], 0, s[1]))
@@ -720,6 +913,7 @@ func speak(who: String, mood: int, act := "", text := "") -> void:
 		_act_at[who] = _t
 		_put(who, act)
 	# The picture jumps anyway, so the speaker is in his new pose at once and his head is where we look for it.
+	Rig.cut()
 	_poses[who] = _pose_of(who, r)
 	r.apply(_poses[who])
 	_carry(who, _poses[who])
@@ -802,7 +996,7 @@ func speak(who: String, mood: int, act := "", text := "") -> void:
 	# In the wider picture one sees his hands, too.
 	var near := (2.05 if kind == 0 else 1.30) * (0.87 if _same >= 2 else 1.0)
 	if strong_:
-		near = 0.92                                 # the strongest sentence: only the face, and the eye comes slowly nearer
+		near = 1.02                                 # the strongest sentence: only the face, and the eye comes slowly nearer
 	var side := eye
 	# Whoever turns his back to the usual side of the eye is seen from where he looks to, not as a profile.
 	var turned := (inv * gaze).normalized().dot(eye)
@@ -836,7 +1030,7 @@ func speak(who: String, mood: int, act := "", text := "") -> void:
 		near = 0.80
 	_side_was = faces_ if absf(faces_) > 0.10 else 0.0
 	# More room before the eyes than behind the head.
-	var give := (-side).cross(Vector3.UP).normalized() * clampf(faces_ * 1.6, -1.0, 1.0) * near * 0.055
+	var give := (-side).cross(Vector3.UP).normalized() * clampf(faces_ * 1.6, -1.0, 1.0) * near * 0.035
 	head += give
 	_cut(head + side * near + Vector3(0, 0.02 if head.y < 1.3 else -0.02, 0), head + Vector3(0, -0.14 if near > 1.2 else -0.08, 0), 40.0 if near > 1.6 else 36.0 if near > 1.2 else 33.0, -side * (0.13 if strong_ else 0.09))
 	_follow(who, 0.30 if near > 1.6 else 0.14 if near > 1.3 else 0.09)
@@ -901,6 +1095,7 @@ func _room(who: String, head: Vector3, from: Vector3, inv: Basis) -> float:
 ## How a thing is held: in one hand, in two, like a bat, across like a bat one shows, or over the arm.
 const GLASS := Vector3(1.32, 1.45, 1.32)            # a real glass looks out of the hand at both ends
 const HOW := {"biscuit_tea": "one", "empty_glass": "one", "spoon_tea": "one", "wiped_glass": "rub", "water": "one", "candle": "one", "orange": "one", "ticket": "one", "lens": "one", "tea": "one", "chalk": "palm", "stone": "palm", "candle_sheet": "both",
+	"bottle": "one", "helmet": "two", "redball": "palm", "crate": "two", "banana": "one", "potato": "one", "roll": "palm", "socks": "one", "gloves": "two", "pencil": "one", "notebook": "book", "receiver": "ear", "torch": "one", "pan": "two",
 	"box": "two", "letters": "two", "bowls": "two", "bowl": "two", "sewing": "two", "sheet": "two", "paper": "two", "book": "book", "broom": "long", "door": "long", "bat": "long", "bat_show": "across", "shirt_arm": "arm", "cable": "arm"}
 
 
@@ -919,6 +1114,14 @@ func _hands_for(p: Pose, how: String, sway: float, sits: bool) -> void:
 		"long": q = Moves.hold_bat(sway)
 		"across": q = Moves.show_bat(sway)
 		"book": q = Moves.book(sway)
+		"ear":
+			# The receiver at his right ear, the elbow close to the body, and he bends his head to it.
+			q = Moves.stand(sway)
+			q.hand_r = Vector3(-0.150, 1.395, 0.075)
+			q.point_r = Vector3(0.20, 0.95, 0.10).normalized()
+			q.grip_r = Vector3(0.1, 0.0, 1.0).normalized()
+			q.elbow_r = Vector3(-0.55, -0.9, 0.35)
+			p.chest_turn.z += 0.05
 		"arm":
 			q = Moves.stand(sway)
 			q.hand_l = Vector3(0.085, 1.085, 0.265)
@@ -935,7 +1138,7 @@ func _hands_for(p: Pose, how: String, sway: float, sits: bool) -> void:
 		q.point_l = Vector3(-0.85, 0.10, 0.45).normalized()
 		q.elbow_l = Vector3(0.6, -0.9, 0.0)
 	var down := Vector3(0, p.hips.y - q.hips.y + 0.10, 0.05) if sits else Vector3()
-	for k: String in (["hand_r", "point_r", "grip_r", "elbow_r"] if how in ["one", "palm"] else ["hand_l", "point_l", "grip_l", "elbow_l"] if how == "arm" else ["hand_l", "point_l", "grip_l", "elbow_l", "hand_r", "point_r", "grip_r", "elbow_r", "bat_at", "bat_down", "bat_face"]):
+	for k: String in (["hand_r", "point_r", "grip_r", "elbow_r"] if how in ["one", "palm", "ear"] else ["hand_l", "point_l", "grip_l", "elbow_l"] if how == "arm" else ["hand_l", "point_l", "grip_l", "elbow_l", "hand_r", "point_r", "grip_r", "elbow_r", "bat_at", "bat_down", "bat_face"]):
 		var v: Variant = q.get(k)
 		p.set(k, v + down if k in ["hand_l", "hand_r", "bat_at"] else v)
 
@@ -959,8 +1162,14 @@ func _carry(who: String, p: Pose) -> void:
 		_props[who] = m
 	if m.get_meta("kind", "") != kind:
 		m.set_meta("kind", kind)
-		m.mesh = Props.thing(kind.trim_suffix("_sheet"))
-		m.material_override = Props.material(kind.trim_suffix("_sheet"))
+		if kind in Props.BIG:
+			var big_ := Props.big(kind)
+			m.mesh = big_.mesh
+			m.material_override = big_.material_override
+			big_.free()
+		else:
+			m.mesh = Props.thing(kind.trim_suffix("_sheet"))
+			m.material_override = Props.material(kind.trim_suffix("_sheet"))
 		for c in m.get_children():
 			c.queue_free()
 		if kind.begins_with("candle"):
@@ -983,6 +1192,24 @@ func _carry(who: String, p: Pose) -> void:
 			m.transform = Transform3D(Basis(y.cross(z), y, z), p.bat_at + y * 0.055)
 		"tea":
 			m.transform = Transform3D(Basis().scaled(GLASS), r.holds(1) + Vector3(0, 0.030, 0))
+		"crate":
+			m.transform = Transform3D(Basis(), (r.holds(0) + r.holds(1)) * 0.5 + Vector3(0, -0.035, 0.135))
+		"helmet":
+			m.transform = Transform3D(Basis(Vector3.RIGHT, 0.25), (r.holds(0) + r.holds(1)) * 0.5 + Vector3(0, 0.120, 0.055))
+		"gloves":
+			m.transform = Transform3D(Basis(Vector3.RIGHT, -1.10), (r.holds(0) + r.holds(1)) * 0.5 + Vector3(0, 0.035, 0.030))
+		"pan":
+			m.transform = Transform3D(Basis(Vector3.UP, 0.4), (r.holds(0) + r.holds(1)) * 0.5 + Vector3(0, 0.045, 0.045))
+		"redball", "roll":
+			m.transform = Transform3D(Basis(Vector3(0, 0, 1), 0.5), r.holds(1) + Vector3(0, 0.040, 0.015))
+		"receiver":
+			m.transform = Transform3D(Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.RIGHT, -0.12), r.holds(1) + Vector3(0.012, 0.0, 0.0))
+		"bottle":
+			m.transform = Transform3D(Basis(), r.holds(1) + Vector3(0, 0.010, 0))
+		"torch":
+			m.transform = Transform3D(Basis(Vector3.RIGHT, 0.9), r.holds(1))
+		"notebook":
+			m.transform = Transform3D(Basis(Vector3.RIGHT, 0.55), r.holds(0) + Vector3(-0.03, 0.020, 0.045))
 		"book":
 			m.transform = Transform3D(Basis(Vector3.RIGHT, -0.42), r.holds(0) + Vector3(-0.02, 0.040, 0.02))
 		"letters":
@@ -1046,6 +1273,16 @@ func _process(dt: float) -> void:
 			actors[a].face(int(_hears[a][1]))
 			_hears.erase(a)
 	_things_live(dt)
+	for w: String in _near_ones:
+		var nq := Moves.stand(sin(_t * 1.1), 1)
+		_hands_for(nq, HOW.get(_holds.get(w, ""), ""), sin(_t), false)
+		var nr: Rig = _near_ones[w]
+		nq.look = nr.to_local(world(Vector3(0, 1.4, 0.2))) if fmod(_t, 7.0) < 4.0 else Vector3(0.0, 0.9, 0.7)
+		nr.apply(nr.fit(nq))
+		if _holds.has(w):
+			actors[w] = nr
+			_carry(w, nq)
+			actors.erase(w)
 	for w: String in _far_ones:
 		var q: Array = _far_ones[w]
 		var far: Rig = actors[w]
@@ -1095,8 +1332,11 @@ func _process(dt: float) -> void:
 		_step_out(q[4], Basis(Vector3.UP, _p.yaw).inverse())
 	if _aim != "":
 		var at: Vector3 = Basis(Vector3.UP, _p.yaw).inverse() * (_nose(_aim) - _p.at) + Vector3(0, -_aim_down, 0) + _aim_side
-		_look = at if _since < 0.12 else _look.lerp(at, 1.0 - exp(-dt * 2.5))
-	over.cam.position = world(_pos + drift)
+		_look = at if _since < 0.20 else _look.lerp(at, 1.0 - exp(-dt * 2.5))
+	var at_ := _pos + drift
+	if _p.has("room"):
+		at_ = at_.clamp((_p.room as AABB).position, (_p.room as AABB).end)
+	over.cam.position = world(at_)
 	over.cam.fov = _fov
 	over.cam.look_at(world(_look))
 
@@ -1137,7 +1377,7 @@ func _things_live(dt: float) -> void:
 
 
 ## How each of them stands when there is nothing to do.
-const WAYS := {"you": 1, "rafi": 2, "bablu": 0, "sister": 3, "mother": 3, "father": 2, "coach": 2, "sunny": 1, "uncle": 0}
+const WAYS := {"omi": 3, "tej": 1, "kanta": 5, "neel": 2, "you": 1, "rafi": 2, "bablu": 0, "sister": 3, "mother": 3, "father": 2, "coach": 2, "sunny": 1, "uncle": 0}
 
 
 var _ways := {}
@@ -1208,6 +1448,16 @@ func _pose_of(a: String, r: Rig) -> Pose:
 			for k: String in ["hand_r", "point_r", "grip_r", "elbow_r"]:
 				p.set(k, (q.get(k) as Vector3) + (by if k == "hand_r" else Vector3()))
 			p.chest_turn.x += 0.12
+		"ribs":
+			# One hand on his side, and he stands a little crooked.
+			p = Moves.stand(sway)
+			p.hand_r = Vector3(0.060, 1.105, 0.175)
+			p.point_r = Vector3(0.90, 0.05, 0.15).normalized()
+			p.elbow_r = Vector3(-0.85, -0.45, 0.15)
+			p.chest_turn += Vector3(0.10, 0.0, -0.09)
+		"tie":
+			# Down on one knee, both hands at the left shoe.
+			p = Moves.tie_shoe(_t)
 		"wipe": p = Moves.wipe(_t - float(_act_at.get(a, _t)), sway)
 		"away": p.chest_turn.y += 0.55
 		_:
@@ -1230,6 +1480,8 @@ func _pose_of(a: String, r: Rig) -> Pose:
 		r.fit(p)
 	if act == "away":
 		p.look = Vector3(2.4, 1.1, 1.2)
+	elif act == "tie" and _t - float(_act_at.get(a, _t)) < 2.6:
+		p.look = Vector3(0.10, 0.10, 0.40)
 	elif act != "cheer":
 		p.look = _eyes(a, r)
 		if a != talker and talker != "":

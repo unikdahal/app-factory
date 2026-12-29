@@ -155,6 +155,8 @@ static func paint(on: CanvasItem, what: String, c: Vector2, r: float, col: Color
 			on.draw_line(c + Vector2(-r * 0.9, -r * 0.05), c + Vector2(r * 0.9, -r * 0.05), col.darkened(0.45), w, true)
 			on.draw_rect(Rect2(c + Vector2(-r * 0.15, -r * 0.22), Vector2(r * 0.30, r * 0.40)), col.darkened(0.55))
 		# ---- the small things on the shelf, each in its own colours. A dark `col` makes only the shadow of it.
+		"s2_1", "s2_2", "s2_3", "s2_4", "s2_5", "s2_6", "s2_7", "s2_8", "s2_9", "s2_10", "s2_11", "s2_12":
+			_from_school(on, what, c, r, col)
 		"s_tape", "s_glass", "s_hinge", "s_page", "s_lace", "s_onion", "s_mud", "s_line", "s_feather", "s_ribbon", "s_ticket":
 			var t := func(h: String) -> Color: return Color(h) if col.a > 0.9 else col
 			match what:
@@ -229,3 +231,87 @@ static func paint(on: CanvasItem, what: String, c: Vector2, r: float, col: Color
 			for i in 3:
 				on.draw_line(c + Vector2((i - 1) * r * 0.44, -r * 0.72), c + Vector2((i - 1) * r * 0.44, r * 0.82), col, w * 1.2, true)
 			on.draw_line(c + Vector2(-r * 0.62, -r * 0.80), c + Vector2(r * 0.62, -r * 0.80), col, w, true)
+
+
+## What chapter 2 leaves on the shelf: one small thing for each match. `col` that one can see through: only its shadow.
+static func _from_school(on: CanvasItem, what: String, c: Vector2, r: float, col: Color) -> void:
+	var t := func(h: String) -> Color: return Color(h) if col.a > 0.9 else col
+	var pts := func(l: Array) -> PackedVector2Array:
+		var out := PackedVector2Array()
+		for q: Array in l:
+			out.append(c + Vector2(q[0], q[1]) * r)
+		return out
+	var f := Ui.hand("bold")
+	match what:
+		"s2_1":                                                   # a corner of paper with a 16 in pencil
+			on.draw_colored_polygon(pts.call([[-0.85, -0.70], [0.80, -0.80], [0.55, -0.30], [0.62, 0.05], [0.30, 0.30], [0.35, 0.62], [-0.10, 0.78], [-0.78, 0.86]]), t.call("#EFE7D2"))
+			on.draw_string(f, c + Vector2(-0.62, 0.38) * r, "16", HORIZONTAL_ALIGNMENT_LEFT, -1, int(r * 1.15), t.call("#8A8A90"))
+		"s2_2":                                                   # a cork
+			on.draw_colored_polygon(pts.call([[-0.50, -0.62], [0.50, -0.62], [0.38, 0.72], [-0.38, 0.72]]), t.call("#C08A50"))
+			on.draw_style_box(Ui.box(t.call("#D9A768"), r * 0.18), Rect2(c + Vector2(-0.52, -0.80) * r, Vector2(1.04, 0.34) * r))
+			for q: Array in [[-0.18, -0.10], [0.16, 0.16], [-0.10, 0.44], [0.20, -0.28]]:
+				on.draw_circle(c + Vector2(q[0], q[1]) * r, r * 0.07, t.call("#8A5A2E"), true, -1.0, true)
+		"s2_3":                                                   # a red thread
+			var l := PackedVector2Array()
+			for k in 40:
+				var u := k / 39.0
+				l.append(c + Vector2(-0.85 + 1.7 * u, 0.50 * sin(u * 9.0) * (1.0 - 0.4 * u) + 0.10 * sin(u * 31.0)) * r)
+			on.draw_polyline(l, t.call("#C42A26"), r * 0.13, true)
+		"s2_4":                                                   # the sticker of a banana
+			on.draw_set_transform(c, -0.25, Vector2(1.0, 0.78))
+			on.draw_circle(Vector2(), r * 0.88, t.call("#2C5FA8"), true, -1.0, true)
+			on.draw_circle(Vector2(), r * 0.72, t.call("#F2D23C"), true, -1.0, true)
+			on.draw_arc(Vector2(0, -r * 0.50), r * 0.62, 0.55, 2.6, 18, t.call("#2C5FA8"), r * 0.20, true)
+			on.draw_set_transform(Vector2())
+		"s2_5":                                                   # a piece of a towel
+			on.draw_colored_polygon(pts.call([[-0.80, -0.62], [0.76, -0.72], [0.70, 0.20], [0.84, 0.66], [0.10, 0.60], [-0.66, 0.74]]), t.call("#E6E9EC"))
+			for y: float in [0.20, 0.40]:
+				on.draw_line(c + Vector2(-0.72, y + 0.05) * r, c + Vector2(0.72, y) * r, t.call("#4C7FA8"), r * 0.10, true)
+			for k in 3:
+				on.draw_circle(c + Vector2(-0.4 + k * 0.4, 0.92 - 0.06 * (k % 2)) * r, r * 0.08, t.call("#7FB4DC"), true, -1.0, true)
+		"s2_6":                                                   # a flat stone
+			on.draw_set_transform(c + Vector2(0, r * 0.15), -0.12, Vector2(1.0, 0.62))
+			on.draw_circle(Vector2(), r * 0.92, t.call("#6E7780"), true, -1.0, true)
+			on.draw_circle(Vector2(-r * 0.10, -r * 0.16), r * 0.72, t.call("#939CA5"), true, -1.0, true)
+			on.draw_arc(Vector2(0, 0), r * 0.60, 3.4, 5.4, 18, t.call("#C9D0D6"), r * 0.09, true)
+			on.draw_set_transform(Vector2())
+		"s2_7":                                                   # a paper bag, white at the edge
+			on.draw_colored_polygon(pts.call([[-0.62, -0.55], [-0.40, -0.80], [-0.15, -0.58], [0.12, -0.84], [0.36, -0.60], [0.64, -0.78], [0.72, 0.82], [-0.70, 0.86]]), t.call("#B98A56"))
+			on.draw_line(c + Vector2(0.30, -0.50) * r, c + Vector2(0.36, 0.80) * r, t.call("#9A6E40"), r * 0.07, true)
+			for q: Array in [[-0.38, 0.62, 0.20], [-0.05, 0.72, 0.14], [0.20, 0.58, 0.10], [-0.44, 0.30, 0.09]]:
+				on.draw_circle(c + Vector2(q[0], q[1]) * r, r * float(q[2]), t.call("#F6F1E4"), true, -1.0, true)
+		"s2_8":                                                   # one grey sock
+			on.draw_colored_polygon(pts.call([[-0.42, -0.86], [0.26, -0.86], [0.24, 0.10], [0.72, 0.40], [0.80, 0.68], [0.52, 0.86], [-0.02, 0.80], [-0.44, 0.42]]), t.call("#8C9098"))
+			on.draw_line(c + Vector2(-0.42, -0.66) * r, c + Vector2(0.26, -0.66) * r, t.call("#5E626A"), r * 0.16, true)
+			on.draw_circle(c + Vector2(-0.22, 0.42) * r, r * 0.17, t.call("#6A6E76"), true, -1.0, true)
+		"s2_9":                                                   # a bottle top with an 8
+			var edge := PackedVector2Array()
+			for k in 40:
+				edge.append(c + Vector2.from_angle(TAU * k / 40.0) * r * (0.92 if k % 2 == 0 else 0.80))
+			on.draw_colored_polygon(edge, t.call("#B9BEC6"))
+			on.draw_circle(c, r * 0.66, t.call("#D8DCE2"), true, -1.0, true)
+			on.draw_string(f, c + Vector2(-0.26, 0.38) * r, "8", HORIZONTAL_ALIGNMENT_LEFT, -1, int(r * 1.05), t.call("#23439A"))
+		"s2_10":                                                  # a leaf
+			var leaf := PackedVector2Array()
+			for k in 21:
+				var u := k / 20.0
+				leaf.append(c + (Vector2(-0.80, 0.70).lerp(Vector2(0.78, -0.76), u) + Vector2(-0.70, -0.72) * 0.62 * sin(u * PI)) * r)
+			for k in 21:
+				var u := 1.0 - k / 20.0
+				leaf.append(c + (Vector2(-0.80, 0.70).lerp(Vector2(0.78, -0.76), u) + Vector2(0.70, 0.72) * 0.50 * sin(u * PI)) * r)
+			on.draw_colored_polygon(leaf, t.call("#7F8E2F"))
+			on.draw_line(c + Vector2(-0.95, 0.85) * r, c + Vector2(0.70, -0.68) * r, t.call("#4E5A1C"), r * 0.09, true)
+		"s2_11":                                                  # WELL DONE, on metal
+			on.draw_style_box(Ui.box(t.call("#B08A3C"), r * 0.14), Rect2(c + Vector2(-0.95, -0.50) * r, Vector2(1.90, 1.0) * r))
+			for q: float in [-0.80, 0.80]:
+				on.draw_circle(c + Vector2(q, 0) * r, r * 0.08, t.call("#5E4818"), true, -1.0, true)
+			for y: float in [-0.14, 0.16]:
+				on.draw_line(c + Vector2(-0.52, y) * r, c + Vector2(0.52 if y < 0.0 else 0.30, y) * r, t.call("#4A3810"), r * 0.13, true)
+		"s2_12":                                                  # the pencil, two centimetres long
+			on.draw_set_transform(c, -0.62)
+			on.draw_rect(Rect2(-r * 0.55, -r * 0.20, r * 0.85, r * 0.40), t.call("#D9A032"))
+			on.draw_rect(Rect2(-r * 0.55, -r * 0.06, r * 0.85, r * 0.12), t.call("#EFC45E"))
+			on.draw_colored_polygon(PackedVector2Array([Vector2(r * 0.30, -r * 0.20), Vector2(r * 0.86, 0), Vector2(r * 0.30, r * 0.20)]), t.call("#EBD0A0"))
+			on.draw_colored_polygon(PackedVector2Array([Vector2(r * 0.68, -r * 0.065), Vector2(r * 0.90, 0), Vector2(r * 0.68, r * 0.065)]), t.call("#2A2A2E"))
+			on.draw_rect(Rect2(-r * 0.86, -r * 0.20, r * 0.32, r * 0.40), t.call("#C9CDD3"))
+			on.draw_set_transform(Vector2())

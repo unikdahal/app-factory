@@ -6,7 +6,7 @@ HAIR = '/home/claude/src/mhsys/x/hair/'
 OUT = '/home/claude/app-factory/look/people/hair_c.png'
 # where each photograph lies in the one picture: x, y, width, height
 SPOT = dict(short02=(0, 0, .5, .5), short04=(.5, 0, .5, .5), locks=(0, .5, .5, .25), ponytail01=(.5, .5, .5, .5))
-STYLE = dict(you='short02', bablu='short02', boy='short02', student='short02', gopi='short02', sunny='short02', neel='short02', rafi='short04', small='short04', driver='short04', uncle='short04', father='short04', coach='short04', tailor='short04', grandpa='short04', girl='ponytail01', sister='ponytail01', mina='ponytail01', lady='ponytail01', mother='ponytail01', aunt='ponytail01')
+STYLE = dict(omi='short02', tej='short04', kanta='ponytail01', p1='short02', p2='short04', p3='short02', p4='short02', p5='short04', baker='short04', gray='short04', you='short02', bablu='short02', boy='short02', student='short02', gopi='short02', sunny='short02', neel='short02', rafi='short04', small='short04', driver='short04', uncle='short04', father='short04', coach='short04', tailor='short04', grandpa='short04', girl='ponytail01', sister='ponytail01', mina='ponytail01', lady='ponytail01', mother='ponytail01', aunt='ponytail01')
 
 
 def even(l, a, s):

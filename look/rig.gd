@@ -15,7 +15,7 @@ const FINGERS := ["thumb", "index", "middle", "ring", "pinky"]
 ## All people are made at their natural size, then drawn a little larger, so that legs and poses fit.
 const GROW := 1.03
 ## Hair that is not black, in linear light.
-const HAIR := {"bablu": Vector3(0.0213, 0.0161, 0.0136), "neel": Vector3(0.0255, 0.0179, 0.0136), "girl": Vector3(0.0238, 0.0170, 0.0139), "sister": Vector3(0.0221, 0.0161, 0.0136), "sunny": Vector3(0.0195, 0.0153, 0.0133), "grandpa": Vector3(0.4200, 0.4100, 0.4000), "tailor": Vector3(0.0700, 0.0660, 0.0620), "coach": Vector3(0.1500, 0.1450, 0.1400), "father": Vector3(0.0510, 0.0459, 0.0425), "mother": Vector3(0.0374, 0.0272, 0.0238), "uncle": Vector3(0.0281, 0.0255, 0.0241)}
+const HAIR := {"omi": Vector3(0.0230, 0.0165, 0.0136), "tej": Vector3(0.0120, 0.0095, 0.0085), "kanta": Vector3(0.1500, 0.1400, 0.1280), "p1": Vector3(0.0420, 0.0270, 0.0170), "p4": Vector3(0.0240, 0.0170, 0.0140), "baker": Vector3(0.0260, 0.0200, 0.0165), "gray": Vector3(0.1450, 0.1400, 0.1350), "bablu": Vector3(0.0213, 0.0161, 0.0136), "neel": Vector3(0.0255, 0.0179, 0.0136), "girl": Vector3(0.0238, 0.0170, 0.0139), "sister": Vector3(0.0221, 0.0161, 0.0136), "sunny": Vector3(0.0195, 0.0153, 0.0133), "grandpa": Vector3(0.4200, 0.4100, 0.4000), "tailor": Vector3(0.0700, 0.0660, 0.0620), "coach": Vector3(0.1500, 0.1450, 0.1400), "father": Vector3(0.0510, 0.0459, 0.0425), "mother": Vector3(0.0374, 0.0272, 0.0238), "uncle": Vector3(0.0281, 0.0255, 0.0241)}
 ## His own look: how light his skin is, and which colour his hair has. Only "you" may choose it.
 const TONES := [Vector3(1.22, 1.20, 1.18), Vector3(1.0, 1.0, 1.0), Vector3(0.80, 0.78, 0.77), Vector3(0.60, 0.57, 0.56), Vector3(0.42, 0.39, 0.38)]
 const HAIRS := [Vector3(0.0187, 0.0150, 0.0136), Vector3(0.0450, 0.0240, 0.0130), Vector3(0.0850, 0.0400, 0.0180), Vector3(0.0204, 0.0204, 0.0272)]
@@ -89,6 +89,36 @@ var _gap: Pose
 var _gap_t := 1.0
 
 
+## The clothes for cricket: "w" is the white shirt of the school. Whoever has no white clothes of his own plays in what he wears.
+var outfit := ""
+const TEAMS := {"school": Color(0.105, 0.135, 0.235), "river": Color(0.36, 0.07, 0.09), "hill": Color(0.07, 0.22, 0.13), "station": Color(0.55, 0.27, 0.06), "sun": Color(0.80, 0.74, 0.60)}
+
+
+## What he wears besides: helmet, pads, gloves, a cap in the colour of his team. Nothing of it touches the pose.
+func gear(helmet: bool, pads: bool, gloves: bool, cap := "") -> void:
+	for q: Array in [["helmet", helmet], ["pads", pads], ["gloves", gloves], ["cap", cap != "" and not helmet]]:
+		var piece: String = q[0]
+		if q[1] and not parts.has(piece):
+			var path := "res://look/people/%s_%s.res" % [who, piece]
+			if not ResourceLoader.exists(path):
+				continue
+			_part(piece, load(path), Looks.shader("kit"))
+		if parts.has(piece):
+			parts[piece].visible = q[1]
+			if piece == "cap" and q[1]:
+				var k: Color = TEAMS.get(cap, TEAMS.school).srgb_to_linear()
+				(parts[piece].material_override as ShaderMaterial).set_shader_parameter("team", Vector3(k.r, k.g, k.b))
+	# Hair would come through the shell; under a cap it still looks out at the sides.
+	parts["hair"].visible = not helmet
+	if _hair_whole == null:
+		_hair_whole = parts["hair"].mesh
+	var under := "res://look/people/%s_under.res" % who
+	parts["hair"].mesh = load(under) if cap != "" and not helmet and parts.has("cap") and ResourceLoader.exists(under) else _hair_whole
+
+
+var _hair_whole: Mesh
+
+
 ## near: the full body with a face that moves. Otherwise a light one for people in the distance.
 func setup(name_: String, with_shadow := true, near := true) -> Rig:
 	who = name_
@@ -133,12 +163,16 @@ func setup(name_: String, with_shadow := true, near := true) -> Rig:
 	if near and ResourceLoader.exists(path + "face.res"):
 		_part("face", load(path + "face.res"), material)
 	var cloth := Looks.shader("cloth")
-	cloth.set_shader_parameter("colours", tex.call("cloth_c"))
-	cloth.set_shader_parameter("bumps", tex.call("cloth_n"))
+	var worn := "res://look/people/%s_%s_" % [who, outfit]
+	if outfit == "" or not ResourceLoader.exists(worn + "cloth_c.png"):
+		outfit = ""
+		worn = path
+	cloth.set_shader_parameter("colours", load(worn + "cloth_c.png"))
+	cloth.set_shader_parameter("bumps", load(worn + "cloth_n.png"))
 	# Only the playable character wears the fitted street jersey.
-	if who == "you" and near:
+	if who == "you" and near and outfit == "":
 		cloth.set_shader_parameter("street_kit", true)
-	_part("cloth", load(far + "cloth.res"), cloth)
+	_part("cloth", load(worn + ("" if near else "far_") + "cloth.res"), cloth)
 	if near:
 		_folds = cloth
 		cloth.set_shader_parameter("joints", Vector4(rest[11].y, rest[2].y, rest[12].y, absf(rest[12].x)))

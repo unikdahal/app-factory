@@ -7,7 +7,7 @@ from scipy.sparse.csgraph import connected_components
 from paint import *
 HERE = os.path.dirname(os.path.abspath(__file__)); KEEP = HERE + '/keep_people/'; OUT = os.environ.get('PEOPLE_OUT', '/home/claude/app-factory/look/people') + '/'
 SIZE = 3 + 3 + 4 + 2 + 4 + 4 + 4
-LEATHER = {'mother', 'aunt', 'uncle', 'father', 'tailor', 'lady', 'driver', 'mina', 'grandpa'}
+LEATHER = {'kanta', 'gray', 'mother', 'aunt', 'uncle', 'father', 'tailor', 'lady', 'driver', 'mina', 'grandpa'}
 
 
 def cloth(name):

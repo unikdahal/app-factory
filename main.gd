@@ -143,6 +143,7 @@ func _ready() -> void:
 		walker.open()
 		over.driver = walker.drive
 	over.told = not _direct()
+	over.view.go("street")
 	if _direct():
 		over.opening = over.balls_ever == 0
 		over.start_over(_new_seed())
@@ -156,6 +157,11 @@ func _ready() -> void:
 	if Diag.wanted():
 		add_child(Diag.new())
 		return
+	if OS.has_feature("chapter2") and Career.opened() < 2 and not Career.seen("intro") and Store.lost == "":
+		# The test version of chapter 2 begins there, if one likes.
+		ask.open("Test version", "Go straight to chapter 2? The street is then won, with two stars for each part.", "Play from the street", "Go to chapter 2", func() -> void:
+			Career.jump_to_school()
+			get_tree().reload_current_scene())
 	if Store.lost != "":
 		_cannot_read()
 	elif Store.rescued != "":
@@ -291,7 +297,7 @@ func _begin(new_career: bool) -> void:
 		var owed: Dictionary = Store.fetch("owed", {})
 		if not Career.opening_done():
 			_first_ball()
-		elif not owed.is_empty() and int(owed.i) < Career.matches().size():
+		elif not owed.is_empty() and int(owed.get("chapter", 0)) == Career.chapter() and int(owed.i) < Career.matches().size():
 			# The game was closed between the match and what the people say to it.
 			_match = int(owed.i)
 			_last_won = bool(owed.won)
@@ -314,8 +320,8 @@ func _first_time() -> void:
 
 
 func _first_ball() -> void:
-	over.view.cast_match("rafi", "bablu", "")
 	stage.leave()
+	over.view.cast_match("rafi", "bablu", "")
 	Hours.set_to("gold")
 	Hours.opening_light()
 	hud.visible = true
@@ -382,11 +388,11 @@ func play_match(i: int, again := false) -> void:
 	Store.data.erase("live")
 	Store.data.erase("owed")
 	var start := func() -> void:
-		if i == 0 and was.is_empty() and not Store.fetch("lesson", false) and not Clock.fixed and walker == null and not _direct():
+		if i == 0 and Career.chapter() == 0 and was.is_empty() and not Store.fetch("lesson", false) and not Clock.fixed and walker == null and not _direct():
 			_lesson(play_match.bind(i, true))
 			return
-		over.view.cast_match(m.vs, "bablu", m.get("guest", ""), m.get("then", {}).get("who", ""), Career.field_of(m).size())
 		stage.leave()
+		over.view.cast_match(m.vs, m.get("runs", "bablu"), m.get("guest", ""), m.get("then", {}).get("who", ""), Career.field_of(m).size(), m)
 		home.close()
 		sounds.song("")
 		Hours.set_to(m.hour)
@@ -411,7 +417,12 @@ func play_match(i: int, again := false) -> void:
 		_show_hint()
 	if was.is_empty() and not again and not Career.seen(m.id):
 		# The last question of the street stands over its last part.
-		tell(m.id, start, {"small": Words.say("episode") % (i + 1), "big": m.name, "line": m.tease if i == Career.matches().size() - 1 else ""})
+		var card := {"small": Words.say("episode") % (i + 1), "big": m.name, "line": m.tease if i == Career.matches().size() - 1 and Career.chapter() == 0 else ""}
+		if i == 0 and not Career.seen(Career.first_scene()) and Career.chapter() > 0:
+			# A new chapter: first the bus, then the first morning.
+			tell(Career.first_scene(), func() -> void: tell(m.id, start, card), {"small": Words.say("chapter_n") % (Career.chapter() + 1), "big": Career.book().title, "line": Words.say("chapter_line_%d" % (Career.chapter() + 1))})
+			return
+		tell(m.id, start, card)
 	else:
 		start.call()
 
@@ -423,8 +434,8 @@ func _lesson(then: Callable) -> void:
 	stage.leave()
 	home.close()
 	sounds.song("")
-	Hours.set_to("day")
 	over.view.cast_match("bablu", "sunny", "")
+	Hours.set_to("day")
 	over.plan = {}
 	over.opening = false
 	over.start_lesson()
@@ -474,8 +485,8 @@ func practice() -> void:
 	_match = -1
 	if not _trying.is_empty():
 		over.drill = {"kind": "try", "balls": 3, "points": 0}
-	over.view.cast_match("bablu", "sunny", "")
 	stage.leave()
+	over.view.cast_match("bablu", "sunny", "")
 	home.close()
 	sounds.song("")
 	var hour: String = Store.fetch("practice_hour", "") if Career.all_stars() >= 18 else ""
@@ -492,6 +503,7 @@ func _keep_match() -> void:
 	if _match >= 0 and not over.plan.is_empty() and not over.opening:
 		var was := over.as_it_is()
 		was.i = _match
+		was.chapter = Career.chapter()
 		was.need = int(over.plan.need)
 		Store.put("live", was)
 
@@ -516,10 +528,11 @@ func _match_over() -> void:
 		g.append(m.id)
 		Store.put("gold", g)
 	Career.count_match(d, m)
+	Career.keep_innings(m, d)
 	_last_won = d.won
 	if not d.won:
 		Career.count_lost(m.id)
-	Store.put("owed", {"i": _match, "won": d.won})
+	Store.put("owed", {"i": _match, "won": d.won, "chapter": Career.chapter()})
 	Store.save()
 	await get_tree().create_timer(0.7).timeout
 	hud.visible = false
@@ -538,14 +551,24 @@ func _after_match() -> void:
 		Store.data.erase("owed")
 		_go_home(page)
 	var end := func() -> void:
-		tell("end", home_.bind("book"), {"small": Words.say("that_night"), "big": Career.book().book[-1].title})
+		var last_ := Career.ending()
+		var small: String = Words.say("that_night")
+		if last_.size() > 1:
+			tell(last_[0], func() -> void: tell(last_[1], home_.bind("book"), {"small": Words.say("two_weeks"), "big": Career.book().book[-1].title}), {"small": small, "big": Words.say("after_final")})
+		else:
+			tell(last_[0], func() -> void:
+				if Career.chapter() == 0 and Career.opened() > 1:
+					# The street is told. The bus of the school stands at the corner.
+					Store.data.erase("owed")
+					Career.turn_to(1)
+				home_.call(), {"small": small, "big": Career.book().book[-1].title})
 	if Career.book().scenes.has(scene) and not Career.seen(scene):
 		tell(scene, func() -> void:
 			if last:
 				end.call()
 			else:
 				home_.call())
-	elif last and not Career.seen("end"):
+	elif last and not Career.seen(Career.ending()[-1]):
 		end.call()
 	else:
 		home_.call()
@@ -556,12 +579,17 @@ func _friend_finishes() -> void:
 	var m: Dictionary = Career.matches()[_match]
 	# Bablu bats: three balls that everybody can watch.
 	stage.leave()
-	Hours.set_to(m.hour)
 	hud.visible = true
-	over.view.cast_match(m.vs, "you", m.get("guest", ""))          # you run with him
-	over.view.who_bats("bablu")
+	if Career.chapter() == 0:
+		over.view.cast_match(m.vs, "you", m.get("guest", ""))          # you run with him
+		over.view.who_bats("bablu")
+	else:
+		# At the school your partner makes the last runs, and you stand at the other end and watch.
+		over.view.cast_match(m.vs, m.runs, m.get("guest", ""), "", 9, m)
+		over.view.changes_ends()
+	Hours.set_to(m.hour)
 	over.plan = m.duplicate()
-	over.plan.merge({"need": 10, "balls": 3, "outs": 9, "beats": [], "lost": 4, "bablu": true, "goal": ["fours", 9]}, true)
+	over.plan.merge({"need": 10, "balls": 3, "outs": 9, "beats": [], "lost": 4, "bablu": true, "goal": ["fours", 9], "call": "", "feet": "", "short": 0.0, "tell": ""}, true)
 	over.plan.erase("mid")
 	var w := Walker.new()
 	w.steps = [["flick", "-20", "84", "0"], ["flick", "16", "84", "0"], ["flick", "-6", "150", "0"]]
@@ -590,10 +618,13 @@ func _bablu_makes(s: int, steps: Array) -> int:
 
 func _bablu_done() -> void:
 	over.driver = Callable()
-	over.view.who_bats("you")
+	if Career.chapter() > 0:
+		over.view.changes_ends(false)
+	else:
+		over.view.who_bats("you")
 	Career.set_stars(Career.matches()[_match].id, 1)
 	_last_won = true
-	Store.put("owed", {"i": _match, "won": true})
+	Store.put("owed", {"i": _match, "won": true, "chapter": Career.chapter()})
 	Store.save()
 	_after_match()
 
@@ -645,6 +676,8 @@ func _show_hint() -> void:
 		text = Words.say("trying") % _trying.name if not _trying.is_empty() else Words.say("drill_%s_line" % over.drill.kind) if over.results.is_empty() else ""
 	elif not over.plan.is_empty() and int(over.plan.get("lost", 0)) > 0 and over.results.size() < 2:
 		text = Words.say("easier_today") % Career.name_of(over.plan.vs)
+	elif not over.plan.is_empty() and Career.chapter() > 0 and _school_hint() != "":
+		text = Words.say(_school_hint())
 	elif not over.plan.is_empty() and over.view.bowler.who == "girl" and Career.trusts("girl") and over._ball.has("kind"):
 		var k := int(over._ball.kind)
 		text = Words.say("off_word" if k == BallRule.Kind.IN else "off_word_away" if k == BallRule.Kind.AWAY else "off_word_slow" if k == BallRule.Kind.SLOWER else "off_word_straight") % Career.name_of("girl")
@@ -665,6 +698,22 @@ func _show_hint() -> void:
 	elif n < 17:
 		text = Words.say("how_move")
 	hud.hint(text)
+
+
+## At the school each match brings one new thing. It is said once, in the first two balls.
+func _school_hint() -> String:
+	var p := over.plan
+	if over.results.size() >= 2:
+		return ""
+	if p.get("call", "") == "you":
+		return "how_call"
+	if p.get("feet", "") == "go":
+		return "how_feet_go"
+	if p.get("feet", "") == "hold" and p.id in ["s8", "s9", "s11"] and over.thumb.mode != Thumb.Mode.EASY:
+		return "how_feet_hold"
+	if p.id == "s3" or p.id == "s6" and Career.mark("told_shoe") <= 0:
+		return "how_shoe"
+	return "how_dew" if p.get("rule", "") == "dew" and p.id == "s2" else ""
 
 
 func _new_seed() -> int:

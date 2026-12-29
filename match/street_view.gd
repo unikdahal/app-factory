@@ -55,6 +55,7 @@ func build() -> void:
 	we.environment = env
 	add_child(we)
 
+	var before := get_child_count()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(190, 190)
 	_still(plane, Looks.shader("ground"))
@@ -66,9 +67,12 @@ func build() -> void:
 	life.build(walls)
 	var sway := _still(load("res://look/baked/street_sway_0.res"), walls)
 	sway.extra_cull_margin = 1.0
+	for i in range(before, get_child_count()):
+		_street.append(get_child(i))
 
 	batter = _person("you", true)
 	_you = batter
+	_you_street = batter
 	bat = MeshInstance3D.new()
 	bat.mesh = Things.bat()
 	bat.material_override = Things.material()
@@ -90,11 +94,14 @@ func build() -> void:
 	for i in 3:
 		var s := _still(Things.stump(), Things.material())
 		stumps.append(s)
+		_sticks.append(s)
 	for i in 3:                                              # and three at the other end, in a tin
 		var s := _still(Things.stump(), Things.material())
 		s.position = Vector3((i - 1) * 0.105, 0.0, -15.0)
+		_sticks.append(s)
 	for i in 2:
 		bails.append(_still(Things.stick(0.10, 0.007, Color("#8A6238"), Color("#6E4A28")), Things.material()))
+		_sticks.append(bails[i])
 	reset_stumps()
 
 	_felt = Looks.shader("felt")
@@ -125,6 +132,54 @@ func build() -> void:
 		p.visible = false
 		puffs.append(p)
 		_puff_age.append(1.0)
+
+
+# ---- the grounds. The street is one of them; the others are made when somebody goes there, and only one stands at a time.
+
+var _street: Array[Node] = []
+var _sticks: Array[MeshInstance3D] = []
+var place := "street"
+var green: GroundSet
+var room: RoomSet
+var kit := false                          # whites, helmet, pads and gloves
+
+
+func go(to: String) -> void:
+	if to == place:
+		return
+	place = to
+	var street := to == "street"
+	var inside: bool = to.begins_with("room:")
+	for n in _street:
+		(n as Node3D).visible = street
+	life.process_mode = Node.PROCESS_MODE_INHERIT if street else Node.PROCESS_MODE_DISABLED
+	for w in watchers:
+		w.visible = street
+	show_roof_line(false)
+	fill_roofs(false)
+	if green != null:
+		green.queue_free()
+		remove_child(green)
+		green = null
+	if room != null:
+		room.queue_free()
+		remove_child(room)
+		room = null
+	Hours.floor_tint = Vector3.ONE
+	Looks.stand_on(to if not inside else "room")
+	for s: MeshInstance3D in _sticks:
+		s.visible = not inside
+	if inside:
+		room = RoomSet.new()
+		add_child(room)
+		room.build(to.trim_prefix("room:"))
+	elif not street:
+		green = GroundSet.new()
+		add_child(green)
+		green.build(to)
+		Hours.floor_tint = green.data.back
+	Hours.set_to(Hours.now)
+	_felt.set_shader_parameter("leather", 0.0 if street or match_.get("kit", "") == "" else 1.0)
 
 
 ## Everything is drawn once, unseen, so that the first six does not stutter.
@@ -195,10 +250,13 @@ func _still(mesh: Mesh, mat: Material) -> MeshInstance3D:
 
 
 ## The same person is made once and used again: "rafi" may bowl today and stand in the field tomorrow.
-func _from_pool(who: String, near: bool) -> Rig:
-	var key := who + ("+" if near else "")
+## `no`: another boy with the same build. From far away nobody asks.
+func _from_pool(who: String, near: bool, outfit := "", no := 0) -> Rig:
+	var key := who + ("+" if near else "") + ("/" + outfit if outfit != "" else "") + ("#%d" % no if no > 0 else "")
 	if not _pool.has(key):
-		_pool[key] = _person(who, near)
+		_pool[key] = _person(who, near, outfit)
+		if no > 0:
+			_pool[key].material.set_shader_parameter("tone", Vector3.ONE * [1.0, 0.80, 1.14][no % 3])
 	return _pool[key]
 
 
@@ -212,13 +270,140 @@ func _elsewhere(who: String) -> bool:
 
 const KEEPER_AT := Vector3(0.12, 0, 5.9)
 
+## Who plays for whom at the school. Whoever bowls, bats or runs is left out, and the next one comes in.
+const SIDES := {
+	"school": ["p1", "neel", "p5", "p2", "p3", "omi", "p4", "p1", "p5", "p2", "p3", "p4"],
+	"river": ["p5", "p1", "p4", "p2", "p3", "p5", "p1", "p4", "p2", "p3", "p5"],
+	"hill": ["p4", "p5", "p1", "p3", "p2", "p4", "p5", "p1", "p3", "p2", "p4"],
+	"station": ["p2", "p1", "p5", "p3", "p4", "p2", "p1", "p5", "p3", "p4", "p2"],
+	"yard": ["driver", "p5", "tailor", "p2", "gopi", "p4", "p1"],
+	"garden": ["omi", "p3", "p1"],
+}
+const LOOK_ON := ["student", "lady", "mina", "gopi", "aunt"]
+## Where one's own people stand on a green ground: at the rope, to the left of the white screen.
+const ROPE_AT := {"father": Vector3(-9.6, 0, -40.6), "mother": Vector3(-10.9, 0, -40.0), "sister": Vector3(-8.5, 0, -40.2), "uncle": Vector3(-12.4, 0, -39.6), "coach": Vector3(8.6, 0, -40.8), "kanta": Vector3(10.0, 0, -40.4),
+	"gray": Vector3(12.6, 0, -39.8), "bablu": Vector3(-13.6, 0, -38.8), "rafi": Vector3(-14.8, 0, -38.2), "girl": Vector3(-15.8, 0, -37.7), "small": Vector3(-7.4, 0, -40.4)}
+var match_ := {}                          # the match that is cast
+var machine: Node3D                       # it bowls in Neel's garden. The boy behind it is never seen
+var _you_street: Rig
+
+
+## Seat fifteen: Bablu or Rafi, whoever got on the bus.
+static func real(who: String) -> String:
+	return who if who != "seat15" else "bablu" if Career.holds("took_bablu") else "rafi"
+
+
+## Everybody for one match of chapter 2, on its own ground.
+func _cast_green(m: Dictionary) -> void:
+	var white: bool = m.world in ["school", "hill", "river", "garden"] and m.get("kit", "") != ""
+	var w := "w" if white else ""
+	var full: bool = m.get("kit", "") == "wk"
+	var side: String = m.get("team", "")
+	var runs := real(m.runs)
+	var vs: String = m.vs
+	_you.visible = false
+	_you = _from_pool("you", true, "w") if white else _you_street
+	who_bats("you")
+	_you.visible = true
+	_you.gear(full, full, full)
+	bowler = _bowls(vs)
+	partner = _from_pool(runs, true, w)
+	partner.gear(full, full, full)
+	if partner_bat.get_parent() != null:
+		partner_bat.get_parent().remove_child(partner_bat)
+	partner.add_child(partner_bat)
+	var second: String = m.get("then", {}).get("who", "")
+	var near := {}
+	near[vs] = 1
+	near[runs] = 1
+	near["you"] = 1
+	fielders.clear()
+	var need := Career.field_of(m).size()
+	var list: Array = SIDES.get(side if side != "" else m.world, SIDES.school)
+	var used := {}
+	if second != "":
+		# He stands in the field until it is his turn.
+		fielders.append(_far(second, 0, side, w))
+		used[second] = 1
+	for who: String in list + list:
+		if fielders.size() >= need:
+			break
+		if near.has(who):
+			continue
+		fielders.append(_far(who, int(used.get(who, 0)), side, w))
+		used[who] = int(used.get(who, 0)) + 1
+	umpire = null
+	if m.world in ["school", "hill", "river"] and Cast.here("driver"):
+		umpire = _from_pool("driver", false)       # the driver of the bus. He has a white coat for it, and it is too long
+		umpire.position = UMPIRE_AT
+	guests.clear()
+	var here: Array = []
+	match str(m.get("guest", "")):
+		"all": here = ["father", "mother", "sister", "uncle", "coach", "kanta", "gray", "bablu", "rafi", "small", "girl"]
+		"": here = ["coach"] if m.world in ["school", "hill", "river"] else []
+		_: here = [m.guest, "coach"]
+	for who: String in here:
+		if who != runs and Cast.here(who):
+			var g := _from_pool(who, false)
+			g.position = ROPE_AT.get(who, Vector3(-9, 0, -40)) * (float(green.data.rope) / 42.0)
+			guests.append(g)
+	var kq := "p3" if vs != "p3" else "p1"
+	keeper = _from_pool(kq, true, "", 1)
+	keeper.gear(false, true, true, side)
+	keeper.position = KEEPER_AT
+	keeper.rotation.y = PI
+	if second != "":
+		_bowls(second).visible = false
+	green.fill(LOOK_ON, int(green.data.crowd) * (2 if m.get("guest", "") == "all" else 1))
+	green.wet(1.0 if m.get("rule", "") == "dew" else 0.0)
+	if m.world == "garden":
+		Hours.lamp(Vector3(5.2, 6.4, -4.5), Vector3(74, 52, 27))         # the big lamp on the terrace
+
+
+func _far(who: String, no: int, side: String, w: String) -> Rig:
+	var r := _from_pool(who, false, w, no)
+	r.gear(false, false, false, side)
+	return r
+
+
+func _bowls(who: String) -> Rig:
+	var side: String = match_.get("team", "")
+	var r := _from_pool(who if who != "machine" else "boy", true, "w" if match_.get("kit", "") != "" and match_.get("world", "street") != "street" else "")
+	r.gear(false, false, false, side if who in ["tej", "p2", "p4", "p5", "p1"] and side != "school" and side != "" else "")
+	return r
+
+
 const GUEST_AT := {"coach": Vector3(-10.4, 0, -32.4), "father": Vector3(7.4, 0, -33.0), "mother": Vector3(8.3, 0, -33.3), "sister": Vector3(6.6, 0, -32.6), "uncle": Vector3(-8.7, 0, -33.6)}
 
 
 ## Who bowls, who runs with you, and who has come to watch.
-func cast_match(vs: String, runs: String, guest: String, second := "", count := 5) -> void:
+func cast_match(vs: String, runs: String, guest: String, second := "", count := 5, m := {}) -> void:
+	match_ = m
+	if _ends:
+		changes_ends(false)
+	go(m.get("world", "street"))
 	for r: Rig in _pool.values():
 		r.visible = false
+	if machine != null:
+		machine.visible = false
+	if place != "street":
+		_cast_green(m)
+		for r: Rig in fielders + guests + [bowler, partner] + ([umpire] if umpire != null else []):
+			r.visible = true
+			r.plants = true
+		if vs == "machine":
+			bowler.visible = false
+			_show_machine(true)
+		for q: Rig in watchers:
+			q.visible = false
+		return
+	if _you != _you_street:
+		_you.visible = false
+		_you = _you_street
+		who_bats("you")
+	_you.visible = true
+	_you.gear(false, false, false)
+	runs = real(runs)
 	bowler = _from_pool(vs, true)
 	partner = _from_pool(runs, true)
 	if partner_bat.get_parent() != null:
@@ -250,6 +435,8 @@ func cast_match(vs: String, runs: String, guest: String, second := "", count := 
 		_from_pool(second, true).visible = false
 		_from_pool(vs, false).visible = false
 	# The one who stands far behind the eye whenever it looks back at the stumps.
+	for r: Rig in _pool.values():
+		r.gear(false, false, false)
 	var last := (fielders[0].who if fielders[0].who != second else fielders[1].who) + "#"
 	if not _pool.has(last):
 		_pool[last] = _person(last.trim_suffix("#"), true)
@@ -365,12 +552,22 @@ func cast_mine(bats: Array[String]) -> void:
 		w.visible = not _elsewhere(w.who)
 
 
+var ball_second := false
 var _felt: ShaderMaterial
+
+
+## The place where a short ball lands is marked in another colour, when that is what this match is about.
+func mark_short(yes: bool) -> void:
+	_mark_mat.set_shader_parameter("tint", Vector3(1.0, 0.34, 0.10) if yes else Vector3(1.0, 0.985, 0.93))
 var _you: Rig
 
 
 ## 0 is the street's old tennis ball, 1 the same with white tape around it: the second bowler brings his own.
 func ball_is(which: int) -> void:
+	ball_second = which == 1
+	if place != "street":
+		_felt.set_shader_parameter("tape", 0.0)
+		return
 	_felt.set_shader_parameter("tape", 1.0 if which == 1 else 0.0)
 
 
@@ -436,12 +633,34 @@ func who_bats(who: String) -> void:
 	Rig.cut()
 
 
+## The two at the sticks change places: your partner has the ball now, and you stand at the other end.
+var _ends := false
+
+
+func changes_ends(on := true) -> void:
+	if on == _ends:
+		return
+	_ends = on
+	var a := batter
+	batter = partner
+	partner = a
+	partner.remove_child(bat)
+	batter.remove_child(partner_bat)
+	batter.add_child(bat)
+	partner.add_child(partner_bat)
+	batter.plants = false
+	batter.soft = Rig.SOFT
+	partner.plants = true
+	set_hand(hand)
+	Rig.cut()
+
+
 ## Another one bowls now. Whoever bowled goes to the place in the field where the new one stood.
 func change_bowler(who: String) -> void:
-	if bowler.who == who:
+	if bowler.who == who or who == "machine":
 		return
 	var old := bowler
-	bowler = _from_pool(who, true)
+	bowler = _from_pool(who, true) if place == "street" else _bowls(who)
 	bowler.visible = true
 	bowler.plants = true
 	old.visible = false
@@ -449,17 +668,29 @@ func change_bowler(who: String) -> void:
 		if fielders[i].who == who:
 			var there := fielders[i]
 			there.visible = false
-			var r := _from_pool(old.who, false)
+			var r := _from_pool(old.who, false) if place == "street" else _far(old.who, 0, match_.get("team", ""), "w" if match_.get("kit", "") != "" else "")
 			r.transform = there.transform
 			r.visible = true
 			r.plants = true
 			fielders[i] = r
-	for w in watchers:
-		w.visible = not _elsewhere(w.who)
+	if place == "street":
+		for w in watchers:
+			w.visible = not _elsewhere(w.who)
 
 
-func _person(who: String, near := false) -> Rig:
-	var r := Cast.make(who, true, near)
+## Neel's machine: a barrel on three legs with two rubber wheels that spit the ball out, and a lamp that turns green.
+func _show_machine(on: bool) -> void:
+	if on and machine == null:
+		machine = Node3D.new()
+		add_child(machine)
+		machine.add_child(Props.big("machine"))
+	if machine != null:
+		machine.visible = on
+		machine.position = Vector3(0.24 * hand, 0, -14.75)
+
+
+func _person(who: String, near := false, outfit := "") -> Rig:
+	var r := Cast.make(who, true, near, outfit)
 	add_child(r)
 	return r
 
@@ -1109,12 +1340,18 @@ func place_ball(at: Vector3, seen := true, held := Basis.IDENTITY) -> void:
 		if spin != 0.0:
 			_ball_turn = (Basis(Vector3(0, 0.35, 1).normalized(), spin * way.length() * 9.0) * _ball_turn).orthonormalized()
 	_ball_was = at
-	ball.basis = _ball_turn
+	# Far away a real ball would be two points of light. It is drawn so large that the eye never loses it.
+	var big := 1.0
+	var eye := get_viewport().get_camera_3d()
+	if eye != null and held == Basis.IDENTITY:
+		big = clampf(0.0046 * at.distance_to(eye.global_position) * 2.0 * tan(deg_to_rad(eye.fov * 0.5)) / BallRule.BALL_R, 1.0, 3.6)
+	ball.basis = _ball_turn.scaled(Vector3.ONE * big)
 	if squash > 0.0:
 		# For two pictures the bat presses it flat.
 		ball.basis = Basis().scaled(Vector3(1.0 + 0.16 * squash, 1.0 + 0.16 * squash, 1.0 - 0.24 * squash)) * ball.basis
 	# Its shadow is the ball pressed flat along the sun, like everyone's.
 	ball_shadow.position = at
+	ball_shadow.scale = Vector3.ONE * big
 
 
 func show_mark(at: Vector3, grow: float, fade: float, size := 0.62) -> void:

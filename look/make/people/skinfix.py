@@ -21,7 +21,7 @@ def lids(w,a,man):
     L=part(man,'lashes')['P']; K=part(man,'skin'); P,U,T=K['P'],K['U'],K['tri']; H=a.shape[0]
     mid=L.mean(0); near=np.linalg.norm(P[T].mean(1)-[0,mid[1],mid[2]],axis=1)<.085; T=T[near]
     g=[(i/8,j/8,1-i/8-j/8) for i in range(9) for j in range(9-i)]; W=np.array(g); X=np.einsum('gk,tkd->tgd',W,P[T]).reshape(-1,3); Y=np.einsum('gk,tkd->tgd',W,U[T]).reshape(-1,2); tree=cKDTree(X)
-    line=np.zeros((H*2,H*2),np.uint8); women=w in('girl','sister','mother','lady','aunt','mina')
+    line=np.zeros((H*2,H*2),np.uint8); women=w in('kanta','girl','sister','mother','lady','aunt','mina')
     for s in(-1,1):
         q=L[(np.sign(L[:,0])==s)]; cx=(q[:,0].min()+q[:,0].max())/2; up=q[q[:,1]>np.median(q[:,1])-.0005]; d,i=tree.query(up); up=up[d<.0016]
         if len(up)<5: continue
@@ -121,4 +121,4 @@ def beard(png):
 import os; G=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','people')+'/'
 for w in sys.argv[1:]:
     fix(w,G+w+'_skin_c.png',f'out/{w}.man')
-    if w in ('father','uncle','driver','tailor'): beard(G+w+'_skin_c.png')
+    if w in ('father','baker','gray','uncle','driver','tailor'): beard(G+w+'_skin_c.png')

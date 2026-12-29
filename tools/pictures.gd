@@ -23,8 +23,314 @@ func _initialize() -> void:
 	Store.folder = "user://pictures_%s_" % a.kind
 	Store.put("story", Career.STORY)
 	Store.put("seen", [] if a.kind in ["intro", "tour"] else ["intro", "intro_won"])
+	Store.put("chapter", 0)
+	if a.has("school"):
+		# Chapter 2: school=5 means five of its matches are won.
+		var stars := {}
+		for m: Dictionary in Career.book_of(0).matches:
+			stars[m.id] = 2
+		for i in int(a.school):
+			stars[Career.book_of(1).matches[i].id] = 2
+		Store.put("stars", stars)
+		var had := ["s_open"]
+		for i in int(a.school):
+			var id_: String = Career.book_of(1).matches[i].id
+			had.append_array([id_, id_ + "_won", id_ + "_lost", id_ + "_mid"])
+		Store.put("seen", Career.book_of(0).scenes.keys() + had)
+		Store.put("marks", {"took_bablu": 1} if a.get("mate", "bablu") == "bablu" else {})
+		Store.put("chapter", 1)
+	Store._number = int(Time.get_unix_time_from_system())          # newer than what an earlier round has left there
 	Store.save()
 	run.call_deferred()
+
+
+## The whole-page pictures of chapter 2: what one sees and cannot hold in the hand. line=zero,run1,... They go to look/story.
+func stills(o: OverPlay) -> void:
+	main.hud.visible = false
+	o.paused = true
+	o.set_process(false)
+	var v := o.view
+	Clock.fixed = true
+	for name_: String in String(a.line).split(","):
+		var id_: String = {"zero": "s3", "run1": "s4", "run2": "s10", "sticks": "s4", "sticks2": "s10", "flat": "s12", "kite": "s3", "sky": "s6"}.get(name_, "s3")
+		var m: Dictionary = Career.book_of(1).matches.filter(func(x: Dictionary) -> bool: return x.id == id_)[0]
+		main.stage.leave()
+		o.paused = true
+		if name_ != "roofwave":
+			v.cast_match(m.vs, m.runs, "", "", 9, m)
+		else:
+			v.go("street")
+		Hours.set_to({"zero": "day", "run1": "day", "run2": "dusk", "sticks": "day", "sticks2": "dusk", "flat": "morning", "kite": "day", "sky": "day", "roofwave": "morning"}[name_])
+		Hours.film(true, 1.6)
+		main.home.visible = false
+		main.title.visible = false
+		v.ball.visible = false
+		v.ball_shadow.visible = false
+		v.show_mark(Vector3(), 0, 0)
+		v.reset_stumps()
+		Rig.cut()
+		var hide := [v.batter, v.partner, v.bowler, v.umpire, v.keeper]
+		for r: Variant in hide + v.fielders:
+			if r != null:
+				(r as Rig).visible = false
+		var more: Array[Node3D] = []
+		match name_:
+			"zero":
+				# He still stands there with his bat up. Behind him it has already happened.
+				v.batter.visible = true
+				v.batter.position = Vector3()
+				v.pose_batter(Moves.ready(0.2), false)
+				v.break_stumps(0.13, -0.4)
+				v.ball.visible = true
+				v.ball_shadow.visible = true
+				v.place_ball(Vector3(0.30, 0.52, 2.0))
+				v.draw_streak(PackedVector3Array([Vector3(0.02, 0.30, -1.6), Vector3(0.06, 0.38, 0.0), Vector3(0.12, 0.44, 1.0), Vector3(0.30, 0.52, 2.0)]), Vector3(0.6, 0.5, 4.4), 0.030, Color(1.0, 0.85, 0.75, 0.75))
+				o.cam.position = Vector3(0.95, 0.42, 3.55)
+				o.cam.fov = 44.0
+				o.cam.look_at(Vector3(-0.20, 0.88, 0.0))
+			"run1", "run2":
+				# From behind you: the whole way to the other end, and him.
+				v.batter.visible = true
+				v.partner.visible = true
+				v.batter.position = Vector3(0.75, 0, -2.6)
+				StreetView.turn_to(v.batter, Vector3(0, 0, -1))
+				v.pose_runner(v.batter, v.bat, Moves.run_with_bat(0.18, 5.6), true)
+				var goes := name_ == "run2"
+				v.partner.position = Vector3(-1.0, 0, -PITCH_ + (5.2 if goes else 0.35))
+				StreetView.turn_to(v.partner, Vector3(0, 0, 1))
+				v.pose_runner(v.partner, v.partner_bat, Moves.run_with_bat(0.62, 5.6) if goes else Moves.run_with_bat(0.0, 0.0), goes)
+				v.partner.face(4 if goes else 3)
+				for i in 3:
+					v.fielders[i].visible = true
+					v.fielders[i].position = [Vector3(-10, 0, -20), Vector3(11, 0, -24), Vector3(3.4, 0, -19)][i]
+					StreetView.turn_to(v.fielders[i], Vector3(-4, 0, -8) - v.fielders[i].position)
+					v.fielders[i].apply_now(Moves.run(0.2 + 0.3 * i, 5.0) if i < 2 else Moves.ready_to_field(0.0))
+				o.cam.position = Vector3(2.15, 1.72, 1.35)
+				o.cam.fov = 40.0
+				o.cam.look_at(Vector3(-0.15, 0.95, -8.0))
+			"sticks", "sticks2":
+				# The far line from near. A bat, and how far it is away from where it should be.
+				var late := name_ == "sticks"
+				v.break_stumps(0.42, 0.3)
+				v.partner.visible = true
+				v.partner.position = Vector3(0.62, 0, (-1.35 if late else -0.05) - 0.75)
+				StreetView.turn_to(v.partner, Vector3(-0.05, 0, 1))
+				var p := Moves.run_with_bat(0.30, 5.0, 1.0)
+				Moves.reach_in(p, 1.0, 0.6)
+				v.pose_runner(v.partner, v.partner_bat, p, true, 1.0)
+				v.partner.face(3 if late else 4)
+				o.cam.position = Vector3(-0.75, 0.40, 4.5)
+				o.cam.fov = 36.0
+				o.cam.look_at(Vector3(0.34, 0.62, -1.0))
+			"flat":
+				# Two flat places in the wet grass, as large as your shoes.
+				for s: float in [-1.0, 1.0]:
+					var q := MeshInstance3D.new()
+					q.mesh = _sole()
+					var w := StandardMaterial3D.new()
+					w.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+					w.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					w.vertex_color_use_as_albedo = true
+					w.cull_mode = BaseMaterial3D.CULL_DISABLED
+					q.material_override = w
+					v.add_child(q)
+					q.position = Vector3(7.0 + 0.13 * s, 0.052, -4.0 + 0.03 * s)
+					q.rotation.y = -0.16 * s
+					more.append(q)
+				o.cam.position = Vector3(7.1, 1.55, -3.05)
+				o.cam.fov = 34.0
+				o.cam.look_at(Vector3(7.0, 0.0, -4.05))
+			"kite":
+				var k := MeshInstance3D.new()
+				k.mesh = _kite()
+				var w2 := StandardMaterial3D.new()
+				w2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				w2.vertex_color_use_as_albedo = true
+				w2.cull_mode = BaseMaterial3D.CULL_DISABLED
+				k.material_override = w2
+				v.add_child(k)
+				o.cam.position = Vector3(2.0, 1.45, -6.0)
+				o.cam.fov = 52.0
+				o.cam.look_at(Vector3(2.0 + 30.0, 21.0, -6.0 - 34.0))
+				k.position = Vector3(30.0, 29.0, -36.0)
+				k.look_at_from_position(k.position, o.cam.position)
+				k.rotate_object_local(Vector3(0, 0, 1), 0.35)
+				more.append(k)
+			"sky":
+				# On his back. Somebody with a cap bends over him.
+				o.cam.position = Vector3(3.0, 0.16, -5.0)
+				o.cam.fov = 62.0
+				o.cam.look_at(Vector3(3.0 + 0.15, 1.72, -5.0 - 1.0))
+				var tej := Cast.make("tej", false, true)
+				v.add_child(tej)
+				tej.gear(false, false, false, "river")
+				tej.position = Vector3(3.24, 0, -6.02)
+				StreetView.turn_to(tej, o.cam.position - tej.position)
+				var tp := Moves.stand(0.0)
+				tp.chest_turn.x += 0.55
+				tp.hips += Vector3(0, -0.10, -0.12)
+				tp.look = tej.to_local(o.cam.position)
+				tp.hand_r = Vector3(-0.17, 0.62, 0.28)
+				tp.hand_l = Vector3(0.17, 0.62, 0.28)
+				tej.apply_now(tp)
+				tej.face(3)
+				more.append(tej)
+			"roofwave":
+				# Your own roof from the corner of the street: a blue sheet, and above it one small hand.
+				var at := Vector3(-8.6, 6.3, -37.5)
+				var turn := Basis(Vector3.UP, 0.18)
+				var cloth := MeshInstance3D.new()
+				cloth.mesh = _hung_sheet()
+				cloth.material_override = Props.material("sheet_blue")
+				v.add_child(cloth)
+				cloth.transform = Transform3D(turn, at + turn * Vector3(0.75, 1.17, 2.2))
+				more.append(cloth)
+				for i in 2:
+					var c2 := cloth.duplicate() as MeshInstance3D
+					v.add_child(c2)
+					c2.transform = Transform3D(turn, at + turn * Vector3(-1.25 + 4.0 * i, 1.20, 1.9))
+					more.append(c2)
+				var girl := Cast.make("sister", false, true)
+				v.add_child(girl)
+				girl.position = at + turn * Vector3(0.75, 0.0, 1.75)
+				girl.rotation.y = 0.18
+				var gp := Moves.stand(0.0)
+				gp.hand_r = Vector3(-0.24, 1.95, 0.06)
+				gp.point_r = Vector3(0.05, 1.0, 0.05).normalized()
+				gp.grip_r = Vector3(0, 0, 1)
+				gp.elbow_r = Vector3(-0.9, 0.1, 0.1)
+				gp.fist = 0.0
+				girl.apply_now(gp)
+				girl.face(4)
+				more.append(girl)
+				o.cam.position = Vector3(-6.2, 5.4, -22.0)
+				o.cam.fov = 15.0
+				o.cam.look_at(at + turn * Vector3(0.75, 0.75, 2.0))
+				for w5 in v.watchers + v.guests:
+					w5.visible = false
+		await _wait(8)
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://out/still_%s.png" % name_)
+		for n in more:
+			n.queue_free()
+		await _wait(2)
+
+
+const PITCH_ := 15.0
+
+
+## The sole of a shoe, pressed into grass: darker at its edge, pale where the weight was.
+func _sole() -> ArrayMesh:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var at := func(u: float, k: float) -> Vector3:
+		var y := cos(u)
+		var wide := (0.050 + 0.010 * y - 0.012 * exp(-pow((y + 0.15) * 3.2, 2.0))) * k
+		return Vector3(sin(u) * wide, 0.0, -y * 0.142 * k)
+	for i in 40:
+		var a0 := TAU * i / 40.0
+		var a1 := TAU * (i + 1) / 40.0
+		for ring: Array in [[0.0, 0.70, Color(0.42, 0.44, 0.16, 0.62), Color(0.36, 0.39, 0.13, 0.62)], [0.70, 1.0, Color(0.36, 0.39, 0.13, 0.62), Color(0.05, 0.09, 0.02, 0.75)], [1.0, 1.18, Color(0.05, 0.09, 0.02, 0.75), Color(0.05, 0.09, 0.02, 0.0)]]:
+			var q := [at.call(a0, ring[0]), at.call(a1, ring[0]), at.call(a1, ring[1]), at.call(a0, ring[1])]
+			for t: Array in [[0, 1, 2], [0, 2, 3]]:
+				for e: int in t:
+					v.append(q[e])
+					n.append(Vector3.UP)
+					c.append(ring[2] if e < 2 else ring[3])
+	return Things._mesh(v, n, c)
+
+
+## A blue sheet on a line, with soft folds.
+func _hung_sheet() -> ArrayMesh:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var at := func(u: float, k: float) -> Vector3:
+		return Vector3(-0.82 + 1.64 * u, 0.035 * cos(u * 12.0) * (1.0 - k) - 1.6 * k, 0.050 * sin(u * 21.0 + 1.4 * sin(k * 2.0)) * (0.25 + k) + 0.10 * k * k)
+	for i in 64:
+		for j in 26:
+			for t: Array in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
+				var u := (i + int(t[0])) / 64.0
+				var k := (j + int(t[1])) / 26.0
+				var p: Vector3 = at.call(u, k)
+				v.append(p)
+				n.append(((at.call(u, k + 0.01) as Vector3) - p).cross((at.call(u + 0.01, k) as Vector3) - p).normalized())
+				c.append(Color("#5E93CF"))
+	return Things._mesh(v, n, c)
+
+
+func _kite() -> ArrayMesh:
+	var m := Props.Clay.new()
+	var z := Vector3(0, 0, 1)
+	var red := Color("#D23A2C")
+	var gold := Color("#E9A62E")
+	for t: Array in [[Vector3(0, 0.75, 0), Vector3(0.55, 0.12, 0), Vector3(0, 0.12, 0), red], [Vector3(0, 0.75, 0), Vector3(0, 0.12, 0), Vector3(-0.55, 0.12, 0), gold], [Vector3(0, 0.12, 0), Vector3(0.55, 0.12, 0), Vector3(0, -0.85, 0), gold], [Vector3(-0.55, 0.12, 0), Vector3(0, 0.12, 0), Vector3(0, -0.85, 0), red]]:
+		m.tri(t[0], t[1], t[2], z, z, z, t[3])
+	var was := Vector3(0, -0.85, 0)
+	for i in 14:
+		var to := was + Vector3(0.10 * sin(i * 1.1), -0.17, 0)
+		m.rod(was, to, 0.012, 0.012, Color("#3A3A46"), 5, false)
+		if i % 3 == 2:
+			m.egg(to, Vector3(0.10, 0.035, 0.02), red if i % 2 else gold, Basis(z, 0.4), Color(0, 0, 0, 0), 8)
+		was = to
+	return m.done()
+
+
+## A match of chapter 2 as it is played: school=1 id=s2 times=-1.5,0.3,1.2 err=0 angle=30 size=100 seed=5. Times count from the hit.
+func match_(o: OverPlay) -> void:
+	var i := 0
+	for q in Career.matches().size():
+		if Career.matches()[q].id == a.id:
+			i = q
+	Career.saw(Career.matches()[i].id)
+	main.play_match(i, true)
+	await _wait(6)
+	Clock.fixed = true
+	Clock.step = 1.0 / 60.0
+	Clock.now = 1000.0
+	o.start_over(int(a.get("seed", "5")))
+	o._intro = -1.0
+	main.hud.intro = ""
+	if a.has("ball"):
+		var k: PackedStringArray = String(a.ball).split("/")              # kind/length/line
+		o._ball = BallRule.make(o._ground, int(k[0]), int(k[1]), float(k[2]), false, int(a.get("seed", "5")))
+	var times := String(a.times).split_floats(",")
+	var at := 0
+	var hit := false
+	RenderingServer.render_loop_enabled = a.has("draw")          # only what is saved is drawn
+	for f in 3000:
+		Clock.now += 1000.0 / 60.0
+		await process_frame
+		if o.state == OverPlay.State.FLIGHT and not hit and a.get("leave", "0") == "0":
+			var ideal: float = o._release + o._held + o._ball["flight"] * 1000.0 - BallRule.LEAD_MS + float(a.err)
+			if a.get("held", "0") == "1" and not o.thumb.down:
+				o.touch(0, Clock.ms(), Vector2(300, 900))
+			if Clock.ms() >= ideal:
+				hit = true
+				if not o.thumb.down:
+					o.touch(0, ideal - 40.0, Vector2(300, 900))
+				var way := deg_to_rad(float(a.angle))
+				var dir := Vector2(sin(way), -cos(way)) * o.thumb.dp
+				for q in 8:
+					o.touch(2, ideal + q * 7.0, Vector2(300, 900) + dir * lerpf(10.0, float(a.size), q / 7.0))
+				o.touch(1, ideal + 60.0, Vector2(300, 900) + dir * float(a.size))
+		if a.has("yes") and hit and o._offered > 0.2 and not o._called:
+			o.call_run()
+		var t := o._t(Clock.ms()) - (o._contact if o._decided else float(o._ball["flight"]))
+		if o.state in [OverPlay.State.WAIT]:
+			t = -99.0 + f / 60.0
+		if at < times.size() and t >= times[at]:
+			RenderingServer.render_loop_enabled = true
+			await process_frame
+			await process_frame
+			await grab("%d" % at)
+			if a.has("say"):
+				print("SAY t %.2f state %d cam %s look %s fov %.1f batter %s seen %s intro %.2f" % [t, o.state, o.cam.position, -o.cam.basis.z, o.cam.fov, o.view.batter.global_position, o.view.batter.is_visible_in_tree(), o._intro])
+			RenderingServer.render_loop_enabled = a.has("draw")
+			at += 1
+		if at >= times.size():
+			break
 
 
 func grab(name: String) -> void:
@@ -39,6 +345,15 @@ func run() -> void:
 	root.add_child(main)
 	await process_frame
 	var o: OverPlay = main.over
+	if a.has("ground"):
+		# Any picture can be taken on another ground, at another hour: ground=school hour=gold
+		o.view.go(a.ground)
+		Hours.set_to(a.get("hour", "day"))
+		if o.view.green != null:
+			o.view.green.fill(["student", "lady", "gopi", "mina", "driver"], o.view.green.data.crowd)
+	if a.get("gear", "") == "1":
+		for r: Rig in [o.view.batter, o.view.partner]:
+			r.gear(true, true, true)
 	match a.what:
 		"idle", "first":
 			for i in 12:
@@ -63,6 +378,10 @@ func run() -> void:
 			await grab("0")
 		"ball":
 			await strip(o)
+		"match":
+			await match_(o)
+		"stills":
+			await stills(o)
 		"life":
 			await life(o)
 		"scene":
@@ -142,6 +461,8 @@ func run() -> void:
 					await grab("%04d_%d" % [Engine.get_process_frames(), int(q * 100)])
 		"faces":
 			await faces(o)
+		"row":
+			await row(o)
 		"near":
 			await near(o)
 		"stance":
@@ -1356,11 +1677,16 @@ func scene(_o: OverPlay) -> void:
 	for id: String in String(a.line).split(","):
 		main.tell(id, func() -> void: pass)
 		var k := 0
+		var only := String(a.get("only", "")).split_floats(",", false)
 		while main.story.visible and k < 60:
-			await _wait(16)
+			# With --fixed-fps only the saved pictures are drawn (FIXED=1 tools/pic.sh ...).
+			RenderingServer.render_loop_enabled = OS.get_environment("FIXED") == ""
+			await _wait(24)
 			main.story._shown = 1000.0
-			await _wait(2)
-			await grab("%s_%02d" % [id, k])
+			RenderingServer.render_loop_enabled = true
+			await _wait(3)
+			if only.is_empty() or only.has(float(k)):
+				await grab("%s_%02d" % [id, k])
 			k += 1
 			if main.story._wait_choice:
 				var l: Dictionary = main.story._lines[main.story._at]
@@ -1436,6 +1762,40 @@ func body_(o: OverPlay) -> void:
 			await grab("%d_%02d" % [n, k])
 			k += 1
 		n += 1
+
+
+## People beside each other, whole or only their faces. line = who, a + behind the name puts on the kit: omi,you+   kind=face
+func row(o: OverPlay) -> void:
+	main.hud.visible = false
+	o.paused = true
+	o.set_process(false)
+	Hours.film(true, float(a.get("film", "1.4")))
+	for f in o.view.fielders + o.view.watchers + o.view.guests + [o.view.batter, o.view.partner, o.view.bowler]:
+		f.visible = false
+	o.view.ball.visible = false
+	o.view.ball_shadow.visible = false
+	var i := 0
+	for q: String in a.line.split(","):
+		var who := q.trim_suffix("+").trim_suffix("*")
+		var r := Cast.make(who, true, true, a.get("outfit", ""))
+		o.view.add_child(r)
+		r.position = Vector3(3, 0, -6)
+		r.rotation.y = 0.35
+		var p := Moves.stand(0.3 + i)
+		p.look = Vector3(-0.6, 1.60, 6)
+		r.apply_now(p)
+		r.face(int(a.get("mood", "1")))
+		r.gear(q.ends_with("+"), q.ends_with("+"), q.ends_with("+"), "river" if q.ends_with("*") else "")
+		await _wait(8)
+		var near_: bool = a.kind == "face"
+		var mid := r.global_transform * r.head_at + Vector3(0, -0.10, 0) if near_ else r.position + Vector3(0, 0.90, 0)
+		o.cam.fov = 17.0 if near_ else 24.0
+		o.cam.position = mid + Vector3(-0.12, 0.06, 1.0).normalized() * (2.1 if near_ else 4.9)
+		o.cam.look_at(mid)
+		await _wait(2)
+		await grab(q.replace("+", "_kit").replace("*", "_cap"))
+		r.queue_free()
+		i += 1
 
 
 ## A face from near with each shape it can make. line=who
@@ -1523,6 +1883,19 @@ func faces(o: OverPlay) -> void:
 		elif c is WorldEnvironment:
 			c.environment.background_mode = Environment.BG_COLOR
 			c.environment.background_color = Color(1, 0, 1)
+	if "machine" in a.line.split(","):
+		var i := Props.big("machine")
+		o.view.add_child(i)
+		i.position = Vector3(3, 0, -6)
+		i.rotation.y = 0.35
+		await _wait(6)
+		o.cam.fov = 30.0
+		o.cam.position = Vector3(3, 1.72, -6) + Vector3(0.0, 0.10, 1.9)
+		o.cam.look_at(Vector3(3, 1.52, -6))
+		await _wait(3)
+		await RenderingServer.frame_post_draw
+		_round_face(root.get_texture().get_image(), "machine")
+		i.queue_free()
 	for who: String in Cast.PEOPLE:
 		if a.line != "0.5" and not who in a.line.split(","):
 			continue
@@ -1544,30 +1917,34 @@ func faces(o: OverPlay) -> void:
 		for i in 2:
 			await process_frame
 		await RenderingServer.frame_post_draw
-		var img := root.get_texture().get_image()
-		var n := mini(img.get_width(), img.get_height())
-		img = img.get_region(Rect2i((img.get_width() - n) / 2, (img.get_height() - n) / 2, n, n))
-		img.convert(Image.FORMAT_RGBA8)
-		# The team colour behind the head, lighter in the middle.
-		for y in n:
-			for x in n:
-				var c := img.get_pixel(x, y)
-				var m := clampf((minf(c.r, c.b) - c.g - 0.30) / 0.40, 0.0, 1.0)
-				if m > 0.0:
-					var q := Vector2(x, y) / n - Vector2(0.5, 0.42)
-					var g := Color("#3E6FB8").lerp(Color("#152A58"), smoothstep(0.05, 0.62, q.length()))
-					var clean := Color(maxf(0.0, c.r - m), c.g, maxf(0.0, c.b - m))
-					img.set_pixel(x, y, clean.lerp(g, m) if m > 0.98 else Color(clean.r + g.r * m, clean.g + g.g * m, clean.b + g.b * m))
-				else:
-					img.set_pixel(x, y, Color(pow(c.r, 0.74), pow(c.g, 0.74), pow(c.b, 0.74)))          # so small a face has to be bright
-		img.resize(192, 192, Image.INTERPOLATE_LANCZOS)
-		for y in 192:
-			for x in 192:
-				var d := Vector2(x - 95.5, y - 95.5).length()
-				if d > 94.0:
-					img.set_pixel(x, y, Color(img.get_pixel(x, y), clampf(95.5 - d, 0.0, 1.0)))
-		img.save_png("res://look/people/%s_face.png" % who)
+		_round_face(root.get_texture().get_image(), who)
 		r.queue_free()
+
+
+## A head in a circle, on the colour of the team.
+func _round_face(img: Image, who: String) -> void:
+	var n := mini(img.get_width(), img.get_height())
+	img = img.get_region(Rect2i((img.get_width() - n) / 2, (img.get_height() - n) / 2, n, n))
+	img.convert(Image.FORMAT_RGBA8)
+	# The team colour behind the head, lighter in the middle.
+	for y in n:
+		for x in n:
+			var c := img.get_pixel(x, y)
+			var m := clampf((minf(c.r, c.b) - c.g - 0.30) / 0.40, 0.0, 1.0)
+			if m > 0.0:
+				var q := Vector2(x, y) / n - Vector2(0.5, 0.42)
+				var g := Color("#3E6FB8").lerp(Color("#152A58"), smoothstep(0.05, 0.62, q.length()))
+				var clean := Color(maxf(0.0, c.r - m), c.g, maxf(0.0, c.b - m))
+				img.set_pixel(x, y, clean.lerp(g, m) if m > 0.98 else Color(clean.r + g.r * m, clean.g + g.g * m, clean.b + g.b * m))
+			else:
+				img.set_pixel(x, y, Color(pow(c.r, 0.74), pow(c.g, 0.74), pow(c.b, 0.74)))          # so small a face has to be bright
+	img.resize(192, 192, Image.INTERPOLATE_LANCZOS)
+	for y in 192:
+		for x in 192:
+			var d := Vector2(x - 95.5, y - 95.5).length()
+			if d > 94.0:
+				img.set_pixel(x, y, Color(img.get_pixel(x, y), clampf(95.5 - d, 0.0, 1.0)))
+	img.save_png("res://look/people/%s_face.png" % who)
 
 
 ## A whole visit with a perfect player: the story, the first ball, home, a match, its end, home again.

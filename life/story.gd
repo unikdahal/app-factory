@@ -257,7 +257,7 @@ func _people(lines: Array) -> Array:
 	var who: Array = []
 	for l: Variant in lines:
 		if l is Array:
-			if _fits(l) and not who.has(l[0]):
+			if _fits(l) and not who.has(l[0]) and l[0] != "machine":
 				who.append(l[0])
 		elif l.has("options"):
 			if not who.has("you"):
@@ -292,6 +292,8 @@ func _next() -> void:
 	if _dreams > 0 and not (l is Dictionary and l.get("show", "") == "dream"):
 		_dreams = 0
 		sounds.song(_music, -10.0)           # awake again
+	if not _skipping or not (l is Array):
+		stage.other_end((l[3] if l is Array and l.size() > 3 else l if l is Dictionary else {}).get("at", "") != "")
 	if l is Array:
 		if _skipping:
 			_next()
@@ -305,7 +307,10 @@ func _next() -> void:
 		var more: Dictionary = l[3] if l.size() > 3 else {}
 		_takes(more)
 		stage.strong = _at == _strongest
-		stage.speak(l[0], int(l[1]), more.get("act", ""), l[2])
+		if l[0] == "machine":
+			stage.see("machine")                  # it has a voice, but no face
+		else:
+			stage.speak(l[0], int(l[1]), more.get("act", ""), l[2])
 		if more.has("see"):
 			stage.see(more.see)
 			stage.talker = l[0]
@@ -316,7 +321,8 @@ func _next() -> void:
 			# The first time one hears who that is.
 			met[l[0]] = true
 			Store.put("met", met)
-			for w: Dictionary in Career.book().who:
+			var from_all: Array = Career.book().who + (Career.book_of(0).who if Career.chapter() > 0 else [])
+			for w: Dictionary in from_all:
 				if w.who == l[0]:
 					_tell("%s: %s" % [_name.text, w.lines[0][1]], l[0])
 		_text.text = l[2]
@@ -340,7 +346,7 @@ func _next() -> void:
 			sounds.song("final" if _dreams == 1 else "", -7.0)
 			sounds.play("big_cheer" if _dreams == 1 else "breath", -8.0)
 			return
-		sounds.play({"window": "glass", "trunk": "gloves", "trunk_open": "page", "letters": "page", "letter12": "page", "photo": "page", "ticket": "page"}.get(l.show, "lift"), -6.0)
+		sounds.play("page" if l.show in ["sheet16", "sheet10", "sheet11", "sheet7", "sheet_gone", "sheet3", "sheet2", "sheet_ink", "page16", "page0", "page301", "boxes301", "eleven", "busstop", "good", "list30"] else {"zero": "stumps", "sticks": "stumps", "sticks2": "stumps", "sky": "aww", "window": "glass", "trunk": "gloves", "trunk_open": "page", "letters": "page", "letter12": "page", "photo": "page", "ticket": "page"}.get(l.show, "lift"), -6.0)
 	else:
 		stage.talker = ""
 		_takes(l)
@@ -373,6 +379,8 @@ func _takes(l: Dictionary) -> void:
 		stage.does(who, l.acts[who])
 	if l.has("sound"):
 		sounds.play(l.sound, -8.0)
+	if l.has("gear"):
+		stage.helmet(l.gear)
 
 
 ## The dark soft ground under words that nobody says. They can be read on sand, on shirts and on the sky.

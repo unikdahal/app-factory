@@ -593,6 +593,24 @@ static func umpire(what: int, u: float, sway := 0.0) -> Pose:
 	return o
 
 
+## Down on one knee, both hands at the left shoe.
+static func tie_shoe(t: float) -> Pose:
+	var p := stand(0.0)
+	p.hips += Vector3(0.0, -0.46, -0.06)
+	p.foot_l = Vector3(0.10, p.foot_l.y, 0.24)
+	p.foot_r = Vector3(-0.13, p.foot_r.y + 0.07, -0.34)
+	p.chest_turn = Vector3(0.62, 0.05, 0.0)
+	var tug := 0.012 * sin(t * 7.0)
+	p.hand_l = Vector3(0.165 + tug, 0.165, 0.330)
+	p.hand_r = Vector3(0.030 - tug, 0.165, 0.330)
+	p.point_l = Vector3(-0.35, -0.75, 0.55).normalized()
+	p.point_r = Vector3(0.35, -0.75, 0.55).normalized()
+	p.elbow_l = Vector3(0.8, 0.2, -0.2)
+	p.elbow_r = Vector3(-0.8, 0.2, -0.2)
+	p.look = Vector3(0.10, 0.10, 0.40)
+	return p
+
+
 static func on_hips(sway := 0.0) -> Pose:
 	var p := stand(sway)
 	p.hand_l = Vector3(0.185, 0.99, 0.06)

@@ -90,7 +90,7 @@ func open(new_career: bool, stay := false) -> void:
 	_picture.texture = load("res://look/story/title.jpg")
 	_hint.visible = new_career or stay
 	var i := Career.next()
-	_where.text = Words.say("episode") % (i + 1) + ": " + Career.matches()[i].name if Career.stars(Career.matches()[i].id) == 0 else Words.say("story_end")
+	_where.text = Words.say("episode") % (i + 1) + ": " + Career.matches()[i].name if Career.stars(Career.matches()[i].id) == 0 else Words.say("story_end" if Career.chapter() == 0 else "story_end_2")
 	_where.visible = not new_career
 	_who.visible = true
 	visible = true
