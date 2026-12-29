@@ -30,15 +30,28 @@ func build(name_: String) -> GroundSet:
 		_tell_turf(m)
 	_still(plane, turf)
 	if data.far:
-		_around("far_%s" % what, 330.0, -4.0, 20.0, 2 if what != "school" else 1, 0.0)
+		_around("far_%s" % what, 330.0, -4.0, 20.0, 2 if what == "hill" else 1, 0.0)
 	elif what == "yard":
 		_around("far_school", 48.0, -4.0, 20.0, 1, 0.0)          # between the houses one sees the same hills as from the school
 	if ResourceLoader.exists("res://look/baked/ring_%s.webp" % what):
 		_around("ring_%s" % what, data.ring, -4.0, 26.0, 3, 1.0)
+	if what == "river":
+		_water()
 	_rope()
 	if data.blades > 0.0:
 		_blades()
 	return self
+
+
+## On one side the ground of River School ends at the water. A six over there is gone.
+func _water() -> void:
+	var m := PlaneMesh.new()
+	m.size = Vector2(150.0, 560.0)
+	var mat := Looks.shader("water")
+	mat.set_shader_parameter("bank", 55.0)
+	mat.set_shader_parameter("other_bank", 200.0)
+	mat.render_priority = -18
+	_still(m, mat).position = Vector3(125.0, 0.10, 0.0)
 
 
 ## Only the country far away, for a window.

@@ -28,7 +28,7 @@ const PLACES := {
 	"school_pav": {"world": "school", "at": Vector3(21.0, 0, -18.4), "yaw": -0.86, "eye": Vector3(0, 0, 1),
 		"stand": [[-0.56, 0.0], [0.60, 0.12], [0.02, -1.05], [-1.22, -0.80], [1.28, -0.86]], "middle": [0.0, 0.25],
 		"sit": [], "seat": 0.0, "wide": [Vector3(-0.7, 1.45, 4.6), Vector3(0, 1.05, -0.2), 42.0], "lamp": Vector3(-1.4, 2.8, 1.8)},
-	"river": {"world": "river", "at": Vector3(-6.0, 0, -9.0), "yaw": -0.55, "eye": Vector3(0, 0, 1),
+	"river": {"world": "river", "at": Vector3(35.0, 0, -5.0), "yaw": -1.38, "eye": Vector3(0, 0, 1),
 		"stand": [[-0.56, 0.0], [0.60, 0.12], [0.02, -1.05], [-1.22, -0.80], [1.28, -0.86]], "middle": [0.0, 0.25],
 		"sit": [], "seat": 0.0, "wide": [Vector3(0.7, 1.45, 4.4), Vector3(0, 1.02, -0.2), 42.0], "lamp": Vector3(-1.4, 2.8, 1.8)},
 	"hill": {"world": "hill", "at": Vector3(4.0, 0, -9.0), "yaw": -0.70, "eye": Vector3(0, 0, 1),
