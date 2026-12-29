@@ -107,7 +107,11 @@ func step(dt: float) -> bool:
 	if _held > 0.0:
 		_held -= dt
 	else:
+		var before := s
 		s += dt * _speed()
+		# Include the actual hand contact once even at low frame rates.
+		if c.kind == "field" and before < float(c.touch) and s >= float(c.touch):
+			s = float(c.touch)
 	if s > float(c.to):
 		if not _next():
 			return false

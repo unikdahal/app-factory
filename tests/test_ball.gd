@@ -187,3 +187,31 @@ func test_replay_explains_a_missed_scoop() -> void:
 	game._result.t = -210.0
 	t.same(game._film_line(), Words.say("ms_early") % 210)
 	game.free()
+
+
+func test_deflection_shows_contact_once_and_recovers_before_bounce() -> void:
+	var game := OverPlay.new()
+	game._parry_time = 1.25
+	game._result = {"events": [[1.25, "dropped", 2], [1.37, "bounce", -1], [2.35, "gathered", 2]]}
+	for hz in [24, 30, 60, 90, 120]:
+		for phase in [0.0, 0.25, 0.75, 0.99]:
+			game._spill_lag = -1.0
+			var last := 0.0
+			var touches := 0
+			for k in range(-3, hz / 3):
+				var raw: float = 1.25 + (phase + k) / hz
+				var sample := game._field_time(raw)
+				t.ok(sample > last and sample <= raw + 0.000001, "forward along the original flight")
+				if k == 0:
+					t.near(sample, 1.25, 0.000001)
+				if sample == 1.25:
+					touches += 1
+				if k < 0 or raw >= 1.37:
+					t.same(sample, raw, "arrival and bounce unchanged")
+				last = sample
+			t.same(touches, 1, "one frame at the hands")
+	game._spill_lag = -1.0
+	t.same(game._field_time(1.34), 1.34, "no rewind after a long hitch")
+	game._parry_time = -1.0
+	t.same(game._field_time(0.03), 0.03, "ordinary strokes keep their own time")
+	game.free()

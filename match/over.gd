@@ -889,6 +889,7 @@ func _tell_once(key: String, r: Rig, face := 0) -> void:
 ## The rules say who catches the ball as soon as he can reach it, high over his head. Nobody catches like that when he has a choice:
 ## he lets it come down to his chest, or it nearly gets away and he throws himself at it. Only the picture changes, never the result.
 func _let_it_fall() -> void:
+	_spill_lag = -1.0
 	_parry_time = -1.0
 	_parry_who = -1
 	var n := _path.size()
@@ -1318,8 +1319,31 @@ func _past_the_bat(t: float) -> void:
 		view.ball_shadow.visible = s < 0.10
 
 
+## The first picture across a parry shows the exact touch. Recover the
+## fraction of a frame over the outgoing arc. Never delay a bounce or a
+## throw, stretch a long pause, or change the clock used for run calls.
+var _spill_lag := -1.0
+
+
+func _field_time(s: float) -> float:
+	if _parry_time < 0.0 or s < _parry_time:
+		return s
+	var age := s - _parry_time
+	if age >= 0.16:
+		return s
+	if _spill_lag < 0.0:
+		_spill_lag = age if age <= 0.05 else 0.0
+	var until := 0.16
+	for e: Array in _result.events:
+		if e[0] > _parry_time:
+			until = minf(until, float(e[0]) - _parry_time)
+	if until <= _spill_lag or age >= until:
+		return s
+	return _parry_time + (age - _spill_lag) + _spill_lag * smoothstep(_spill_lag, until, age)
+
+
 func _after_bat(t: float, dt: float) -> void:
-	var s := t - _contact
+	var s := _field_time(t - _contact)
 	view.show_mark(Vector3(), 0, 0)
 	if _result.out == BallRule.Out.CAUGHT_BEHIND:
 		_behind_the_stumps(s, dt)
@@ -2958,11 +2982,52 @@ func _glide(at: Vector3, look: Vector3, fov: float, time: float, look_time: floa
 	_aim_camera()
 
 
-## No cut while the ball is alive: the eye rises, turns with the ball and comes back for the end of a run.
-const HOLD_ON_HIM := 0.14                 # seconds after the hit in which the eye does not move at all
+## Keep the follow-through in view before travelling into the field.
+const HOLD_ON_HIM := 0.14
 
 
 func _follow(ball: Vector3, s: float, dt: float) -> void:
+	var previous := -cam.basis.z
+	_track_play(ball, s, dt)
+	if dt <= 0.0 or _result.gather_at < 0.0 or _path.is_empty():
+		return
+	var aim := _receiver_aim(ball, s)
+	# The pan, lens correction and turn back to the pitch can all add
+	# up. Limit the final angular motion, including the return throw.
+	var angle := previous.angle_to(aim)
+	var travel := deg_to_rad(180.0) * dt
+	if angle > travel:
+		aim = previous.slerp(aim, travel / angle)
+	cam.look_at(cam.position + aim, Vector3.UP)
+
+
+func _receiver_aim(ball: Vector3, s: float) -> Vector3:
+	var front := -cam.basis.z
+	var gather: float = _result.gather_at
+	# The wide tracking pan predicts the flight from velocity. At a
+	# catch that prediction points past the hands. Ease into a view of
+	# the actual receiving point, then yield to the throw and runners.
+	var touch := _parry_time if _parry_time >= 0.0 else gather
+	# A hard square cut can reach a close fielder in under a second.
+	# Start the pan during the follow-through for those fast crossings.
+	var meet := _parry_point if _parry_time >= 0.0 else _path[-1]
+	var across := smoothstep(9.0, 18.0, absf(meet.x) / maxf(touch, 0.1))
+	var start := lerpf(HOLD_ON_HIM, 0.0, across)
+	var weight := smoothstep(maxf(start, touch - 1.18), maxf(0.10, touch - 0.34 - across * 0.28), s)
+	weight *= 1.0 - smoothstep(gather + 0.06, gather + 0.50, s)
+	if weight <= 0.0:
+		return front
+	if _parry_time >= 0.0 and s > touch:
+		meet = meet.lerp(_path[-1], smoothstep(touch, maxf(touch + 0.01, gather), s))
+	var middle := Vector3(meet.x, clampf(meet.y * 0.55, 0.82, 1.36), meet.z)
+	var focus := ball.lerp(middle, 0.55 * smoothstep(touch - 0.48, touch - 0.06, s))
+	var aim := (focus - cam.position).normalized()
+	if aim.is_zero_approx():
+		return front
+	return front.slerp(aim, weight * smoothstep(-0.6, 0.2, front.dot(aim)))
+
+
+func _track_play(ball: Vector3, s: float, dt: float) -> void:
 	var loose: bool = _result.gather_at < 0.0 or s < float(_result.gather_at) + 0.05
 	_keep_in(ball, loose and s > (0.62 if s < 2.0 else 0.0) and not _heard.has("gone"), dt)
 	var home := _home_eye()
@@ -2972,13 +3037,9 @@ func _follow(ball: Vector3, s: float, dt: float) -> void:
 		_glide(home[0] + Vector3(0, 0.25, 0.35) * smoothstep(0.0, HOLD_ON_HIM, s), home[1].lerp(ball, 0.04), home[2] + 2.0 * smoothstep(0.0, HOLD_ON_HIM, s), 0.5, 0.5, dt)
 		return
 	var a := deg_to_rad(_result.angle * view.hand)
-	# A keeper can spill the ball behind the crease. Hold this angle
-	# until the pickup so the return to the runners never crosses him.
-	var keeper_spill := _parry_time >= 0.0 and _who(_parry_who) == view.keeper
-	var hold_until := _parry_time + 0.52
-	if keeper_spill:
-		hold_until = maxf(hold_until, float(_result.gather_at) + 0.10)
-	var chance := _parry_time >= 0.0 and s < hold_until
+	# A deflection is still a live ball. Show the pickup even when
+	# somebody calls for another run before the fielder recovers.
+	var chance := _parry_time >= 0.0 and s < float(_result.gather_at) + 0.10
 	var in_field: bool = not chance and _result.gather_at >= 0.0 and _result.out in [BallRule.Out.NO, BallRule.Out.RUN_OUT]
 	var soft := lerpf(0.75, 0.34, smoothstep(0.0, 0.7, s))
 	# Wide of the pitch the picture is too narrow for both: the ball and the man who gets it. When a run is called, the two who run.
@@ -3022,7 +3083,7 @@ func _follow(ball: Vector3, s: float, dt: float) -> void:
 	if (chance or _result.out == BallRule.Out.CAUGHT) and _path.size() > 1 and s > (_parry_time if chance else _result.gather_at) - 1.8:
 		# Will he get there? The eye runs along behind the ball, down to the height of a man.
 		var place := (_parry_point if chance else _path[-1]) * Vector3(1, 0, 1)
-		if keeper_spill and s > _parry_time:
+		if chance and s > _parry_time:
 			place = place.lerp(_path[-1] * Vector3(1, 0, 1), smoothstep(_parry_time, maxf(_parry_time + 0.01, _result.gather_at), s))
 		var out_ := place.normalized()
 		var side_ := Vector3(-out_.z, 0, out_.x) * signf(a if a != 0.0 else 1.0)

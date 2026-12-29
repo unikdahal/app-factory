@@ -116,3 +116,9 @@ For the recovery after a pull, run `godot --headless --path . --fixed-fps 60 -s 
 - Run `godot --headless --fixed-fps 60 -s tests/glitch.gd -- each=reverse_sweep ball_clock=1 verbose` for three flick timings and repeat with `hand=-1`. Check the stride from a glance with `each=glance` and the full sweep too. The first three tutorial balls use a different clock.
 - Run `godot --headless --fixed-fps 60 -s tools/qa_contact.gd -- wide` with the actual 36 mm ball radius. Pay attention to the lowest slog sweep. This checks the final blade against the ball in isolated poses. The live sweep checks motion through a late change of stroke.
 - The grip, first step and reach changes are procedural. They use the existing shot library and introduce no new assets.
+
+### Following a catch and recovery
+
+- Run `godot --headless --fixed-fps 60 -s tests/field_contact.gd -- wide`. The first pass checks the actual hands on 54 contacts including fielders, the bowler and the keeper. The extra sweep uses a 360 by 800 camera, 500 seeds per hand and only trajectories with a receiver. It tests the final 0.4 seconds before the first touch through pickup. It also holds the pickup target for half a second to check the return pan.
+- Watch seeds 7 and 209 from this test at 30 Hz. Check that the ball reaches the hands, changes direction, bounces and stays visible until pickup. The first displayed frame across a spill samples the hand contact. Any fractional frame is recovered on the outgoing path before the next event. A hitch over 50 ms past contact is too late to resample. The match clock, scoring, path and run calls stay on their original times.
+- The camera sweep checks the projected centre of the ball. Check separately for a player, building or control covering that point on screen.

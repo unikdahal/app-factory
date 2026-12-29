@@ -33,6 +33,8 @@ jobs:
         run: |
           if grep -E "SCRIPT ERROR|Parse Error" import.log; then echo "::error title=Import::$(grep -m3 -E 'SCRIPT ERROR|Parse Error' import.log | tr '\n' ' ')"; exit 1; fi
       - run: godot --headless --path . -s tests/run.gd
+      - name: Keep the ball and receiving hands in view
+        run: timeout 240 godot --headless --fixed-fps 60 --path . -s tests/field_contact.gd -- wide
       - run: godot --headless --fixed-fps 30 --path . -s tests/hitch.gd -- what=life 2>&1 | grep -E 'BAT|::error|SCRIPT' ; exit ${PIPESTATUS[0]}
       - name: Nobody jumps, nobody stands inside somebody
         run: timeout 600 godot --headless --fixed-fps 60 --path . -s tests/flow.gd -- what=life balls=150 2>&1 | grep -E 'JUMP|INSIDE|FLOW|BALLS|::error|SCRIPT' ; exit ${PIPESTATUS[0]}
