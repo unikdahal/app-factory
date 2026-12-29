@@ -103,7 +103,7 @@ func scene(q: PackedStringArray) -> void:
 	await tick(3)
 
 
-## match:seed:kind/length/line:angle:size:from:to and then what else: yes, held
+## match:seed:kind/length/line:angle:size:from:to and then what else: yes, held, shoe
 func ball(q: PackedStringArray) -> void:
 	var i := 0
 	for k in Career.matches().size():
@@ -125,6 +125,8 @@ func ball(q: PackedStringArray) -> void:
 	var b := q[2].split("/")
 	if b.size() == 3:
 		o._ball = BallRule.make(o._ground, int(b[0]), int(b[1]), float(b[2]), false, int(q[1]))
+	if "shoe" in q:
+		o._ties = true
 	var from := float(q[5])
 	var to := float(q[6])
 	var hit := false
@@ -149,6 +151,11 @@ func ball(q: PackedStringArray) -> void:
 		var t := o._t(Clock.ms()) - (o._contact if o._decided else float(o._ball["flight"]))
 		if o.state == OverPlay.State.WAIT:
 			t = -99.0 if not hit else 99.0
+		if from < -50.0:
+			on = on or f < 0                      # from the moment he waits
+			if not on and f > 12:
+				on = true
+				await roll()
 		if not on and t >= from and t < 50.0:
 			on = true
 			await roll()

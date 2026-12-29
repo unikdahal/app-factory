@@ -2,7 +2,7 @@
 
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
-uid="uid://bjnktvqddaic8"
+uid="uid://bcesvt5fksfnk"
 path="res://.godot/imported/ring_hill.webp-bedf75bb13537f0533333b73838e8f78.ctexarray"
 metadata={
 "vram_texture": false
@@ -26,4 +26,4 @@ compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
 slices/horizontal=1
-slices/vertical=1
+slices/vertical=3
