@@ -498,14 +498,15 @@ func easy(p: Pose, most := 7.5) -> Pose:
 	return p
 
 
-func apply(p: Pose) -> void:
+## Busy hands keep their pose while the face still speaks.
+func apply(p: Pose, gesture := true) -> void:
 	careful = false
 	var q := soften(p)
 	if plants or speech != null or MANNER.has(who):
 		q = q.copy()
 	_manner(q)
 	if speech != null:
-		_speaks(q)
+		_speaks(q, gesture)
 	if plants:
 		plant(q)
 	apply_now(q)
