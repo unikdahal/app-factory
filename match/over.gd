@@ -2317,8 +2317,8 @@ func _lets_go(s: float, joy := true) -> void:
 const EASE_BOW := 0.62
 ## Which way the bat takes down from the end of a shot, so that it doesn't go through him: [right, up, ahead] for a right-hander and for a
 ## left-hander. Tried out for every shot with look/make/bow.gd.
+## The glance uses the forward arc on both sides to clear the supporting knee during replay.
 const BOWS := {
-	"glance": [Vector3(0.7, 0, 0.7), Vector3(0, 0, 1)],
 	"straight_drive": [Vector3(0.7, 0, 0.7), Vector3(0.7, 0, 0.7)],
 	"cover_drive": [Vector3(0.7, 0, 0.7), Vector3(1, 0, 0)],
 	"square_drive": [Vector3(0.7, 0, 0.7), Vector3(0.7, 0, 0.7)],
