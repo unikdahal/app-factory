@@ -157,6 +157,8 @@ func _ready() -> void:
 	if Diag.wanted():
 		add_child(Diag.new())
 		return
+	if title.visible and DisplayServer.get_name() != "headless":
+		start_ms = await over.view.prepare_title()
 	if Tour.wanted():
 		add_child(Tour.new())
 		return
@@ -170,7 +172,8 @@ func _ready() -> void:
 	elif Store.rescued != "":
 		ask.open(Words.say("rescued"), Words.say("rescued_line") % Store.rescued, Words.say("fine"), "", Callable())
 	await RenderingServer.frame_post_draw
-	start_ms = Time.get_ticks_msec()
+	if start_ms == 0:
+		start_ms = Time.get_ticks_msec()
 	_try_phone()
 	print("CC: first picture after %d ms, exact touch %s" % [start_ms, Phone.bridge() != null])
 
