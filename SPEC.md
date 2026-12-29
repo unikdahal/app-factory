@@ -408,4 +408,8 @@ For chapter 1 as well: the ball grows a little with the distance and never gets 
 
 **A test app of its own.** The branch `game/cricket-career-chapter2` builds "Cricket Chapter 2" (release `cricket-chapter2-test`). It stands beside the other test app and touches nothing of it. At the first start it asks whether to go straight to chapter 2. The page for testers (five taps on the version) starts chapter 2 with either friend.
 
+**What the emulator taught.** The build machine now goes through every ground and every room on Android (`services/tour.gd`, end of `tools/walk.sh`) and writes down how long each took to open and how bright it is. The first time, two grounds had a black sky: a picture 4096 wide in an array is too wide for that driver. The long pictures are cut into pieces of 2048 since then.
+
+**Size.** The app for one 64-bit phone is near 200 MB, and 200 MB is what the Play Store takes in one piece. The grounds and rooms are photographs inside it (WebP), packed for the graphics chip they were 160 MB more. Chapter 3 needs asset packs or smaller people.
+
 Not tested: a real phone (speed, heat, memory with the new pictures), whether YES and NO are easy to reach, whether the night ground is bright enough outdoors.

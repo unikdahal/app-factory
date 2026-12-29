@@ -39,3 +39,10 @@ What is good and stays: the 25 shots, the running, the light of the street, the 
 
 ## Order of work
 1. New people and the kit. 2. The ground engine (worlds) and the school. 3. Hill, river, garden, yard, rooms. 4. The full script with both friends. 5. Calling, feet, shoe, last pair, fifty. 6. The sheet, the road, the shelf, the diary. 7. Play everything, both ways, look at every scene and match, balance, then build the APK.
+
+## What came out of it (30 December 2026)
+All twelve matches, all 57 scenes and 14 talks of the script are in, for both ways (Bablu or Rafi on the bus). Two small things are different from the plan:
+- There is no eighth ground: the match on Sunday is played in the old street, as the script wants it.
+- The runs in the last pair are called with one button (YES, then BACK while the ball is still on its way), not with three. Three were one too many for a thumb that also bats.
+
+How to see it without a phone: `tools/film.sh out/film.mp4 "take,take"` films scenes and balls with their sound, `tools/pic.sh what=scene line=s6` takes a picture of every line of a scene.
