@@ -19,6 +19,8 @@ func go() -> void:
 	Store.folder = "user://beats_"
 	for i in 2:
 		DirAccess.remove_absolute(Store.folder + "career_%d.json" % i)
+	var two := "chapter=2" in OS.get_cmdline_user_args()
+	Store.data = {"balls": 0, "chapter": 0} if not two else {"balls": 400, "story": Career.STORY, "lesson": true, "seen": Career.book_of(0).scenes.keys(), "chapter": 1, "marks": {"took_bablu": 1}}
 	Clock.fixed = true
 	Clock.now = 1000.0
 	Clock.step = 1.0 / 60.0
@@ -33,7 +35,10 @@ func go() -> void:
 	over = o
 	var lines := 0
 	for m: Dictionary in Career.matches():
-		o.view.cast_match(m.vs, "bablu", m.get("guest", ""), m.then.who)
+		if two:
+			o.view.cast_match(m.vs, m.get("runs", "bablu"), m.get("guest", ""), m.get("then", {}).get("who", ""), Career.field_of(m).size(), m)
+		else:
+			o.view.cast_match(m.vs, "bablu", m.get("guest", ""), m.then.who)
 		o.opening = false
 		o.plan = m.duplicate()
 		o.plan.lost = 0

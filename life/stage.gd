@@ -168,6 +168,7 @@ func other_end(yes: bool) -> void:
 	if yes == _far_end or _at_home_ones.is_empty():
 		return
 	_far_end = yes
+	_stepped.clear()                              # or the next picture brings them back at the wrong end
 	place = _far_place if yes else _here
 	_p = PLACES[place]
 	over.view.go(world_of(place))
@@ -185,8 +186,9 @@ func other_end(yes: bool) -> void:
 	talker = ""
 	_framed = ""
 	_shot = 1
-	_wide_at = 1
 	Rig.cut()
+	wide()
+	_wide_at = 1
 
 
 func leave() -> void:
@@ -945,6 +947,8 @@ func speak(who: String, mood: int, act := "", text := "") -> void:
 	var head: Vector3 = inv * (_face_of(who) + gaze.normalized() * 0.055 - _p.at)
 	var eye: Vector3 = _p.eye
 	var other := _heard_by if _heard_by != who else ""
+	# A receiver hides half a face. So the eye goes to the other side of it.
+	var bare_: Vector3 = inv * r.global_transform.basis.x if _holds.get(who, "") == "receiver" else Vector3()
 	if other == "":
 		for a: String in _slots:
 			if a != who and actors[a].visible:
@@ -953,7 +957,8 @@ func speak(who: String, mood: int, act := "", text := "") -> void:
 	if other == "" or not actors.has(other):
 		var gap: float = [1.45, 1.05][_shot % 2]
 		_framed = who + str(_shot % 2)
-		_cut(head + eye * gap + Vector3(0.12, 0.02, 0), head + Vector3(0, -0.10, 0), 36.0, -eye * 0.08)
+		var from_ := (eye + bare_ * 0.75).normalized() * gap + (Vector3(0.12, 0.02, 0) if bare_ == Vector3() else Vector3(0, 0.02, 0))
+		_cut(head + from_, head + Vector3(0, -0.10, 0), 36.0, -eye * 0.08)
 		return
 	var ear: Vector3 = inv * (_face_of(other) - _p.at)
 	var way := ear - head
@@ -1012,7 +1017,7 @@ func speak(who: String, mood: int, act := "", text := "") -> void:
 			var free := _room(who, head, head + to * from_near * shorter, inv)
 			var across_ := looks.dot((-to).cross(Vector3.UP).normalized())
 			var off := rad_to_deg(looks.angle_to(to))
-			var good := minf(free, 0.37)
+			var good := minf(free, 0.37) + 0.45 * minf(0.0, to.dot(bare_) - 0.15)
 			# Two who talk look at each other: one to the left, one to the right.
 			if talks_back and signf(across_) == -signf(_side_was):
 				good += 0.10
@@ -1143,6 +1148,17 @@ func _hands_for(p: Pose, how: String, sway: float, sits: bool) -> void:
 		p.set(k, v + down if k in ["hand_l", "hand_r", "bat_at"] else v)
 
 
+## The receiver stays at the ear, wherever he turns his head.
+func _to_ear(p: Pose, r: Rig) -> void:
+	var h: Basis = r._g[4]
+	p.point_r = (h * Vector3(0.20, 0.90, -0.36)).normalized()
+	p.grip_r = (h * Vector3(0.35, 0.0, 0.94)).normalized()
+	var palm := r.head_at + h * Vector3(-0.112, -0.090, 0.012)
+	var wrist := palm - p.point_r * 0.11247
+	var k := (r.upper + r.fore) / 0.4967                           # see Rig.fit
+	p.hand_r = Vector3(wrist.x / k, 1.347 + (wrist.y - r.rest[5].y) / k, wrist.z / k)
+
+
 ## What somebody holds moves with his hands.
 func _carry(who: String, p: Pose) -> void:
 	var act: String = _acts.get(who, "")
@@ -1203,7 +1219,7 @@ func _carry(who: String, p: Pose) -> void:
 		"redball", "roll":
 			m.transform = Transform3D(Basis(Vector3(0, 0, 1), 0.5), r.holds(1) + Vector3(0, 0.040, 0.015))
 		"receiver":
-			m.transform = Transform3D(Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.RIGHT, -0.12), r.holds(1) + Vector3(0.012, 0.0, 0.0))
+			m.transform = Transform3D(r._g[4] * Basis(Vector3.RIGHT, -0.42) * Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.RIGHT, -0.12), r.holds(1) + r._g[4] * Vector3(0.012, 0.0, 0.0))
 		"bottle":
 			m.transform = Transform3D(Basis(), r.holds(1) + Vector3(0, 0.010, 0))
 		"torch":
@@ -1476,6 +1492,8 @@ func _pose_of(a: String, r: Rig) -> Pose:
 		p = _stands(0, sway)                    # crossed arms and a glass do not go together
 	if held != "" and act in ["", "sit"]:
 		_hands_for(p, HOW.get(held, "one"), sway, act == "sit")
+		if HOW.get(held, "one") == "ear" and act != "sit":
+			_to_ear(p, r)
 	if not act.begins_with("sit"):
 		r.fit(p)
 	if act == "away":

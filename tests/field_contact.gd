@@ -36,7 +36,8 @@ func run() -> void:
 		o.view.place_ball(o._cam_look)
 		o._aim_camera()
 		var radius := o.view.ball.mesh.get_aabb().size.y * 0.5 * o.view.ball.scale.y
-		if absf(radius - BallRule.BALL_R) > 0.0001:
+		# Near him it has its true size. Far away it may look up to a third larger, or nobody finds it on a phone.
+		if absf(radius - BallRule.BALL_R) > 0.0001 and (at < 20.0 or radius > BallRule.BALL_R * 1.34 or radius < BallRule.BALL_R):
 			print("BALL radius at ", at, " m was ", radius)
 			failed = true
 	for hand: float in [1.0, -1.0]:

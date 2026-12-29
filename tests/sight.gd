@@ -10,7 +10,8 @@ var lines := 0
 
 func _initialize() -> void:
 	Store.folder = "user://sight_test_"
-	Store.data = {"balls": 0}
+	var a := OS.get_cmdline_user_args()
+	Store.data = {"balls": 0, "chapter": 0} if not "chapter=2" in a else {"balls": 400, "story": Career.STORY, "lesson": true, "seen": Career.book_of(0).scenes.keys(), "chapter": 1, "marks": {} if "rafi" in a else {"took_bablu": 1}}
 	Clock.fixed = true
 	Clock.now = 1000.0
 	Clock.step = 1.0 / 30.0
@@ -24,7 +25,13 @@ func run() -> void:
 	for f in DirAccess.get_files_at("res://look/baked"):
 		if f.begins_with("street") and f.ends_with(".res"):
 			street.append((load("res://look/baked/" + f) as Mesh).generate_triangle_mesh())
+	var only := ""
+	for q in OS.get_cmdline_user_args():
+		if q.begins_with("only="):
+			only = q.trim_prefix("only=")
 	for id: String in Career.book().scenes:
+		if only != "" and not id in only.split(","):
+			continue
 		for option in 3:
 			main.tell(id, func() -> void: pass)
 			var chose := false
@@ -52,6 +59,22 @@ func run() -> void:
 	quit(1 if bad.size() > 0 else 0)
 
 
+var _rooms := {}
+
+
+## What can stand in the way there: the houses of the street, or the walls and beds of a room.
+func _walls() -> Array[TriangleMesh]:
+	var w := Stage.world_of(main.stage.place)
+	if w == "street":
+		return street
+	if not _rooms.has(w):
+		var out: Array[TriangleMesh] = []
+		if w.begins_with("room:"):
+			out.append((load("res://look/baked/room_%s.res" % w.trim_prefix("room:")) as Mesh).generate_triangle_mesh())
+		_rooms[w] = out
+	return _rooms[w]
+
+
 func _look_at(id: String) -> void:
 	var st: Stage = main.stage
 	if not st.on or main.story.insert.visible:
@@ -77,7 +100,7 @@ func _look_at(id: String) -> void:
 	var points := [Vector3(), Vector3(0, 0.07, 0), Vector3(0, -0.06, 0), side * 0.05, side * -0.05]
 	for p: Vector3 in points:
 		var free := true
-		for m in street:
+		for m in _walls():
 			var r := m.intersect_segment(from, nose + p)
 			if not r.is_empty():
 				free = false
@@ -110,7 +133,7 @@ func _whole_place(id: String) -> void:
 			continue
 		var nose := st._nose(a)
 		var why := ""
-		for m in street:
+		for m in _walls():
 			var r := m.intersect_segment(from, nose)
 			if not r.is_empty():
 				why = "something at %s" % [((r.position as Vector3) * 4.0).round() / 4.0]

@@ -10,7 +10,8 @@ var lines := 0
 
 func _initialize() -> void:
 	Store.folder = "user://acting_test_"
-	Store.data = {"balls": 0}
+	var a := OS.get_cmdline_user_args()
+	Store.data = {"balls": 0, "chapter": 0} if not "chapter=2" in a else {"balls": 400, "story": Career.STORY, "lesson": true, "seen": Career.book_of(0).scenes.keys(), "chapter": 1, "marks": {} if "rafi" in a else {"took_bablu": 1}}
 	Clock.fixed = true
 	Clock.now = 1000.0
 	Clock.step = 1.0 / 30.0
@@ -21,7 +22,13 @@ func run() -> void:
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
+	var only := ""
+	for q in OS.get_cmdline_user_args():
+		if q.begins_with("only="):
+			only = q.trim_prefix("only=")
 	for id: String in Career.book().scenes:
+		if only != "" and not id in only.split(","):
+			continue
 		for option in 2:
 			main.tell(id, func() -> void: pass)
 			if main.story._lines.size() > 1 and main.story._lines[0] is Array and not main.story._quiet > 0.0:
@@ -40,6 +47,9 @@ func run() -> void:
 					if text.length() > 100:
 						bad[id + ": long: " + text] = true
 					var st: Stage = main.stage
+					if not st.actors.has(st.talker):                      # a machine speaks
+						main.story._next()
+						continue
 					var r: Rig = st.actors[st.talker]
 					var now := "%s %s" % [st._pos.snappedf(0.02), st._look.snappedf(0.02)]
 					if now == framed:

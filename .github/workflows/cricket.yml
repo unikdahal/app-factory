@@ -15,7 +15,7 @@ jobs:
   rules:
     name: Rules on ${{ matrix.machine }}
     runs-on: ${{ matrix.machine }}
-    timeout-minutes: 30
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -42,7 +42,8 @@ jobs:
         run: |
           timeout 900 godot --headless --fixed-fps 60 --path . -s tests/glitch.gd -- each=all 2>&1 | grep -E 'GLITCHES|::error|SCRIPT' ; exit ${PIPESTATUS[0]}
       - name: Every face that speaks can be seen
-        run: timeout 600 godot --headless --fixed-fps 30 --path . -s tests/sight.gd -- what=life 2>&1 | grep -E 'HIDDEN|SIGHT|::error|SCRIPT' ; exit ${PIPESTATUS[0]}
+        run: |
+          for c in "" "chapter=2" "chapter=2 rafi"; do timeout 900 godot --headless --fixed-fps 30 --path . -s tests/sight.gd -- what=life $c 2>&1 | grep -E 'HIDDEN|SIGHT|::error|SCRIPT' ; [[ ${PIPESTATUS[0]} == 0 ]] || exit 1; done
       - name: The whole story, played to its last page with both kinds of answers
         run: |
           for o in 0 1 "1 rough" "0 chapter=2" "1 chapter=2 rafi" "0 chapter=2 rough"; do timeout 600 godot --headless --fixed-fps 30 --path . -s tests/story.gd -- what=life option=$o > story.log 2>&1 || { tail -40 story.log; echo "::error title=Story::$(grep -m3 -E 'NEVER|STUCK|ERRORS|NOBODY|  ' story.log | tr '\n' ' ' | head -c 600)"; exit 1; }; grep -E '^(MATCHES|BALLS|ROUGH|STORY)' story.log; done
@@ -50,7 +51,7 @@ jobs:
   people:
     name: People and sound
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v6
@@ -60,9 +61,11 @@ jobs:
       - run: tools/ci_godot.sh
       - run: godot --headless --path . --import > /dev/null 2>&1 || true
       - name: Whoever calls something in a match is there, and moves
-        run: timeout 600 godot --headless --fixed-fps 30 --path . -s tests/beats.gd 2>&1 | grep -E 'WRONG|BEATS|::error|SCRIPT' ; exit ${PIPESTATUS[0]}
+        run: |
+          for c in "" "chapter=2"; do timeout 900 godot --headless --fixed-fps 30 --path . -s tests/beats.gd -- $c 2>&1 | grep -E 'WRONG|BEATS|::error|SCRIPT' ; [[ ${PIPESTATUS[0]} == 0 ]] || exit 1; done
       - name: Nobody speaks like a photo
-        run: timeout 1200 godot --headless --fixed-fps 30 --path . -s tests/acting.gd 2>&1 | grep -E 'STILL|ACTING|::error|SCRIPT' ; exit ${PIPESTATUS[0]}
+        run: |
+          for c in "" "chapter=2"; do timeout 1200 godot --headless --fixed-fps 30 --path . -s tests/acting.gd -- $c 2>&1 | grep -E 'STILL|ACTING|::error|SCRIPT' ; [[ ${PIPESTATUS[0]} == 0 ]] || exit 1; done
       - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg python3-numpy > /dev/null
       - name: Every sound is whole, and in four versions
         run: python3 sound/check.py
