@@ -69,6 +69,7 @@ func set_hour(hour: String) -> void:
 	var path := "res://look/baked/room_%s_%s.webp" % [what, one]
 	if ResourceLoader.exists(path):
 		wall.set_shader_parameter("picture", load(path))
+	wall.set_shader_parameter("bounce", 0.049 if what == "dorm" and one == "night" else 0.0)
 	if _gain.is_empty():
 		_gain = JSON.parse_string(FileAccess.get_file_as_string("res://look/baked/rooms.json"))
 	wall.set_shader_parameter("bright", float(ALL[what].get("bright", 1.0)) / float(_gain.get("%s_%s" % [what, one], 1.0)))

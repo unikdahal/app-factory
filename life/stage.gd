@@ -231,7 +231,11 @@ func light(hour: String) -> void:
 	Hours.set_to(hour)
 	over.view.life.scene(place, hour)
 	var dark: float = {"night": 1.0, "dusk": 0.55}.get(hour, 0.0)
-	Hours.lamp(world(_p.lamp), Vector3(5.6, 3.3, 1.35) * dark)
+	# Move the bedside lamp away from the standing player and soften its orange cast.
+	if place == "dorm":
+		Hours.lamp(world(_p.lamp + Vector3(0, 0.55, 0.40)), Vector3(2.85, 2.05, 1.26) * dark)
+	else:
+		Hours.lamp(world(_p.lamp), Vector3(5.6, 3.3, 1.35) * dark)
 	# Under an awning and beside a wall less light comes from the sky than on the open ground.
 	Sounds.room({"shop": 1.0, "home": 0.8, "dorm": 0.8, "corridor": 1.0, "kitchen": 0.7, "bus": 0.5}.get(place, 0.0))
 	Hours.film(true, {"shop": 4.2, "wall": 3.2, "home": 3.8, "pitch": 2.7, "roof": 1.9, "door": 4.4, "dorm": 1.7, "corridor": 1.7, "kitchen": 2.0, "bus": 3.2}.get(place, 2.5) * (1.0 if dark < 0.5 else 0.72))

@@ -8,9 +8,11 @@ const ALL := {
 	"school": {"rope": 42.0, "far": true, "ring": 54.0, "green": Vector3(0.98, 1.02, 0.95), "dry": 0.0, "stripes": 1.0, "blades": 1.0, "crowd": 46, "back": Vector3(0.62, 0.86, 0.40)},
 	"hill": {"rope": 40.0, "far": true, "ring": 52.0, "green": Vector3(0.90, 0.98, 0.98), "dry": 0.10, "stripes": 0.55, "blades": 1.35, "crowd": 24, "back": Vector3(0.60, 0.84, 0.46)},
 	"river": {"rope": 41.0, "far": true, "ring": 53.0, "green": Vector3(1.10, 0.96, 0.80), "dry": 0.62, "stripes": 0.0, "blades": 1.1, "crowd": 22, "back": Vector3(0.96, 0.92, 0.72)},
-	"garden": {"own_light": 1.6, "rope": 24.0, "far": false, "ring": 24.0, "green": Vector3(0.86, 1.0, 0.96), "dry": 0.0, "stripes": 0.8, "blades": 0.8, "crowd": 0, "back": Vector3(0.6, 0.8, 0.5)},
+	"garden": {"own_light": 2.15, "rope": 24.0, "far": false, "ring": 24.0, "green": Vector3(0.86, 1.0, 0.96), "dry": 0.0, "stripes": 0.8, "blades": 0.8, "crowd": 0, "back": Vector3(0.6, 0.8, 0.5)},
 	"yard": {"rope": 22.0, "far": false, "ring": 21.0, "green": Vector3(1, 1, 1), "dry": 0.4, "stripes": 0.0, "blades": 0.0, "crowd": 0, "bare": 1.0, "back": Vector3(1.0, 0.9, 0.8)},
 }
+
+const HORIZONS = preload("res://look/baked/horizons.gd")
 
 var what := ""
 var data := {}
@@ -92,6 +94,10 @@ func _around(pic: String, far: float, low: float, high: float, order: int, wind:
 	if not ResourceLoader.exists(path):
 		return
 	var t: TextureLayered = load(path)
+	# Empty rows are absent on disk. Clip the wall as well, so those pixels never blend.
+	var heights: Vector2 = HORIZONS.LIMITS[pic]
+	low = maxf(low, heights.x)
+	high = minf(high, heights.y)
 	var v := PackedVector3Array()
 	var idx := PackedInt32Array()
 	var n := 72
@@ -112,7 +118,7 @@ func _around(pic: String, far: float, low: float, high: float, order: int, wind:
 	mat.shader = load("res://look/shaders/around.gdshader")
 	mat.set_shader_parameter("picture", t)
 	mat.set_shader_parameter("pieces", float(t.get_layers()))
-	mat.set_shader_parameter("heights", Vector2(-6.0, 26.0) if pic.begins_with("ring") else Vector2(-6.0, 20.0))
+	mat.set_shader_parameter("heights", heights)
 	mat.set_shader_parameter("wind", wind)
 	mat.set_shader_parameter("own_light", float(data.get("own_light", 0.0)))
 	mat.render_priority = -20 + order
@@ -177,12 +183,16 @@ func _blades() -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = m
-	mm.instance_count = 256
-	for i in 256:
-		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, (i % 4) * PI * 0.5), Vector3(i % 16, 0, i / 16)))
+	# At reduced 3D resolution individual blades disappear earlier. Keep the same
+	# density beside the player and fade the patch out over a shorter distance.
+	var side := 12 if get_viewport().scaling_3d_scale < 0.85 else 16
+	mm.instance_count = side * side
+	for i in mm.instance_count:
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, (i % 4) * PI * 0.5), Vector3(i % side, 0, i / side)))
 	blades = MultiMeshInstance3D.new()
 	blades.multimesh = mm
 	var mat := Looks.shader("blades")
+	mat.set_shader_parameter("field", float(side))
 	mat.set_shader_parameter("tall", float(data.blades))
 	mat.set_shader_parameter("green", data.green)
 	mat.set_shader_parameter("dry", data.dry)
@@ -214,33 +224,62 @@ func fill(people: Array, count: int) -> void:
 	for n in people.size():
 		if not Cast.here(people[n]):
 			continue
-		var r := Cast.make(people[n], false, false)
-		add_child(r)
+		var mine: Array[Transform3D] = []
+		var size_ := Transform3D(Basis.from_scale(Vector3.ONE * Cast.PEOPLE[people[n]]), Vector3.ZERO)
+		for i in range(n, places.size(), people.size()):
+			mine.append(places[i] * size_)
 		for pose in 3:
-			r.apply_now([Moves.stand(0.3 + n), Moves.clap(0.3 * n), Moves.cheer(0.22)][pose])
-			r.skeleton.force_update_all_bone_transforms()
-			r.skeleton.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)          # now, not in the next picture: the mould is made at once
-			for part: String in ["skin", "cloth", "hair"]:
-				var p: MeshInstance3D = r.parts[part]
+			for part: Array in _spectator(people[n], n)[pose]:
 				var mm := MultiMesh.new()
 				mm.transform_format = MultiMesh.TRANSFORM_3D
-				mm.mesh = p.bake_mesh_from_current_skeleton_pose()
-				var mine := []
-				for i in range(n, places.size(), people.size()):
-					mine.append(places[i])
+				mm.mesh = part[0]
 				mm.instance_count = mine.size()
 				for i in mine.size():
-					mm.set_instance_transform(i, (mine[i] as Transform3D) * Transform3D(Basis().scaled(r.scale), Vector3()))
+					mm.set_instance_transform(i, mine[i])
 				var node := MultiMeshInstance3D.new()
 				node.multimesh = mm
-				node.material_override = p.material_override
+				node.material_override = part[1]
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				node.set_meta("pose", pose)
 				node.set_meta("who", n)
 				add_child(node)
 				_crowd.append(node)
-		r.queue_free()
 	feel(0)
+
+
+# The same five neighbours follow the team. Keep just their baked poses and
+# materials, never a live skeleton or a reference to a previous ground.
+static var _poses := {}
+
+
+func _spectator(person: String, index: int) -> Array:
+	var key := person + str(index)
+	if _poses.has(key):
+		return _poses[key]
+	var r := Cast.make(person, false, false)
+	add_child(r)
+	var clothes := {}
+	var poses := []
+	for part: String in ["skin", "cloth", "hair"]:
+		var p: MeshInstance3D = r.parts[part]
+		var mat := Looks.shader("spectator")
+		var original: ShaderMaterial = p.material_override
+		mat.set_shader_parameter("colours", original.get_shader_parameter("strands" if part == "hair" else "colours"))
+		if part == "hair":
+			mat.set_shader_parameter("hair", original.get_shader_parameter("colour"))
+		clothes[part] = mat
+	for pose: Pose in [Moves.stand(0.3 + index), Moves.clap(0.3 * index), Moves.cheer(0.22)]:
+		r.apply_now(pose)
+		r.skeleton.force_update_all_bone_transforms()
+		r.skeleton.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
+		var still := []
+		for part: String in clothes:
+			var p: MeshInstance3D = r.parts[part]
+			still.append([p.bake_mesh_from_current_skeleton_pose(), clothes[part]])
+		poses.append(still)
+	r.queue_free()
+	_poses[key] = poses
+	return poses
 
 
 var _mood := -1

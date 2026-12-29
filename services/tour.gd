@@ -23,9 +23,11 @@ func _ready() -> void:
 		var t := Time.get_ticks_msec()
 		main.stage.set_scene(s[0], s[1], ["you", "omi", "coach"], {}, [], {"kit": "wk", "crowd": 1})
 		main.stage.wide()
+		var built := Time.get_ticks_msec() - t
 		await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		var opened := Time.get_ticks_msec() - t
+		print("CC: opening %s took %d ms to build and %d ms to draw" % [s[0], built, opened - built])
 		var from := Time.get_ticks_msec()
 		var n := 0
 		while Time.get_ticks_msec() - from < 2500:

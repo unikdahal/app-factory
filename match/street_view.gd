@@ -220,6 +220,25 @@ func show_roof_line(on: bool) -> void:
 		_line.visible = on
 
 
+var preparation_ms := 0
+
+
+## The street already draws behind the title. Spread the other first uses over
+## the next frames and keep input live, even on a slow graphics driver.
+func prepare_title() -> int:
+	var begin := Time.get_ticks_msec()
+	await RenderingServer.frame_post_draw
+	var shown := Time.get_ticks_msec()
+	print("CC: title visible at %d ms, first draw %d ms" % [shown, shown - begin])
+	var preview := preload("res://look/title_materials.gd").new()
+	add_child(preview)
+	await preview.prepare(batter)
+	preview.queue_free()
+	preparation_ms = Time.get_ticks_msec() - shown
+	print("CC: title material preparation %d ms" % preparation_ms)
+	return shown
+
+
 func warm_up() -> void:
 	mark.visible = true
 	_mark_mat.set_shader_parameter("fade", 0.004)

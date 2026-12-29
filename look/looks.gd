@@ -20,6 +20,11 @@ static var map_far := "res://look/baked/ground_far.png"
 static var map_near := "res://look/baked/ground_near.png"
 static var map_half := 48.0
 static var lamps := 1.0
+# A solid shadow in a room. Match the outdoor RGBA maps to avoid compiling a
+# second texture variant of every skin, hair and clothing program at the door.
+static var _indoor: Texture2D
+static var _far: Texture2D
+static var _near: Texture2D
 static var _all: Array[WeakRef] = []
 
 
@@ -32,21 +37,36 @@ static func stand_on(name_: String) -> void:
 		map_near = map_far                    # no sun comes in
 	map_half = 48.0 if street else 64.0
 	lamps = 1.0 if street else 0.0
+	if name_ == "room":
+		if _indoor == null:
+			var shade := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+			shade.fill(Color.RED)
+			_indoor = ImageTexture.create_from_image(shade)
+		_far = _indoor
+		_near = _indoor
+	else:
+		_far = load(map_far)
+		_near = load(map_near)
 	var alive: Array[WeakRef] = []
 	for w in _all:
 		var m := w.get_ref() as ShaderMaterial
 		if m != null:
+			if m == _shadow:
+				var kind := "ground_shadow" if street else "no_shadow" if name_ == "room" else "turf_shadow"
+				if not m.shader.resource_path.ends_with("/%s.gdshader" % kind):
+					m.shader = load("res://look/shaders/%s.gdshader" % kind)
+					_surfaces(m)
 			_place(m)
 			alive.append(w)
 	_all = alive
-	if _shadow != null:
-		_shadow.shader = load("res://look/shaders/%s.gdshader" % ("ground_shadow" if street else "no_shadow" if name_ == "room" else "turf_shadow"))
-		dress(_shadow)
 
 
 static func _place(m: ShaderMaterial) -> void:
-	m.set_shader_parameter("ground_far", load(map_far))
-	m.set_shader_parameter("ground_near", load(map_near))
+	if _far == null:
+		_far = load(map_far)
+		_near = load(map_near)
+	m.set_shader_parameter("ground_far", _far)
+	m.set_shader_parameter("ground_near", _near)
 	m.set_shader_parameter("map_half", map_half)
 	m.set_shader_parameter("lamps_on", lamps)
 
@@ -54,6 +74,10 @@ static func _place(m: ShaderMaterial) -> void:
 static func dress(m: ShaderMaterial) -> void:
 	_place(m)
 	_all.append(weakref(m))
+	_surfaces(m)
+
+
+static func _surfaces(m: ShaderMaterial) -> void:
 	if m.shader != null and m.shader.resource_path.contains("turf"):
 		m.set_shader_parameter("turf", load("res://look/baked/turf.webp"))
 		m.set_shader_parameter("turf_n", load("res://look/baked/turf_n.webp"))

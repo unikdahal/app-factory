@@ -2,14 +2,16 @@
 copies for the distance.
 
 The wide pictures and the rooms go into the app as photographs (WebP), not packed for the graphics chip. Packed, five grounds and five
-rooms are 190 MB of download; as photographs they are 30. Only one place is in memory at a time, at most 120 MB of it."""
+rooms are 190 MB of download; as photographs they are 30. Run horizons.py first to remove transparent rows from both layers."""
 import pathlib, re
 B = pathlib.Path(__file__).resolve().parents[2] / 'baked'
 far = (B / 'photos.webp.import').read_text()
 for f in sorted(B.glob('far_*.webp')) + sorted(B.glob('ring_*.webp')):
     import cv2
     h, w = cv2.imread(str(f)).shape[:2]
-    n = max(1, round(h / w / (.533 if f.name.startswith('ring') else .433)))      # 2048 wide each: Android's emulator, and who knows which phone, shows a wider one black
+    # A cropped horizon has no fixed aspect ratio. All eight pictures have six equal slices.
+    n = 6
+    assert w <= 2048 and h % n == 0, f
     t = far.replace('photos.webp', f.name)
     t = re.sub(r'slices/horizontal=\d+', 'slices/horizontal=1', t)
     t = re.sub(r'slices/vertical=\d+', f'slices/vertical={n}', t)
@@ -28,6 +30,11 @@ for f in sorted(B.glob('room_*.webp')):
     i = f.with_name(f.name + '.import')
     t = i.read_text() if i.exists() else (B / 'ground_school_far.png.import').read_text().replace('ground_school_far.png', f.name)
     mode = 2 if f.name.endswith('_own.webp') else 1
+    if mode == 1:
+        smaller = re.sub(r'process/size_limit=\d+', 'process/size_limit=3072', t)
+        if smaller != t and i.exists():
+            i.write_text(smaller)
+        t = smaller
     if f'compress/mode={mode}' in t:
         continue
     t = re.sub(r'compress/mode=\d', f'compress/mode={mode}', t)
