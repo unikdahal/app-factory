@@ -673,6 +673,7 @@ func change_bowler(who: String) -> void:
 			r.visible = true
 			r.plants = true
 			fielders[i] = r
+			break                       # nine in the field and five faces: only one of them is the one who bowled before
 	if place == "street":
 		for w in watchers:
 			w.visible = not _elsewhere(w.who)

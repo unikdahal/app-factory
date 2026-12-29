@@ -91,6 +91,8 @@ const SHINES := ["receiver", "bottle", "helmet", "torch", "bowl", "bowls", "pan"
 static func material(kind: String) -> ShaderMaterial:
 	if kind in OF_GLASS:
 		return Looks.shader("tumbler")
+	if kind == "gloves":
+		return Looks.shader("kit")
 	var m := Looks.shader("plain")
 	if kind in OF_WOOD:
 		return m
@@ -419,17 +421,40 @@ static func _make(kind: String) -> ArrayMesh:
 				m.egg(Vector3(0.022 * s, 0.0, 0.0), Vector3(0.020, 0.072, 0.026), Color("#D9D3C2") if s < 0.0 else Color("#CFC8B4"), Basis(Vector3(0, 0, 1), 0.10 * s), Color("#BDB59F"), 18)
 				m.egg(Vector3(0.022 * s, -0.068, 0.024), Vector3(0.019, 0.022, 0.046), Color("#D9D3C2"), Basis(), Color("#BDB59F"), 16)
 				m.rod(Vector3(0.026 * s, 0.050, 0), Vector3(0.027 * s, 0.062, 0), 0.0215, 0.0215, Color("#7A2F28"), 16)
-		"gloves":
-			for s: float in [-1.0, 1.0]:
-				m.egg(Vector3(0.034 * s, 0.010, 0), Vector3(0.036, 0.052, 0.022), Color("#ECE7DA"), Basis(), Color("#D9D3C2"), 20)
-				for k in 4:
-					var x := 0.034 * s + (k - 1.5) * 0.0165
-					m.rod(Vector3(x, -0.030, 0.006), Vector3(x * 1.04, -0.092 + 0.006 * absf(k - 1.5), 0.016), 0.0100, 0.0082, Color("#F1EDE2"), 12)
-					for q in 3:
-						m.egg(Vector3(x, -0.042 - 0.016 * q, 0.016), Vector3(0.0092, 0.0070, 0.0075), Color("#1B2540"), Basis(), Color(0, 0, 0, 0), 10)
-				m.rod(Vector3(0.034 * s, 0.050, 0), Vector3(0.034 * s, 0.086, 0), 0.031, 0.036, Color("#E4DECF"), 18)
+		"gloves": return _pair()
 		"goat", "goat_head", "goat_leg", "goat_shin": return load("res://look/baked/%s.res" % kind)
 	return m.done()
+
+
+## The gloves he bats in, taken off: they lie side by side on two hands, the backs up.
+static func _pair() -> ArrayMesh:
+	var a: Array = (load("res://look/people/you_gloves.res") as ArrayMesh).surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var low := [Vector3.ONE * 9.0, Vector3.ONE * 9.0]
+	var high := [Vector3.ONE * -9.0, Vector3.ONE * -9.0]
+	for p in v:
+		var s := 0 if p.x > 0.0 else 1
+		low[s] = low[s].min(p)
+		high[s] = high[s].max(p)
+	for i in v.size():
+		var s := 0 if v[i].x > 0.0 else 1
+		var way := 1.0 if s == 0 else -1.0
+		var turn := Basis(Vector3.RIGHT, 0.10) * Basis(Vector3.UP, -PI * 0.5 * way + 0.12 * way)
+		v[i] = turn * (v[i] - (low[s] + high[s]) * 0.5) * 0.86 + Vector3(0.066 * way, 0.0, 0.0)
+		n[i] = turn * n[i]
+	var b := []
+	b.resize(Mesh.ARRAY_MAX)
+	b[Mesh.ARRAY_VERTEX] = v
+	b[Mesh.ARRAY_NORMAL] = n
+	var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	for i in c.size():
+		c[i] = Color(c[i].r * 0.80, c[i].g * 0.78, c[i].b * 0.74, c[i].a)      # he has batted in them for a whole year
+	b[Mesh.ARRAY_COLOR] = c
+	b[Mesh.ARRAY_INDEX] = a[Mesh.ARRAY_INDEX]
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
+	return m
 
 
 ## A tea glass of the street: thick at the bottom, with ribs up to the half, and tea in it. What is inside comes first, or the glass would hide it.

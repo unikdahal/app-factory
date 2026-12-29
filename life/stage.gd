@@ -46,7 +46,7 @@ const PLACES := {
 		"stand": [[-0.62, 0.95], [0.66, 1.05], [1.42, 0.72], [-1.40, 0.80], [2.0, 1.1]], "middle": [0.05, 1.3],
 		"sit": [], "seat": 0.0, "wide": [Vector3(-0.55, 1.50, 4.7), Vector3(0.0, 1.18, 0.3), 40.0], "lamp": Vector3(-1.2, 2.4, 2.0)},
 	"dorm": {"world": "room:dorm", "room": AABB(Vector3(-3.6, 0.25, -13.5), Vector3(7.2, 2.95, 16.5)), "at": Vector3(), "yaw": 0.0, "eye": Vector3(0, 0, 1),
-		"stand": [[-0.88, 0.72], [-1.62, 0.84], [-1.05, -0.15], [-0.45, -0.55], [0.25, -0.75]], "middle": [-1.3, 0.9],
+		"stand": [[-0.88, 0.72], [-1.80, 0.90], [-1.05, -0.15], [-0.45, -0.55], [0.25, -0.75]], "middle": [-1.3, 0.9],
 		"sit": [[-2.72, 0.10], [-2.12, 0.12], [-3.25, 0.08]], "seat": 0.58, "wide": [Vector3(-0.55, 1.45, 3.05), Vector3(-1.75, 1.02, -0.2), 46.0], "lamp": Vector3(-1.45, 1.75, 1.35)},
 	"corridor": {"world": "room:corridor", "room": AABB(Vector3(-1.62, 0.25, -14.0), Vector3(3.22, 2.75, 17.8)), "at": Vector3(), "yaw": 0.0, "eye": Vector3(0, 0, 1),
 		"stand": [[1.12, -1.95], [0.32, -2.05], [-0.42, -2.55], [0.62, -2.95], [-0.15, -3.30]], "middle": [0.5, -1.6],
@@ -54,7 +54,7 @@ const PLACES := {
 	"kitchen": {"world": "room:kitchen", "room": AABB(Vector3(-1.38, 0.25, -1.62), Vector3(2.76, 2.10, 4.05)), "at": Vector3(), "yaw": 0.0, "eye": Vector3(0, 0, 1),
 		"stand": [[0.62, -1.02], [-0.60, 0.10], [0.75, 0.15], [-0.9, -0.1], [1.0, -0.2]], "middle": [-0.10, -0.52],
 		"sit": [[-0.96, -0.62, 0.95], [0.80, -0.60, -0.95]], "seat": 0.45, "wide": [Vector3(0.05, 1.42, 2.35), Vector3(-0.05, 0.98, -0.6), 44.0], "lamp": Vector3(-0.10, 1.70, -0.50)},
-	"bus": {"world": "room:bus", "room": AABB(Vector3(-0.94, 0.30, -5.8), Vector3(1.88, 1.58, 7.9)), "at": Vector3(), "yaw": 0.0, "eye": Vector3(0, 0, 1),
+	"bus": {"world": "room:bus", "racks": 0.60, "room": AABB(Vector3(-0.94, 0.30, -5.8), Vector3(1.88, 1.58, 7.9)), "at": Vector3(), "yaw": 0.0, "eye": Vector3(0, 0, 1),
 		"stand": [[-0.02, -0.72], [0.0, -1.2], [0.0, -1.7], [0.0, -2.6], [0.0, 1.2]], "middle": [0.1, 0.5],
 		"sit": [[-0.66, -0.30], [0.86, -0.30], [0.46, -0.30], [-0.66, -1.32], [0.66, -1.32]], "seat": 0.47, "wide": [Vector3(-0.28, 1.42, 2.0), Vector3(0.16, 0.98, -0.6), 50.0], "lamp": Vector3(0, 1.9, 1.0)},
 }
@@ -678,14 +678,16 @@ func see(what: String) -> void:
 		Rig.cut()
 		_poses[who_] = _pose_of(who_, fr)
 		fr.apply(_poses[who_])
-		var low: Vector3 = inv * (fr.global_position - _p.at) + Vector3(0, 0.10 if what != "tie" else 0.34, 0)
+		var low: Vector3 = inv * (fr.global_position - _p.at) + Vector3(0, 0.10 if what != "tie" else 0.16, 0)
 		var out_f := (inv * fr.global_transform.basis.z * 0.7 + eye * 0.7 + Vector3(0.25, 0.55, 0)).normalized()
+		if what == "tie":                                  # the shoe, the hands and the face over them
+			out_f = (inv * (fr.global_transform.basis.z * 1.0 + fr.global_transform.basis.x * 0.45) + Vector3(0, 0.22, 0)).normalized()
 		_framed = "feet"
-		_cut(low + out_f * (1.35 if what != "tie" else 2.1), low, 34.0, -out_f * 0.10)
+		_cut(low + out_f * (1.35 if what != "tie" else 3.1), low, 34.0, -out_f * 0.10)
 		return
 	if _near_ones.has(what):
 		var nr: Rig = _near_ones[what]
-		var nh: Vector3 = inv * (nr.global_position - _p.at) + Vector3(0, 1.32 * nr.scale.y, 0)
+		var nh: Vector3 = inv * (nr.global_position - _p.at) + Vector3(0, 1.44 * nr.scale.y, 0)
 		_framed = "near"
 		_cut(nh + eye * 2.6 + Vector3(-0.35, 0.05, 0), nh, 34.0, -eye * 0.12)
 		for a: String in _slots:
@@ -913,7 +915,7 @@ func speak(who: String, mood: int, act := "", text := "") -> void:
 	if act != _acts.get(who, ""):
 		_acts[who] = act
 		_act_at[who] = _t
-		_put(who, act)
+		_put(who, "sit" if act.begins_with("sit") else act)
 	# The picture jumps anyway, so the speaker is in his new pose at once and his head is where we look for it.
 	Rig.cut()
 	_poses[who] = _pose_of(who, r)
@@ -926,6 +928,10 @@ func speak(who: String, mood: int, act := "", text := "") -> void:
 		if a != who and actors[a].visible:
 			_hears[a] = [0.45 + 0.22 * ((a.length() * 3 + _shot) % 4), ON_FACES[clampi(mood, 0, 5)][(a.length() + _shot) % 2]]
 	_shot += 1
+	# Nobody holds his arms up for the whole talk.
+	for a: String in _slots:
+		if a != who and actors[a].visible and _acts.get(a, "") == "cheer" and _t - float(_act_at.get(a, 0.0)) > 1.5:
+			does(a, "")
 	_says_at = _t
 	_after = []
 	_speech.reads(mood, text, _shot)
@@ -1213,7 +1219,7 @@ func _carry(who: String, p: Pose) -> void:
 		"helmet":
 			m.transform = Transform3D(Basis(Vector3.RIGHT, 0.25), (r.holds(0) + r.holds(1)) * 0.5 + Vector3(0, 0.120, 0.055))
 		"gloves":
-			m.transform = Transform3D(Basis(Vector3.RIGHT, -1.10), (r.holds(0) + r.holds(1)) * 0.5 + Vector3(0, 0.035, 0.030))
+			m.transform = Transform3D(Basis(Vector3.RIGHT, 0.55), (r.holds(0) + r.holds(1)) * 0.5 + Vector3(0, 0.050, 0.020))
 		"pan":
 			m.transform = Transform3D(Basis(Vector3.UP, 0.4), (r.holds(0) + r.holds(1)) * 0.5 + Vector3(0, 0.045, 0.045))
 		"redball", "roll":
@@ -1224,6 +1230,9 @@ func _carry(who: String, p: Pose) -> void:
 			m.transform = Transform3D(Basis(), r.holds(1) + Vector3(0, 0.010, 0))
 		"torch":
 			m.transform = Transform3D(Basis(Vector3.RIGHT, 0.9), r.holds(1))
+		"pencil":
+			# It is short by now, so it looks out of his fist at the top.
+			m.transform = Transform3D(Basis(Vector3(0, 0, 1), -0.30 + 0.25 * sin(_t * 2.1)) * Basis().scaled(Vector3(1.7, 1.45, 1.7)), r.holds(1) + Vector3(0.0, 0.052, 0.012))
 		"notebook":
 			m.transform = Transform3D(Basis(Vector3.RIGHT, 0.55), r.holds(0) + Vector3(-0.03, 0.020, 0.045))
 		"book":
@@ -1352,6 +1361,8 @@ func _process(dt: float) -> void:
 	var at_ := _pos + drift
 	if _p.has("room"):
 		at_ = at_.clamp((_p.room as AABB).position, (_p.room as AABB).end)
+		if _p.has("racks") and at_.y > 1.56:
+			at_.x = clampf(at_.x, -float(_p.racks), float(_p.racks))        # the bags hang there
 	over.cam.position = world(at_)
 	over.cam.fov = _fov
 	over.cam.look_at(world(_look))
@@ -1464,6 +1475,17 @@ func _pose_of(a: String, r: Rig) -> Pose:
 			for k: String in ["hand_r", "point_r", "grip_r", "elbow_r"]:
 				p.set(k, (q.get(k) as Vector3) + (by if k == "hand_r" else Vector3()))
 			p.chest_turn.x += 0.12
+		"sit_wave":
+			# To everybody who gets smaller behind a window.
+			p = Moves.sit(sway)
+			var up := smoothstep(0.0, 0.5, _t - float(_act_at.get(a, _t)))
+			var there := Vector3(-0.27 + 0.085 * sin(_t * 8.5), p.hips.y + 0.70, 0.20)
+			p.hand_r = p.hand_r.lerp(there, up)
+			p.point_r = p.point_r.lerp(Vector3(0.30 * sin(_t * 8.5), 0.95, 0.10), up).normalized()
+			p.grip_r = p.grip_r.lerp(Vector3(0.0, 0.1, 1.0), up).normalized()
+			p.elbow_r = Vector3(-0.8, -0.6, 0.0)
+			p.fist = 0.0
+			p.chest_turn += Vector3(0.05, 0.0, 0.05 * sin(_t * 4.2))
 		"ribs":
 			# One hand on his side, and he stands a little crooked.
 			p = Moves.stand(sway)

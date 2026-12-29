@@ -275,6 +275,8 @@ func _clear() -> void:
 	_note.visible = false
 	_more.visible = false
 	insert.visible = false
+	if is_instance_valid(_notice):
+		_notice.visible = true
 	for c in _choices.get_children():
 		c.queue_free()
 
@@ -339,6 +341,8 @@ func _next() -> void:
 	elif l.has("show"):
 		stage.talker = ""
 		insert.open("dream_bat" if l.show == "dream" and _dreams > 0 else l.show)      # first the ground, then you in it
+		if is_instance_valid(_notice):
+			_notice.visible = false
 		_say_note(l.text)
 		if l.show == "dream":
 			# The full ground, and then nobody breathes.
@@ -499,6 +503,7 @@ func _tell(text: String, who: String) -> void:
 	row.offset_right = -14
 	add_child(row)
 	row.position.y = Ui.top_notch(self) + 84
+	row.visible = not insert.visible                      # a sheet of paper is read alone
 	row.modulate.a = 0.0
 	var t := row.create_tween()
 	t.tween_property(row, "modulate:a", 1.0, 0.2)

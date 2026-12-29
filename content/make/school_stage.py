@@ -22,7 +22,7 @@ H = lambda **k: dict(hold=k)
 VOICE = dict(voice=1)
 HOME = dict(at='home')
 
-scene('s_open', ("Don't look at me", dict(act='')), ("It's chalk, sir", dict(act='sit')), ("I've never been on this side", dict(act='sit')), ("Rafi's on the wall", dict(act='sit')), ("Don't look back", dict(act='sit')), ("He's still running", dict(act='sit')),
+scene('s_open', ("Don't look at me", dict(act='')), ("It's chalk, sir", dict(act='sit')), ("I've never been on this side", dict(act='sit_wave', hold=dict(bablu=''))), ("Rafi's on the wall", dict(act='sit')), ("Don't look back", dict(act='sit')), ("He's still running", dict(act='sit')),
       ('And which one am I', dict(act='sit')), ('On the roof, behind', dict(show='roofwave')), ('Listen. I have', dict(act='crossed')),
       acts=dict(you='sit', bablu='sit', rafi='sit'), holds=dict(bablu='pan'), music='hope')
 scene('s1', ("That's the sheet", dict(act='point')), ("That's me. Hi.", H(omi='bottle')), ('And he has a very good rubber', {}), ('My name would look good', dict(act='crossed')), ('New ones, to the nets', H(coach='notebook')), ("Careful, that's Neel's", H(omi='', you='bottle')),
@@ -54,7 +54,7 @@ scene('s5_won', ("I didn't hit ONE ball", dict(act='cheer')), ('Zero, NOT OUT', 
 scene('s5_lost', kit='w', music='soft')
 scene('t2_5', ("It's from RAFI", {}), ('Eleven lines. Four of them', dict(show='eleven')), ('"It\'s flat here', dict(at='wall')), ('"They have a team', dict(at='wall')), ('"My father watched', dict(at='wall')), ('"The lamp still works', dict(at='wall')), holds=dict(bablu='paper'), acts=dict(you='sit', bablu='sit'), home=['rafi'], far='wall', music='soft')
 scene('t2_5b', ("It's from Bablu", {}), ('"Dear Tuesday', dict(at='shop')), ('"Every morning I run', dict(at='shop')), ('"I asked at your gate', dict(at='shop')), ('"So now I', dict(at='shop')), ("On page eight he's drawn", dict(show='busstop')), holds=dict(rafi='paper'), acts=dict(you='sit', rafi='sit'), home=['bablu'], far='shop', music='soft')
-scene('s6', ("I'm still first. One moment", dict(act='tie', see='tie')), ('I tie it before every ball', dict(act='tie')), ('Hard ground, new ball', dict(act='crossed')), kit='w', late=['coach'], music='tense')
+scene('s6', ("I'm still first. One moment", dict(act='tie', see='tie')), ('I tie it before every ball', dict(act='tie', see='tie')), ('Hard ground, new ball', dict(act='crossed')), kit='w', late=['coach'], music='tense')
 scene('s6_mid', ('The shoe. The long run', dict(show='sky')), ('Yes. ... Now, yes', dict(act='ribs')), ('It doesn\'t hurt', dict(act='ribs')), ('It hurts. I want', dict(act='ribs')), kit='wk', music='sad')
 scene('s6_won', ('Blue and green', dict(show='bruise')), ("Later everybody's asleep", dict(hold=dict(you='bat'))), ('You lift it, and you wait', dict(see='feet')), acts=dict(bablu='sit', rafi='sit'), music='sad')
 scene('s6_lost', kit='w', music='soft')

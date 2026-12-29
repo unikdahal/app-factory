@@ -11,7 +11,7 @@ var lines := 0
 func _initialize() -> void:
 	Store.folder = "user://sight_test_"
 	var a := OS.get_cmdline_user_args()
-	Store.data = {"balls": 0, "chapter": 0} if not "chapter=2" in a else {"balls": 400, "story": Career.STORY, "lesson": true, "seen": Career.book_of(0).scenes.keys(), "chapter": 1, "marks": {} if "rafi" in a else {"took_bablu": 1}}
+	Store.data = {"balls": 0}
 	Clock.fixed = true
 	Clock.now = 1000.0
 	Clock.step = 1.0 / 30.0
@@ -22,6 +22,8 @@ func run() -> void:
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
+	# main reads what is saved. So what the test needs comes after it.
+	Store.data = {"balls": 0, "chapter": 0} if not "chapter=2" in OS.get_cmdline_user_args() else {"balls": 400, "story": Career.STORY, "lesson": true, "seen": Career.book_of(0).scenes.keys(), "chapter": 1, "marks": {} if "rafi" in OS.get_cmdline_user_args() else {"took_bablu": 1}}
 	for f in DirAccess.get_files_at("res://look/baked"):
 		if f.begins_with("street") and f.ends_with(".res"):
 			street.append((load("res://look/baked/" + f) as Mesh).generate_triangle_mesh())
@@ -33,6 +35,7 @@ func run() -> void:
 		if only != "" and not id in only.split(","):
 			continue
 		for option in 3:
+			Career.turn_to(1 if "chapter=2" in OS.get_cmdline_user_args() else 0)       # the last scene of a chapter turns the page
 			main.tell(id, func() -> void: pass)
 			var chose := false
 			for k in 90:
@@ -149,4 +152,4 @@ func _whole_place(id: String) -> void:
 		if why == "" and (p.x < 0.08 or p.x > 0.92 or p.y < 0.06 or p.y > 0.76):
 			why = "out of the picture %.2f %.2f" % [p.x, p.y]
 		if why != "":
-			bad["%s wide: %s behind %s" % [st.place, a, why]] = "%s, shot %d, eye %s nose %s" % [id, st._shot, from.snapped(Vector3.ONE * 0.01), nose.snapped(Vector3.ONE * 0.01)]
+			bad["%s wide: %s behind %s" % [st.place, a, why]] = "%s, line %d, shot %d, eye %s nose %s" % [id, main.story._at, st._shot, from.snapped(Vector3.ONE * 0.01), nose.snapped(Vector3.ONE * 0.01)]

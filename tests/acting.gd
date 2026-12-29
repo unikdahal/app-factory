@@ -11,7 +11,7 @@ var lines := 0
 func _initialize() -> void:
 	Store.folder = "user://acting_test_"
 	var a := OS.get_cmdline_user_args()
-	Store.data = {"balls": 0, "chapter": 0} if not "chapter=2" in a else {"balls": 400, "story": Career.STORY, "lesson": true, "seen": Career.book_of(0).scenes.keys(), "chapter": 1, "marks": {} if "rafi" in a else {"took_bablu": 1}}
+	Store.data = {"balls": 0}
 	Clock.fixed = true
 	Clock.now = 1000.0
 	Clock.step = 1.0 / 30.0
@@ -22,6 +22,8 @@ func run() -> void:
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
+	# main reads what is saved. So what the test needs comes after it.
+	Store.data = {"balls": 0, "chapter": 0} if not "chapter=2" in OS.get_cmdline_user_args() else {"balls": 400, "story": Career.STORY, "lesson": true, "seen": Career.book_of(0).scenes.keys(), "chapter": 1, "marks": {} if "rafi" in OS.get_cmdline_user_args() else {"took_bablu": 1}}
 	var only := ""
 	for q in OS.get_cmdline_user_args():
 		if q.begins_with("only="):
@@ -30,6 +32,7 @@ func run() -> void:
 		if only != "" and not id in only.split(","):
 			continue
 		for option in 2:
+			Career.turn_to(1 if "chapter=2" in OS.get_cmdline_user_args() else 0)       # the last scene of a chapter turns the page
 			main.tell(id, func() -> void: pass)
 			if main.story._lines.size() > 1 and main.story._lines[0] is Array and not main.story._quiet > 0.0:
 				bad[id + ": no picture of the place"] = true
