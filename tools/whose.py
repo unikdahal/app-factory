@@ -48,6 +48,9 @@ if __name__ == '__main__':
         lost = [p for p in git('ls-files') if p and whose(p) == 'nobody']
         sys.exit('Nobody has these: ' + ' '.join(lost) if lost else 0)
     base = git('merge-base', MAIN, 'HEAD')[0]
+    start = git('log', '--diff-filter=A', '--format=%H', '--', 'tools/whose.py')[0]      # the split itself touched files of both
+    if base in git('rev-list', start):
+        base = start
     notes = ROOT / 'qa' / (me + '.md')
     said = notes.read_text() if notes.exists() else ''
     bad = 0
