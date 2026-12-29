@@ -228,3 +228,30 @@ func test_fours_keep_bouncing_past_the_line() -> void:
 		last = p
 	t.ok(absf(last.y - BallRule.BALL_R) < 0.001, "rolling on the ground")
 	g.free()
+
+
+## The bakery dot ball (s7, seed 2, 22 dp push) left a black frame
+## under the score as CUT became WAIT. Check the actual layer every tick.
+func test_the_pitch_stays_visible_between_balls() -> void:
+	var g := OverPlay.new()
+	g.hud = Hud.new()
+	g.hud._shade = ColorRect.new()
+	g.hud.add_child(g.hud._shade)
+	g.add_child(g.hud)
+	for result: Dictionary in [{"runs": 0}, {"runs": 1}, {"out": BallRule.Out.BOWLED}, {"runs": 6}]:
+		g._result = result
+		g._wants_replay = result.get("runs", 0) == 6
+		for dt: float in [1.0 / 60.0, 1.0 / 30.0, 0.10, 0.35]:
+			g._cut = 0.0
+			g.hud.shade = 0.0
+			g.state = OverPlay.State.CUT
+			var darkest := 0.0
+			for i in ceili(g._dark()[0] / dt) + 1:
+				g._dim(dt)
+				darkest = maxf(darkest, g.hud._shade.color.a)
+			t.ok(darkest <= 0.30, "pitch hidden at the cut (%s, %.3f s, alpha %.2f)" % [result, dt, darkest])
+			g.state = OverPlay.State.REPLAY if g._wants_replay else OverPlay.State.WAIT
+			for i in ceili(0.40 / dt):
+				g._dim(dt)
+			t.ok(not g.hud._shade.visible, "clear again for the next ball")
+	g.free()

@@ -21,7 +21,8 @@ const BOWLER_Z := -PITCH + 0.48
 ## Metres of a full step to the side.
 const STEP_ASIDE := 0.40
 const STEP_BACK := 0.27                    # so far his feet go back from a short ball
-## Between two balls the picture goes dark for a moment, like a cut on television, and everybody is in his place.
+## Separate the pace of the cut from how much of the field stays visible.
+const CUT_SHADE := 0.18
 const CUT_OUT := 0.13
 const CUT_IN := 0.24
 const LATEST := 0.035                     # s behind the bat at which a ball can still be met
@@ -288,7 +289,7 @@ func watch_delivery(index: int) -> bool:
 	set_hand(_clips[index].hand)
 	_wants_replay = true
 	_film_this = false
-	hud.shade = 1.0
+	hud.shade = CUT_SHADE
 	_after_cut()
 	return true
 
@@ -1035,13 +1036,12 @@ func _process(real_dt: float) -> void:
 				thumb.begin()
 				_go(State.FLIGHT)
 		State.CUT:
-			_cut += dt * (CUT_OUT / _dark()[0])
 			if _replay < 0.0 and _shot_args.size() > 0 and not paused:
-				# While it gets dark everybody goes on with what he does.
+				# Keep following the live play until the cut.
 				state = State.AFTER
 				_play(_t(now), now, dt)
 				state = State.CUT
-			if _cut >= CUT_OUT and (hud.shade >= 1.0 or _cut > CUT_OUT + 0.12):      # nobody sees people change their places
+			if _cut >= 1.0:
 				_after_cut()
 		State.REPLAY:
 			_show_replay(dt)
@@ -1831,7 +1831,7 @@ func _clap_along(t: float) -> void:
 		sounds.play("beat", lerpf(-17.0, -7.0, clampf((heat - 0.45) / 0.55, 0.0, 1.0)), 0.98 + 0.04 * randf())
 
 
-## The ball is over. The picture goes dark for a moment, and the next one begins.
+## The ball is over. Finish this shot before cutting to the next one.
 func _finish_ball() -> void:
 	var r := _result
 	var n := _path.size()
@@ -1901,6 +1901,7 @@ var _walk_from := Vector3()
 
 
 func _after_cut() -> void:
+	cut_at = Engine.get_process_frames()
 	_lean = Vector2()
 	var r := _result
 	if _wants_replay:
@@ -1924,8 +1925,17 @@ func _after_cut() -> void:
 		_film_this = false
 		sounds.slow_air(true)
 		_go(State.REPLAY)
+		_film.step(0.0)
 		return
 	_close_ball()
+	if state == State.WAIT and not paused:
+		# The field is still visible. Put everyone at the crease before
+		# the new camera draws, including after a sprint or a catch.
+		view.batter.position = Vector3.ZERO
+		_partner_waits()
+		_idle_people(0.0)
+		_bowler_waits()
+		_batter_waits(0.0)
 	_settle_camera()
 	# A slow start: the eye comes the last metre closer while the bowler begins to run.
 	_cam_pos += Vector3(0, 0.22, 0.95)
@@ -3631,13 +3641,16 @@ func _end_replay() -> void:
 	_go(State.CUT)
 
 
-## The dark moment between two balls.
+## The scoreboard sits above this layer. An opaque frame here used to
+## leave it alone on a black screen, most noticeably after a quick dot.
 func _dim(dt: float) -> void:
 	if state == State.CUT:
-		_light_again = _dark()[1]
-		hud.shade = minf(1.0, hud.shade + dt / _dark()[0])
+		var times := _dark()
+		_light_again = times[1]
+		_cut = minf(1.0, _cut + dt / times[0])
+		hud.shade = CUT_SHADE * _cut
 	elif hud.shade > 0.0:
-		hud.shade = maxf(0.0, hud.shade - dt / _light_again)
+		hud.shade = maxf(0.0, hud.shade - CUT_SHADE * dt / _light_again)
 
 
 var _light_again := CUT_IN

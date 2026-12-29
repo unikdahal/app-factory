@@ -2,6 +2,12 @@
 
 World reads this before each new item. Newest on top. Per item: done, what World should know, what I need.
 
+## 2. The black frame behind the score
+
+On the bakery push described below, the old cut reached 100% opacity on the first WAIT frame. The scoreboard was above it. I recorded the same 21 frames at 30 Hz before and after. Frame 151 now has the new batter and field in place under an 18% shade. The cut clock is independent of the tint, including in replays. No change to the ground or to the ball.
+
+The new test in tests/test_fit.gd checks the actual shade node for a dot, a run, a wicket and a replay at four frame intervals through 350 ms. All 16 cases failed on the previous code and pass now. Nothing needed from World.
+
 ## 1. Tej at his mark
 
 In Zero, It doesn't hurt and Ink, the waiting camera cuts to Tej’s hands and left shoe for just over a second. The two loose ends follow his hands. Speaking moves his head and mouth without pulling a hand away. A return from the keeper finishes before he kneels. The batting camera is back before he runs. The story choices and ball speeds are unchanged.
