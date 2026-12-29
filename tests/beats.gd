@@ -46,6 +46,8 @@ func go() -> void:
 		o.opening = false
 		o.plan = m.duplicate()
 		o.plan.lost = 0
+		if m.get("tell", "") == "shoe":
+			await _check_shoe(o, m.id)
 		o.plan.beats = []
 		o.start_over(5)
 		for i in 20:
@@ -123,3 +125,39 @@ func tick() -> void:
 func _marks(r: Rig) -> Array:
 	var t := r.global_transform
 	return [t * (r.head_at + r._g[4].z * 0.12), t * r.hand_l.origin, t * r.hand_r.origin]
+
+
+## A speaking bowler still needs both hands. After a miss he must also
+## receive the return before starting the same uninterrupted close-up.
+func _check_shoe(o: OverPlay, id: String) -> void:
+	o.start_over(5)
+	o._intro = -1.0
+	o._ties = true
+	o._back = 0.0 if id == "s12" else -1.0
+	var r := o.view.bowler
+	var frames := 0
+	var narrow := INF
+	var wide := 0.0
+	var size := root.get_visible_rect().size
+	for i in 210:
+		Clock.now += 1000.0 / 60.0
+		await process_frame
+		if o.state == OverPlay.State.RUN_UP:
+			break
+		if not o.shoe_close:
+			continue
+		frames += 1
+		var a := o.cam.unproject_position(r.global_transform * r.holds(0)) / size
+		var b := o.cam.unproject_position(r.global_transform * r.holds(1)) / size
+		var toe := o.cam.unproject_position(r.global_transform * r.skeleton.get_bone_global_pose(21).origin) / size
+		for point: Vector2 in [a, b, toe]:
+			if not Rect2(0.05, 0.36, 0.90, 0.51).has_point(point):
+				wrong("%s: hand or shoe outside the clear part of the picture %s" % [id, point])
+				return
+		narrow = minf(narrow, absf(a.x - b.x))
+		wide = maxf(wide, absf(a.x - b.x))
+	print("SHOE  %s  %d close frames, pull %.3f of the width" % [id, frames, wide - narrow])
+	if frames < 55 or wide - narrow < 0.18:
+		wrong("%s: knot hidden or too small, %d frames, pull %.3f" % [id, frames, wide - narrow])
+	if o.state != OverPlay.State.RUN_UP or o.shoe_close or o.cam.position.z < 0.0:
+		wrong("%s: return to the crease before the run-up" % id)

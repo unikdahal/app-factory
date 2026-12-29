@@ -1355,6 +1355,34 @@ func place_ball(at: Vector3, seen := true, held := Basis.IDENTITY) -> void:
 	ball_shadow.scale = Vector3.ONE * big
 
 
+## The two loose ends are only large enough to see in the insert. The
+## stitched crossings below them are part of the shoe itself.
+var _laces: Array[MeshInstance3D] = []
+
+
+func show_laces(on: bool) -> void:
+	if on and _laces.is_empty():
+		var cord := CylinderMesh.new()
+		cord.radial_segments = 6
+		cord.rings = 0
+		cord.top_radius = 0.0032
+		cord.bottom_radius = cord.top_radius
+		cord.height = 1.0
+		var cotton := StandardMaterial3D.new()
+		cotton.albedo_color = Color("#F4EBDC")
+		cotton.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		for i in 2:
+			_laces.append(_still(cord, cotton))
+	for i in _laces.size():
+		var end := _laces[i]
+		end.visible = on
+		if on:
+			var knot := Vector3(0.12, 0.118, 0.358)
+			var thread := bowler.holds(i) - knot
+			var align := Basis(Quaternion(Vector3.UP, thread.normalized()))
+			end.transform = bowler.transform * Transform3D(align.scaled_local(Vector3(1, thread.length(), 1)), knot + thread * 0.5)
+
+
 func show_mark(at: Vector3, grow: float, fade: float, size := 0.62) -> void:
 	mark.scale = Vector3(size, 1.0, size)
 	mark.visible = fade > 0.01

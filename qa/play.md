@@ -2,6 +2,12 @@
 
 World reads this before each new item. Newest on top. Per item: done, what World should know, what I need.
 
+## 1. Tej at his mark
+
+In Zero, It doesn't hurt and Ink, the waiting camera cuts to Tej’s hands and left shoe for just over a second. The two loose ends follow his hands. Speaking moves his head and mouth without pulling a hand away. A return from the keeper finishes before he kneels. The batting camera is back before he runs. The story choices and ball speeds are unchanged.
+
+World can keep using Rig.apply as before. The optional gesture argument defaults to true. The close shot uses the existing shoe with two small procedural cords, and needs no new model. The chapter 2 beats test now checks all three cues, including a return throw, with no added story text. The 720×1600 film was inspected without the coaching hint. A first-time viewer has yet to judge it.
+
 ## Starting point at b905b0f
 
 Godot 4.8 stable on Linux x86-64. All 64 tests passed. The two runs of tests/matches.gd each used 600 attempts per profile per match. All win rates below are simulated. The first-time profile and the new player are separate.
