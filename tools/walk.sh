@@ -57,6 +57,9 @@ fi
 places=$(grep -c "CC: place" out/walk/log.txt)
 [[ $places -ge 12 ]] || { echo "::error title=Walk::only $places of 12 places were seen: $(grep -o 'CC: place.*' out/walk/log.txt | tail -1)"; exit 1; }
 echo "::notice title=Places::$(grep -o 'CC: place .*' out/walk/log.txt | sed 's/CC: place //' | tr '\n' ';')"
+# By day no ground is dark. A country that the graphics driver can't hold is black.
+dark=$(grep -oE 'CC: place (school|hill|river|yard) (morning|gold|day) .*' out/walk/log.txt | awk '{for (i = 1; i < NF; i++) if ($i == "mean" && $(i + 1) + 0 < 42) print $3, $4, $(i + 1)}')
+[[ -z $dark ]] || { echo "::error title=Walk::too dark: $dark"; exit 1; }
 # A green run with a black picture is not green. The game reads its own picture and says how bright it is.
 light=$(grep -o "CC: picture .*" out/walk/log.txt | tail -1 | grep -o "mean [0-9]*" | grep -o "[0-9]*")
 [[ ${light:-0} -ge 45 ]] || { echo "::error title=Walk::the picture is too dark: ${light:-unknown} of 100"; exit 1; }

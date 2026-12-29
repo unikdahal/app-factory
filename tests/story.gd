@@ -119,6 +119,8 @@ func run() -> void:
 					main.story.tap()
 		elif main.home.visible:
 			if steps % 20 == 0:
+				if chapter == 1 and Career.chapter() > 0:
+					Career.turn_to(0)                       # the next chapter has opened. This test stays in the street until everything there is heard
 				if not pages.is_empty():
 					main.home.show_page(pages.pop_back())
 				elif not Career.talks(true).is_empty():

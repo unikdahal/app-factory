@@ -2,7 +2,7 @@
 
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
-uid="uid://j6w31yhpf4ms"
+uid="uid://b6wrw5aq2wws1"
 path="res://.godot/imported/far_school.webp-df1ae95f9f58bc91f2782e9f900d8a6a.ctexarray"
 metadata={
 "vram_texture": false
@@ -26,4 +26,4 @@ compress/channel_pack=0
 mipmaps/generate=false
 mipmaps/limit=-1
 slices/horizontal=1
-slices/vertical=3
+slices/vertical=6

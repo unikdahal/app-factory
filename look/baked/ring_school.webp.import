@@ -2,7 +2,7 @@
 
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
-uid="uid://dka7a612a65f0"
+uid="uid://ce3wr3xveexuy"
 path="res://.godot/imported/ring_school.webp-afab5e1e4419b180a4aec71f24c2838d.ctexarray"
 metadata={
 "vram_texture": false
@@ -26,4 +26,4 @@ compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
 slices/horizontal=1
-slices/vertical=3
+slices/vertical=6

@@ -1,4 +1,4 @@
-"""Turns the long pictures (far.py, ring.py) into what the game reads: air laid over the distance, light kept linear, cut into three pieces.
+"""Turns the long pictures (far.py, ring.py) into what the game reads: air laid over the distance, light kept linear, cut into pieces.
 python3 pack.py far|ring name [look]"""
 import sys
 import cv2
@@ -56,7 +56,7 @@ def pack(kind, name):
     enc = np.clip(rgb / 2.6, 0, 1) ** (1 / 2.2)
     out = np.concatenate([enc[..., ::-1], a[..., None]], -1)
     out = (out * 255 + .5).astype(np.uint8)
-    n = 3 if wd > 8000 else 2 if wd > 4096 else 1
+    n = max(1, wd // 2048)                                                # no piece is wider than every phone can hold, see walk.sh
     out = np.vstack(np.split(out, n, axis=1))
     cv2.imwrite(str(OUT / f'{kind}_{name}.webp'), out, [cv2.IMWRITE_WEBP_QUALITY, 90])
     print('PACKED', kind, name, out.shape, (OUT / f'{kind}_{name}.webp').stat().st_size // 1024, 'KB')

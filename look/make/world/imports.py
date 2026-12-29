@@ -1,4 +1,4 @@
-"""Writes the import settings of the pictures made here: long pictures are arrays of three pieces, those of rooms and things get smaller
+"""Writes the import settings of the pictures made here: long pictures are arrays of pieces, those of rooms and things get smaller
 copies for the distance.
 
 The wide pictures and the rooms go into the app as photographs (WebP), not packed for the graphics chip. Packed, five grounds and five
@@ -9,9 +9,7 @@ far = (B / 'photos.webp.import').read_text()
 for f in sorted(B.glob('far_*.webp')) + sorted(B.glob('ring_*.webp')):
     import cv2
     h, w = cv2.imread(str(f)).shape[:2]
-    n = 3 if h / w > .18 * 3 / 3 and w == 4096 else 1 if w <= 2048 else 2 if w == 2048 else 3
-    if w == 2048:
-        n = 1
+    n = max(1, round(h / w / (.533 if f.name.startswith('ring') else .433)))      # 2048 wide each: Android's emulator, and who knows which phone, shows a wider one black
     t = far.replace('photos.webp', f.name)
     t = re.sub(r'slices/horizontal=\d+', 'slices/horizontal=1', t)
     t = re.sub(r'slices/vertical=\d+', f'slices/vertical={n}', t)
