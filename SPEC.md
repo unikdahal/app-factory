@@ -1,6 +1,6 @@
 # Cricket Career: decisions, numbers, what is not tested
 
-Status: **the street chapter is built: one story in twelve parts.** The owner has played earlier versions on his phone. Nobody has played this one on a phone yet.
+Status: **the street chapter and chapter 2, "Pencil and ink", are built: two stories in twelve parts each.** The owner has played earlier versions of the street on his phone. Nobody has played chapter 2 on a phone yet.
 
 - Store title: My Cricket Career: Story Game. Name under the icon: Cricket Career.
 - Package: `com.inkfernstudio.cricketcareer`. The owner confirms the studio name before the first upload. It can't change after that.
@@ -8,7 +8,7 @@ Status: **the street chapter is built: one story in twelve parts.** The owner ha
 - Brief: chapters 1 to 17 of the owner's page. This file only holds what was decided on top of it, and why.
 
 ## What exists
-One street at six hours of the day, a story in twelve parts with thirteen people, 25 named shots, a second batter to run with, three ways to bat, coins, skills, bats, a diary, sound, vibration, settings, a hidden page for testers.
+One street at six hours of the day, a story in twelve parts with thirteen people, 25 named shots, a second batter to run with, three ways to bat, coins, skills, bats, a diary, sound, vibration, settings, a hidden page for testers. Chapter 2: seven grounds, five rooms, 57 scenes, 12 matches with new questions (last section).
 
 ## Decisions
 | What | Why |
@@ -360,3 +360,52 @@ Order after a change of the street: `street.py`, `bake.gd`, import. `tests/sight
 Shoes are painted by `shoepaint.py`, the hair of women and girls comes from the photographed shell too (`newhair.py`), portraits are lifted a little.
 
 A run on the street takes 2.1 seconds now, not 1.6: nobody runs twelve metres in a second. The other side got slower by the same share (`slow`, `throw` in `BallRule.GROUNDS`), so each part is won as often as before (`tests/matches.gd`).
+
+## 29 December 2026: chapter 2, "Pencil and ink"
+
+The review of chapter 1 and the plan stand in `CHAPTER2.md`. The words are the owner's script (`content/school_script.txt`), nothing in it was rewritten.
+
+| Part | How it is made | Files |
+|---|---|---|
+| Two books | A chapter is a book: scenes, matches, talks, diary, shelf, people. The second one opens when the last scene of the first one has been seen. What one said and did in the first one (`marks`) decides who sits on the bus: Bablu or Rafi | `life/career.gd` `BOOKS`, `content/make/school.py` (reads the script), `school_stage.py` (who stands where, what one sees, which numbers) |
+| Grounds | Far hills in one wide picture, trees and pavilion in a second one nearer, so that they move against each other; then real ground with its own grass. Light followed with rays, once for each ground; the hour is laid on top | `look/make/world/`, `match/ground_set.gd`, `around.gdshader`, `turf.gdshader` |
+| Rooms | A mesh and one picture: its colour with the light already in it, for each hour. The picture is kept in the range a phone can show, `look/baked/rooms.json` says how much the game gives back | `rooms.py`, `room.gd`, `match/room_set.gd`, `room.gdshader` |
+| Whites, helmet, pads, gloves, caps | Made on each body from its own bones | `look/make/world/kit_on.gd`, `Rig.gear` |
+| Letters and calls | The picture goes to whoever writes or answers, where he lives: `home` and `far` in a scene | `Stage.other_end` |
+
+New rules, all in `rules/ball.gd`, the same on every processor:
+
+| Rule | What it asks |
+|---|---|
+| `feet: go` | After the ball in the ribs the feet go back by themselves from a short ball, and the bat comes late |
+| `feet: hold` | A thumb that lies on the glass before the ball lands keeps them where they are |
+| `call: you` | Nobody runs until you say YES. A second tap calls him back |
+| `call: yes` | You call and he comes faster, because he believes you |
+| `tell: shoe` | Tej ties his shoe before the fast one, and only if you told him about it or gave him socks. Otherwise he has learned to hide it |
+| `rule: dew`, `wind` | Wet grass holds the ball a moment. The crooked tree shows where the wind goes |
+| `had: 26` | The final goes on where the innings stands: 26, then fifty |
+
+The street plays exactly as before: 1,600 balls with the rules before and after, the same numbers.
+
+| Match | Target | First time ever | New player | Regular | Strong | Regular, trained |
+|---|---|---|---|---|---|---|
+| Sixteen names | 10 from 12 | 36% | 81% | 99% | 99% | 99% |
+| The hard ball | 14 from 15 | 14% | 52% | 93% | 99% | 96% |
+| Zero | 14 from 15 | 8% | 40% | 91% | 99% | 93% |
+| Nobody shouted | 16 from 18 | 10% | 46% | 91% | 98% | 94% |
+| The last pair | 12 from 15, one out | 29% | 61% | 73% | 86% | 76% |
+| It doesn't hurt | 18 from 18 | 7% | 31% | 90% | 99% | 93% |
+| Behind the bakery | 18 from 18 | 11% | 52% | 91% | 99% | 97% |
+| Sunday | 20 from 18 | 3% | 25% | 90% | 100% | 95% |
+| One pencil | 22 from 18 | 0% | 6% | 67% | 95% | 76% |
+| Yes | 24 from 21 | 0% | 8% | 72% | 95% | 79% |
+| The machine says well done | 26 from 21 | 5% | 41% | 98% | 100% | 98% |
+| Ink | 24 from 21 | 0% | 10% | 68% | 88% | 75% |
+
+`godot --headless --path . -s tests/matches.gd -- chapter=2`. `story`, `sight`, `acting` and `beats` take `chapter=2`, too, and `rafi`.
+
+For chapter 1 as well: the ball grows a little with the distance and never gets lost, close pictures keep the whole head, no skin looks through a collar (`look/make/people/tuck.py`), the speed next to the ball is that of a real pitch.
+
+**A test app of its own.** The branch `game/cricket-career-chapter2` builds "Cricket Chapter 2" (release `cricket-chapter2-test`). It stands beside the other test app and touches nothing of it. At the first start it asks whether to go straight to chapter 2. The page for testers (five taps on the version) starts chapter 2 with either friend.
+
+Not tested: a real phone (speed, heat, memory with the new pictures), whether YES and NO are easy to reach, whether the night ground is bright enough outdoors.

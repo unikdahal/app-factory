@@ -2,25 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ba4qgcihoq8h4"
-path.s3tc="res://.godot/imported/room_dorm_dusk.webp-186e255fd83477715c0c532939304ecd.s3tc.ctex"
-path.etc2="res://.godot/imported/room_dorm_dusk.webp-186e255fd83477715c0c532939304ecd.etc2.ctex"
+uid="uid://c2njj41kspnxt"
+path="res://.godot/imported/room_dorm_dusk.webp-186e255fd83477715c0c532939304ecd.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://look/baked/room_dorm_dusk.webp"
-dest_files=["res://.godot/imported/room_dorm_dusk.webp-186e255fd83477715c0c532939304ecd.s3tc.ctex", "res://.godot/imported/room_dorm_dusk.webp-186e255fd83477715c0c532939304ecd.etc2.ctex"]
+dest_files=["res://.godot/imported/room_dorm_dusk.webp-186e255fd83477715c0c532939304ecd.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -42,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

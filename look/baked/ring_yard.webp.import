@@ -2,22 +2,20 @@
 
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
-uid="uid://ba1hwbhalwpiw"
-path.s3tc="res://.godot/imported/ring_yard.webp-813d2d4eb0b393060c72d215c6a6cfc7.s3tc.ctexarray"
-path.etc2="res://.godot/imported/ring_yard.webp-813d2d4eb0b393060c72d215c6a6cfc7.etc2.ctexarray"
+uid="uid://cg7xj8jmshe7w"
+path="res://.godot/imported/ring_yard.webp-813d2d4eb0b393060c72d215c6a6cfc7.ctexarray"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://look/baked/ring_yard.webp"
-dest_files=["res://.godot/imported/ring_yard.webp-813d2d4eb0b393060c72d215c6a6cfc7.s3tc.ctexarray", "res://.godot/imported/ring_yard.webp-813d2d4eb0b393060c72d215c6a6cfc7.etc2.ctexarray"]
+dest_files=["res://.godot/imported/ring_yard.webp-813d2d4eb0b393060c72d215c6a6cfc7.ctexarray"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.9

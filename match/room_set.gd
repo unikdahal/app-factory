@@ -35,7 +35,32 @@ func build(name_: String) -> RoomSet:
 		_view = GroundSet.country("school")
 		add_child(_view)
 	set_process(what == "bus")
+	if what == "bus":
+		_road()
 	return self
+
+
+## What one sees below the hills from a window: the edge of the road, and the grass behind it, going by.
+var _ways: Array[MeshInstance3D] = []
+
+
+func _road() -> void:
+	for q: Array in [[Vector2(170, 170), -1.32, Vector3(0.33, 0.42, 0.17), 6.0, 0.25, 0.42], [Vector2(5.6, 170), -1.28, Vector3(0.44, 0.39, 0.32), 9.0, 0.25, 0.7]]:
+		var m := MeshInstance3D.new()
+		var p := PlaneMesh.new()
+		p.size = q[0]
+		m.mesh = p
+		var mat := Looks.shader("plain")
+		mat.set_shader_parameter("colour", q[2])
+		mat.set_shader_parameter("layer", q[3])
+		mat.set_shader_parameter("grain_size", Vector2.ONE * float(q[4]))
+		mat.set_shader_parameter("grain", q[5])
+		mat.set_shader_parameter("gloss", 0.0)
+		m.material_override = mat
+		m.position.y = q[1]
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(m)
+		_ways.append(m)
 
 
 func set_hour(hour: String) -> void:
@@ -54,5 +79,7 @@ func _process(dt: float) -> void:
 	if not is_visible_in_tree() or _view == null:
 		return
 	_t += dt
+	for m in _ways:
+		m.position.z = fmod(_t * 7.5, 4.0)               # the pattern on it is as long as that
 	_view.rotation.y = 0.9 + _t * 0.022
 	_view.position.y = -0.8 + 0.25 * sin(_t * 3.1) * sin(_t * 0.7)

@@ -1,7 +1,10 @@
 {
- "corridor_dusk": 1.6799,
- "corridor_night": 5.3942,
- "door_day": 1.768,
- "dorm_dusk": 1.0619,
- "dorm_night": 4.002
+ "bus_dusk": 2.3947,
+ "bus_morning": 1.5363,
+ "corridor_dusk": 1.6993,
+ "corridor_night": 7.5913,
+ "door_day": 1.7789,
+ "dorm_dusk": 1.0995,
+ "dorm_night": 4.1247,
+ "kitchen_night": 6.5696
 }

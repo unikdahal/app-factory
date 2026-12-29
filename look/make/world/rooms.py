@@ -544,6 +544,22 @@ def develop(name, hour):
     and the game takes it back."""
     import json
     out = np.load(WORK / f'room_{name}_{hour}.npy').astype(np.float32) * np.array(EYE.get(name, (1, 1, 1)), np.float32)
+    # A few rays bring back far too much light and leave a bright dot with a dark ring. There the light of all around it counts.
+    for size, more in ((5, 1.5), (9, 1.6), (9, 1.6)):
+        l = out.max(-1)
+        k = 255 / max(float(np.percentile(l, 99.95)), 1e-4)
+        around = cv2.medianBlur(np.clip(np.sqrt(l * k / 255) * 255, 0, 255).astype(np.uint8), size).astype(np.float32) / 255
+        around = around * around * 255 / k
+        dot = (l > around * more + 2e-3).astype(np.uint8)
+        near = cv2.dilate(dot, np.ones((7, 7), np.uint8)) > 0
+        now = np.where(near, np.clip(l, around * .88, around * 1.12), l)
+        out = out * (now / np.maximum(l, 1e-5))[..., None]
+        hole = near & (l < around * .72)                     # nothing is left there to make brighter: the colour comes from around it
+        if hole.any():
+            for c in range(3):
+                e = cv2.medianBlur(np.clip(np.sqrt(np.maximum(out[..., c], 0) * k / 255) * 255, 0, 255).astype(np.uint8), 9).astype(np.float32) / 255
+                out[..., c] = np.where(hole, e * e * 255 / k, out[..., c])
+        print('   dots', name, hour, size, round(float(dot.mean()) * 100, 3), '%', flush=True)
     l = out.max(-1)
     gain = float(np.clip(2.3 / max(np.percentile(l[l > 1e-4], 99.6), 1e-3), 1.0, 9.0)) if name in ('door', 'dorm', 'corridor', 'kitchen', 'bus') else 1.0
     enc = np.clip(out * gain / 2.6, 0, 1) ** (1 / 2.2)

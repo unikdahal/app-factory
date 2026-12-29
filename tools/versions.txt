@@ -19,4 +19,15 @@ ambientcg-materials-painted-plaster | https://github.com/zuujis-cc0/ambientcg-ma
 ambientcg-decals | https://github.com/zuujis-cc0/ambientcg-decals | 6634a94cd1fef8ecbc6e6a9137ee0b9460775ae8
 polyhaven-hdris-pure-skies | https://github.com/zuujis-cc0/polyhaven-hdris-pure-skies | fe4e7f18f2f4f589354a9b83a7ac3ba3b9495d6d
 polyhaven-models-nature-3 | https://github.com/zuujis-cc0/polyhaven-models-nature-3 | 954e2f5d40b12fe0221e61f7bf066b8403bca296
+polyhaven-models-nature-2 | https://github.com/zuujis-cc0/polyhaven-models-nature-2 | 5f89c413a214d77895d7cfecb3fdc8d6fc48c1ea
+polyhaven-models-nature-5 | https://github.com/zuujis-cc0/polyhaven-models-nature-5 | 5a7479b151be60729601d99b05d989fd6b8006aa
+polyhaven-models-nature-4 | https://github.com/zuujis-cc0/polyhaven-models-nature-4 | 03418c21cfc52294192a5af117bc5c835155fcf5
+polyhaven-models-furniture | https://github.com/zuujis-cc0/polyhaven-models-furniture | fd6b632966e74fc85721a912077fdd70d070fc04
+polyhaven-models-containers-and-storage | https://github.com/zuujis-cc0/polyhaven-models-containers-and-storage | d89e0a55fbf5f46f4991ac72221ac9cef963e1aa
+polyhaven-models-electronics-and-appliances | https://github.com/zuujis-cc0/polyhaven-models-electronics-and-appliances | 95bfc12e621076280c23c01a852cec6b6af43b9e
+polyhaven-models-food-and-kitchen | https://github.com/zuujis-cc0/polyhaven-models-food-and-kitchen | 33cd0a1a44cb29ec77ebee0b752dbea59383dbcc
+polyhaven-textures-stone | https://github.com/zuujis-cc0/polyhaven-textures-stone | 23c97006b0473a12d97188c5d9b05d098819091c
+ambientcg-materials-roofing-tiles | https://github.com/zuujis-cc0/ambientcg-materials-roofing-tiles | ba81f654dd32b1537b5f3c6263ce1d081c9b9ea5
+ambientcg-materials-painted-wood | https://github.com/zuujis-cc0/ambientcg-materials-painted-wood | 79c8dd621f8b222bc7cbdfbba1f6507ed12fa293
+ambientcg-materials-grass | https://github.com/zuujis-cc0/ambientcg-materials-grass | 17bf05d58901a9d712bf6ecd6f5342eb2f64194d
 makehuman-system-assets | https://github.com/Makehuman-2/MH2_Asset_Repository_CCO/releases/download/CC0/legacy-mh_system_CC0.zip | d38970b0a2a06dbcb2d3f55aa3d673c45bc88e7bd1f4afa0368a0782938d55bc

@@ -86,7 +86,7 @@ scene('s12_mid', ('Yours. It has', {}), ('"14". And under it', dict(show='bottle
 scene('s12_won', ('FIFTY! You', dict(act='cheer')), ('The man in the gray', dict(see='gray')), ('You hold it with both', dict(hold=dict(you='paper'), see='hands:you')), ('Number 2. Your name.', dict(show='sheet_ink')), ("Coach Rana has Thursday's", dict(hold=dict(coach='paper'))), extras_near=[['gray', 1.75, -3.2, 'book']], kit='wk', late=['tej', 'neel', 'coach'], music='final')
 scene('s12_lost', kit='w', music='soft')
 scene('t2_12', ('One step in front', dict(show='flat')), ('You leave that alone', dict(act='hips')), ('You take the left side', dict(see='roller')), set=[['roller', 1.35, -1.25, 0, 0.35]], music='soft')
-scene('s_end', ("He sits down on", dict(acts=dict(coach='sit'))), ('He gives you the pencil', dict(hold=dict(coach='', you='pencil'), see='hands:you')), ("He's turning the pencil", dict(hold=dict(coach='pencil'))), set=[['roller', 0.62, -0.35, 0, 1.35]], music='soft')
+scene('s_end', ("He sits down on", dict(acts=dict(coach='sit'))), ('He gives you the pencil', dict(hold=dict(coach='', you='pencil'), see='hands:you')), ("He's turning the pencil", dict(hold=dict(coach='pencil'))), set=[['roller', 0.62, -0.35, 0, 1.35]], order=['you', 'coach'], music='soft')
 scene('s_end2', ("A letter's lying", {}), ('Thirty names. You look', dict(show='list30')), acts=dict(you='sit', bablu='sit', rafi='sit'), holds=dict(you='paper'), music='hope')
 
 # ---- how each match is played. The numbers of the script (runs, balls, outs) come from there.
@@ -102,7 +102,7 @@ MATCH = {
     's8': dict(vs='girl', runs='bablu', world='street', hour='day', team='', kit='', feet='hold', short=.50, rule='roof', flight=1120, ease=0.98, hands=0.95, nasty=0.80, level=.19, kinds=[5, 1, 2], goal=['short', 2], coins=190, guest='father', then=dict(who='small', to=12, kinds=[3, 5]), **{'from': 7}),
     's9': dict(vs='omi', runs='p3', world='school', hour='morning', team='school', kit='wk', rule='dew', feet='hold', call='yes', flight=1080, ease=0.94, hands=0.98, nasty=0.85, level=.21, kinds=[1, 1, 0, 5], goal=['perfect', 3], coins=200, then=dict(who='p1', to=12, kinds=[0, 2]), **{'from': 7}),
     's10': dict(vs='p2', runs='omi', world='hill', hour='dusk', team='hill', kit='wk', wind=3.0, feet='hold', call='yes', flight=1050, ease=0.90, hands=1.00, nasty=0.88, level=.22, kinds=[0, 1, 2, 5], goal=['clean', 1], coins=220, then=dict(who='p4', to=17, kinds=[2, 3]), **{'from': 11}),
-    's11': dict(vs='machine', runs='neel', world='garden', hour='night', team='', kit='wk', feet='hold', call='yes', short=.40, flight=1020, ease=0.92, hands=0.95, nasty=0.85, level=.22, kinds=[0, 5, 0], goal=['short', 3], coins=230),
+    's11': dict(vs='machine', runs='neel', world='garden', hour='night', team='', kit='wk', feet='hold', call='yes', short=.40, flight=950, ease=0.90, hands=0.95, nasty=1.0, level=.22, kinds=[0, 5, 0], goal=['short', 3], coins=230),
     's12': dict(vs='tej', runs='omi', world='school', hour='gold', team='river', kit='wk', tell='shoe', feet='hold', call='yes', short=.30, had=26, guest='all', flight=990, ease=0.86, hands=1.00, nasty=0.95, level=.25, kinds=[0, 5, 4, 1], goal=['fours', 5], coins=400, then=dict(who='p5', to=16, kinds=[1, 2, 3]), **{'from': 11}),
 }
 WHEN = {'At the start': 'start', 'After a four': 'four', 'After a six': 'six', "When you're out": 'out', 'After a perfect hit': 'perfect', 'Six runs missing': 'need6', 'Twelve runs missing': 'need12', 'Last ball': 'last', 'While running': 'run'}

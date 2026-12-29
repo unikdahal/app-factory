@@ -139,7 +139,10 @@ func play(scene: String, title := {}) -> void:
 			heard[l[0]] = true
 			if l.size() > 3 and l[3] is Dictionary and l[3].get("act", "") == "sit" and not acts.has(l[0]):
 				acts[l[0]] = "sit"
-	stage.set_scene(s.place, s.hour, _people(s.lines), acts, s.get("late", []), s)
+	# Usually whoever speaks first stands on the left. Where somebody sits down, everybody has his own place.
+	var who: Array = _people(s.lines)
+	var first: Array = s.get("order", []).filter(func(w: String) -> bool: return w in who)
+	stage.set_scene(s.place, s.hour, first + who.filter(func(w: String) -> bool: return not w in first), acts, s.get("late", []), s)
 	_rain.visible = s.hour == "rain"
 	_music = s.get("music", "soft")
 	_dreams = 0

@@ -2,25 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bqfrjqr48ljnj"
-path.s3tc="res://.godot/imported/room_corridor_dusk.webp-792cfe525175d2b3a6bf67457f051417.s3tc.ctex"
-path.etc2="res://.godot/imported/room_corridor_dusk.webp-792cfe525175d2b3a6bf67457f051417.etc2.ctex"
+uid="uid://dn7tx5b8bcxwl"
+path="res://.godot/imported/room_corridor_dusk.webp-792cfe525175d2b3a6bf67457f051417.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://look/baked/room_corridor_dusk.webp"
-dest_files=["res://.godot/imported/room_corridor_dusk.webp-792cfe525175d2b3a6bf67457f051417.s3tc.ctex", "res://.godot/imported/room_corridor_dusk.webp-792cfe525175d2b3a6bf67457f051417.etc2.ctex"]
+dest_files=["res://.godot/imported/room_corridor_dusk.webp-792cfe525175d2b3a6bf67457f051417.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.86
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -2,22 +2,20 @@
 
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
-uid="uid://vj0khsiitac5"
-path.s3tc="res://.godot/imported/far_school.webp-df1ae95f9f58bc91f2782e9f900d8a6a.s3tc.ctexarray"
-path.etc2="res://.godot/imported/far_school.webp-df1ae95f9f58bc91f2782e9f900d8a6a.etc2.ctexarray"
+uid="uid://j6w31yhpf4ms"
+path="res://.godot/imported/far_school.webp-df1ae95f9f58bc91f2782e9f900d8a6a.ctexarray"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://look/baked/far_school.webp"
-dest_files=["res://.godot/imported/far_school.webp-df1ae95f9f58bc91f2782e9f900d8a6a.s3tc.ctexarray", "res://.godot/imported/far_school.webp-df1ae95f9f58bc91f2782e9f900d8a6a.etc2.ctexarray"]
+dest_files=["res://.godot/imported/far_school.webp-df1ae95f9f58bc91f2782e9f900d8a6a.ctexarray"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.9
@@ -25,7 +23,7 @@ compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 slices/horizontal=1
 slices/vertical=3
