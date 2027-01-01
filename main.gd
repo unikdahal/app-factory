@@ -158,7 +158,7 @@ func _ready() -> void:
 		add_child(Diag.new())
 		return
 	if title.visible and DisplayServer.get_name() != "headless":
-		start_ms = await over.view.prepare_title()
+		start_ms = await over.view.prepare_title(title)
 	if Tour.wanted():
 		add_child(Tour.new())
 		return
