@@ -599,15 +599,18 @@ static func tie_shoe(t: float) -> Pose:
 	p.hips += Vector3(0.0, -0.53, -0.02)
 	p.foot_l = Vector3(0.10, p.foot_l.y, 0.24)
 	p.foot_r = Vector3(-0.13, p.foot_r.y + 0.07, -0.34)
-	p.chest_turn = Vector3(0.98, 0.05, 0.0)
-	p.hips_turn = Vector3(0.40, 0.0, 0.0)
+	p.chest_turn = Vector3(1.30, 0.05, 0.0)
+	p.hips_turn = Vector3(0.74, 0.0, 0.0)
+	p.reach_l = 0.65
+	p.reach_r = 0.65
+	p.fist = 0.66
 	# Round and round, then both ends apart, and between two knots he looks up at whoever he talks to.
 	var pull := smoothstep(0.55, 0.70, fmod(t * 0.62, 1.0)) * (1.0 - smoothstep(0.86, 1.0, fmod(t * 0.62, 1.0)))
-	var tug := 0.018 * sin(t * 7.0) * (1.0 - pull) + 0.085 * pull
-	p.hand_l = Vector3(0.165 + tug, 0.130 + 0.05 * pull + 0.012 * cos(t * 7.0) * (1.0 - pull), 0.330)
-	p.hand_r = Vector3(0.030 - tug, 0.130 + 0.05 * pull - 0.012 * cos(t * 7.0) * (1.0 - pull), 0.330)
-	p.point_l = Vector3(-0.35, -0.75, 0.55).normalized()
-	p.point_r = Vector3(0.35, -0.75, 0.55).normalized()
+	var tug := 0.012 * sin(t * 12.0) * (1.0 - pull) + 0.126 * pull
+	p.hand_l = Vector3(0.207 + tug, 0.194 + 0.062 * pull + 0.012 * cos(t * 7.0) * (1.0 - pull), 0.375)
+	p.hand_r = Vector3(0.026 - tug, 0.194 + 0.062 * pull - 0.012 * cos(t * 7.0) * (1.0 - pull), 0.375)
+	p.point_l = Vector3(-0.55, -0.80, -0.25).normalized()
+	p.point_r = Vector3(0.55, -0.80, -0.25).normalized()
 	p.elbow_l = Vector3(0.8, 0.2, -0.2)
 	p.elbow_r = Vector3(-0.8, 0.2, -0.2)
 	p.look = Vector3(0.10, 0.10, 0.40).lerp(Vector3(0.35, 0.95, 1.30), smoothstep(0.62, 0.80, fmod(t * 0.62, 1.0)) * (1.0 - smoothstep(0.90, 1.0, fmod(t * 0.62, 1.0))))

@@ -436,11 +436,18 @@ func finished() -> bool:
 # ---------------------------------------------------------------- one ball
 
 var _ties := false                       # he ties his shoe before this ball
+var _shoe_start := -1.0                  # after the keeper has thrown the ball back
+var shoe_close := false
+const SHOE_WAIT := 1.90
 
 
 func next_ball(first := false) -> void:
 	var n := results.size()
 	_ties = false
+	_shoe_start = -1.0
+	if shoe_close:
+		view.show_laces(false)
+		shoe_close = false
 	var kinds := [BallRule.Kind.STRAIGHT, BallRule.Kind.IN, BallRule.Kind.AWAY, BallRule.Kind.SLOWER]
 	var g := Career.ground_of(plan)
 	if plan.is_empty():
@@ -1003,7 +1010,9 @@ func _process(real_dt: float) -> void:
 				_punch(dt)
 				return
 			hud.count_in = ceili((_ready_in - _since()) / 0.7) if _ready_in > 0.0 else 0
-			if _since() > maxf(0.30 if _first_look or _early_was else TURNS + 0.06, maxf(_ready_in, maxf(_hears, 1.9 if _ties else 1.0 if _back >= 0.0 else 0.0))):
+			var turn := 0.30 if _first_look or _early_was else TURNS + 0.06
+			var ready := maxf(turn, maxf(_ready_in, maxf(_hears, 1.0 if _back >= 0.0 else 0.0)))
+			if _since() > ready and (not _ties or _shoe_start >= 0.0 and _since() - _shoe_start > SHOE_WAIT):
 				hud.count_in = 0
 				_hears = 0.0
 				view.bowler.hushes()
@@ -2033,7 +2042,7 @@ func _bowler_waits() -> void:
 	if _once("walks_back"):
 		_walks_back = not _first_look and r.speech == null and _back < 0.0
 	var talks: bool = r.speech != null
-	if s < TURNS and _walks_back:
+	if s < TURNS and _walks_back and not _ties:
 		# He walks the last two steps to his mark and turns round.
 		var k := s / TURNS
 		r.position = mark_ + Vector3(0, 0, 1.0 * (1.0 - smoothstep(0.0, 0.75, k)))
@@ -2064,12 +2073,21 @@ func _bowler_waits() -> void:
 		if _once("back"):
 			sounds.play_at("gloves", r.position + Vector3(0, 1.0, 0), -8.0)
 		_back = -1.0
-	if _ties and s < 1.75:
-		# Down on one knee, the ball beside him in the grass.
-		r.apply(Moves.tie_shoe(s))
-		view.place_ball(r.global_transform * Vector3(-0.24, 0.036, 0.16))
-		view.show_mark(Vector3(), 0, 0)
-		return
+	if _ties and _intro < 0.0:
+		if _shoe_start < 0.0:
+			_shoe_start = s
+		var u := s - _shoe_start
+		if u < SHOE_WAIT:
+			# Put the ball down, take both ends, pull, then pick it up again.
+			var down := smoothstep(0.0, 0.40, u) * (1.0 - smoothstep(1.46, SHOE_WAIT, u))
+			var pose := Pose.new()
+			pose.mix(_holds_ball(), Moves.tie_shoe(u), down)
+			r.apply(pose, false)
+			r.cup_ball(1.0 - down)
+			var grass := Vector3(-0.23, BallRule.BALL_R, 0.21)
+			view.place_ball(r.global_transform * r.ball_socket().lerp(grass, smoothstep(0.68, 1.0, down)))
+			view.show_mark(Vector3(), 0, 0)
+			return
 	r.apply(_holds_ball())
 	_ball_in_hand()
 	# Every third time he throws it up a little and catches it, without looking.
@@ -3001,6 +3019,24 @@ func _settle_camera(_k := 1.0) -> void:
 
 
 func _go_home(dt: float, time := 0.34) -> void:
+	# Cut in only while the hands are busy. Never fly the camera down the pitch.
+	var u := _since() - _shoe_start
+	var close := _ties and _shoe_start >= 0.0 and state == State.WAIT and u >= 0.40 and u < 1.47
+	if close != shoe_close:
+		shoe_close = close
+		cut_at = Engine.get_process_frames()
+		if not close:
+			view.show_laces(false)
+			_settle_camera()
+	if shoe_close:
+		var r := view.bowler
+		_cam_pos = r.global_transform * Vector3(0.38, 0.86, 1.78)
+		_cam_look = r.global_transform * Vector3(0.088, 0.30, 0.34)
+		_cam_fov = 46.0
+		view.show_laces(true)
+		_lean = Vector2()
+		_aim_camera()
+		return
 	if opening_insert():
 		# Track the ball in his palm before cutting to the crease. The
 		# insert takes place entirely inside the existing run-up.

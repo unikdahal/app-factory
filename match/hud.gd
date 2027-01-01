@@ -188,7 +188,7 @@ var _hint_t := 0.0
 
 ## A hint is read once. After that it is in the way, and in a replay it has no business at all.
 func _can_coach() -> bool:
-	return game == null or (not game._swing and game.state in [OverPlay.State.WAIT, OverPlay.State.RUN_UP, OverPlay.State.FLIGHT])
+	return game == null or (not game.shoe_close and not game._swing and game.state in [OverPlay.State.WAIT, OverPlay.State.RUN_UP, OverPlay.State.FLIGHT])
 
 
 func _hint_on() -> bool:
