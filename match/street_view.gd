@@ -166,7 +166,18 @@ func go(to: String) -> void:
 		remove_child(room)
 		room = null
 	Hours.floor_tint = Vector3.ONE
+	# Decode the two wide strips while the pitch maps load. Join every
+	# request before building so the normal load() calls hit the cache.
+	var pending: Array[String] = []
+	var strips: Array[Resource] = []
+	if not street and not inside and DisplayServer.get_name() != "headless":
+		for strip: String in ["ring_" + to, "far_" + ("school" if to == "yard" else to)]:
+			var path := "res://look/baked/%s.webp" % strip
+			if ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path) == OK:
+				pending.append(path)
 	Looks.stand_on(to if not inside else "room")
+	for path in pending:
+		strips.append(ResourceLoader.load_threaded_get(path))
 	for s: MeshInstance3D in _sticks:
 		s.visible = not inside
 	if inside:
@@ -225,14 +236,17 @@ var preparation_ms := 0
 
 ## The street already draws behind the title. Spread the other first uses over
 ## the next frames and keep input live, even on a slow graphics driver.
-func prepare_title() -> int:
+func prepare_title(cover: Control = null) -> int:
 	var begin := Time.get_ticks_msec()
 	await RenderingServer.frame_post_draw
 	var shown := Time.get_ticks_msec()
 	print("CC: title visible at %d ms, first draw %d ms" % [shown, shown - begin])
+	if cover == null or not cover.visible:
+		return shown
 	var preview := preload("res://look/title_materials.gd").new()
 	add_child(preview)
-	await preview.prepare(batter)
+	cover.visibility_changed.connect(preview.hide, CONNECT_ONE_SHOT)
+	await preview.prepare()
 	preview.queue_free()
 	preparation_ms = Time.get_ticks_msec() - shown
 	print("CC: title material preparation %d ms" % preparation_ms)
